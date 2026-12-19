@@ -1,28 +1,20 @@
 # Factions, standing and status
 
 A **faction** is an organisation the party has dealings with: a guild, a
-temple, a syndicate, a noble house, the watch. It is an actor like any other,
-so it has a sheet, a token, a place in a folder, and a name the reaction roller
-can aim at. What it adds is a **ledger**: how this organisation stands toward a
-party or a character, in figures the Judge writes.
+temple, a syndicate, a noble house, the watch. Its **ledger** says how it stands
+toward a party or a character, in figures the Judge writes.
 
 Nothing on the ledger is a score the book prints. The module keeps the rows,
 adds them up, and carries the total to the places it matters; what a favour is
 worth is yours to say.
 
-![](../releases/v8.0.0/factions.png)
-
-*A guild's ledger: a favour owed to the party, an offence held against one of
-its members, and the running total for each above the rows.*
-
 ## Make a faction
 
-Actors sidebar → **Create Actor** → type **Faction**.
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `Lamplighters` under **Name**. Pick **Faction** under **Type**.
+3. Press **Create Actor**. Open the **Overview** tab. Pick **Guild** under **Kind**.
 
-**Overview** says what the organisation is and what it holds.
-
-- **Kind** — guild, temple, syndicate, noble house, watch, merchant house or
-  other. It is a label, with one exception described under *Legal authority*
+- **Kind** is a label, with one exception described under *Legal authority*
   below.
 - **Seat** — the place it is found at. Drag a place onto the sheet; the first
   one you drop takes the empty seat.
@@ -44,10 +36,8 @@ counts a group's whole stack.
 
 Beneath the roster, **Strength** counts the people nobody names: a column per
 heading (a class, an order, a troop type), a row per level or per kind of row,
-a count in each cell, and a revenue where a row has one. Add columns and rows
-with the buttons, type into any cell, and drop a row or column with its ×; the
-total row and the shield count in the header are worked out for you. **Hide
-from players** hides the whole table. A faction imported from a book whose
+and a revenue where a row has one. The total row and the shield count in the
+header are worked out for you. **Hide from players** hides the whole table. A faction imported from a book whose
 page prints its strength arrives with the table filled and the page noted
 beneath it.
 
@@ -75,22 +65,34 @@ the warning back on at Settings tab → Game Settings → ACKS II — Extras →
 
 ### Rolling a row's bodies again
 
-Open the Actors sidebar tab, a faction, its Org chart tab, press a card's pen, and look beside **Bodies** in the form. Where the row's bodies were rolled from dice, a dice button is drawn there. Press it to throw those dice again: the total becomes the row's bodies, and the card stops reading **set by hand**. Hover the Bodies field, or the count on the card, to see the dice and the total thrown. Bodies already on a map stay as they are; the Judges are told so. A row that was never rolled and one whose bodies are a fixed figure show no dice button. Anything else you have typed in the form and not saved stays typed; the press saves only the count. You need to own the row's group and the faction.
+In the same form, a row whose bodies were rolled from dice has a dice button
+beside **Bodies** that throws them again. Hover the field to see the dice and
+the total thrown. Bodies already on a map stay as they are; the Judges are told
+so. Only the count is saved, and you need to own the row's group and the faction.
 
 ### Joining a group under a row
 
-Open the Actors sidebar tab, a group, its **Faction** line, and press **Join a faction…**. Pick the faction, then use the **Under** select to pick where the group's top row goes. **At the top** makes it a top row of the faction's chart. Under lists the faction's rows, a nested row indented under its parent; pick one to nest the group beneath it, and the group's own rows come with it. Change the faction and Under shows that faction's rows. A row the Judge has hidden is not listed to a player. **Cancel** closes the picker and joins nothing.
+On a group's sheet (Actors sidebar tab → the group), press **Join a faction…**
+on its **Faction** line, pick the faction, and pick the row to nest under, or
+**At the top**. The group's own rows come with it. A row the Judge has hidden is
+not listed to a player.
 
 ### Giving a row an officer
 
-Open the Actors sidebar tab, a faction, its Org chart tab, press a card's pen, and look at the officer line in the form. Where the row can offer **+ Make the …** it offers that. Where it cannot (a part of a village, for one), the line offers **＋ Officer**: it makes one actor, a copy of the creature the row's group holds where there is one and otherwise a blank actor, named by the row, and sets it as the row's officer. On any row, drag an actor from the Actors sidebar tab onto the officer line: it becomes the row's officer, and the one it replaces stays in the world, unlinked. While you drag, the line shows a dashed outline and names the actor. Only a character or a creature is taken; any other actor dropped there (a group, a faction, a place, a party, a domain) does nothing. A press or a drop clears the morale figure that **+ Make the …** recorded for the officer it made; the module has no field for that figure, and the unit's own morale stays the **Morale** field on the group's sheet (open it with the card's **Open**). You need to own the row's group (and to be allowed to create actors, for the button).
+Drag a character or a creature from the Actors sidebar tab onto the officer line
+of a row's form. The officer it replaces stays in the world, unlinked. Where the
+row cannot offer **+ Make the …**, **＋ Officer** makes a copy of the creature the
+row's group holds, or a blank actor, named by the row. Either way clears the
+morale figure **+ Make the …** recorded; the unit's own morale stays on the
+group's sheet. You need to own the row's group.
 
 ## Who deals with whom
 
-**Relations** is what this organisation thinks of the others. Pick one in the
-picker and press **Add**, or drag a faction onto the tab, then set the
-**stance** — allied, friendly, neutral, rival or hostile — and write a line
-about what lies between them. The eye hides a row from players; × drops it.
+1. Open the **Relations** tab. Pick **Night Market** under **Organisation**. Press **Add**.
+2. Pick **Rival** under **Stance**. Type `The harbour trade` under **What lies between them**.
+
+**Relations** is what this organisation thinks of the others. Dragging a
+faction onto the tab adds its row too. The eye hides a row from players; × drops it.
 
 A stance is a word, not a number. It says nothing about the dice, and nothing
 adds it to a throw; what a feud costs is a ledger row, below.
@@ -108,12 +110,14 @@ them, and never see a row marked hidden.
 
 ## Keep the ledger
 
-On **Standing**, press **Record standing** and say:
+1. Open the **Standing** tab. Press **Record standing**.
+2. Pick **Everyone** under **About**. Type `2` under **Standing**.
+3. Pick **Favour** under **Source**. Type `Lit the docks` under **Reason**.
+4. Press **Confirm**. You see **Lit the docks**.
 
-- **About** — everyone, one party, one character, or another organisation.
-- **Standing** — a signed number. Yours.
-- **Source** — favour, offence, crime, wanted, or the Judge's word.
-- **Reason** — what happened, for the next time you read the row.
+   ![](../releases/v8.0.0/factions.png)
+
+   *A guild's ledger, with the running total above the rows.*
 
 Dragging an actor or a faction onto the Standing tab opens the same prompt
 already about them. Rows are stamped with the day they were written. The rows

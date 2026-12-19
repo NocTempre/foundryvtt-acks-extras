@@ -41,3 +41,10 @@ test("Store goods there", { annotation: { type: "replaces", description: "guide:
   await walkGuide(judge, "location", "store-goods-there");
   await stored(judge, rope.uuid, "name").toBe(null);
 });
+
+test("Add a market", { annotation: { type: "replaces", description: "guide:location#add-a-market" } }, async ({ judge, ledger }) => {
+  const town = await ledger.create("Actor", { name: "Riverside", type: "acks-extras.location" });
+  await openSheet(judge, town.uuid);
+  await walkGuide(judge, "location", "add-a-market");
+  await stored(judge, town.uuid, "system.market.marketClassOverride").toBe(4);
+});

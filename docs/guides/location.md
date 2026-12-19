@@ -9,7 +9,7 @@ some of them have a recruitment market. One actor type covers all of it.
 1. Open the **Actors** sidebar tab. Press **Create Actor**.
 2. Type `Riverside Inn` under **Name**. Pick **Location** under **Type**.
 3. Press **Create Actor**. You see **Who is here**.
-4. Press **Place inside**. Type `Cellar`. Press **Confirm**. You see **Riverside Inn**.
+4. Press **Place inside**. Type `Cellar`. Press **Confirm**. You see **Location: Cellar**.
 
    ![](../releases/v4.0.0/location-sheet.png)
 
@@ -279,9 +279,11 @@ place — a wagon, a stronghold, an inn — that anyone with access can reach.
 
 ## Add a market
 
-Most places have no market. **Add a market**, on the place sheet's
-**Settings** tab, creates one, and six extra tabs appear: **Recruitment**,
-**Henchmen**, **Mercenaries**, **Specialists**, **Trade** and **Ventures**.
+1. Open the **Settings** tab. Press **Add a market**. You see **Recruitment**.
+2. Open the **Settings** tab. Pick **IV** under **Market class override**.
+
+A market with no class posts no search. Five more tabs appear: **Henchmen**,
+**Mercenaries**, **Specialists**, **Trade** and **Ventures**.
 
 **Remove the market**, on the same Settings tab, removes the data with it,
 not just the tabs.

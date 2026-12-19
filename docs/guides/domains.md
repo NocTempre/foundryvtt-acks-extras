@@ -3,26 +3,26 @@
 A **domain** is a ruler's land, kept as the campaign game keeps it: the
 territory and its peasant families, the settlements and strongholds it holds,
 the month's revenue and expenses, its morale, and the lieges and vassals around
-it. It is an actor like any other, with a sheet, a token and a place in a
-folder.
+it.
 
 This is the **record**. Every figure on it is one you or an imported adventure
 enters; the module adds them up and says where something is missing, and
-works nothing out from the rules. A line you have not filled in is
+works nothing out from the rules, morale and the month's turn included. A line you have not filled in is
 **unset**, not zero, and every total that leaves one out says so.
 
 ## Make a domain
 
-Actors sidebar → **Create Actor** → type **Domain**.
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `Barony of Reed` under **Name**. Pick **Domain** under **Type**.
+3. Press **Create Actor**. You see **Territory**.
+4. Type `Baron` under **Title**. Type `1` under **Base morale**.
+
+   ![](../releases/v11.8.0/domains-overview.png)
 
 The sheet is the Judge's. A player who can open it reads it, opens its tabs,
 and changes nothing.
 
 ## The frame
-
-![](../releases/v11.8.0/domains-overview.png)
-
-The top of the sheet stays put whichever tab is open.
 
 - **The band**, in the window's title bar: the domain's heraldry (click it to
   choose a picture), its **title** before its **name**, and its **morale** —
@@ -33,8 +33,6 @@ The top of the sheet stays put whichever tab is open.
   the pencil to choose from a list. A domain cannot answer to one that already
   answers to it, and the list leaves those out. The × drops the actor and
   keeps the name.
-- **The tags** — the classification, and the alignment (blank means the
-  ruler's).
 - **The rails** — the peasant and urban families, the hexes, the stronghold's
   value, and the month's revenue, expenses and income. A figure with a **+**
   is at least that much: something on the record has no figure yet. A
@@ -43,16 +41,17 @@ The top of the sheet stays put whichever tab is open.
 
 ## Overview
 
-The record's own words for the ruler and the liege, for a ruler or liege with
-no actor; the classification and alignment; and, when a figure leaves
-something out, a list of what.
+The ruler's and the liege's names where they have no actor, the classification,
+the alignment (blank means the ruler's), and a list of what any figure leaves out.
 
 ## Territory
 
-A row is a hex, or a run of hexes your record only gives as a total. Type the
-hex numbers separated by commas, or a count where the numbers are not listed.
-**Families** on each row add up to the domain's peasant families. **Shown**
-lets players who can read the sheet see that row's land value.
+1. Open the **Territory** tab. Press **Add tract**.
+2. Type `0304, 0305` under **Hex numbers**. Type `120` under **Families**.
+
+A row is a hex, or a run of hexes your record only gives as a total: type a
+count where the numbers are not listed. **Shown** lets players who can read the
+sheet see that row's land value.
 
 ### On the map
 
@@ -75,7 +74,11 @@ its liege, and the Map modes window's legend.*
 
 ## Holdings
 
-![](../releases/v11.8.0/domains-holdings.png)
+1. Open the **Holdings** tab. Press **Add a place not yet on the map**.
+2. Type `Reedham` under **Place**. Type `200` under **Urban families**.
+3. Press **Add structure**. Type `Keep` under **Structure**. Type `1000` under **Cost (gp)**.
+
+   ![](../releases/v11.8.0/domains-holdings.png)
 
 Drag a location onto the sheet to hold it. A place stays where it is; the
 domain lists it, and the place's own sheet names the domain.
@@ -84,8 +87,6 @@ domain lists it, and the place's own sheet names the domain.
   once. Its sheet opens so you can enter its families.
 - A **settlement** — a location with a market — counts its own urban families
   and market class, read from its sheet. Change them there.
-- **Add a place not yet on the map** is for a town your record names that has
-  no location yet; type its families and market class on the row.
 - A place can be held by one domain only. Dropping one another domain holds is
   refused, with that domain's name — release it there first.
 - **Hidden** keeps a holding off the sheet for players. A place that has been deleted stays on
@@ -93,17 +94,17 @@ domain lists it, and the place's own sheet names the domain.
 - A held place is never removed by **Clean up empty locations** (Settings tab →
   Game Settings → ACKS II — Extras), even when nothing is kept in it.
 
-**Stronghold** lists the structures: count, AC, unit capacity, SHP and the
-row's whole cost. Their costs add up to the stronghold value.
+A structure's cost is the whole row's, and the costs add up to the stronghold value.
 
 ## Ledger
 
-![](../releases/v2026.11.14/domains.png)
+1. Open the **Ledger** tab. Type `3` under **Land: Per peasant family**.
+2. Type `100` under **Garrison: Peasant (gp)**. You see **Monthly income**.
 
-Each revenue and expense line takes a rate **per peasant family** and **per
-urban family**, or a flat **gp** figure for either side; a gp figure wins over
-the rate. The note beside a line is for anything the figure cannot say.
-**Other** lines take whatever your record lists beyond these.
+   ![](../releases/v2026.11.14/domains.png)
+
+A flat **gp** figure wins over the rate on the same line. **Add line** takes
+whatever your record lists beyond these.
 
 **Tribute in** adds up the vassals on the Realm tab. **Tribute out** is what
 this domain pays its liege; a domain with no liege owes nothing.
@@ -114,20 +115,19 @@ count only what is set and say how many lines they left out. The
 
 ## Realm
 
-![](../releases/v11.8.0/domains-realm.png)
+1. Open the **Realm** tab. Press **Add vassal**.
+2. Type `March of Sedge` under **Vassal**. Type `50` under **Tribute**. You see **March of Sedge**.
+
+   ![](../releases/v11.8.0/domains-realm.png)
 
 - **Vassal domains** are domains whose liege is this one. Drag a domain onto
-  this sheet anywhere but the Liege to make it a vassal; the button beside
-  one releases it.
-- **Other vassals** are the vassals your record summarises in a row: families,
-  hexes and their classification, revenue, tribute and any additional tax.
-  A vassal is one or the other — a domain of its own, or a row here.
+  this sheet anywhere but the Liege to make it a vassal.
+- **Other vassals** are kept as a row here. A vassal is one or the other.
 - **Make a domain** turns a row into a domain of its own, answering to this
   one, and removes the row. The new domain keeps everything the row said: its
   hexes and peasants as territory, its urban families as a settlement not yet
   on the map, its tribute and additional tax as what it pays, and the rest in
   its notes. This domain's tribute in does not change.
-- **Favors** and **duties** are rows of text.
 
 A domain dropped on a location's sheet or an organisation's is refused: hold
 a place, or set a liege, from the domain's own sheet.
@@ -135,8 +135,3 @@ a place, or set a liege, from the domain's own sheet.
 ## Notes
 
 **Notes** are the domain's own; **Judge's notes** are for you alone.
-
-## What the record does not work out
-
-The standard revenue and expense figures, morale, the treasury and the month's
-turn are not computed: each is a figure you or an imported adventure enters.

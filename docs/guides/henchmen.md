@@ -10,15 +10,15 @@ found.
 
 ## Post a search
 
-Open a location's sheet (Actors sidebar → the place) → **Recruitment** tab →
-**Recruitment postings**. The tab is there once the place has a market
-([Add a market](location.md#add-a-market)). Choose who posts under **Posting as**
-and press a tile to post that kind; press it again to close the post. A
-right-click on a tile (or Shift+F10 on a focused one) and **Directed search…**
-open the posting window, titled with the place's name; **Post & Roll
-Availability** sends it.
+On the sheet of a place with a market ([Add a market](location.md#add-a-market)):
 
-Choose what you are looking for under **Searching for**:
+1. Open the **Recruitment** tab. Pick **Marcus (L1)** under **Posting as**. Press **Directed search…**.
+2. Pick **Marcus (L1)** under **Hiring character**. Pick **Adventuring henchmen (general)** under **Searching for**.
+3. Press **Post & Roll Availability**. You see **On: 1**.
+
+The search fee comes out of the hiring character's coin. Pressing a tile posts that kind at once for whoever **Posting as** names, and
+pressing it again closes the post. A right-click on one (or Shift+F10) opens the
+same window. **Searching for** offers:
 
 - **Adventuring henchmen (general)** — the general post; covers the whole
   henchman market.

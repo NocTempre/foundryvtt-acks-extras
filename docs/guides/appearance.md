@@ -18,8 +18,11 @@ shape the book look, and they only apply while you are using it.
 
 ## Turn the ACKS look off
 
-**Settings tab → Game Settings → ACKS II — Extras → ACKS look.** Per player; it
-changes nothing for anyone else at the table.
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Pick **System style** under **ACKS look**.
+3. Press **Save Changes**.
+
+Per player; it changes nothing for anyone else at the table.
 
 | Setting | What it does |
 | --- | --- |
@@ -30,11 +33,8 @@ changes nothing for anyone else at the table.
 Book style and System style are your own choice and win over the world's on
 your seat.
 
-System style is a genuine opt-out rather than a lighter version of the same
-thing. It covers this module's own windows too — follower cards, the location
-and henchmen sheets, every dialog — not just the system's. Your roll cards in
-chat change the most visibly, because those are dressed by this module and
-nothing else.
+System style covers this module's own windows and roll cards too, not just the
+system's.
 
 Two honest limits. **It gives you the ACKS *system's* look, not a neutral
 Foundry**: the system itself paints every window header and hardcodes some of its
@@ -57,28 +57,20 @@ player:
 
 ## Choose how much styling the system's sheets take
 
-**Settings tab → Game Settings → ACKS II — Extras → ACKS styling on system
-sheets** decides how far the look reaches into the windows the ACKS *system*
-opens — the character sheet, the item sheet, its dialogs. Per player, and
-ignored under System style.
+1. Open the **Settings** sidebar tab. Press **Game Settings**.
+2. Open the **ACKS II — Extras** tab. Pick **Palette only** under **ACKS styling on system sheets**.
+3. Press **Save Changes**.
+
+This decides how far the look reaches into the windows the ACKS *system* opens.
+Per player, and ignored under System style.
 
 | Setting | What it does |
 | --- | --- |
 | **Full dress** (default) | Banners, tabs and ACKS write-in fields throughout. The character sheet opens wider to fit them |
 | **Palette only** | The system keeps its own layout, spacing and width; only the colours change |
 
-Both follow Foundry's colour scheme. This setting is how much ACKS, never whether
-dark mode works.
-
-Full dress widens the system's character sheet. The ACKS write-in fields are
-roomier than the ones that sheet was laid out around, so it is given the room
-rather than made to do without them. If you would rather keep the sheet exactly
-as the system draws it, that is what **Palette only** is for.
-
-There is no separate on/off switch for the system sheets' theme: **ACKS look →
-System style** is the opt-out, and everything stands down together — this
-module's windows and the system's — so there is no half-dressed state and
-nothing picks its colours from a different scheme than the window around it.
+Both follow Foundry's colour scheme. There is no separate on/off switch for the
+system sheets' theme: **ACKS look → System style** is the opt-out for both.
 
 ## Choose what the world opens on
 

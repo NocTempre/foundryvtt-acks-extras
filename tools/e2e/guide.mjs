@@ -6,7 +6,6 @@
  *
  *   E2E_SHOTS  any value: each picture is saved over the file the guide names;
  *              without it, under `aia-tmp/guide-shots`
- *   E2E_GUIDE  a file read in place of the guide, for a walk that must fail
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -15,13 +14,12 @@ import { ROOT } from "./env.mjs";
 import { stepsOf } from "./guide-steps.mjs";
 import { shot } from "./shot.mjs";
 
-/** @typedef {import("@playwright/test").Locator} Locator */
-/** @typedef {import("@playwright/test").Page} Page */
+/** @import { Locator, Page } from "@playwright/test" */
 /** @typedef {import("./guide-steps.mjs").Act} Act */
 /** @typedef {{ judge: Page, ledger: { create: (kind: string, data: object, options?: object) => Promise<{ uuid: string }>, track: (uuid: string, kind: string) => unknown } }} Seats what a guide's spec is handed */
 
 /** @type {(text: string) => RegExp} A control's whole text, with the count a tab may carry after it. */
-const exactly = (text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}(?:\s*\(\d+\))?\s*$`, "u");
+const exactly = (text) => new RegExp(String.raw`^\s*${text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`)}(?:\s*[([]\d+[)\]])?\s*$`, "u");
 
 /** @type {(page: Page) => Promise<Locator>} Where a step's words are looked for: the open dialog, else the window in front, else the sidebar. */
 async function front(page) {
@@ -34,11 +32,12 @@ async function front(page) {
 
 /** @type {(where: Locator, text: string) => Locator} The control that shows `text`, or names itself so where it shows a picture alone. */
 const control = (where, text) => where.locator("button, a, [role=tab], [data-action]").filter({ hasText: exactly(text) })
-  .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}]`).join(", ")));
+  .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}], [${name}^=${JSON.stringify(`${text} — `)}]`).join(", ")));
 
-/** @type {(where: Locator, text: string) => Locator} The field under the label `text`. */
+/** @type {(where: Locator, text: string) => Locator} The field under the label `text`, or named so where a table's head is all that shows. */
 const field = (where, text) => where.locator("label").filter({ hasText: text }).filter({ visible: true }).first()
-  .locator("xpath=(descendant::*|following::*)[self::input or self::select or self::textarea][1]");
+  .locator("xpath=(descendant::*|following::*)[self::input or self::select or self::textarea][1]")
+  .or(where.locator("input, select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
 
 /** @type {Record<string, [(where: Locator, act: Act, page: Page) => Locator, (at: Locator, act: Act) => Promise<unknown>]>} For each form of step, what it is done to and the doing. */
 const ACTS = {
@@ -50,6 +49,7 @@ const ACTS = {
   enter: [(where) => where.locator("input[type=text]"), (at, { what }) => at.fill(what)],
   tick: [(where, { what }) => where.locator("label, li").filter({ hasText: what }).locator("input[type=checkbox]"), (at) => at.check()],
   see: [(where, { what }) => where.getByText(what), (at) => expect(at).toBeVisible()],
+  chat: [(_where, { what }, page) => page.locator("#chat, #chat-notifications").getByText(what), (at) => expect(at).toBeVisible()],
 };
 
 /** @type {(page: Page, act: Act) => Promise<void>} Do one sentence. A window opens and closes in its own time, so the front one is asked for until it holds what the sentence names. */
@@ -64,7 +64,7 @@ async function doAct(page, act) {
 /** @type {(page: Page, slug: string, anchor: string) => Promise<void>} Do the steps under `#anchor` of `docs/guides/<slug>.md`, saving each picture a step carries. */
 export async function walkGuide(page, slug, anchor) {
   const guide = path.join(ROOT, "docs", "guides", `${slug}.md`);
-  const steps = stepsOf(fs.readFileSync(process.env["E2E_GUIDE"] ?? guide, "utf8")).get(anchor) ?? [];
+  const steps = stepsOf(fs.readFileSync(guide, "utf8")).get(anchor) ?? [];
   expect(steps.length, `numbered steps under ${slug}.md#${anchor}`).toBeGreaterThan(0);
   for (const { n, acts, shots, unread } of steps) {
     const name = `REWRITE ${slug}.md#${anchor} step ${n}`;
@@ -78,7 +78,6 @@ export async function walkGuide(page, slug, anchor) {
     }
     for (const named of shots) {
       const file = process.env["E2E_SHOTS"] ? path.resolve(path.dirname(guide), named) : path.join(ROOT, "aia-tmp", "guide-shots", path.basename(named));
-      fs.mkdirSync(path.dirname(file), { recursive: true });
       await shot(await front(page), file);
     }
   }

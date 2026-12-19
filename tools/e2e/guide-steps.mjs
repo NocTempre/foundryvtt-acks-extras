@@ -18,6 +18,7 @@ const FORMS = {
   enter: /^Type `(?<what>[^`]+)`\.$/u,
   tick: /^Tick \*\*(?<what>[^*]+)\*\*\.$/u,
   see: /^You see \*\*(?<what>[^*]+)\*\*\.$/u,
+  chat: /^The chat shows \*\*(?<what>[^*]+)\*\*\.$/u,
 };
 
 /** @type {(heading: string) => string} The anchor GitHub and the site give a heading. */

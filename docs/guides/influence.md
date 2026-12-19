@@ -31,13 +31,16 @@ it, the line marking the risk, and the modifiers that were in force.*
 
 ## Make a roll
 
-Open a character's sheet and press the speech-bubbles button in its header,
-**Roll Influence** (on the module's sheet, the **Influence** entry on the rail),
-or run the **Influence Roller** macro ([Macros](#macros)). A place with a market
+On a character's sheet (Actors sidebar tab → the character):
+
+1. Press **Influence**. Pick **Diplomacy** under **Tone**.
+2. Press **Roll**. The chat shows **Diplomacy**.
+
+On the system's own sheet the button is **Roll Influence**, in the header. The
+**Influence Roller** macro opens the same window ([Macros](#macros)). A place with a market
 has an **Influence** button under *Who is here* on its sheet (Actors sidebar → the
 place → **Contents** tab): it asks which character is speaking and opens the
-roller for them, with any slander held at that place as a row. Pick a target actor if
-there is one, and a **tone**. With the window open, targeting another token moves it to
+roller for them, with any slander held at that place as a row. With the window open, targeting another token moves it to
 that token's actor and its own rows; clearing the target leaves it where it is,
 and a window opened for a named actor (a hiring candidate, a creature's morale)
 stays on that actor. **Reset to defaults** reads the rows of the target it has.
