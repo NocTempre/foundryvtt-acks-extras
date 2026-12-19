@@ -80,12 +80,29 @@
                 {{/each}}
               </select>
             </label>
+            <label class="editor-default" data-tooltip="{{localize 'ACKS-LIB.template.dieHint'}}">
+              <span>{{localize "ACKS-LIB.template.die"}}</span>
+              <input type="text" data-axis-die="{{key}}" value="{{die}}" aria-label="{{localize 'ACKS-LIB.template.dieFor' axis=label}}">
+            </label>
           {{/if}}
+          <label class="editor-default" data-tooltip="{{localize 'ACKS-LIB.template.multiHint'}}">
+            <input type="checkbox" data-axis-multi="{{key}}" {{#if multi}}checked{{/if}}>
+            <span>{{localize "ACKS-LIB.template.multi"}}</span>
+          </label>
           <ul>
             {{#each options}}
               <li data-axis-key="{{../key}}" data-option-key="{{key}}" class="editor-option{{#if empty}} is-empty{{/if}}"
                   data-tooltip="{{localize 'ACKS-LIB.template.captureHint'}}">
                 <span>{{label}}</span>
+                <input type="text" class="editor-name" data-option-field="nameLabel" value="{{nameLabel}}"
+                       aria-label="{{localize 'ACKS-LIB.template.optionNameFor' option=label}}" data-tooltip="{{localize 'ACKS-LIB.template.optionNameHint'}}">
+                {{#if ../ranged}}
+                  <input type="number" class="editor-range" data-option-field="rollMin" min="1" step="1" value="{{rollMin}}"
+                         aria-label="{{localize 'ACKS-LIB.template.rangeFrom' option=label}}" data-tooltip="{{localize 'ACKS-LIB.template.rangeHint'}}">
+                  <span>{{localize "ACKS-LIB.template.rangeTo"}}</span>
+                  <input type="number" class="editor-range" data-option-field="rollMax" min="1" step="1" value="{{rollMax}}"
+                         aria-label="{{localize 'ACKS-LIB.template.rangeUpTo' option=label}}" data-tooltip="{{localize 'ACKS-LIB.template.rangeHint'}}">
+                {{/if}}
                 {{#if empty}}<em class="hint">{{localize "ACKS-LIB.template.emptyOption"}}</em>{{/if}}
                 <a data-action="deleteOption" data-tooltip="{{localize 'ACKS-LIB.template.deleteOption'}}"><i class="fas fa-trash"></i></a>
               </li>

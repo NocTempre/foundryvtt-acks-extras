@@ -30,10 +30,15 @@ import { MODULE_ID } from "./constants.mjs";
 import { applyStackPrototype, materializeMember, patchMember, resolveBaseActor } from "../lib/group.mjs";
 import { goodsOfBundle } from "../lib/bundles.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { byCookbookIdAsync, libraryDocsWhere } from "../lib/library.mjs";
+import { byCookbookIdAsync, cookbookFamilyOf, libraryDocsWhere } from "../lib/library.mjs";
 import { orgHostOf } from "../lib/org.mjs";
 import { docOf, unset } from "../lib/util.mjs";
+import { variantOptionOf } from "../lib/template-logic.mjs";
+import { protoKey } from "./organisation-logic.mjs";
+import { mintPrototype } from "./organisation-run.mjs";
 import { GIVEN_FLAG, KIT_BASE_FLAG, OFFICER_FLAG, equipGoods, factsOf, heldKit, heldOfficerKit, hideStackKit, isKitRow, kindCounts, kitGroups, kitOf, officerCandidates, officerFactsOf, pickAt, reach, stackLabel, statPlan, suitReading } from "./kit-logic.mjs";
+
+/** @typedef {import("../lib/library.mjs").LibraryDoc} LibraryDoc */
 
 /** Every kit the world and the library hold: bundles with the kit flag, one per cookbook id, the world's copy first. */
 export async function kitBundles() {
@@ -106,14 +111,43 @@ async function stampedGoods(bundle, scope) {
 }
 
 /**
- * The mount a kit names by creature register id, as a stack records it (`gen.mount`): the library's creature
- * of that cookbook id or uuid, one to each body, or null where the kit names none or the library holds none.
+ * What a kit's mount id stands for in the library: the creature of that cookbook id or uuid, or, for an
+ * entry the import folds into a family, the family template and its variant option. Null where it holds neither.
  * @param {string | undefined} id
+ * @returns {Promise<{creature?: LibraryDoc, family?: LibraryDoc, variant?: string, name: string, familyId?: string} | null>}
  */
-export async function mountOf(id) {
+async function mountSource(id) {
   if (!id) return null;
-  const creature = (await byCookbookIdAsync("Actor", id)) ?? (id.includes("Actor.") ? await fromUuid(id).catch(() => null) : null);
-  return creature?.uuid ? { uuid: creature.uuid, label: creature.name ?? "", perBody: 1 } : null;
+  const creature = (await byCookbookIdAsync("Actor", id)) ?? (id.includes("Actor.") ? /** @type {LibraryDoc | null} */ (await fromUuid(id).catch(() => null)) : null);
+  if (creature?.uuid) return { creature, name: creature.name ?? "" };
+  const folded = cookbookFamilyOf(id);
+  const family = folded ? await byCookbookIdAsync("Actor", folded.family) : null;
+  const option = family ? variantOptionOf(family, folded.variant) : null;
+  return option ? { family, variant: folded.variant, name: option.nameLabel ?? option.label ?? "", familyId: folded.family } : null;
+}
+
+/**
+ * The name of the creature a kit's mount id stands for, "" where the library holds none. It makes nothing.
+ * @param {string | undefined} id
+ * @returns {Promise<string>}
+ */
+export const mountLabel = async (id) => (await mountSource(id))?.name ?? "";
+
+/**
+ * The mount a kit names, as a stack records it (`gen.mount`): one creature to each body, or null where the kit
+ * names none or the library holds none. A variant of a family is made from its template once and shared by
+ * every stack that rides it, marked as the group generator marks its own, so a Delete cleans it up.
+ * @param {string | undefined} id
+ * @returns {Promise<{uuid: string, label: string, perBody: number} | null>}
+ */
+async function mountOf(id) {
+  const found = await mountSource(id);
+  if (!found) return null;
+  if (found.creature) return { uuid: found.creature.uuid, label: found.name, perBody: 1 };
+  // A seat that may not create an actor rides only a creature already made.
+  const spec = { kind: "cell", variant: found.variant, family: found.familyId };
+  const made = /** @type {{actor: Actor.Stored} | null} */ (await mintPrototype(/** @type {Actor} */ (found.family), spec, protoKey(spec), { mayMake: game.user.can("ACTOR_CREATE") }));
+  return made ? { uuid: made.actor.uuid, label: made.actor.name, perBody: 1 } : null;
 }
 
 /** What a stack's own base is marked with: the group and the key the stack stands under now. */

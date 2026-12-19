@@ -1,0 +1,2 @@
+- What an axis of a template rolls can be set by hand (Actors sidebar tab → open a template → Edit structure): its die, the range each option takes on it, whether its options are add-ons picked by hand, and the word each option gives the generated name.
+- A part of a creature's encounter recipe takes every shape an import writes (Actors sidebar tab → open a monster → Ecology tab → Organisation… → the pencil beside a part): a share or a count for every so many, what it is counted of, how it rounds, and the unit it is thrown per.

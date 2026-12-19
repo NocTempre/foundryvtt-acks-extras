@@ -11,6 +11,7 @@ import { judgeLine } from "../../lib/library.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { playerOwned } from "../character-binding.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
+import { slugLabel } from "../table-extract.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { POST_SOURCE_IDS } from "../post-sources.mjs";
 
@@ -224,6 +225,25 @@ export const cookbookEntry = (fullId) => {
 export const cookbookCite = (fullId) => {
   const cite = cookbookEntry(fullId)?.entry?.cite;
   return typeof cite === "string" ? cite.trim() : "";
+};
+
+/**
+ * The family template a loaded cookbook folds an entry into, and the key of the
+ * variant option that stands for it; null for an entry of its own and before
+ * the cookbook has loaded.
+ * @param {string} fullId
+ * @returns {{family: string, variant: string}|null}
+ */
+export const cookbookFamilyOf = (fullId) => {
+  const { id } = splitId(fullId);
+  const books = /** @type {Iterable<{families?: Record<string, {members?: {id: string, variant: string}[]}>}>} */ (data.books.values());
+  for (const cb of books) {
+    for (const [family, fam] of Object.entries(cb.families ?? {})) {
+      const member = (fam.members ?? []).find((m) => m.id === id);
+      if (member) return { family, variant: slugLabel(member.variant) };
+    }
+  }
+  return null;
 };
 
 /**

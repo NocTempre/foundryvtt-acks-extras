@@ -1,0 +1,1 @@
+- A mounted troop kit brings its horse when the horse is one variant of an imported family (Actors sidebar tab → open a group → Kits): the first such kit makes the creature from the family's template, and later ones share it.

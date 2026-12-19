@@ -731,6 +731,24 @@
   border-color: var(--acks-focus-color);
 }
 
+.acks-lib-template-sheet .editor-option > span:first-child {
+  flex: 1 1 6rem;
+}
+
+.acks-lib-template-sheet .editor-option .editor-name {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
+.acks-lib-template-sheet .editor-default input[type="checkbox"] {
+  flex: none;
+}
+
+.acks-lib-template-sheet .editor-option .editor-range {
+  flex: 0 0 4rem;
+  min-width: 0;
+}
+
 .acks-lib-template-sheet .editor-option.is-empty span {
   opacity: 0.7;
 }

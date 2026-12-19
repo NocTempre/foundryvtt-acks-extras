@@ -24,7 +24,7 @@ import { hostGenOf, unitsOf } from "../lib/org.mjs";
 import { templateOf } from "../lib/org-chart-ui-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import {
-  LINKED_ROLES, RECIPE_TEXT, addPart, linkChanges, readCopyAt, readStored, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
+  LINKED_ROLES, addPart, linkChanges, readCopyAt, readStored, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
 } from "./recipe-editor-logic.mjs";
 import { RECIPE_STATES, buildContext, changesFor, doorOf, extrasAt, problemsOf } from "./recipe-editor-view.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -261,7 +261,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     const part = recipeAt(this.#doc, this.#target).find((p) => p?.key === key);
     if (!part) return notifyGuidance("warn", say("notice.noPart"));
     const made = changesFor(field, value, part, word);
-    const mine = made.ok ? problemsOf(part, made.changes).filter((p) => p.field === field) : [{ field: "count", key: RECIPE_TEXT.problemCount }];
+    const mine = made.ok ? problemsOf(part, made.changes).filter((p) => p.field === field) : [{ field: String(field), key: made.key }];
     if (mine.length) {
       const base = this.#draftWithout(field) ?? { key: part.key, values: {}, problems: [] };
       this.#draft = { key: part.key, values: { ...base.values, [field]: value }, problems: [...base.problems, ...mine] };

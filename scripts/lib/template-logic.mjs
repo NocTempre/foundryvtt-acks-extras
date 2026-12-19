@@ -939,6 +939,64 @@ export function setAxisDefault(axes, axisKey, optionKey) {
 }
 
 /**
+ * A copy of `axes` with one axis's die set ("" for none), or null for a text no
+ * roll reads. A multi axis never rolls and is returned unchanged.
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {string} axisKey
+ * @param {string} text
+ * @returns {TemplateAxis[] | null}
+ */
+export function setAxisDie(axes, axisKey, text) {
+  const die = text.replaceAll(/\s+/gu, "").toLowerCase();
+  if (die !== "" && !facesOf(die)) return null;
+  return (axes ?? []).map((axis) => (axis.key === axisKey && !axis.multi ? { ...axis, roll: die } : { ...axis }));
+}
+
+/**
+ * A copy of `axes` with one axis made add-ons (any number of its options, each
+ * picked by hand, none rolled) or put back to one choice.
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {string} axisKey
+ * @param {boolean} multi
+ * @returns {TemplateAxis[]}
+ */
+export const setAxisMulti = (axes, axisKey, multi) => (axes ?? []).map((axis) => (axis.key === axisKey ? { ...axis, multi } : { ...axis }));
+
+/**
+ * A copy of `axes` with the word one option gives a generated name set. Blank
+ * gives none; the option's own label is stored as "follow the label".
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {{axis: string, option: string}} at
+ * @param {string} text
+ * @returns {TemplateAxis[]}
+ */
+export const setOptionName = (axes, at, text) =>
+  (axes ?? []).map((axis) =>
+    axis.key === at.axis
+      ? { ...axis, options: (axis.options ?? []).map((o) => (o.key === at.option ? { ...o, nameLabel: text.trim() === o.label ? null : text.trim() } : o)) }
+      : { ...axis });
+
+/**
+ * A copy of `axes` with one end of one option's range on the axis die set (blank
+ * leaves that end open), or null where the text is no whole number from 1 or the
+ * range would run backwards.
+ * @param {TemplateAxis[] | null | undefined} axes
+ * @param {{axis: string, option: string, end: "rollMin" | "rollMax"}} at
+ * @param {string} text
+ * @returns {TemplateAxis[] | null}
+ */
+export function setOptionRange(axes, at, text) {
+  const typed = text.trim();
+  if (typed !== "" && !/^[1-9]\d*$/u.test(typed)) return null;
+  const value = typed === "" ? null : parseInt(typed, 10);
+  const held = (axes ?? []).find((a) => a.key === at.axis)?.options?.find((o) => o.key === at.option);
+  const next = { rollMin: held?.rollMin ?? null, rollMax: held?.rollMax ?? null, [at.end]: value };
+  if (next.rollMin !== null && next.rollMax !== null && next.rollMin > next.rollMax) return null;
+  return (axes ?? []).map((axis) =>
+    axis.key === at.axis ? { ...axis, options: (axis.options ?? []).map((o) => (o.key === at.option ? { ...o, ...next } : o)) } : { ...axis });
+}
+
+/**
  * A copy of `axes` with one option removed from one axis. The axis's `default`
  * is cleared when it named the removed option.
  * @param {TemplateAxis[] | null | undefined} axes

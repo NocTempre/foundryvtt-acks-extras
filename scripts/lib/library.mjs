@@ -629,6 +629,17 @@ export function cookbookCite(id) {
 }
 
 /**
+ * The family template and variant option the importer folds an entry into, read
+ * through its api; null for an entry of its own or with no importer.
+ * @param {string} id a cookbook id
+ * @returns {{family: string, variant: string} | null}
+ */
+export function cookbookFamilyOf(id) {
+  const api = /** @type {{importer?: {cookbookFamilyOf?: (id: string) => {family: string, variant: string} | null}} | undefined} */ (/** @type {unknown} */ (globalThis.acksExtras));
+  return api?.importer?.cookbookFamilyOf?.(id) ?? null;
+}
+
+/**
  * The index fields the library's readers rely on, by document type, beyond the
  * core ones. An index row carries a flag only once its path is declared in
  * `CONFIG.<Type>.compendiumIndexFields` and a client `getIndex()` has been

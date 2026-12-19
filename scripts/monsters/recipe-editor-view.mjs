@@ -10,12 +10,13 @@
  * button: the context carries `canWrite` and the template draws nothing that
  * writes without it.
  */
-import { RECIPE_BODIES, RECIPE_ROLES } from "./config.mjs";
+import { RECIPE_BODIES, RECIPE_ROLES, RECIPE_ROUNDS } from "./config.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { axesOf } from "../lib/template-logic.mjs";
+import { partKind } from "../importer/ecology-recipe.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { LINKED_ROLES, editorRows, handCount, laid, mountBeastLink, parseCount, recipeTarget, validatePart } from "./recipe-editor-logic.mjs";
+import { LINKED_ROLES, RECIPE_TEXT, editorRows, handCount, laid, mountBeastLink, parseCount, recipeTarget, validatePart } from "./recipe-editor-logic.mjs";
 
 /** The lang root the editor's strings sit under (`<root>.recipe.*`). */
 export const MONSTERS_LANG = "ACKS-MONSTERS";
@@ -34,9 +35,18 @@ const text = (v) => (v === null || v === undefined ? "" : String(v));
 /*  One change from one control                  */
 /* -------------------------------------------- */
 
+/** @typedef {{dice?: string, literal?: number | null, ratioOf?: string, percent?: number | null, round?: string, perUnit?: string, forEvery?: number | null}} PartCount  a part's stored `count` */
+/** @typedef {{key?: string, role?: string, label?: string, count?: PartCount}} RecipePart  the fields the count's controls read */
+
+/** Whether the roll reads what a part's count is of: a Units row is sized by its encounter line, and one leader leads each unit. */
+const readsShare = (/** @type {RecipePart | null | undefined} */ part) => partKind(part) !== "size" && part?.role !== "leader";
+
+/** What a part's count is of, the bodies where it names nothing. */
+const baseOf = (/** @type {RecipePart} */ part) => (blank(part.count?.ratioOf) ? RECIPE_BODIES : text(part.count?.ratioOf));
+
 /**
- * A count field's text as the `changes` it makes to `part`. A share part keeps
- * its `ratioOf` and takes a typed percentage as its new `percent`; a count for
+ * A count field's text as the `changes` it makes to `part`. A percentage is a
+ * share, of what the count was already of, else of the bodies; a count for
  * every so many keeps its `ratioOf` and block size and takes a typed die or
  * figure as the one thrown per block; any other text is `parseCount`'s (a
  * figure, a die, or blank to clear).
@@ -48,24 +58,78 @@ export function countEdit(input, part) {
   const t = text(input).trim();
   const blocks = Number(part?.count?.forEvery) > 0 && !blank(part?.count?.ratioOf);
   const share = /^(\d+(?:\.\d+)?)\s*%$/.exec(t);
-  if (share && !blank(part?.count?.ratioOf) && !blocks) return { ok: true, count: { percent: Number(share[1]) } };
+  if (share && readsShare(part)) return { ok: true, count: { dice: "", literal: null, forEvery: null, ratioOf: baseOf(part), percent: Number(share[1]) } };
   const read = parseCount(t);
   if (blocks && read.ok && (read.count.dice || read.count.literal !== null)) return { ok: true, count: { ...read.count, ratioOf: part.count.ratioOf, forEvery: part.count.forEvery } };
   return read;
 }
 
 /**
+ * What a count is of, set by hand. Nothing makes it a count of its own, which
+ * a percentage cannot be, so a share clears with it; a count that stood alone
+ * is thrown once for every one of what is named until For every says otherwise.
+ * A share of the units divides them and is a percentage only.
+ * @param {string} of
+ * @param {RecipePart} part
+ * @returns {PartCount | null} the count's changes, or null where the count cannot be of it
+ */
+function countOfEdit(of, part) {
+  const count = part.count ?? {};
+  if (!of) return { ratioOf: "", percent: null, forEvery: null };
+  if (!blank(count.percent)) return { ratioOf: of };
+  if (of === UNITS_SHARE || (blank(count.dice) && blank(count.literal))) return null;
+  return { ratioOf: of, forEvery: Number(count.forEvery) > 0 ? count.forEvery : 1 };
+}
+
+/**
+ * A block size, set by hand: blank makes the count one of its own; a figure
+ * counts blocks of the bodies where the count names nothing.
+ * @param {string} typed
+ * @param {RecipePart} part
+ * @returns {PartCount | null} the count's changes, or null where the figure is not one or the count is no die or figure
+ */
+function forEveryEdit(typed, part) {
+  const count = part.count ?? {};
+  const t = typed.trim();
+  if (blank(count.dice) && blank(count.literal)) return null;
+  if (!t) return { ratioOf: "", forEvery: null };
+  return /^[1-9]\d*$/u.test(t) ? { ratioOf: baseOf(part), forEvery: Number(t) } : null;
+}
+
+/**
+ * The change a control of the count makes, or null for a control of anything else.
+ * @param {string} field
+ * @param {string|boolean} value
+ * @param {RecipePart} part
+ * @returns {{ok: boolean, changes?: {count: PartCount}, key?: string} | null}
+ */
+function countChange(field, value, part) {
+  const typed = text(value);
+  const of = (/** @type {PartCount | null | undefined} */ count, /** @type {string} */ key) => (count ? { ok: true, changes: { count } } : { ok: false, key });
+  switch (field) {
+    case "count": return of(countEdit(typed, part).count, RECIPE_TEXT.problemCount);
+    case "countOf": return of(countOfEdit(typed, part), RECIPE_TEXT.problemCountOf);
+    case "forEvery": return of(forEveryEdit(typed, part), RECIPE_TEXT.problemForEvery);
+    case "round": return of({ round: typed }, "");
+    case "perUnit": return of({ perUnit: typed.trim() }, "");
+    default: return null;
+  }
+}
+
+/**
  * The `changes` the one control that fired makes, for `savePart`: only that
  * control's field is named, so a field left alone is never rewritten (a share's
  * `ratioOf`, or the other words of `when.units`, survive a change elsewhere).
- * `ok: false` is a count the editor cannot read.
+ * `ok: false` is a value the editor cannot read, with the lang `key` that says what it takes.
  * @param {string} field the control's `data-field`
  * @param {string|boolean} value its value; a unit word's checkbox gives a boolean
  * @param {object} part the stored part
  * @param {string} [word] the unit word of a `unit` checkbox
- * @returns {{ok: boolean, changes?: object}}
+ * @returns {{ok: boolean, changes?: object, key?: string}}
  */
 export function changesFor(field, value, part, word = "") {
+  const count = countChange(field, value, part);
+  if (count) return count;
   switch (field) {
     case "label": case "role": case "cite": case "chance": return { ok: true, changes: { [field]: value } };
     case "morale": return { ok: true, changes: { moraleWhileAlive: value } };
@@ -74,10 +138,6 @@ export function changesFor(field, value, part, word = "") {
     case "unit": {
       const have = (part?.when?.units ?? []).filter((u) => u.toLowerCase() !== word.toLowerCase());
       return { ok: true, changes: { when: { units: value ? [...have, word] : have } } };
-    }
-    case "count": {
-      const r = countEdit(value, part);
-      return r.ok ? { ok: true, changes: { count: r.count } } : { ok: false };
     }
     default: return { ok: false };
   }
@@ -209,6 +269,42 @@ function rowView(row, { recipe, editKey, canWrite, loc }) {
 /*  A part in edit                               */
 /* -------------------------------------------- */
 
+/** The `ratioOf` of a share that divides the units themselves. */
+const UNITS_SHARE = "unit";
+
+/** @typedef {{textField: (name: string, stored: string) => object, numberField: (name: string, stored: number | string, blankFigure: boolean) => object, selectField: (name: string, stored: string, options: {value: string, label: string}[]) => object}} FieldMakers */
+
+/**
+ * The controls of what a count is of, for a part whose roll reads them (`readsShare`).
+ * Rounding is drawn for a share or a block, the per-unit word for a count of its own.
+ * @param {unknown} stored the part, a `RecipePart`
+ * @param {unknown} parts the recipe's parts
+ * @param {FieldMakers} make
+ * @param {unknown} say a lang key's text
+ * @returns {object[]}
+ */
+function countFields(stored, parts, { textField, numberField, selectField }, say) {
+  const part = /** @type {RecipePart} */ (stored);
+  const recipe = /** @type {RecipePart[]} */ (parts);
+  const loc = /** @type {(key: string) => string} */ (say);
+  if (!readsShare(part)) return [];
+  const { ratioOf = "", round = "", perUnit = "", percent = null, forEvery = null } = part.count ?? {};
+  const bases = [
+    { value: "", label: loc(K("count.itself")) },
+    { value: RECIPE_BODIES, label: loc(K("count.ofBodies")) },
+    ...(part.role === "body" ? [{ value: UNITS_SHARE, label: loc(K("count.ofUnits")) }] : []),
+    ...recipe.filter((p) => p.role === "body" && p.key !== part.key && partKind(p) !== "size").map((p) => ({ value: p.key ?? "", label: text(p.label) || text(p.key) })),
+  ];
+  // A stored base the list does not name (a printed word for the bodies) stays what it is.
+  if (!new Set(bases.map((b) => b.value)).has(ratioOf)) bases.push({ value: ratioOf, label: ratioOf });
+  return [
+    selectField("countOf", ratioOf, bases),
+    ...(percent !== null ? [] : [numberField("forEvery", forEvery ?? "", forEvery === null)]),
+    ...(ratioOf || round ? [selectField("round", round, [{ value: "", label: loc(K("round.none")) }, ...Object.keys(RECIPE_ROUNDS).map((r) => ({ value: r, label: loc(K(`round.${r}`)) }))])] : []),
+    ...(!ratioOf || perUnit ? [textField("perUnit", perUnit)] : []),
+  ];
+}
+
 /**
  * The fields of the part in edit and what sits around them. A field shows what a
  * hand typed and `savePart` refused (the draft) over what is stored, with its problem
@@ -232,6 +328,7 @@ function editView(part, row, ctx) {
     textField("label", part.label),
     selectField("role", part.role, [{ value: "", label: loc(K("role.none")) }, ...Object.keys(RECIPE_ROLES).map((r) => ({ value: r, label: loc(K(`role.${r}`)) }))]),
     { ...textField("count", row.count.text), tip: figureTip(!row.count.text) },
+    ...countFields(part, ctx.recipe, { textField, numberField, selectField }, loc),
     numberField("chance", row.chance ?? "", row.chance === null),
     selectField("state", part.when?.state ?? "", [{ value: "", label: loc(K("state.either")) }, ...RECIPE_STATES.map((s) => ({ value: s, label: loc(K(`state.${s}`)) }))]),
     numberField("morale", part.moraleWhileAlive ?? "", part.moraleWhileAlive == null),

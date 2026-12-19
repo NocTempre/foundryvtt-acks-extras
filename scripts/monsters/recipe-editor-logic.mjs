@@ -29,6 +29,8 @@ export const RECIPE_TEXT = Object.freeze({
   tipRead: "ACKS-MONSTERS.recipe.tip.read",
   problemChance: "ACKS-MONSTERS.recipe.problem.chance",
   problemCount: "ACKS-MONSTERS.recipe.problem.count",
+  problemCountOf: "ACKS-MONSTERS.recipe.problem.countOf",
+  problemForEvery: "ACKS-MONSTERS.recipe.problem.forEvery",
   problemLink: "ACKS-MONSTERS.recipe.problem.link",
   problemFixedHp: "ACKS-MONSTERS.recipe.problem.fixedHp",
 });

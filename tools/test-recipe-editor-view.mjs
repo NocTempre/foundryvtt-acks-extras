@@ -132,11 +132,14 @@ t("a unit word's checkbox keeps the part's other words", () => {
   assert.equal(next.find((p) => p.key === "leader-chief").origin, "");
 });
 
-t("a for-every count keeps what it counts and its block size when a die or figure is typed, and takes no percentage", () => {
+t("a for-every count keeps what it counts and its block size when a die or figure is typed, and a percentage makes it a share of the same", () => {
   const dep = part("dep", "dependant", { count: { dice: "3d5", ratioOf: "bodies", forEvery: 6 } });
   assert.deepEqual(countEdit("3d4", dep), { ok: true, count: { dice: "3d4", literal: null, ratioOf: "bodies", percent: null, forEvery: 6 } });
   assert.deepEqual(countEdit("2", dep), { ok: true, count: { dice: "", literal: 2, ratioOf: "bodies", percent: null, forEvery: 6 } });
-  assert.equal(countEdit("40%", dep).ok, false, "a percentage is a count only for a share");
+  assert.deepEqual(countEdit("40%", dep), { ok: true, count: { dice: "", literal: null, forEvery: null, ratioOf: "bodies", percent: 40 } });
+  assert.deepEqual(changesFor("forEvery", "", dep).changes.count, { ratioOf: "", forEvery: null });
+  assert.deepEqual(changesFor("forEvery", "8", IMPORT[4]).changes.count, { ratioOf: "bodies", forEvery: 8 });
+  assert.equal(changesFor("countOf", "unit", dep).ok, false, "a share of the units is a percentage");
   assert.deepEqual(countEdit("", dep), { ok: true, count: { dice: "", literal: null, ratioOf: "", percent: null, forEvery: null } }, "blank clears the count whole");
   const recipe = [...clone(IMPORT), dep];
   const saved = savePart(recipe, recipe, "dep", changesFor("count", "3d4", dep).changes);
@@ -145,11 +148,11 @@ t("a for-every count keeps what it counts and its block size when a die or figur
 
 t("a share keeps its ratio when a percentage is typed, and a figure typed over it replaces the share", () => {
   const share = IMPORT[2];
-  assert.deepEqual(countEdit("55%", share), { ok: true, count: { percent: 55 } });
-  assert.deepEqual(countEdit("40%", share), { ok: true, count: { percent: 40 } });
+  assert.deepEqual(countEdit("55%", share), { ok: true, count: { dice: "", literal: null, forEvery: null, ratioOf: "unit", percent: 55 } });
+  assert.deepEqual(countEdit("40%", share), { ok: true, count: { dice: "", literal: null, forEvery: null, ratioOf: "unit", percent: 40 } });
   assert.equal(countEdit("3", share).count.ratioOf, "");
   assert.equal(countEdit("1d8", share).count.dice, "1d8");
-  assert.equal(countEdit("55%", IMPORT[0]).ok, false, "a percentage is a count only for a share");
+  assert.equal(countEdit("55%", IMPORT[0]).ok, false, "a Units row is sized by its line and takes no share");
   const same = savePart(clone(IMPORT), IMPORT, "archers", changesFor("count", "40%", share).changes);
   assert.equal(same.find((p) => p.key === "archers").origin, REGISTER_ORIGIN);
   const other = savePart(clone(IMPORT), IMPORT, "archers", changesFor("count", "55%", share).changes);

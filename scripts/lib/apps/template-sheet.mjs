@@ -10,7 +10,7 @@
 import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { askOne } from "../ask.mjs";
 import { generateFromTemplate, readyForSheet } from "../template-generate.mjs";
-import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
+import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, setAxisDie, setAxisMulti, setOptionName, setOptionRange, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
 import { enrichFor } from "../secrets.mjs";
 import { notifyGuidance } from "../notify.mjs";
@@ -28,8 +28,8 @@ import { loadable } from "../rules/rule-set.mjs";
 /** @typedef {foundry.applications.sheets.ActorSheetV2.RenderOptions & {isFirstRender: boolean}} PrepareOptions */
 /** @typedef {string | string[]} Pin  the option key picked on an axis, the keys picked on a multi axis */
 /** @typedef {{src: string, none: boolean, alt: string, tip: string}} PictureView */
-/** @typedef {{key: string, label: string, unavailable: boolean, tip: string, selected: boolean, isDefault: boolean, empty: boolean}} OptionView */
-/** @typedef {{key: string, label: string, tip: string, multi: boolean, canDefault: boolean, rollLabel: string, derived: boolean, pinned: Pin, canRoll: boolean, rollPinLabel: string, rollPin: string, rollSelected: boolean, options: OptionView[]}} AxisView */
+/** @typedef {{key: string, label: string, unavailable: boolean, tip: string, selected: boolean, isDefault: boolean, empty: boolean, rollMin: number | "", rollMax: number | "", nameLabel: string}} OptionView */
+/** @typedef {{key: string, label: string, tip: string, multi: boolean, canDefault: boolean, die: string, ranged: boolean, rollLabel: string, derived: boolean, pinned: Pin, canRoll: boolean, rollPinLabel: string, rollPin: string, rollSelected: boolean, options: OptionView[]}} AxisView */
 /** @typedef {{sys: TemplateSystem, bandOf: BandOf | null, carryOf: CarryOf | null, cite: string, others: Record<string, string>}} AxisReads  what one axis's view reads beside it */
 /** @typedef {RenderContext & {editable: boolean, canGenerate: boolean, showControls: boolean, system: Actor.Implementation["system"], actor: Actor.Implementation, isStub: boolean, base: {uuid: string, name: string} | null, picture: PictureView, editing: boolean, axes?: AxisView[], hasMenu?: boolean, menuNote?: string, biographyHTML: string, partNotImported?: string}} TemplateContext */
 
@@ -380,6 +380,9 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
       multi: Boolean(axis.multi),
       // A multi axis never reads a default, so edit mode draws no Default select for it.
       canDefault: !axis.multi,
+      die: axis.roll ?? "",
+      // The ranges are read only off the axis's own die: a banded axis takes them from its table.
+      ranged: !axis.multi && !axisIsBanded(axis) && Boolean(axis.roll),
       rollLabel: rollLabelOf(axis, fallback),
       derived: Boolean(axis.derive?.from) && Boolean(this.#baseUuid),
       pinned: held ?? "",
@@ -414,6 +417,9 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
         ...row,
         selected: axis.multi ? Array.isArray(held) && held.includes(o.key) : (held ?? "") === o.key,
         isDefault: !axis.multi && Boolean(axis.default) && axis.default === o.key,
+        rollMin: o.rollMin ?? "",
+        rollMax: o.rollMax ?? "",
+        nameLabel: o.nameLabel ?? o.label ?? "",
         empty: !Object.keys(o.merge ?? {}).length && !(o.items ?? []).length,
       }];
     });
@@ -528,6 +534,49 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
         void this.#setDefault(sel.dataset["axis"], sel.value);
       });
     }
+    this.#bindDice(root);
+  }
+
+  /**
+   * Edit mode: an axis's die and add-ons tick, and each option's name and range, write as typed.
+   * @param {HTMLElement} root the part drawn
+   */
+  #bindDice(root) {
+    for (const box of root.querySelectorAll("input[data-axis-die]")) {
+      if (!isInput(box)) continue;
+      box.addEventListener("change", () => {
+        this.#writeAxes(setAxisDie(storedAxes(this.actor), box.dataset["axisDie"] ?? "", box.value), "ACKS-LIB.template.warn.die").catch(console.error);
+      });
+    }
+    for (const box of root.querySelectorAll("input[data-axis-multi]")) {
+      if (!isInput(box)) continue;
+      box.addEventListener("change", () => {
+        this.#writeAxes(setAxisMulti(storedAxes(this.actor), box.dataset["axisMulti"] ?? "", box.checked), "").catch(console.error);
+      });
+    }
+    for (const box of root.querySelectorAll("input[data-option-field]")) {
+      const row = box.closest("[data-axis-key][data-option-key]");
+      if (!isInput(box) || !isElement(row)) continue;
+      const at = { axis: row.dataset["axisKey"] ?? "", option: row.dataset["optionKey"] ?? "" };
+      box.addEventListener("change", () => {
+        const end = box.dataset["optionField"];
+        const axes = storedAxes(this.actor);
+        const next = end === "rollMin" || end === "rollMax" ? setOptionRange(axes, { ...at, end }, box.value) : setOptionName(axes, at, box.value);
+        this.#writeAxes(next, "ACKS-LIB.template.warn.range").catch(console.error);
+      });
+    }
+  }
+
+  /**
+   * Write the axes an edit made, or say why it was refused (null); either way the sheet shows what is stored.
+   * @param {TemplateAxis[] | null} axes
+   * @param {string} refusal the notice's lang key
+   * @returns {Promise<void>}
+   */
+  async #writeAxes(axes, refusal) {
+    if (axes) await this.#write({ "system.axes": axes });
+    else notifyGuidance("warn", game.i18n.localize(refusal));
+    void this.render();
   }
 
   /** Multi-select axes pin an ARRAY of checked options (stacked add-ons). */

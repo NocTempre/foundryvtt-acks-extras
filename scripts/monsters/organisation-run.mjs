@@ -114,11 +114,13 @@ const mintedFor = (key) => [...game.actors].find((a) => a.flags?.[MODULE_ID]?.[O
  * @param {Actor} family the family template
  * @param {object} spec the prototype spec
  * @param {string} protoKey its key
+ * @param {{mayMake?: boolean}} [options] `mayMake: false` answers only an actor already minted
  * @returns {Promise<{actor: Actor, made: boolean}|null>}
  */
-export async function mintPrototype(family, spec, protoKey) {
+export async function mintPrototype(family, spec, protoKey, { mayMake = true } = {}) {
   const held = mintedFor(protoKey);
   if (held) return { actor: held, made: false };
+  if (!mayMake) return null;
   const actor = await generateFromTemplate(family, { pins: pinsOf(spec, {}, family), noRoll: ROLE_NO_ROLL });
   if (!actor) return null;
   await actor.update({ [`flags.${MODULE_ID}.${ORG_PROTOTYPE_FLAG}`]: protoKey });
