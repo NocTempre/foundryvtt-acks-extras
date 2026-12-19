@@ -56,45 +56,15 @@ GitHub follows, and the sync re-points the link at the published page
 ([DECISIONS.md](DECISIONS.md) §18). Anything else in the repo is linked by its
 full GitHub URL: a relative path out of `guides/` has no page on the site.
 
-The sync exits non-zero if a setting key cannot be resolved, a feature that
-registers a setting is missing from the lists in `tools/extract-settings.mjs`,
-`GALLERY.md` points at a missing screenshot, the sidebar and `guides/` disagree,
-or a guide links to a guide that is not there. `npm run validate` runs it, so a
-change that breaks one is caught before the push and again in CI rather than
-published quietly.
-
-Three more conditions belong to the compendia reference. The sync exits
-non-zero when the README, a guide or a hand-written site page names a
-compendium pack `module.json` declared once and declares no longer
-([DECISIONS.md](DECISIONS.md) §20). It does the same for a macro the pack held
-once and holds no longer (§22). Both checks
-read git history, so a shallow checkout, CI's included, prints a note for each
-and checks nothing. It also exits non-zero when a compendium type the importer
-keeps has no brief in `tools/extract-library.mjs`, which is where the site
-says in its own words what each of those compendiums is (§21).
-
-The module map and the API pages add one more: the sync exits non-zero when an
-import names no file, or a key of the namespace cannot be followed to a
-declaration (§26). `tools/test-reference.mjs` holds the same render to the
-source in `npm test`.
-
-A call meant for a macro or another module is published from its own file:
-the file ends with `export const publicApi = { … }`, and the feature's entry
-places that object on its namespace, as a group or spread at the top. The same
-two checks fail when a `publicApi` reaches no key, when a file with one is also
-reached another way, when a call in one has no docstring, when a key it
-reaches is reached twice, and when the README or a doc under `docs/` (the logs,
-`wip/`, `releases/` and `site/` aside) writes an `acksExtras.<feature>.<path>`
-the namespace does not hold. A doc names a call by that full path, since a bare
-name is invisible to the check (§31).
+The sync exits non-zero where what it publishes no longer matches the repo: a
+setting, screenshot, guide link, pack or macro name, import or namespace key
+that resolves to nothing. `npm run validate` runs it; the conditions are ruled in
+[DECISIONS.md](DECISIONS.md) §20–22, §26 and §31. A call meant for a macro or
+another module is published through its file's `publicApi`, and a doc names it by
+its full `acksExtras.<feature>.<path>`, since a bare name is invisible to the check.
 
 ## Not shipped
 
 None of `docs/` is in `module.zip` — the release artifact carries the Foundry
 runtime plus the root README and LICENSE, and Foundry never reads a markdown
 file out of a module directory. These are read on GitHub.
-
-That exclusion is a `docs/*` pattern in the release workflow, which is why the
-site lives under `docs/` rather than at the repo root: it needs no change to the
-workflow to stay out of the zip. Verified against a published artifact —
-`module.zip` carries no `docs/` entries at any depth.

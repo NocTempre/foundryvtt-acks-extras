@@ -263,12 +263,9 @@ whose `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` is absent cannot tag a release.
 Live checks outside a release keep the skip
 (`live-testing.md`, "Environment").
 
-**Where the smoke walk runs.** Where the machine file reserves the main server,
-the smoke walk runs on a test node nobody is seated on (`live-testing.md`,
-"Test nodes"). The machine tool's pack install first carries the release's
-packs and `module.json` there. The walk takes that node's origin, and the
-release report names the node (`docs/DECISIONS.md`, 2026-11-27, "A release's
-smoke walk runs on a test node").
+**Where the smoke walk runs.** On a test node nobody is seated on where the
+machine file reserves the main server (`live-testing.md`, "Test nodes";
+`docs/DECISIONS.md`, 2026-11-27); the release report names the node.
 
 **The walk-result gate.** A module with a Playwright harness
 (`tools/e2e`) records its runs; the preflight's `live-walks` check runs on every
@@ -292,8 +289,6 @@ that touches its feature, or on the owner's ask.
 A spec run takes no landing lease; one whose runtime tree moved during it is
 refused as stale (`docs/DECISIONS.md`, 2026-12-02). A draft or fault run records nothing.
 
-- **Required.** The smoke, and no other of the module's own. A spec is written with the fix or the
-  slice that touches its surface (`CLAUDE.md`, "Sizing the task").
 - **Classifying a non-pass.** The command
   `node tools/e2e/results.mjs classify <walk> <T-id> defect|world-state|stale-walk|environment`
   checks the bug-intake ledger row at that moment (the ledger's path comes
@@ -333,15 +328,6 @@ that image is, visible at a glance. A log roll (`tools/logs.mjs roll`) lists the
 removal (the tag keeps them). README and release notes link to `GALLERY.md`, never to a raw PNG
 path, so the links survive the next refresh.
 
-```markdown
-| Feature | What it shows | Shot |
-|---|---|---|
-| Locations | A place holding goods, people and nested places | [v0.3.0](releases/v0.3.0/location-sheet.png) |
-| Henchmen | Rolling a recruitment result against a posting | [v0.2.0](releases/v0.2.0/henchmen-recruit-dialog.png) |
-```
-
-Read that second row as: locations were re-shot for 0.3.0, henchmen were not.
-
 **`docs/guides/<feature-slug>.md` is where a shot is explained.** GALLERY is an
 index; a guide is the how-to the shot illustrates — the task the user is doing,
 the click-path, the frame, what a correct result looks like, and the common
@@ -354,10 +340,6 @@ above, and it carries the cost that rule exists to avoid: **when a feature is
 re-shot, re-point its guide's embeds as well as its GALLERY row.** README and
 release notes still link to `GALLERY.md` and need no edit.
 
-The image is never copied. One PNG has three referrers: the release directory
-stores it, GALLERY indexes it, the guide narrates it. All three live under
-`docs/` and none of them ship (§4).
-
 Guides carry the same IP posture as any other in-repo prose: cite the rules
 extracts, never quote them. That is a stricter bar than the snapshot rule below,
 because `ip-scan.mjs` *does* read markdown.
@@ -369,27 +351,13 @@ window title). Clipping to the application window excludes them by
 construction, which is the main reason shots are clipped rather than cropped by
 hand afterwards.
 
-**Book text in frame is not a problem.** A snapshot shows the interface doing
-its job, and a feature that displays book-derived content will incidentally
-show some. Shoot the feature; this needs no designing around. The one thing a
-snapshot is not is a delivery mechanism for the books — don't make a page of
-imported prose the *subject* of a shot when the point is the interface around
-it. Worth knowing rather than worrying about: `ip-scan.mjs` reads file names
-and text and cannot see inside a PNG, so images are the one surface where this
-is judgement rather than a gate.
+**Book text in frame is not a problem** where the feature shows it, but a page of
+imported prose is never the *subject* of a shot. `ip-scan.mjs` cannot see inside a
+PNG, so this is judgement and has no gate.
 
-**Shoot against the fixtures you already built.** The fixtures §4a's live check
-walked, built for it or kept from an earlier one, are what the camera points
-at. No separate setup is needed, and a fixture named
-for what it demonstrates ("Waystation Inn") makes a better guide image than
-whatever the world happened to contain.
-
-**Compose the frame before you shoot.** A live world is not a clean studio:
-other modules open onboarding dialogs over your subject, and document writes
-raise notification toasts that bleed into the crop. Both happened on the first
-real capture — an importer dialog covered the entire sheet. Close every
-application except the subject, clear notifications, then shoot; re-sweep after
-creating the fixture, because the create itself pops toasts.
+**Compose the frame before you shoot.** Close every application except the
+subject and clear the notifications, again after creating a fixture, since the
+create itself raises toasts.
 
 **Format.** PNG, cropped to the relevant window or panel — not the full desktop,
 not the entire browser page. Keep each shot under ~300 KB; a clipped sheet lands
@@ -406,10 +374,8 @@ crop. The *values* the seat needs — origin, user — are machine-specific
 and live in `TEST_ENVIRONMENT.md`; the script reads them from the environment
 (`tools/e2e/env.mjs`), never from the tool.
 
-Note that screenshotting through an agent's own browser pane does **not** work:
-the pane composites frames only while displayed, so a headless or backgrounded
-session times out with no picture regardless of what the page contains. That is
-the reason shots come from a headless seat.
+An agent's own browser pane composites frames only while displayed, so shots come
+from a headless seat.
 
 **Report** which shots you took and which you were asked for and could not
 get on screen. A gap is named, never passed over.
@@ -614,20 +580,9 @@ different directions is the failure this rule exists to prevent, and
 the same target. Promoting shared machinery into `lib` is standing permission and
 needs no fresh go-ahead.
 
-**Rules extracts are LOCAL-ONLY.** The canonical extract of the relevant
-ACKS II rules lives at `C:\Proj\acks-rules\<feature>\RULES.md` — one directory
-per feature, named for the pre-merge module it came from. Never in a repo: it is
-licensed book text. Sessions cite the local extract
-instead of re-reading PDFs. The canonical `.gitignore` carries armor patterns
-against accidental re-adds.
-
-**No value read off a page ships, in any repo.** Stricter than the App License
-requires, and deliberate: book content is expressed as extraction *instructions*
-in the importer subsystem (`scripts/importer/`, `cookbook/`) and materialized
-into world data by a GM who owns the book — never as a shipped table, sample,
-or fallback. `acks-extras` ships no
-`ruledata/`. Compendium pack items are in-app content and are the exception.
-Full ruling and its corollaries: DECISIONS, 2026-07-19.
+**Rules extracts are LOCAL-ONLY, and no value read off a page ships:**
+`.claude/rules/ip-doctrine.md`. The canonical `.gitignore` carries armor patterns
+against an extract's accidental re-adds.
 
 ## 7. Claude infrastructure
 
@@ -650,31 +605,9 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     `live-testing.md`, `ip-doctrine.md`, `docs-doctrine.md`,
     `rules-lookup.md`, `ui-layout.md`, `ui-tooltips.md`, `delegation.md`, `shared-tree.md`, `importer.md`. Each is the canonical
     statement of its subject; every other file points at it.
-  - `.claude/hooks/` — `branch-guard.mjs` (refuses a hand-made branch or
-    worktree, a hand `git worktree remove`, a switch of `main`'s tree and the
-    app's worktrees; says at startup which tree a session is in),
-    `no-windows-path-heredoc.mjs` (Windows paths never enter Bash
-    heredocs), `edit-ledger.mjs` (records each Edit and Write under its
-    session, in the git directory, for the commit tool to read; `main`'s tree
-    only), `shared-tree-guard.mjs` (refuses a hand-run `git add`,
-    `git commit` or discard in a repository that carries the commit tool;
-    `main`'s tree only), `full-gate-guard.mjs` (refuses a hand-run
-    `npm test`, `npm run validate` or their `node tools/` spellings; the
-    land's gate is the one full gate, DECISIONS 2026-11-18; the escape is a
-    `# full-gate-ok: <reason>` comment), `background-bound-guard.mjs` (refuses
-    a background command that holds a loop with no bound, and a `python -` or
-    `node -` heredoc run with no `timeout`; the escape is `# bounded: <how>`),
-    `e2e-reporter-guard.mjs` (refuses `--reporter` on a real Playwright run),
-    `ledger-guard.mjs` (the bug ledger is written only by its tool),
-    `publish-ask.mjs` (asks the owner before a push, a tag or a release edit),
-    `repeat-correction.mjs` (refuses a longer note as the answer to a
-    correction that came back), `reply-check.mjs` (sends an answer that names
-    rows by id alone back once for a key), and `unpushed-report.mjs` (at the end of a turn,
-    names by sha the commits the checkout holds
-    that its upstream does not, and lists unmerged topic branches, topics
-    landed and open, unpushed parked branches and any other local
-    branch; it reports and never pushes), wired in
-    `.claude/settings.json`.
+  - `.claude/hooks/` — guards on branches, hand commits, full gates, background
+    commands, the bug ledger and publishing, and the end-of-turn reports, wired in
+    `.claude/settings.json`. Each file's header says what it refuses and its escape.
   - `tools/session-board/` — the session board (`board.py`, Python standard
     library only; its header lists the sources and the commands): what waits
     on the owner, what is in progress, what is done, the to-do list, and the
@@ -682,10 +615,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     A SessionStart hook starts its daemon, which serves the page on 127.0.0.1
     (`board.py status` gives the address) and writes a copy without ledger
     titles or buttons to `aia-tmp/session-board.html` for an Artifact publish.
-    On the served page, `session-orders.mjs` (a hook on every tool call and at
-    a turn's end) carries pause, resume, stop, check, commit and report to one
-    session or all; Start, Release and Push open a new session with its
-    message filled in and not sent. Suite:
+    Its buttons and `session-orders.mjs` carry orders to the sessions. Suite:
     `tools/toolchain-tests/test-session-board.py`; rulings: DECISIONS
     2026-11-26, 2026-12-15 and 2026-12-16.
   - `.claude/agents/` — the model/effort routing tier: `scout` (haiku,
@@ -733,17 +663,13 @@ The incidents themselves — which module, which version, what it cost — are
 read as rules rather than as stories.
 
 **10a. Import a shared surface statically — never feature-detect a nested API
-path into silence.** A probe for `globalThis.<ns>.satisfies` when the function
-lives at `<ns>.vocab.satisfies` returns false forever, and the layer behind it
-degrades invisibly. Code that depends on a shared surface inside its own repo
-**imports it statically** — a relative path — so a moved surface fails at LOAD,
-loudly. **Across repos there is no relative import, ever**: a family edge (the
-importer → extras edge, until the importer became a subsystem) is consumed
-through the published surface — `globalThis.acksExtras` /
-`game.modules.get("acks-extras").api` — resolved ONCE at `ready`, with absence
-treated as a load-time failure, never a silently-defaulted per-call-site probe. Reaching into another repo's internal
-tree (a relative ESM path, a private flag scope, an internal template path) is
-the same bug in three costumes. Runtime `globalThis` probing is only for
+path into silence.** A probe at a wrong path returns false forever, and the layer
+behind it degrades invisibly. Inside the repo, **import it statically** by a
+relative path, so a moved surface fails at LOAD. **Across repos there is no
+relative import, ever**: read the published surface
+(`game.modules.get("acks-extras").api`) ONCE at `ready`, with absence a load-time
+failure. Another repo's internal tree, flag scope or template path is the same bug.
+Runtime `globalThis` probing is only for
 OPTIONAL integrations, and the probe must log once when the surface is absent,
 so a wrong path cannot impersonate "not installed". A base class resolved from
 a multi-entry registry that falls back to array order (no entry flagged
@@ -775,9 +701,7 @@ lost — until re-enabled.
 **10e. Cross-repo feature halves land dependency-first, in the same motion.**
 Before tagging a dependent module against a symbol in the module it requires,
 that symbol must exist in the dependency's HEAD **and** in its released tag.
-Guarded reads make the gap invisible, not acceptable. (Inside `acks-extras` the
-merges removed this failure mode — the importer's since 2026-09-01: both halves
-are one commit.)
+Guarded reads make the gap invisible, not acceptable.
 
 **10f. Every README carries a GM "Getting started / Usage" walkthrough.**
 Numbered steps from empty world to the feature visibly working, naming the exact
@@ -807,10 +731,8 @@ An app or sheet accepting drops declares it in `static DEFAULT_OPTIONS.dragDrop`
 (or constructs its `DragDrop` instances once, in the constructor) and only
 `.bind(this.element)` the cached instances in `_onRender`; drop payloads are
 read with `TextEditor.implementation.getDragEventData`, not hand-parsed
-`JSON.parse`. This is convention, not a corruption guard: v14's `DragDrop#bind`
-assigns handlers by IDL property (`element.ondrop = …`), so per-render
-re-instantiation overwrites rather than stacks — it is wasteful and
-off-lifecycle, not duplicating. A single-field or single-row change re-renders
+`JSON.parse`. This is convention, not a corruption guard: v14's `DragDrop#bind` overwrites its
+handlers, so re-instantiating per render is wasteful, not duplicating. A single-field or single-row change re-renders
 via `this.render({parts: […]})`, never a bare `this.render()`.
 
 **10j. A config property nobody consumes is implemented or explained, never
@@ -841,13 +763,9 @@ the label (`nounLabel`, `methods.<key>`). `validate.mjs` gates this.
 
 **10n. `module.json` (and any repo JSON) is written by the Edit tool or
 node — never PowerShell redirection or `Set-Content`.** Windows PowerShell
-5.1's `utf8` writes a BOM (which crashes CI's JSON gate and masks every check
-behind it) and its default read is cp1252 (a repair pass once double-encoded
-every em dash and SHIPPED mojibake titles, undetectable to validate because
-the corruption is valid UTF-8 and valid JSON). `validate.mjs` gates both
-signatures by byte; detect by bytes (`c3 a2 e2 82 ac`), never by eye. A
-CLAUDE.md heading rendering unstripped is a manifest-encoding smell — the
-title-strip regex no-ops on a mojibake dash. Line endings are the same
+5.1 writes a BOM, which crashes CI's JSON gate, and reads as cp1252, which
+double-encodes every em dash. `validate.mjs` gates both signatures by byte;
+detect by bytes (`c3 a2 e2 82 ac`), never by eye. Line endings are the same
 hazard in a script that rewrites any tracked text file: Python's text mode
 and PowerShell both write CRLF on Windows. `git diff --stat` showing a whole
 file changed by a one-line edit is the signature; read it before staging.

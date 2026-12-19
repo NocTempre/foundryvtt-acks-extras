@@ -54,53 +54,11 @@ acksExtras.lib = {
   worldTime,           // lib/world-time.mjs — the clock's reading (below); 22
   conditions,          // lib/conditions.mjs — the condition catalogue and its math (below); 23
   statusPalette,       // lib/status-palette.mjs — the token palette as the Judge arranged it (below)
-  // 24: currency — `money` and the stack half of `itemModel` (below)
   coinOrder,           // lib/coin-order.mjs — the coin-order controls a sheet draws (below); 25
-  // 25: coin stores, a holder's order, a payment's reach — `money` (below)
   drawQuietly,         // lib/roll-audience.mjs — a table draw with nothing posted (below); 28
-  // 30: places.isMarkerActor — the bodies whose token marks a place (docs/lib/PLACES.md)
   groupEncounter,      // lib/group-encounter.mjs — the Roll, Make Encounter, the reveal (docs/lib/GROUPS.md); 32
-  // 33: groups.canDeploy, groups.STACK_DRAG_TYPE — a stack's row dragged to the map (docs/lib/GROUPS.md, "The sheet")
-  // 34: groups.moveStack, groups.moveRefusal — a stack's row between groups (docs/lib/GROUPS.md, "A row moved between groups")
-  // 35: tables.bandDie — a one-die table's die, read off its own bands
   summons,             // lib/summons.mjs — a character's summoned creatures (below); 36
   spellUse,            // lib/patches/spell-use.mjs — the cast seam (below); 36
-  // 51: attack.{MAGIC_ATTACK_TYPE, spellCarrier, isSpellCarrier, carrierOf, magicDamageSpec}, saves, loseStates, STATES_LOST_HOOK (below)
-  // 54: TURN_BEGAN_HOOK, TURN_ENDED_HOOK, turnLife.{FLAG, EDGES, readTurnLife, turnLifeStep, turnEdges} (below, "Turn hooks and a record's turn life")
-  // 70: attack.TARGET_AC_FLAG (below, "The attack card's Armor Class line")
-  // 71: rollMods.countsOnce (below, "A condition counted once")
-  // 73: groups.{setParentGroup, addLabelledStack, groupTree, deployedTree, groupNodes, groupDescendants, groupAncestors, wouldCycleGroup, liveRows, isGeneratedStack} (docs/lib/GROUPS.md, "A group inside a group"); addStack takes `gen` and `fixedHp`
-  // 74: org.{runPlan, deleteRow, planRoll, planAddUnit, planEdit, planDelete, keySource, ORG_PROTOTYPE_FLAG} (below, "`org` — the organisation chart"); a stack's `gen` carries `mount`, `carry` and `speakers`
-  // 73: fields.unitField; org.{orgHostOf, orgHosts, unitsOf, chartRows, addRow, setHolder, sendOut, recall, join, leave, orgChart, locations, chartOf, rostersHolding, moraleFromUnitsAbove, nodesOf, rowAncestors, rowDescendants, rowRoots, subtreeKeys, twinKeys, isEmptyRow, affiliationRows, registerOrgIndex} (below, "`org` — the organisation chart"); a faction and a group carry `system.units`
-  // 86: a stack's `gen` carries `formula` and `thrown`; org.editRow's and planEdit's stack change takes `thrown` (below, "`org` — the organisation chart")
-  // 87: light.{MAGIC_LIGHT_CITE_FLAG, magicLightChanges, magicLightRecord, magicLightCite}; light.magicLights entries carry `cite`; fields.effectField carries `lightBands`
-  // 88: a group roster record carries `tokenSize`, the size a hand gave its body token, kept across a gather; the token flags `FLAG_FOOTPRINT_LOCK` and `FLAG_SIZE_STAMP` live in lib/constants.mjs (docs/lib/GROUPS.md, "A size a hand gave a body")
-  // 89: summons.dismissSummons refuses a non-GM only a creature whose control ended hostile; a bare summon reads Foundry's Create Tokens grant; the party-roster contract's v5 `amendSummons` (below, "`summons`" and "Contract `party-roster` v7")
-  // 91: groups.registerCarryResolver; groups.deploy takes `extraDelta`; a group roster record carries `carries` (docs/lib/GROUPS.md, "A body sent out carrying its item"); itemRun.logic.{itemRunUsedUp, SPENDING_KINDS} (below, "`itemUse`, `itemRun` and `auraReach`")
-  // 94: groups.{deployAnchor, registerStackRowControl, stackRowControls, pressStackRowControl}; groups.deploy takes `carrying` (docs/lib/GROUPS.md, "A body sent out carrying its item"); actorRead.kindKeys (below, "`itemUse`, `itemRun` and `auraReach`")
-  // 95: itemRun.{postOutcomeCard, swigHeal, swigAskSave}; a `consume` activation is run (Swig); itemRun.logic.readItemRun answers a consume activation's `left` and `bearerUuid`; itemRun.logic.itemRunUsedUp counts a consume item with no swigs left (below, "apiVersion 95, the consume item")
-  // 96: templateLogic.chooseAxes and generateFromTemplate take `noRoll`, axis keys left unchosen rather than rolled (below, "`acks-extras.template` — the generator actor")
-  // 97: itemRun.pressRoll takes `declared` (the Judge's verdict on a card that names no save); itemRun.logic.checkPressRequest takes `req.declared`; itemRun.logic.readItemRun answers a consume activation's `leftFrom`; itemRun.logic.litCountOf (below, "apiVersion 97, the rows and the Judge's call")
-  // 98: templateLogic.chooseAxes keeps a pin on an option the variant's tables do not give (logged `source: "pinned"`, `unavailable`) and takes `carryOf`; templateLogic gains `optionStands` and `pinOptionRows` (below, "`acks-extras.template` — the generator actor")
-  // 99: itemRun.logic.secondLight; the fuse runner refuses a Player's light past the stack `noSpare` and warns the Judge's seat; itemRun.pressRoll from a second GM's window is written on the primary GM's (below, "apiVersion 99, the second seats")
-  // 100: org.{sendOutHolder, recallHolder, placesOf}; org-chart-ui.mjs `serviceChartContext` and `serviceLocationsContext` draw a character's service tree through the chart partials (docs/lib/ORGANISATION.md, "The Followers tab's service mode"; below, "`org`")
-  // 101: templateLogic.{setAxisDefault, removeAxisOption}; itemRun.cardSaveOptions reads a card's `saveMagical: false` as no save against magic; a `targetAc` stamp row may be `{name, waived: true, by: [{name, cite}]}` (a monster target's waived step, no `value`)
-  // 102: movementScales.ownSpeeds, a creature's own speeds read without the character load calculation (below, `ownSpeeds`)
-  // 103: groups.addLabelledStack takes and stores `fixedHp`; the org plan's `addLabelledStack` op carries it
-  // 104: conditions.{castFailOf, matchCondition} (the failure throw a condition puts on a cast; the printed-word fold, moved from the organisation); auraReach.logic.slotFigure, a flag slot that is a reference or a stated value
-  // 105: hp.open and hp.adjust take the rows the seat owns and no longer refuse a seat that is no GM; the party-roster contract's v7 `changeStashedHp` (below, "`hp`" and "Contract `party-roster` v7")
-  // 106: the `org-roll` service contract is gone (the Group generator window reads the monsters feature directly); the organisation chart's tools carry one `generate` (below, "Contract `group-generator` v2"); tables.resultText(table, key), the words a table prints for one result (below, "A result's words"); groups.canRecall
-  // 108: the `troop-capability` service contract (below, "Contract `troop-capability` v1"); `org.employerOf(group)`; `groupLogic.officerUnitFields`; `org.editRow`'s officer change carries `level` (below, "apiVersion 108")
-  // 109: the `unit-command` service contract (below, "Contract `unit-command` v1"); a stack's `service` object; `groupLogic.commandByLeader`
-  // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
-  // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
-  // 112: itemModel.physicalFields and itemModel.equippableFields are removed
-  // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
-  // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is read by the scene's darkness below half where the scene states one (above zero, or locked), else follows the world's day and night
-  // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
-  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`; only removes kinds) and `cardBars(ctx, kind, lines)` (`{key: "forbidden"|"shielded", conditions, target?, kind?, judge?}` stamped on the card, for the kind the throw was made with)
-  // 118: tableCodecs (below, "Table codecs"); the `ruledata-import` contract is v2 (below); `onTablesChanged` fires on every client
-  // 121: an animal's `system.animal.training` is a free string (a row id of the imported `monsters.trainingRoles` table, initial blank), no longer a choice among six words; `ANIMAL_TRAINING` is gone (below, "`acks-extras.animal`")
 }
 ```
 
@@ -113,9 +71,9 @@ write `context` in place. `groups.sizeFromEcology(source, context, state)` takes
 the state (`"wandering"`, `"lair"` or null) as its third argument.
 
 The elided trailing group and the full file-by-file surface are indexed in
-**`scripts/lib/README.md`** — check there first. No gate compares that index
-with the files, so a file added without its row is found only by reading. `scripts/lib/module.mjs` builds the exposed
-object. Every path is under `scripts/lib/`.
+**`scripts/lib/README.md`** — check there first; no gate compares that index
+with the files. What each past `apiVersion` added is in git history.
+`scripts/lib/module.mjs` builds the exposed object. Every path is under `scripts/lib/`.
 
 ## `tables` — layered rules-table registry (Foundry-free)
 
@@ -910,8 +868,8 @@ Each is a function dereferencing `foundry.data.fields` only when called (at mode
 definition). Leaf helpers `num/str/bool/html/choice/choiceSet`, plus:
 
 - `levelValueField()` — a LevelValue SchemaField.
-- `spellRefField()` — **placeholder** (`{uuid, name}`) pointing at the core
-  system's existing spell item. See *Not yet consumed* below.
+- `spellRefField()` — `{uuid, name}`, a link to the core system's spell item
+  with the printed name as a fallback.
 - `defensesField()` — `{ immunities, resistances, susceptibilities }`, each
   `{ damage:Set, effects:Set, conditions:Set, mundane, extraordinary,
   silverFlaw, note }` (the shape the monsters feature’s defenses adopt on
@@ -1090,23 +1048,6 @@ answers null there.
 one way to build a part for `resolveStacking`: it always gives `caps`
 (`capabilitiesOf(ref)`, the capabilities a `{id, provides}` reference provides)
 and `ref`, which the resolver reads, and passes every other field through.
-
-## Not yet consumed (built ahead of the magic work)
-
-These exist so the shape is agreed before anything depends on it. Nothing reads
-them today; treat a change here as cheap until magic lands.
-
-- **`VALUE_SCALES.arcaneValue` / `.divineValue` + `conditional` LevelValue.** A
-  custom-class power can cost differently by the class's spellcasting value
-  ("1 power at Arcane Value 1–2, 2 at Arcane Value 3–4"). The resolver handles
-  it; the abilities feature still stores a plain numeric `powerValue`. **TODO(magic):**
-  move `powerValue` onto `levelValueField()`.
-- **`spellRefField()`.** Points at the core system's spell item by uuid with the
-  printed name as a fallback — a link, not a model. Consumed since 9.0.0 by the
-  spell primitive's `reverseOf` (`scripts/magic/spell-extras.mjs`, which is the
-  model: lists, type, range and duration shapes, target, save, reversal,
-  ritual, effect rows) and by `effectField.spellRef`, which the free-text
-  `spell` string on `effectField` still shadows for rows written before it.
 
 ## `weapons` — the weapon seam (module-internal, not on the api)
 
@@ -1713,7 +1654,6 @@ acksExtras.lib.rollMods = {
   FLAG: "rollMods",                         // flags["acks-extras"].rollMods on an Active Effect
   rollModsOf(actor) → [{effect, id, label, cite, sourceAlignment, part}],   // active effects only
   registerItemBonusSource(source) → unregister,   // source(item, on) → [{key, label, value, provides, cite}]
-  // 58: one reader of a record's parts for every other roll
   recordParts(actor, on, {subject, rollKey, save, kind, ctx, rollType = "above", entries = rollModsOf(actor)})   // 59: entries
     → {kept, dropped, pending},             // on: throw | reaction | grant | save | ac | immune
   throwResolution(actor, recordParts options)

@@ -543,6 +543,15 @@ still show the book's image. **Restore book tokens** puts back what each
 monster showed before. A Rebuild gives a monster its book token again; apply
 the overhead art once more.
 
+**World calendar.** Manage Imports → Tools tab → the *World calendar* band says whether this world
+keeps its own calendar or runs the imported one. Import everything reads the
+solar calendar of the AXIOMS Compendium, Issues 9-16 (AXC2 49-50): its months
+and their days, its week, the weekday its year opens on, and its seasons.
+Importing changes nothing. **Use the imported calendar** sets it for every seat,
+and **Use the world's own calendar** puts the earlier one back. The hours of the
+day and the year count stay the world's own, every stored date keeps its moment,
+and a birthday on a month or day the calendar lacks reads as its last.
+
 **Repair checks** opens the repair window (*Repair this world*, under
 *Macros* below) and scans.
 
@@ -567,6 +576,16 @@ Foundry documents in your world, register into the shared tables registry, and
 the henchmen and location features read them. The pick is every table at once,
 or one table's own entry beneath it, so the formation's figures or the travel
 tables can be read again on their own.
+
+Import everything reads, from the Revised Rulebook, the tables the character
+sheet's [size, age, escape and wound features](character-sheet.md#homeland-size-and-age)
+use: the size table's weight and height lines (RR p. 20), the age tables, the
+starting ages and the aging passage's figures (RR p. 19), the escape figures
+(RR pp. 303, 507, 514), every cell of the Mortal Wounds and Tampering with
+Mortality tables (RR pp. 518-528) and the scarring passage (RR p. 517), and the
+Disguise throw (RR p. 109). A world that imported before these reads them with
+Rebuild tab → Rules tables → Every rules table. With one unread, its field stays
+blank.
 
 The re-read needs the books those tables come from open in the browser that
 runs it. A book is connected per browser, so on another computer or browser

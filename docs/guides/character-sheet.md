@@ -331,6 +331,162 @@ lists every effect the items you hold bring, tagged Worn, Not worn, While
 carried or Off, with a switch to turn one off, an edit and a press that opens
 the item (Actors sidebar tab → the character's sheet → Effects tab).
 
+## Homeland, size and age
+
+**Edit Tags** is the tags tool of the far-right rail (its tooltip reads "Edit
+alignment, title, age, …"; Actors sidebar tab → a character's sheet), a dialog
+headed "Alignment, title, age, race, fate, homeland, size and weight". Beyond
+alignment, title and age it holds:
+
+- **Homeland** — *People*, from the peoples your world imported
+  ([Rules tables](importer.md#rules-tables)), and *Place*, any text.
+- **Size and weight** — *Size*, *Weight* in stone and *Height*. A weight
+  outside the chosen size's band warns and is saved anyway. The size bands read
+  from your Revised Rulebook (RR p. 20).
+- **Age** — *Race*, which row of the Character Aging table the character reads
+  (RR p. 19; blank takes its class's race, else human); *Birthday*, a month of
+  the world's calendar and a day (blank: the clock never ages the character);
+  and, on a Judge's seat while an old-age save is scheduled, *Next old age save*
+  (below).
+
+The tags under the portrait show the homeland, size, weight (dashed, with the
+imported man-sized body weight, until one is stated), height and age with its
+category; each tooltip says where its figure came from and cites the page.
+
+**Starting age.** Import Everything writes each class's starting-age formula
+(RR p. 19); a class it did not reach takes one in *Starting age* on the class
+sheet's Overview tab, beside Maximum level and Hit die. The class box of the
+Scores Generator states it and, on apply, rolls it, sets the age and posts the
+roll to chat; in Edit Tags the die beside *Age* rolls it into the box. A
+character whose age was rolled at creation takes today's date as its birthday.
+
+**The age effect.** With the age tables imported, Effects tab → Managed by the
+module holds one effect, "Age: …", adding the age adjustments to the
+scores in force; a score never falls below its class's requirement or the
+imported floor, and the tooltip names the bound that held one. It is rewritten
+when Edit Tags, chargen or the system sheet changes the age or race, or when
+you press the age tag under the portrait, which is dashed while the effect is
+missing or out of date. Window menu → Official sheet reads a score box as the
+score in force.
+
+**Birthdays and old age.** Each birthday the world clock passes raises the age
+by one, and the Chat sidebar whispers a "turns …" line to the character's owners
+and the Judges. With the tables imported, a character that reaches an Old or
+Ancient age, or passes the last listed age, owes an old-age Death save: a date
+is rolled from the imported window, and when the clock reaches it an "Old age ·
+Death save" card appears in the Chat sidebar with **Save** and, for the Judge,
+**Mark dead**. The age tag wears an hourglass while a save is owed and reads
+"Age … · Died of old age" after Mark dead. A Dead character owes none. On a
+Judge's seat *Next old age save* in Edit Tags sets that date (a month and a day,
+read as the first such day from today), standing until the save is answered;
+blank the month to go back to the rolled date.
+
+**Homeland language.** A human whose homeland people is paired with a language
+gains that language item, spending one pick of the class's languages, when the
+class is applied and when Edit Tags changes the people. The Abilities tab lists
+it with the line "Homeland" and its people; the homeland tag's tooltip names it.
+A Judge pairs, changes or clears a people's language in Settings tab → Game
+Settings → ACKS II — Extras → Homeland languages → **Pair languages**: a row
+per imported people, with a *State* of imported, not paired, not found or
+override; press **Save** to keep only the rows you changed. A world that
+imported before this reads the pairings after [Manage Imports](importer.md) →
+Rebuild tab → Rules tables → Every rules table.
+
+## Held creatures: escape
+
+A character held by Grabbed, Restrained, Webbed or Wrestled has a press for each
+way out, one cause at a time (two webs are two rows); a success ends that cause
+alone. Each press is on the cause's row in Effects tab → "Riding on a save", in
+the Escape group of the Rolls tab, and in the menu of the left rail's Paralysis
+cell:
+
+- **Slip** — a Paralysis save. **Break** — a Dungeonbashing throw. A failed slip
+  free of a web leaves the creature Helpless until its last web goes.
+- **Cut free** (Restrained) tallies the damage dealt against the figure needed,
+  shown on the button, and ends the restraint when it is met.
+- **Cut** and **Burn** (Webbed) attack the web's imported Armor Class. Cut uses a
+  weapon picked from the creature's own, those stating extraordinary slashing
+  damage first; Burn is melee or missile, and a hit sets the web alight: the
+  creature takes its fire at the start of each of its turns until the web burns
+  away. Webs at the printed count also add a Grabbed, which ends below it.
+
+Break, Cut and Burn open a window for the Judge's modifier and any figure the
+world lacks. The chat card names every part with its page, and a part not
+imported reads pending. The figures come from Import Everything with the
+Revised Rulebook connected (RR pp. 303, 507, 514).
+
+**Free** in the title band (a character's or monster's sheet, or its Follower
+Card) opens Cut and Burn for each web on a creature you target. The attack is
+the freer's own, you need not own the webbed creature, and the Judge's client
+writes the result; a burn from outside needs the fire's figures imported.
+A freer whose conditions rule its attack out is refused on a Player's seat with a
+notice naming them; on a Judge's seat the press goes ahead.
+
+## Wounds and scars
+
+A core Mortal Wounds or Tampering with Mortality result card in the Chat sidebar
+offers **Record wound on** the character it speaks for, which writes a permanent
+wound effect carrying core's result text. Effects tab → Wounds and scars lists
+each wound (**Add wound** writes one by hand) with a scar tier, a suppress
+switch, edit, delete (it asks first and cites RR p. 517) and a chevron that shows
+its detail. Under the heading, "Scarring: Notable" or "Scarring: Gruesome" is
+held as one effect under Managed by the module once the recorded wounds not
+suppressed add up to it and the scarring row is imported (RR p. 517); a hand
+cannot delete it. Its intimidation bonus reaches an influence reaction roll made
+with the intimidation tone and its penalty the other two tones; the
+impersonation figure waits on the Disguise throw's box ([below](#disguise)).
+
+With the Revised Rulebook imported, a recorded wound carries what its row
+states: conditions, score and movement changes, roll modifiers and scar tier.
+The chevron's detail names the row it matched, and **Apply the book's row**
+rewrites the wound from the import, asking first where the wound already holds
+some. What the module cannot write is on the row, marked "by hand" or "applies
+in part". With nothing imported a wound is recorded bare and its tier is set by
+hand. More presses on a wound's row:
+
+- **Prime requisite** — written to the class's one key attribute, or waits for a
+  score you pick where the class names two or none.
+- **Death save each …** — a Death save card in the Chat sidebar for each period
+  passed since the wound was recorded, naming the wound; Mark dead stays the
+  Judge's. On a Judge's seat the *next* date is a box that takes a month and a day
+  and replaces the derived date until that save is answered; a player's seat
+  reads it as text. Periods a suppressed wound or a dead character passes are
+  not owed on return.
+- **Loyalty** — for a henchman with an employer: pick a kind and press
+  **Record** to write the roster's loyalty entry once; deleting a mortal wound
+  compensates it.
+
+## Disguise
+
+A person can wear another name and face. A **Disguise** chip (a mask) in the
+title band of the character sheet, the monster sheet and the Follower Card (where
+it opens the full sheet) goes to the **Disguise** section: atop the character
+sheet's Notes tab and the monster sheet's Description tab.
+
+1. Choose *A persona* or *A real person*.
+2. Type a name, pick a picture, or drop an actor on the section, which takes its
+   name and picture and marks a real person.
+3. Press **Put on**. **Take off** lifts it.
+
+While a mask is worn the band shows the true name, read-only, to the person's
+owners and the Judge. **Make the disguise** rolls the Disguise throw, whispers
+the result to the wearer's owners and the Judges, and the section's tag says
+whether it convinces (on a player's seat a secret result reads *Made*). A
+Judge's **Test an observer** (drop an actor or control one token) rolls that
+observer's throw to see through the mask, out of the players' sight; a success
+takes the mask off and tells the observer's and wearer's owners.
+
+The Disguise throw's roll window (Abilities tab, the throw's button; or Rolls
+tab, its row) offers *Persona*, *Other sex*, *Other race* and *Other age*,
+*Persona* ticked by a worn persona, and an *Impersonating* box above the
+situational modifier, ticked by a real person's face and locked on a player's
+seat. Its hint names each part of a recorded effect that waits on the box, such
+as a scarring standing's. Ticked at a notable standing, the throw takes the
+scarring figure and the card lists it; at a gruesome one a player's throw is
+refused with a notice and posts nothing, and a Judge's posts with a warning. A
+shift-click rolls with the box as it would open. The throw arrives with Import
+Everything (RR p. 109).
+
 ## The official sheet (PDF)
 
 A character kept on the official fillable character sheet comes into Foundry
@@ -372,6 +528,11 @@ character has hands, explained under *Where gear goes* below):
   character works out for itself, so fix the cause instead.
 - **Not found**: names this world has no item for. They are kept in the
   character's notes, and an export writes them back onto the sheet.
+
+The sheet's Birthplace box fills the homeland place, and its Size box sets the
+size when it names one of the size categories (case and punctuation ignored); a
+Size box that names none is marked in the preview, listed under Not found and
+kept in the notes. Export writes the stated place and size back.
 
 Everything the character has no field for goes into one block in its notes:
 the tick boxes, gems, the magic facilities, and the domain page as tables
@@ -460,6 +621,37 @@ begins; the defence stays until the first combatant acts again.*
 
 *The notice on the seat that dealt the damage: the creature is no longer
 Readied or Casting.*
+
+**Implied statuses.** A condition that implies others, such as Slumbering or
+Unconscious, carries them on its effect however it is set (the token's Assign
+Status Effects, a spell, a wound, a hold or camp sleep), so Foundry's own
+blindness and detection treat a slumbering creature as blind.
+
+**Blinded.** A Blinded creature perceives by touch: its token sees only the
+adjacent square, drawn in a touch tone, or the longest of the non-sight senses it
+keeps (shadowy senses, echolocation, mechanoreception); lightless vision and
+Night Vision are lost, and it is immune to beholding. The token's view follows
+the status on or off from the token HUD while *Token vision from ACKS senses* is
+on, and Character sheet → Stats tab → Vision shows every sight row at 0′, a *By
+touch* row and a *Beholding · Immune* row (RR 507-515).
+
+**Barred attacks and casts.** A Player whose character is under a condition that
+rules an attack out is refused with a notice before any roll, and the attack
+dialog (the sheet's attack button) leaves the kind out, saying why in one line at
+the top of its options; with no weapon the ruled-out kind's button is disabled.
+A Judge's attack is made as before, with a footer line on the card naming the
+conditions. A spell's missile attack under such a condition is never refused and
+names the condition on its card for a Player too. A spell cast under a condition
+that rules casting out is refused for a Player and warned for a Judge from the
+cast button, the hotbar macro and the cast window. A Hidden target's bar is a
+footer line on every seat's card and never blocks.
+
+**Defending's readout.** While a character is Defending, the Armor Class cell of
+the right rail is lit, with a tower in its corner and the melee Armor Class
+bonus beside it as "+N"; its tooltip adds the bonus for each kind of attack and
+the Blast save that apply (RR 294). A thrown or missile bonus and the save count
+only for a character holding a shield, and with the Defend figures not imported
+the tower shows with no number. Right-click the token → the tower status sets it.
 
 ### Arranging the palette
 

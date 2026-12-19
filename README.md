@@ -435,9 +435,7 @@ Guide: [The Monstrous Manual stat block](https://noctempre.github.io/foundryvtt-
 The [compendia reference](https://noctempre.github.io/foundryvtt-acks-extras/reference/compendia/)
 lists every compendium pack the module ships, with the documents in it, and
 the compendiums an import from your own books leaves in a world, with a brief
-of what each one holds. That page is generated from the pack data the build
-compiles, the manifest and the code that names the importer's shelves, so no
-pack name or count is kept here to fall behind it.
+of what each one holds.
 
 ---
 
@@ -446,26 +444,14 @@ pack name or count is kept here to fall behind it.
 The [settings reference](https://noctempre.github.io/foundryvtt-acks-extras/reference/settings/)
 lists every setting the module registers: what each configurable one does, its
 scope and its default, and the internal ones that only persist world state.
-That page is generated from the registration calls themselves, so no count or
-list is kept here to fall behind it.
 
 ---
 
 ## For module authors
 
 The module exposes one global, `globalThis.acksExtras`, which is also
-`game.modules.get("acks-extras").api`. Each feature hangs off its own key:
-
-```js
-acksExtras.lib        acksExtras.henchmen
-acksExtras.abilities  acksExtras.influence
-acksExtras.classes    acksExtras.location
-acksExtras.equipment  acksExtras.markets
-acksExtras.formation  acksExtras.monsters
-acksExtras.battlemap  acksExtras.vehicles
-acksExtras.importer   acksExtras.factions
-acksExtras.domains
-```
+`game.modules.get("acks-extras").api`. Each feature hangs off its own key, such as
+`acksExtras.lib` or `acksExtras.markets`.
 
 Read it from a hook, not at module top level — features attach during `init`
 (the importer's api at `ready`).

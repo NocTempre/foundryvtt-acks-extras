@@ -121,6 +121,16 @@ subclass of the system's own, so it keeps every tab core defines — and core's
 plain sheet is available under **Configure Sheet** if you want the lean
 view for a particular actor.
 
+## Held, freeing and disguise
+
+A monster held by Grabbed, Restrained, Webbed or Wrestled has the character
+sheet's [ways out](character-sheet.md#held-creatures-escape), thrown for the
+monster, in two places for a seat that can edit it: the **Escape** chip in the
+band of Actors sidebar → the monster's Follower Card, and **Escape** on each row
+of "Held: ways out" under Full sheet → Effects tab. The same **Free** chip sits in
+the band of the full sheet and the Follower Card, and the **Disguise** chip opens
+the [Disguise section](character-sheet.md#disguise) atop the Description tab.
+
 ## A monster that casts
 
 An imported creature whose entry names spells carries them. A spell it casts
