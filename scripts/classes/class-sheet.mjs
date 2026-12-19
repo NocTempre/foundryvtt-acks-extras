@@ -120,10 +120,13 @@ const ladderRungs = (rungs) =>
 
 /**
  * The spells a tradition lists, each with the level the class lists it at.
- * @param {Tradition} tradition
+ * @param {unknown} row the tradition
  * @param {object} sheet the sheet a late name redraws
  */
-const spellRows = (tradition, sheet) => [...tradition.spellList].map((ref, index) => ({ index, ref, name: ref ? refName(ref, sheet) : null, level: listedLevel(tradition, ref) }));
+const spellRows = (row, sheet) => {
+  const tradition = /** @type {Tradition} */ (row);
+  return tradition.spellList.map((ref, index) => ({ index, ref, name: ref ? refName(ref, sheet) : null, level: listedLevel(tradition, ref) }));
+};
 
 /** The class constructor sheet. */
 export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
