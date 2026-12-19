@@ -33,7 +33,7 @@ import {
 import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
 import { canBeSilvered, isSilvered, setSilvered, platingOf } from "../silver.mjs";
 import { heldVariations, libraryVariation } from "../printed-layers.mjs";
-import { silverOf } from "../../lib/damage-type.mjs";
+import { coreDamageKey, damageTypeLabel, damageTypeUpdate, extraordinaryOf, ownDamageType, silverOf } from "../../lib/damage-type.mjs";
 import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES, statedSizeOf } from "../profiles.mjs";
 import { weaponName, CATEGORY_TOKENS } from "../training-view.mjs";
 import { weaponKeys, weaponRow, hasWeaponRows } from "../../lib/weapons.mjs";
@@ -42,7 +42,7 @@ import { setBaseType } from "../variation-items.mjs";
 import { baseTypesFor, declaredBaseType, baseTypeOf } from "../base-types.mjs";
 import { inferBaseType } from "../base-type-infer.mjs";
 import { declaresSlots, slotsOf, gearOf, reliefOf } from "../../lib/item-model.mjs";
-import { ACCESS_COSTS, retrievalAccessSource, slotCapacity, slotCapacitySource, ITEM_TYPE } from "../../lib/vocab.mjs";
+import { ACCESS_COSTS, retrievalAccessSource, slotCapacity, slotCapacitySource, ITEM_TYPE, DAMAGE_TYPES } from "../../lib/vocab.mjs";
 import { LABELABLE } from "../../lib/a11y.mjs";
 import { helmetType } from "../overlays/enclosing-helm.mjs";
 import { materialVocabulary, itemLossMaterials, isVulnerable, setMaterial, materialOf } from "../overlays/item-loss.mjs";
@@ -248,6 +248,17 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       String(sizeDeclared ?? SLOT_AUTO),
       (v) => setWeaponSize(item, v),
     )), "size", sizeDeclared, "ACKS-EQUIPMENT.props.weaponSize");
+
+    row("ACKS-EQUIPMENT.props.damageType", select(
+      [{ value: "", label: loc("props.damageTypeNone") }, ...Object.keys(DAMAGE_TYPES).filter((k) => coreDamageKey(k)).map((k) => ({ value: k, label: damageTypeLabel(k) }))],
+      ownDamageType(item) ?? "",
+      (v) => item.update(damageTypeUpdate(v)),
+    ));
+    const extraordinary = extraordinaryOf(item);
+    row("ACKS-EQUIPMENT.props.damageKind", chip({
+      label: loc("props.extraordinary"), state: extraordinary ? CHIP.ON : CHIP.OFF, tooltip: loc("props.extraordinaryHint"),
+      handler: () => item.update({ "system.damage.base.extraordinary": !extraordinary }),
+    }));
 
     // GRIPS — the hands the weapon may be held in, as two chips because that
     // is what the answer is: one of them, or both (versatile). The size table's

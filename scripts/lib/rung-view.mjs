@@ -32,6 +32,8 @@ import { HAND, INVOCATION_KIND, hasHandWork, invalidRungs, isInvocationLadder, k
  * @property {() => unknown} rungRedraw
  */
 
+/** The stored kind of a table keyed on the bearer's own level. */
+export const TABLE_KIND = "breakpoints";
 const RUNG_PREFIX = `${LANG_PREFIX}.rungEditor`;
 const loc = makeLoc(RUNG_PREFIX);
 
@@ -176,12 +178,12 @@ export function kindAllowed(stored, kind, editable) {
  * @param {string} name the figure's form name, its `.kind` hidden input beside the group
  * @param {string} label the figure's name
  * @param {unknown} stored the figure as stored
- * @param {{invocation: boolean, field?: string, editable?: boolean}} options `invocation` offers "By invocation level"; `editable` is `kindAllowed`'s
+ * @param {{invocation: boolean, table?: boolean, field?: string, editable?: boolean}} options `invocation` offers "By invocation level", `table` the level table; `editable` is `kindAllowed`'s
  * @returns {Record<string, unknown>}
  */
-export function kindContext(name, label, stored, { invocation, field = "", editable }) {
+export function kindContext(name, label, stored, { invocation, table = false, field = "", editable }) {
   const choice = invocation ? kindChoiceOf(stored) : storedKindOf(stored);
-  const kinds = ["flat", "perLevel", ...(invocation ? [INVOCATION_KIND] : [])];
+  const kinds = ["flat", "perLevel", ...(table ? [TABLE_KIND] : []), ...(invocation ? [INVOCATION_KIND] : [])];
   return {
     name,
     field,
@@ -189,9 +191,9 @@ export function kindContext(name, label, stored, { invocation, field = "", edita
     groupLabel: game.i18n.format(`${LANG_PREFIX}.figureKind.group`, { name: label }),
     buttons: kinds.map((kind) => ({
       kind,
-      label: game.i18n.localize(`${LANG_PREFIX}.figureKind.${kind}`),
+      label: game.i18n.localize(`${LANG_PREFIX}.figureKind.${!invocation && kind === "perLevel" ? "perOwnLevel" : kind}`),
       pressed: kind === choice,
-      ladder: kind === INVOCATION_KIND,
+      ladder: kind === INVOCATION_KIND || kind === TABLE_KIND,
       disabled: !kindAllowed(stored, kind, editable),
     })),
   };

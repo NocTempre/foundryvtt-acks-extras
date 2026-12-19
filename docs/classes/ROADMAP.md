@@ -107,11 +107,9 @@ side effect of whatever comes next.
   points spent, but the derivation gates both (and the cap, traits and
   requirements) on `racialValue > 0`. The new hit-point term copies that gate
   for consistency; the whole question is one item, not five.
-- **Race-sheet fields still unreachable.** `stacksWith`, `stackXpDiscount` and
-  `postEight` have readers and no editor. They are deferred together with the
-  question they share with `hpPastLastDie`: a re-import rebuilds a materialized
-  race's `system` wholesale, so a Judge's typing is replaced rather than
-  merged.
+- **A re-import replaces a Judge's typing on a race.** It rebuilds a
+  materialized race's `system` wholesale, so a hand edit is replaced rather
+  than merged.
 - **`templateItem.choice`** — an item a package offers rather than grants. The
   schema carries it; nothing writes or reads one, and no printed RR cell needs
   it yet.

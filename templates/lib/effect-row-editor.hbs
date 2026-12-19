@@ -66,6 +66,27 @@
               <select name="{{f.name}}.round">{{selectOptions f.rounds selected=f.value.round blank=@root.none}}</select>
             </div>
           </div>
+        {{else if f.isTable}}
+          {{#if f.rungs.length}}
+            <div class="acks-extras-rung-grid" role="group" aria-label="{{localize 'ACKS-LIB.rungEditor.gridLabel'}}">
+              <span class="acks-extras-rung-head">{{localize "ACKS-LIB.rungEditor.fromLevel"}}</span>
+              <span class="acks-extras-rung-head">{{localize "ACKS-LIB.rungEditor.figure"}}</span>
+              <span></span>
+              {{#each f.rungs as |r|}}
+                <input type="number" step="1" class="acks-input acks-input--num" name="{{f.name}}.breakpoints.{{@index}}.atLevel" value="{{r.atLevel}}" aria-label="{{r.atLabel}}">
+                <input type="number" step="any" class="acks-input" name="{{f.name}}.breakpoints.{{@index}}.value" value="{{r.value}}" placeholder="—" aria-label="{{r.valueLabel}}">
+                <button type="button" class="acks-btn acks-btn--quiet acks-btn--icon" data-action="tableRungRemove" data-field="{{f.name}}" data-index="{{@index}}" aria-label="{{r.removeLabel}}">
+                  <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+                </button>
+              {{/each}}
+            </div>
+          {{/if}}
+          <div class="acks-extras-rung-bar">
+            <button type="button" class="acks-btn acks-btn--secondary" data-action="tableRungAdd" data-field="{{f.name}}">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i>
+              {{localize "ACKS-LIB.rungEditor.add"}}
+            </button>
+          </div>
         {{else}}
           <p class="hint">{{localize "ACKS-LIB.effectEditor.value.ladder"}}</p>
         {{/if}}

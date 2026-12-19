@@ -90,7 +90,7 @@ import { LIGHT_LEVELS } from "../light.mjs";
 import { ATTACK_KINDS } from "../conditions.mjs";
 import { ENDS_ON_CAUSES } from "../ends-on.mjs";
 import { RungDrafts, isInvocationLadder, withKindChoice } from "../rung-ladder.mjs";
-import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, ladderContext, wireRungs } from "../rung-view.mjs";
+import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, TABLE_KIND, ladderContext, wireRungs } from "../rung-view.mjs";
 import { kindKeys } from "../actor-read.mjs";
 import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, useKindFor, useOptionOf } from "../reach-edit.mjs";
 import { notifyGuidance } from "../notify.mjs";
@@ -322,14 +322,14 @@ const DEFAULT_FIELDS = ["appliesTo", "value", "range"];
 /** Which fields each kind edits, in the order they are shown; the tail is shared. */
 const TYPE_FIELDS = {
   // A modifier's tail groups what narrows it: scope, the kind the caster picks, the attack kinds, then the gates.
-  modifier: ["appliesTo", "target", "mode", "value", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "endsOn"],
+  modifier: ["appliesTo", "target", "mode", "value", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "endsOn", "appliesToRoll"],
   ward: ["appliesTo", "value", "range", "saveEffect", ...SCOPE_FIELDS, "endsOn"],
   attributeSubstitution: ["attribute", "insteadOf", "target"],
   throw: ["forWhat", "roll", "rollType", "value"],
   progressionAs: ["as", "atLevelNum", "atLevelDen"],
   proficiencyGrant: ["domain", "breadth", "group"],
-  limitation: ["restriction", "gate.armourMax", "gate.noShield"],
-  outcome: ["trigger", "naturalMax", "belowFraction", "consequence"],
+  limitation: ["restriction", "forWhat", "appliesToRoll", "gate.armourMax", "gate.noShield"],
+  outcome: ["trigger", "naturalMax", "belowFraction", "consequence", "appliesToRoll"],
   requires: ["refs", "choose"],
   grants: ["refs", "choose", "appliesTo", "mode", "value", "atLevelNum", "atLevelDen"],
   modifies: ["refs", "domain", "target", "mode", "value", "appliesTo", "appliesToRoll", "ifHas"],
@@ -366,6 +366,8 @@ const TYPE_FIELDS = {
 const TAIL_FIELDS = ["condition", "note"];
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
 const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories"]);
+/** A level table's accessible name for one control of rung `i`. */
+const rungLoc = (what, i) => game.i18n.format(`${LANG_PREFIX}.rungEditor.rung.${what}`, { n: i + 1 });
 /** The fields edited as a level value, which a merge lays over the stored one rather than replacing. */
 const LEVEL_VALUE_FIELDS = new Set(["value", "max"]);
 
@@ -414,6 +416,16 @@ export const fieldsForType = (type, domain = "spell") => [
 ];
 
 /**
+ * A level table's typed rungs as the stored array, each laid over the rung at its place
+ * so what the window does not show (an outcome, a printed cell) is kept.
+ */
+function withRungs(stored, fragment) {
+  if (!fragment.breakpoints || Array.isArray(fragment.breakpoints)) return fragment;
+  const had = stored?.breakpoints ?? [];
+  return { ...fragment, breakpoints: Object.entries(fragment.breakpoints).map(([i, rung]) => ({ ...had[i], ...rung })) };
+}
+
+/**
  * The row an edit makes: the window's fields laid over the stored row, so a
  * field the window does not show keeps what the row holds, and an `anyOf`
  * the window only displays is carried over as stored. Any edit makes the row
@@ -433,7 +445,7 @@ export function mergeRowEdit(current, form) {
   // so a ladder the controls do not show keeps its rungs. The kind switch's invocation
   // choice becomes the conditional on that scale (`withKindChoice`).
   for (const name of LEVEL_VALUE_FIELDS) {
-    if (form[name] && typeof form[name] === "object") next[name] = { ...current[name], ...withKindChoice(current[name], form[name]) };
+    if (form[name] && typeof form[name] === "object") next[name] = { ...current[name], ...withKindChoice(current[name], withRungs(current[name], form[name])) };
   }
   // The radii arrive as a fragment and merge member by member into the stored ones, so a radius the controls do not carry keeps its figure.
   if (form.lightBands && typeof form.lightBands === "object") next.lightBands = { ...current.lightBands, ...form.lightBands };
@@ -567,7 +579,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 480, height: "auto" },
     window: { icon: "fa-solid fa-gears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: EffectRowEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
-    actions: { ...RUNG_ACTIONS, figureKind: EffectRowEditor.#onFigureKind, summonAdd: EffectRowEditor.#onSummonAdd, summonRemove: EffectRowEditor.#onSummonRemove },
+    actions: { ...RUNG_ACTIONS, figureKind: EffectRowEditor.#onFigureKind, tableRungAdd: EffectRowEditor.#onTableRung, tableRungRemove: EffectRowEditor.#onTableRung, summonAdd: EffectRowEditor.#onSummonAdd, summonRemove: EffectRowEditor.#onSummonRemove },
   };
 
   // The body is the scroller and the footer a part of its own, so the rungs' Save row stays pinned below the fields.
@@ -663,7 +675,9 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         field.isInvocation = domain === "spell" && isInvocationLadder(v);
         field.isFlat = kind === "flat";
         field.isPerLevel = kind === "perLevel";
-        field.kindGroup = kindContext(name, field.label, v, { invocation: domain === "spell", field: name, editable: this.rungs.editable() });
+        field.isTable = kind === TABLE_KIND;
+        if (field.isTable) field.rungs = (v.breakpoints ?? []).map((rung, i) => ({ ...rung, atLabel: rungLoc("at", i), valueLabel: rungLoc("value", i), removeLabel: rungLoc("remove", i) }));
+        field.kindGroup = kindContext(name, field.label, v, { invocation: domain === "spell", table: domain === "ability" || field.isTable, field: name, editable: this.rungs.editable() });
         field.rounds = V.choicesOf(V.VALUE_ROUNDING);
         if (field.isInvocation) field.ladder = ladderContext(this.rungs, name, { group: "row", keys: ladders, cite, idBase: this.id });
       } else if (spec.kind === "list") {
@@ -1057,6 +1071,18 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const form = this.#fromForm() ?? {};
     this.rungs.discard([field]);
     await this.#apply({ [field]: { ...form[field], kind } });
+  }
+
+  /** Add a rung to a level table, a step past its last, or remove the one pressed; the fields on screen are written with it. */
+  static async #onTableRung(_event, target) {
+    const { field, index } = target.dataset;
+    if (!LEVEL_VALUE_FIELDS.has(field)) return;
+    const stored = this.store.read()[this.index]?.[field];
+    const value = withRungs(stored, { ...this.#fromForm()?.[field] });
+    const rungs = [...(value.breakpoints ?? stored?.breakpoints ?? [])];
+    if (index === undefined) rungs.push({ atLevel: rungs.length ? Number(rungs.at(-1).atLevel ?? 0) + 1 : 1, value: rungs.at(-1)?.value ?? null });
+    else rungs.splice(Number(index), 1);
+    await this.#apply({ [field]: { ...value, breakpoints: rungs } });
   }
 
   /** The page the store cites for the row, for a rung's tooltip. */

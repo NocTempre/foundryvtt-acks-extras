@@ -84,7 +84,7 @@
   padding-right: 0.25em;
 }
 
-.acks-extras-classes-body:not(:has(> .tab.active)) {
+.acks-extras-classes-root.acks-extras-classes-body:not(:has(> .tab.active)) {
   display: none;
 }
 

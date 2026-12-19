@@ -35,7 +35,7 @@ import { troopKitWords } from "./transforms/troop-kits.mjs";
 export { kitRef };
 
 /** The troop keys, in the order the axis lists them, with their labels. */
-const TROOP_LABELS = {
+export const TROOP_LABELS = {
   lightInfantry: "Light Infantry",
   heavyInfantry: "Heavy Infantry",
   slingers: "Slingers",

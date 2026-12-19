@@ -26,11 +26,13 @@ import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
+import { TROOP_LABELS } from "../importer/kit-presets.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { monsterSets } from "./rules.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const CLASS = "acks-monsters-kit";
+const TROOP_PREFIX = "ACKS-HENCHMEN.troop";
 
 /** The three lists of `suits` the group edits, in the order it draws them. */
 const LISTS = ["variants", "roles", "troops"];
@@ -122,11 +124,19 @@ function build(doc, item, app) {
   return wire(section, item);
 }
 
+/** The troop types a kit may be: the ones a family's Kit axis knows, the mercenary types, then the imported organisation's, one row to a label. */
+function kitTroops() {
+  const hired = Object.entries(foundry.utils.getProperty(game.i18n.translations, TROOP_PREFIX) ?? {});
+  const pairs = [...Object.entries(TROOP_LABELS), ...hired, ...importedOrganisation().troops.rows.map((r) => [r.key, r.label])];
+  const seen = new Set();
+  return pairs.flatMap(([value, label]) => (typeof label !== "string" || seen.has(label) ? [] : (seen.add(label), [{ value, label }])));
+}
+
 /** The controls of what the kit gives a creature it is put on: its troop type, its figures and a note. */
 function statFields(doc, stat, editable) {
   const troop = make(doc, "select");
   troop.dataset.field = "stat.troop";
-  const rows = importedOrganisation().troops.rows.map((r) => ({ value: r.key, label: r.label }));
+  const rows = kitTroops();
   const stored = stat?.troop ?? "";
   if (stored && !rows.some((r) => r.value === stored)) rows.unshift({ value: stored, label: stat?.label || stored });
   for (const { value, label } of [{ value: "", label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows]) {
