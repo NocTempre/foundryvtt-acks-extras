@@ -50,6 +50,7 @@ import { SHELF_FLAG, fileName, filePicker, makeDirectory, putRecord, serverFiles
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
+import { STORES, buyHtml, comingGroupHtml } from "./book-stores.mjs";
 import { openBook, useTypography, extractPageArt, extractPageArtRegion, extractPageMap, wirePdfjs } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
 import { sceneFrame, turnMatrix } from "./scene-binding.mjs";
@@ -1990,6 +1991,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         <strong>${esc(book.label)}</strong>
         ${control(id, record)}
         ${stage(id)}
+        ${staged[id] || textRead ? "" : buyHtml({ store: STORES[id], book: book.label, esc, L })}
       </div>
       <p class="notes" data-status="${esc(id)}">${status}</p>
       ${textRead ? adventureLine(id) : ""}
@@ -2038,7 +2040,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
 
   const html = `<div class="acks-extras-importer-books" data-books-panel>
       ${intro}${shelfBand}${localBand}
-      <section class="acks-extras-importer-band">${bookBands}</section>
+      <section class="acks-extras-importer-band">${bookBands}${comingGroupHtml({ esc, L })}</section>
       <p class="notes acks-extras-importer-bridge">${esc(bridge)} · ${L("statusNote")}</p>
       <div class="acks-extras-importer-reconnect-head acks-extras-importer-band-actions">
         <button type="button" data-forget class="acks-extras-importer-danger">${L("forgetGo")}</button>
