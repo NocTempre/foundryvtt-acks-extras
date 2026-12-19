@@ -5,6 +5,7 @@
   - a class's book, cleaves per round, the level of each listed spell and what a starting package adds in coin; a race's book, languages and place in a class build;
   - what capabilities an ability provides (Mechanics tab);
   - how long a spell's modifier or ward lasts and whether it belongs to the reversed form, and the most creatures a summoning calls (the effect's own window);
+  - the alternatives an effect may be used against, any one of which is enough (the effect's own window → Any of);
   - a kit's mercenary troop types and the units it is never for, its troop type, armour class, damage, movement, morale and note (a bundle → Kit);
   - the name a template gives what it generates (Actors sidebar tab → open a template → Edit structure);
   - a trap's and a variation's name and picture.

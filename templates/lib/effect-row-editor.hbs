@@ -191,6 +191,39 @@
           <p class="hint">{{f.show.hint}}</p>
         </div>
       </fieldset>
+    {{else if (eq f.kind "branches")}}
+      <fieldset class="acks-extras-effect-branches">
+        <legend>{{f.label}}</legend>
+        {{#each f.branches as |b|}}
+          <fieldset>
+            <legend>{{b.label}}</legend>
+            {{#each b.fields as |c|}}
+              <div class="form-group">
+                <label>{{c.label}}</label>
+                <div class="form-fields">
+                  {{#if (eq c.kind "boolean")}}
+                    <input type="checkbox" name="{{c.name}}" {{checked c.checked}}>
+                  {{else if (eq c.kind "select")}}
+                    <select name="{{c.name}}">{{selectOptions c.choices selected=c.value blank=@root.none}}</select>
+                  {{else}}
+                    <input type="text" name="{{c.name}}" value="{{c.value}}">
+                  {{/if}}
+                </div>
+              </div>
+            {{/each}}
+            <button type="button" class="acks-btn acks-btn--quiet" data-action="branchRemove" data-index="{{@index}}">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+              {{b.removeLabel}}
+            </button>
+          </fieldset>
+        {{/each}}
+        <div class="acks-extras-rung-bar">
+          <button type="button" class="acks-btn acks-btn--secondary" data-action="branchAdd">
+            <i class="fa-solid fa-plus" aria-hidden="true"></i>
+            {{localize "ACKS-LIB.effectEditor.branch.add"}}
+          </button>
+        </div>
+      </fieldset>
     {{else if (eq f.kind "readonly")}}
       <div class="form-group"{{#if f.tip}} data-tooltip-text="{{f.tip}}"{{/if}}>
         {{!-- label-ok: read-only text, not a control a label can name --}}

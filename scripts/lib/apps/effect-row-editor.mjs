@@ -20,9 +20,9 @@
  * write sees the rungs read-only, with no footer (`rung-view.mjs`).
  *
  * A modifier or ward row edits its scope: the kinds it applies against, an
- * alignment (a fixed one or the source's) with its mode, and the enemy test. A
- * nested `anyOf` is shown as text and kept exactly as stored on every edit; it
- * is authored by the importer's extraction, not here. A modifier row also edits a
+ * alignment (a fixed one or the source's) with its mode, and the enemy test. Each
+ * branch of its `anyOf` edits the same clauses, and is text to a user who cannot
+ * write the store. A modifier row also edits a
  * light level, which becomes its `light` gate; a row that already carries a
  * gate of another kind shows the select disabled and keeps that gate.
  *
@@ -162,13 +162,13 @@ const FIELD_SPECS = {
   "routine": { kind: "text" },
   "condition": { kind: "text" },
   "note": { kind: "text" },
-  // Scope: the target-side clauses `scopeApplies` decides. `anyOf` is read-only.
+  // Scope: the target-side clauses `scopeApplies` decides. `anyOf` holds branches of them.
   "vsKinds": { kind: "list" },
   "vsAlignment": { kind: "select", choices: () => V.choicesOf(V.ALIGNMENTS) },
   "vsAlignmentOf": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_REFERENCES) },
   "vsAlignmentMode": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_MODES) },
   "vsEnemy": { kind: "boolean" },
-  "anyOf": { kind: "readonly" },
+  "anyOf": { kind: "branches" },
   "key": { kind: "readonly" },
   "saveEffect": { kind: "select", choices: () => vocabChoices("saveEffect") },
   "delivery": { kind: "select", choices: () => vocabChoices("effectDelivery") },
@@ -311,7 +311,9 @@ function citeOfStore(store) {
 }
 
 /** The scope fields a modifier or a ward row edits, in the order they are shown. */
-const SCOPE_FIELDS = ["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy", "anyOf"];
+/** The clauses a branch of an `anyOf` carries. */
+const BRANCH_FIELDS = ["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy"];
+const SCOPE_FIELDS = [...BRANCH_FIELDS, "anyOf"];
 
 /** The radius fields of a light row, widest light level first; each is a member of the row's `lightBands`. */
 const LIGHT_BAND_FIELDS = new Set(["lightBands.daylight", "lightBands.bright", "lightBands.dim"]);
@@ -426,9 +428,20 @@ function withRungs(stored, fragment) {
 }
 
 /**
+ * The stored branches of an `anyOf` with what the form holds laid over each; a list, which no control submits, is ignored.
+ * @param {object[]} stored
+ * @param {Record<string, object> | undefined} fragment the form's branches, keyed by place
+ * @returns {object[]}
+ */
+function withBranches(stored, fragment) {
+  if (!fragment || Array.isArray(fragment)) return stored;
+  return stored.map((branch, i) => ({ ...branch, ...fragment[i] }));
+}
+
+/**
  * The row an edit makes: the window's fields laid over the stored row, so a
  * field the window does not show keeps what the row holds, and an `anyOf`
- * the window only displays is carried over as stored. Any edit makes the row
+ * gains or loses no branch by it. Any edit makes the row
  * the Judge's, since a repair replaces the importer's rows (`origin:
  * "register"`) and keeps the others.
  * @param {object} current the stored row
@@ -437,7 +450,8 @@ function withRungs(stored, fragment) {
 export function mergeRowEdit(current, form) {
   const next = { ...current, ...form };
   if (current.origin) next.origin = "";
-  if (current.anyOf !== undefined) next.anyOf = current.anyOf;
+  if (current.anyOf === undefined) delete next.anyOf;
+  else next.anyOf = withBranches(current.anyOf, form.anyOf);
   // The row's key names it for a repair and is never an edit; an unset mark is null, not a "no".
   if (current.key !== undefined) next.key = current.key;
   if ("extraordinary" in form) next.extraordinary = form.extraordinary === true || form.extraordinary === "true" ? true : form.extraordinary === false || form.extraordinary === "false" ? false : null;
@@ -579,7 +593,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 480, height: "auto" },
     window: { icon: "fa-solid fa-gears", contentClasses: ["standard-form"], resizable: true },
     form: { handler: EffectRowEditor.#onChange, submitOnChange: true, closeOnSubmit: false },
-    actions: { ...RUNG_ACTIONS, figureKind: EffectRowEditor.#onFigureKind, tableRungAdd: EffectRowEditor.#onTableRung, tableRungRemove: EffectRowEditor.#onTableRung, summonAdd: EffectRowEditor.#onSummonAdd, summonRemove: EffectRowEditor.#onSummonRemove },
+    actions: { ...RUNG_ACTIONS, figureKind: EffectRowEditor.#onFigureKind, tableRungAdd: EffectRowEditor.#onTableRung, tableRungRemove: EffectRowEditor.#onTableRung, branchAdd: EffectRowEditor.#onBranch, branchRemove: EffectRowEditor.#onBranch, summonAdd: EffectRowEditor.#onSummonAdd, summonRemove: EffectRowEditor.#onSummonRemove },
   };
 
   // The body is the scroller and the footer a part of its own, so the rungs' Save row stays pinned below the fields.
@@ -650,14 +664,17 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const cite = citeOfStore(this.store);
     // The row's ladders, in the order shown: one Save row writes every changed one.
     const ladders = domain === "spell" ? names.filter((name) => FIELD_SPECS[name]?.kind === "levelValue" && isInvocationLadder(foundry.utils.getProperty(row, name))) : [];
-    context.fields = names.filter((name) => name !== "anyOf" || row.anyOf?.length).map((name) => {
+    context.fields = names.filter((name) => name !== "anyOf" || row.anyOf?.length || this.rungs.editable()).map((name) => {
       if (listed && name === "ref") return { name, kind: "creatures", label: loc("creatures"), lines: this.#creatureLines(cite) };
       if (name === REACH_GROUP) return this.#reachGroup(row);
       const spec = FIELD_SPECS[name] ?? { kind: "text" };
       const value = foundry.utils.getProperty(row, name);
       const field = { name, kind: spec.kind, label: loc(`field.${name}`) };
-      if (spec.kind === "readonly") {
-        field.text = name === "anyOf" ? anyOfText(value, loc) : String(value ?? "");
+      if (spec.kind === "branches") {
+        if (this.rungs.editable()) field.branches = (value ?? []).map((branch, i) => this.#branchView(branch, i, domain, row));
+        else Object.assign(field, { kind: "readonly", text: anyOfText(value, loc) });
+      } else if (spec.kind === "readonly") {
+        field.text = String(value ?? "");
       } else if (spec.kind === "boolean") {
         field.checked = value === true;
       } else if (spec.kind === "select") {
@@ -719,6 +736,26 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     context.fields = context.fields.filter((field) => !(FIELD_SPECS[field.name]?.hideEmpty && !field.options?.length));
     context.footer = { show: ladders.length > 0 && this.rungs.editable(), ...actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" }) };
     return context;
+  }
+
+  /**
+   * One branch of the open row's `anyOf`, as the template draws it.
+   * @param {object} branch
+   * @param {number} i
+   * @param {string} domain
+   * @param {object} row
+   */
+  #branchView(branch, i, domain, row) {
+    const n = i + 1;
+    const fields = BRANCH_FIELDS.map((name) => {
+      const { kind, choices } = FIELD_SPECS[name];
+      const value = branch[name];
+      const shown = { name: `anyOf.${i}.${name}`, kind, label: loc(`field.${name}`) };
+      if (kind === "boolean") return { ...shown, checked: value === true };
+      if (kind === "select") return { ...shown, choices: choices(domain, row), value: value ?? "" };
+      return { ...shown, value: [...(value ?? [])].join(", ") };
+    });
+    return { label: loc("branch.title", { n }), removeLabel: loc("branch.remove", { n }), fields };
   }
 
   /**
@@ -993,6 +1030,9 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
           .filter(Boolean);
       }
     }
+    for (const branch of Object.values(data.anyOf ?? {})) {
+      if (typeof branch.vsKinds === "string") branch.vsKinds = branch.vsKinds.split(",").map((s) => s.trim()).filter(Boolean);
+    }
     // The reach group's two kind picks are sets one level down.
     for (const name of ["kinds", "exceptKinds"]) {
       const v = data.reach?.[name];
@@ -1083,6 +1123,20 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     if (index === undefined) rungs.push({ atLevel: rungs.length ? Number(rungs.at(-1).atLevel ?? 0) + 1 : 1, value: rungs.at(-1)?.value ?? null });
     else rungs.splice(Number(index), 1);
     await this.#apply({ [field]: { ...value, breakpoints: rungs } });
+  }
+
+  /** Add a blank branch to the row's `anyOf`, or remove the one pressed; the fields on screen are written with it. */
+  static async #onBranch(_event, target) {
+    const rows = this.store.read();
+    const current = rows[this.index];
+    if (!current || !this.rungs.editable()) return;
+    const next = mergeRowEdit(current, this.#fromForm() ?? {});
+    const branches = [...(next.anyOf ?? [])];
+    if (target.dataset.index === undefined) branches.push({});
+    else branches.splice(Number(target.dataset.index), 1);
+    rows[this.index] = { ...next, anyOf: branches };
+    await this.store.write(rows);
+    this.render();
   }
 
   /** The page the store cites for the row, for a rung's tooltip. */

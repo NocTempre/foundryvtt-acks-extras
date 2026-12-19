@@ -1436,7 +1436,8 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
     assert.deepEqual(next.vsKinds, ["gamma"], "the flat scope takes the edit");
     assert.equal(next.origin, "", "any edit clears the importer's stamp");
     assert.equal(stored.origin, "register", "the stored row is not written through");
-    assert.deepEqual(mergeRowEdit(stored, { anyOf: [] }).anyOf, stored.anyOf, "even a stray field named anyOf cannot replace it");
+    assert.deepEqual(mergeRowEdit(stored, { anyOf: [] }).anyOf, stored.anyOf, "a list no control submits cannot replace it");
+    assert.deepEqual(mergeRowEdit(stored, { anyOf: { 1: { vsKinds: ["gamma"] } } }).anyOf, [stored.anyOf[0], { vsKinds: ["gamma"], vsAlignment: "chaotic" }], "a branch's own controls edit that branch alone");
     assert.equal(mergeRowEdit({ type: "modifier" }, { note: "x" }).anyOf, undefined, "a row with none gains none");
     assert.deepEqual(mergeRowEdit({ value: { kind: "flat", flat: 1 } }, { value: { flat: 2 } }).value, { kind: "flat", flat: 2 }, "a value fragment merges into the stored value");
   });
