@@ -47,9 +47,8 @@
     {{/if}}{{/if}}
   </fieldset>
 
-  {{#if isSea}}
   {{! The complement. Who is ABOARD each role lives in the stations above (the
-      unnamed stepper writes the same field); this table states what she needs. }}
+      unnamed stepper writes the same field); this table states what it needs. }}
   <fieldset>
     <legend>{{localize "ACKS-VEHICLES.crew.legend"}}
       {{#if editable}}<button type="button" class="acks-extras-vehicle-icon" data-action="addRole" aria-label="{{localize 'ACKS-VEHICLES.crew.add'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}</legend>
@@ -74,6 +73,7 @@
     </table>
     <p class="hint">{{localize "ACKS-VEHICLES.crew.hint"}}</p>
 
+    {{#if isSea}}
     <div class="form-group">
       <label>{{localize "ACKS-VEHICLES.means.label"}}</label>
       <div class="form-fields">
@@ -93,8 +93,8 @@
       {{#if skills.seafaring}}<p class="hint">{{skills.seafaring}}</p>{{/if}}
       {{#if skills.charts}}<p class="hint">{{skills.charts}}</p>{{/if}}
     </div>
+    {{/if}}
   </fieldset>
-  {{/if}}
 
   {{#if isLand}}
   {{! What is in harness. Drop an animal here to hitch it. Real animals in

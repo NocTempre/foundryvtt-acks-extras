@@ -6,6 +6,8 @@
   - what capabilities an ability provides (Mechanics tab);
   - how long a spell's modifier or ward lasts and whether it belongs to the reversed form, and the most creatures a summoning calls (the effect's own window);
   - the alternatives an effect may be used against, any one of which is enough (the effect's own window → Any of);
-  - a kit's mercenary troop types and the units it is never for, its troop type, armour class, damage, movement, morale and note (a bundle → Kit);
+  - a kit's mercenary troop types and the units it is never for, the mount that comes with it, whether its armour and a weapon go on when given, its troop type, armour class, damage, movement, morale and note (a bundle → Kit);
   - the name a template gives what it generates (Actors sidebar tab → open a template → Edit structure);
+  - the crew roles of a land vehicle, as a ship's already were (a vehicle → Aboard);
+  - the ability another ability stands for (Mechanics tab → the effect's own window);
   - a trap's and a variation's name and picture.

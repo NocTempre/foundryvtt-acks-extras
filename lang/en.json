@@ -10738,6 +10738,10 @@
         "offer": "Offer this bundle as a kit",
         "cite": "Page reference",
         "citeHint": "Shown in the kit's tooltips.",
+        "mount": "Comes with a mount",
+        "mountHint": "The creature each body rides. Drop a monster here, or type its uuid.",
+        "mountGone": "Names no creature in this world or its compendia.",
+        "worn": "Put its armour and one weapon on when given",
         "notUnits": "Never for units of",
         "notUnitsHint": "Kinds of unit this kit is never offered to, separated by commas.",
         "stat": {

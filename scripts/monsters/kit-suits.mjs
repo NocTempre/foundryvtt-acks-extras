@@ -21,10 +21,11 @@ import { MODULE_ID } from "./constants.mjs";
 import { elementOf, makeLoc, unset } from "../lib/util.mjs";
 import { findItemSheetHost, scrollerOf } from "../lib/item-sheet-host.mjs";
 import { bundleRows } from "../lib/bundles-logic.mjs";
-import { libraryHeld } from "../lib/library.mjs";
+import { cookbookId, libraryHeld } from "../lib/library.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
+import { mountOf } from "./kit-give.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
 import { TROOP_LABELS } from "../importer/kit-presets.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -33,6 +34,9 @@ import { monsterSets } from "./rules.mjs";
 const say = makeLoc("ACKS-MONSTERS");
 const CLASS = "acks-monsters-kit";
 const TROOP_PREFIX = "ACKS-HENCHMEN.troop";
+
+/** What `kit.row` holds on a kit a Judge marks as worn when given; an imported one names its stored row there. */
+const HAND_ROW = "hand";
 
 /** The three lists of `suits` the group edits, in the order it draws them. */
 const LISTS = ["variants", "roles", "troops"];
@@ -67,8 +71,8 @@ function labelled(doc, caption, control, className = `${CLASS}__field`) {
   return label;
 }
 
-/** Build the group for a bundle, with its controls wired to write `item`; `app` is the sheet a late read redraws. */
-function build(doc, item, app) {
+/** Build the group for a bundle, with its controls wired to write `item`; `app` is the sheet a late read redraws, `mountName` the creature the kit's mount names. */
+function build(doc, item, app, mountName) {
   const kit = kitOf(item);
   const editable = canWrite(item);
   const section = make(doc, "div", CLASS);
@@ -95,6 +99,7 @@ function build(doc, item, app) {
   cite.setAttribute("data-tooltip-text", say("kits.suit.citeHint"));
   section.append(labelled(doc, say("kits.suit.cite"), cite));
   section.append(...statFields(doc, kit.stat, editable));
+  section.append(...givenFields(doc, item, kit, editable, mountName));
 
   section.append(make(doc, "div", `${CLASS}__sub`, say("kits.suit.suitsHeading")));
   section.append(make(doc, "p", `${CLASS}__hint`, say("kits.suit.suitsHint")));
@@ -168,6 +173,52 @@ function statFields(doc, stat, editable) {
     fields.push(labelled(doc, say(`kits.suit.stat.${key}`), input));
   }
   return [make(doc, "div", `${CLASS}__sub`, say("kits.suit.stat.heading")), make(doc, "p", `${CLASS}__hint`, say("kits.suit.stat.hint")), ...fields];
+}
+
+/**
+ * The controls of how the kit is given: the creature that comes with it as a mount, typed or dropped, and whether its armour and one weapon go on at once.
+ * @param {Document} doc
+ * @param {Item} item
+ * @param {{mount?: string, row?: string}} kit
+ * @param {boolean} editable
+ * @param {string} mountName
+ * @returns {HTMLElement[]}
+ */
+function givenFields(doc, item, kit, editable, mountName) {
+  const mount = make(doc, "input");
+  mount.type = "text";
+  mount.value = kit.mount ?? "";
+  mount.disabled = !editable;
+  mount.dataset.field = "mount";
+  mount.setAttribute("data-tooltip-text", say("kits.suit.mountHint"));
+  const box = labelled(doc, say("kits.suit.mount"), mount);
+  box.addEventListener("dragover", (event) => event.preventDefault());
+  box.addEventListener("drop", (event) => void dropMount(event, item).catch((error) => console.error(`${MODULE_ID} | kit mount drop failed`, error)));
+  const worn = make(doc, "input");
+  worn.type = "checkbox";
+  worn.checked = Boolean(kit.row);
+  worn.disabled = !editable;
+  worn.dataset.field = "row";
+  const entry = make(doc, "label", `${CLASS}__check`);
+  entry.append(worn, doc.createTextNode(` ${say("kits.suit.worn")}`));
+  const named = kit.mount ? [make(doc, "p", `${CLASS}__hint`, mountName || say("kits.suit.mountGone"))] : [];
+  return [box, ...named, entry];
+}
+
+/**
+ * Take a creature dropped on the mount box as the kit's mount, by its cookbook id where it carries one.
+ * @param {DragEvent} event
+ * @param {Item} item
+ */
+async function dropMount(event, item) {
+  const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+  if (data?.type !== "Actor" || !data.uuid) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!canWrite(item)) return void notifyGuidance("warn", say("kits.suit.dropHeld"));
+  const actor = await fromUuid(data.uuid);
+  if (!actor) return void notifyGuidance("warn", say("kits.suit.dropGone"));
+  await item.update({ [`flags.${MODULE_ID}.${KIT_FLAG}.mount`]: cookbookId(actor) || actor.uuid });
 }
 
 /** Write one control of the kit's stat side; a kit left with none of it stores null, as an offered bundle starts. */
@@ -281,6 +332,8 @@ async function write(item, field, target) {
   } else if (field === "variantAdd") {
     if (target.value) await addVariant(item, target.value);
   } else if (field === "notUnits") await item.update({ [`${flag}.suits.notUnits`]: target.value.split(",").map((s) => s.trim()).filter(Boolean) });
+  else if (field === "mount") await item.update({ [`${flag}.mount`]: target.value.trim() || unset() });
+  else if (field === "row") await item.update({ [`${flag}.row`]: target.checked ? HAND_ROW : unset() });
   else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
   else if (field.startsWith("stat.")) await writeStat(item, flag, field.slice(5), target);
   else if (field.startsWith("suits.")) {
@@ -334,10 +387,11 @@ async function injectSuits(app, element) {
     const root = item ? elementOf(element) : null;
     if (!root) return;
     await monsterSets.generate.load();
+    const mount = await mountOf(kitOf(item)?.mount);
     root.querySelector(`.${CLASS}`)?.remove();
     const host = findItemSheetHost(root);
     if (!host) return;
-    const section = build(host.ownerDocument, item, app);
+    const section = build(host.ownerDocument, item, app, mount?.label ?? "");
     host.appendChild(section);
     const saved = pendingScroll.get(app);
     pendingScroll.delete(app);
