@@ -184,6 +184,22 @@ export function actorRows(page, type, fields = []) {
   }, [type, fields]);
 }
 
+/** @typedef {{ uuid: string, documentName: string, name?: string, content?: string }} Named a world document, as `tagged` reads one */
+
+/**
+ * Every world document whose name or chat text carries `tag`: what a feature wrote for one test, and nobody else's.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} tag
+ * @returns {Promise<{ uuid: string, kind: string }[]>}
+ */
+export function tagged(page, tag) {
+  return page.evaluate((own) => {
+    const { game } = /** @type {{ game: Record<"items" | "folders" | "tables" | "messages", Named[]> }} */ (/** @type {unknown} */ (globalThis));
+    return [game.items, game.folders, game.tables, game.messages].flatMap((set) => set
+      .filter((doc) => `${doc.name ?? ""} ${doc.content ?? ""}`.includes(own)).map((doc) => ({ uuid: doc.uuid, kind: doc.documentName })));
+  }, tag);
+}
+
 /** Expect on a world or client setting's stored value, asked until it holds, as `stored` is on a document: `await storedSetting(judge, scope, key).toMatchObject({...})`. */
 export function storedSetting(page, scope, key) {
   return expect.poll(() => page.evaluate(([s, k]) => JSON.parse(JSON.stringify(game.settings.get(s, k) ?? null)), [scope, key]));

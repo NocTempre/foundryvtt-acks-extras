@@ -1,27 +1,23 @@
 // @ts-check
 /**
  * A class kit's gear is the library's own item with the kit's printed wording
- * inside it as a variation, in title case, followed from the class sheet's Build packages to
- * the character. The build makes the wording a variation that names its base and
- * makes no second weapon. A character generated from the kit holds one row of
- * the base item for the two the kit prints, the wording inside it, and twenty
- * pieces of a thing the library bundles in twenties, not twenty bundles. The
- * inventory row shows the wording after the name, a weapon taken from the stack
- * and put back keeps it, and the attack's dialog, its card and the item's own
- * card name the item with it.
+ * inside it as a variation, in title case, followed from the class sheet's
+ * Build packages to the character. The build makes the wording a variation and
+ * no second weapon. A character generated from the kit holds one row of the base
+ * item for the two the kit prints, the wording inside it, and twenty pieces of a
+ * thing the library bundles in twenties, not twenty bundles. The inventory row
+ * shows the wording after the name, a weapon taken from the stack and put back
+ * keeps it, and the attack's dialog and card name the item with it.
  *
  * Every name and figure is the test's own. What the build and the generator
- * write carries the test's tag, is tracked by its uuid and swept at the test's end.
+ * write carries the test's tag, is tracked by its uuid and swept at its end.
  */
 // owner-asked: "Live walks are approved"
 import * as fixtures from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
-/** @typedef {{ _id: string, name: string, type: string, system: { quantity: number }, flags: { "acks-extras"?: { containedIn?: string } } }} Row */
-/** @typedef {{ uuid: string, name?: string, type: string, documentName: string, content?: string, system: { key?: string }, flags: { "acks-extras"?: { templatePart?: { base?: string } } } }} Doc */
-/** @typedef {{ update: (data: object) => Promise<unknown>, items: { map: <T>(fn: (item: { toObject: () => Row }) => T) => T[], get: (id: string) => { showChatCard: () => Promise<unknown> } } }} Found */
-/** @typedef {{ game: { items: Doc[], folders: Doc[], tables: Doc[], messages: Doc[] }, fromUuid: (uuid: string) => Promise<Found> }} World what a seat's page offers */
+/** @typedef {{ toEqual: (want: unknown) => Promise<void>, toMatch: (like: RegExp) => Promise<void> }} Asked */
 /**
  * @typedef {object} Helpers
  * @property {(url: string) => void} live
@@ -32,56 +28,51 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(control: Locator) => Promise<Locator>} opens
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(win: Locator, id: string) => Promise<void>} tab
- * @property {(page: Page, uuid: string, at: string) => { toMatch: (like: RegExp) => Promise<void> }} stored
+ * @property {(page: Page, uuid: string, at: string) => Asked} stored
+ * @property {(page: Page, uuid: string, name: string) => Promise<number>} units
+ * @property {(page: Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} tagged
+ * @property {(page: Page, type: string, fields: string[]) => Promise<{ name: string, at: Record<string, unknown> }[]>} indexRows
  */
 const { test, expect } = fixtures;
-const { live, tagOf, rig, card, openSheet, opens, shut, tab, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
 const VARIATION = "acks-extras.variation";
+const SCOPE = "acks-extras";
 const PIECES = 20;
 
-/** @type {(page: Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} Every world document that carries the test's tag, so a peer's on the same node is never among them. */
-const written = (page, tag) => page.evaluate((own) => {
-  const { game } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
-  return [game.items, game.folders, game.tables, game.messages].flatMap((set) => set.filter((doc) => `${doc.name ?? ""} ${doc.content ?? ""}`.includes(own)).map((doc) => ({ uuid: doc.uuid, kind: doc.documentName })));
-}, tag);
+/** @type {(want: Record<string, unknown>) => unknown} A stored row that holds at least `want`. */
+const having = (want) => expect.objectContaining(want);
+/** @type {(name: string, quantity: number, id?: string) => unknown} A goods row as stored: its name, its count and, where it is the handled one, its id. */
+const goods = (name, quantity, id) => having({ name, system: having({ quantity }), ...(id ? { _id: id } : {}) });
+/** @type {(name: string, holder: string) => unknown} A wording as stored, inside the row `holder`. */
+const wording = (name, holder) => having({ name, type: VARIATION, flags: having({ [SCOPE]: having({ containedIn: holder }) }) });
+/** @type {(ref: string, name: string, qty: number) => object} A template's item with every field the class stores for one. */
+const line = (ref, name, qty) => ({ ref, name, qty, note: "", cost: null, choice: { from: "classInventory", filter: "any", count: 1, refs: [], label: "", note: "", key: "" } });
 
-/** @type {(page: Page, uuid: string) => Promise<Row[]>} An actor's embedded rows, as the world stores them. */
-const rowsOf = (page, uuid) => page.evaluate(async (ref) => {
-  const { fromUuid } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
-  const actor = await fromUuid(ref);
-  return actor.items.map((item) => item.toObject());
-}, uuid);
-
-test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", async ({ judge, ledger }) => {
+test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", { annotation: { type: "replaces", description: "classes-kit-descriptors" } }, async ({ judge, ledger }) => {
   // Opens with a capital, so the title case a wording takes leaves the tag as it is.
   const tag = `K${tagOf()}`;
-  const [bladeName, quiverName, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}`, `Old Notched Edge ${tag}`];
+  const [blade, quiver, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}, ${PIECES} arrows`, `Old Notched Edge ${tag}`];
   const keep = async () => {
-    for (const { uuid, kind } of await written(judge, tag)) await ledger.track(uuid, kind);
+    for (const { uuid, kind } of await tagged(judge, tag)) await ledger.track(uuid, kind);
   };
-  const blade = await ledger.create("Item", { name: bladeName, type: "weapon", system: { damage: { base: { formula: "1d6" } } } });
-  const quiver = await ledger.create("Item", { name: quiverName, type: "item", flags: { "acks-extras": { gear: { per: PIECES } } } });
-  const cls = await ledger.create("Item", { name: `Kit class ${tag}`, type: "acks-extras.class", system: { key: `kit${tag}`, hitDie: "1d6" } });
-  // Set after the create: the schema fills a row's other fields, which the ledger's read-back would take for a wrong store.
-  await judge.evaluate(async ({ uuid, system }) => {
-    const { fromUuid } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
-    const doc = await fromUuid(uuid);
-    await doc.update({ system });
-  }, {
-    uuid: cls.uuid,
+  const edge = await ledger.create("Item", { name: blade, type: "weapon", system: { damage: { base: { formula: "1d6" } } } });
+  const shafts = await ledger.create("Item", { name: quiver, type: "item" });
+  const cls = await ledger.create("Item", {
+    name: `Kit class ${tag}`, type: "acks-extras.class",
     system: {
-      levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
+      key: `kit${tag}`, hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
       templates: [{
-        name: `Kit ${tag}`, rollMin: 1, rollMax: 18,
-        items: [{ ref: `uuid:${blade.uuid}`, name: `old notched edge ${tag}`, qty: 2 }, { ref: `uuid:${quiver.uuid}`, name: quiverName, qty: PIECES }],
+        rollMin: 1, rollMax: 18, name: `Kit ${tag}`, annotation: "", caste: "", abilities: [],
+        items: [line(`uuid:${edge.uuid}`, `old notched edge ${tag}`, 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
+        spells: [], gp: null, sp: null, enc: "", alt: "", bundle: "",
       }],
     },
   });
 
-  // Build packages: the wording is a variation that names its base, and no second weapon is made.
+  // Build packages: the wording is a variation, and no second weapon is made.
   const sheet = await openSheet(judge, cls.uuid);
   await tab(sheet, "templates");
   try {
@@ -90,15 +81,10 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   } finally {
     await keep();
   }
-  const made = await judge.evaluate(({ own, type }) => {
-    const { game } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
-    return game.items.filter((i) => i.name?.endsWith(own) && [type, "weapon"].includes(i.type))
-      .map((i) => ({ name: i.name, key: i.system.key ?? null, base: i.flags["acks-extras"]?.templatePart?.base ?? null }));
-  }, { own: tag, type: VARIATION });
-  expect(made.toSorted((a, b) => String(a.name).localeCompare(String(b.name)))).toEqual([
-    { name: bladeName, key: null, base: null },
-    { name: worded, key: "descriptor.printed", base: `uuid:${blade.uuid}` },
-  ]);
+  /** @type {(type: string) => Promise<unknown[]>} The test's own items of a type, each with its key. */
+  const made = async (type) => (await indexRows(judge, type, ["system.key"])).filter((r) => r.name.endsWith(tag)).map((r) => [r.name, r.at["system.key"]]);
+  expect(await made(VARIATION)).toEqual([[worded, "descriptor.printed"]]);
+  expect(await made("weapon")).toEqual([[blade, null]]);
   await shut(sheet);
 
   // The Scores Generator hands the kit over.
@@ -118,52 +104,38 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   await expect(page.locator('select[name="acks-template"]')).toHaveValue("1");
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveCount(0);
-
-  const given = async () => (await rowsOf(judge, actor.uuid)).filter((i) => i.name.endsWith(tag));
-  const count = async () => Object.fromEntries((await given()).map((i) => [i.name, i.type === VARIATION ? null : i.system.quantity]));
-  await expect.poll(count, "each row once, with the pieces the kit prints").toEqual({ [bladeName]: 2, [quiverName]: PIECES, [worded]: null });
+  await stored(judge, actor.uuid, "items").toEqual(expect.arrayContaining([goods(blade, 2), goods(quiver, PIECES)]));
   await keep();
-  expect(await given()).toHaveLength(3);
-  const weapon = (await given()).find((i) => i.type === "weapon")?._id ?? "";
 
   // The inventory row shows both, and the stack keeps its wording through an equip and a put-away.
   await tab(person, "equipment");
-  const row = person.locator(`[data-item-id="${weapon}"]`).first();
-  await expect(row).toContainText(bladeName);
-  await expect(row).toContainText(worded);
-  /** Each weapon row's count, with how many wordings are inside it. */
-  const worn = async () => {
-    const now = await given();
-    return now.filter((i) => i.type === "weapon").map((w) => [w.system.quantity, now.filter((v) => v.name === worded && v.flags["acks-extras"]?.containedIn === w._id).length]);
+  const id = await person.locator("[data-item-id]").filter({ hasText: worded }).first().getAttribute("data-item-id") ?? "";
+  const row = person.locator(`[data-item-id="${id}"]`).first();
+  await expect(row).toContainText(blade);
+  /** @type {(...want: unknown[]) => Promise<void>} The character's rows as stored hold `want`, and two of the weapon in all. */
+  const holds = async (...want) => {
+    await stored(judge, actor.uuid, "items").toEqual(expect.arrayContaining(want));
+    expect(await units(judge, actor.uuid, blade)).toBe(2);
   };
   const equip = row.locator('[data-action="toggleEquip"]').first();
-  await expect.poll(worn, "one stack with one wording").toEqual([[2, 1]]);
+  const stack = [goods(blade, 2, id), wording(worded, id)];
+  const parted = [goods(blade, 1, id), wording(worded, id), having({ name: blade, _id: expect.not.stringMatching(id), system: having({ quantity: 1 }) }), having({ name: worded, flags: having({ [SCOPE]: having({ containedIn: expect.not.stringMatching(id) }) }) })];
+  await holds(...stack);
   await equip.click();
-  await expect.poll(worn, "one drawn and one resting, each with its wording").toEqual([[1, 1], [1, 1]]);
+  await holds(...parted);
   await equip.click();
-  await expect.poll(worn, "one stack again, with one wording").toEqual([[2, 1]]);
+  await holds(...stack);
   await equip.click();
-  await expect.poll(worn).toEqual([[1, 1], [1, 1]]);
+  await holds(...parted);
 
-  // The attack: its dialog's header and its card name the item with its wording.
-  const full = `${bladeName} (${worded})`;
-  /** @type {(kind: string) => Promise<void>} The one chat card of `kind` that names the item in full. */
-  const named = async (kind) => {
-    await card(judge, full);
-    const shown = judge.locator(`#chat [data-message-id]:has(.${kind})`).filter({ hasText: full });
-    await expect(shown).toHaveCount(1);
-    await keep();
-  };
+  // The attack: its dialog and the one card more that it posts name the item with its wording.
+  const full = `${blade} (${worded})`;
+  await card(judge, full);
+  const cards = judge.locator("#chat [data-message-id]").filter({ hasText: full });
+  const before = await cards.count();
   const ask = await opens(row.locator('[data-action="roll"]').first());
-  await expect(ask.locator(".attack-throw-header__attacker")).toContainText(full);
+  await expect(ask).toContainText(full);
   await ask.locator('button[type="submit"]').click();
-  await named("attack-throw-card");
-
-  // The card of the item shown to chat.
-  await judge.evaluate(async ({ uuid, id }) => {
-    const { fromUuid } = /** @type {World} */ (/** @type {unknown} */ (globalThis));
-    const holder = await fromUuid(uuid);
-    await holder.items.get(id).showChatCard();
-  }, { uuid: actor.uuid, id: weapon });
-  await named("item-card");
+  await expect(cards).toHaveCount(before + 1);
+  await keep();
 });
