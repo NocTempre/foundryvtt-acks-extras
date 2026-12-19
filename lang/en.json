@@ -11934,7 +11934,7 @@
   "ACKS-MARKETS.ventures.left": "Left the market. Nothing was refunded.",
   "ACKS-MARKETS.ventures.leftStay": "Left the market, paying {gp}gp for the stay (days charged: {days}). Nothing was refunded.",
   "ACKS-MARKETS.trade.error.duplicatePending": "That day is already waiting in the queue, for this trader or, soliciting, for the same merchandise in this venture — withdraw it first, or let it resolve.",
-  "ACKS-MARKETS.trade.error.notPending": "That day has already resolved or was withdrawn.",
+  "ACKS-MARKETS.trade.error.notPending": "That has already been settled or withdrawn.",
   "ACKS-MARKETS.history.header": "Trade history",
   "ACKS-MARKETS.history.note": "What this market's ledger records about your traders. Paid negative.",
   "ACKS-MARKETS.history.traderNote": "Everything the markets' ledgers record about this character, newest first. Paid negative.",
