@@ -13,7 +13,7 @@ import { LIB_ID, isDescriptor } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { byCookbookIdAsync, libraryRows } from "./library.mjs";
-import { plainNameMatch } from "./name-match.mjs";
+import { wordingBeside } from "./name-match.mjs";
 import { stripForCopy } from "./doc-copy.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
@@ -94,7 +94,8 @@ const BY_UUID = "uuid:";
 
 /**
  * A copy of `base` as a kit description has it: at the printed price, and the
- * description to put inside, which is left out where it only repeats the base's name.
+ * description to put inside, named by what it adds to the base's name
+ * (`wordingBeside`) and left out where it adds nothing.
  * @param {Item.Stored} base
  * @param {ItemData} description the variation's plain data
  * @returns {{data: ItemData, variations: ItemData[]}}
@@ -103,8 +104,9 @@ export function describedCopy(base, description) {
   const data = stripForCopy(copyDataOf(base));
   const cost = describedPart(description)?.cost ?? 0;
   if (cost > 0) data.system = { ...data.system, cost };
-  if (plainNameMatch(String(description["name"]), base.name)) return { data, variations: [] };
-  const inside = stripForCopy(structuredClone(description));
+  const name = wordingBeside(String(description["name"]), base.name);
+  if (!name) return { data, variations: [] };
+  const inside = { ...stripForCopy(structuredClone(description)), name };
   const kept = Object.entries(inside.flags?.[LIB_ID] ?? {}).filter(([key]) => !LIBRARY_STAMPS.has(key));
   return { data, variations: [{ ...inside, flags: { [LIB_ID]: Object.fromEntries(kept) } }] };
 }

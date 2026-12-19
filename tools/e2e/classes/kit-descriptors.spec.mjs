@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * A class kit's gear is the library's own item with the kit's printed wording inside it as a variation, in title case:
+ * A class kit's gear is the library's own item with the kit's printed wording inside it as a variation, in title case and without the item's own name:
  * from Build packages, through the Scores Generator, to the inventory row, an equip and a put-away, and the attack's dialog
  * and card. A thing bundled in twenties arrives as twenty pieces. Every name is the test's own and carries its tag.
  */
@@ -46,7 +46,7 @@ const line = (ref, name, qty) => ({ ref, name, qty, note: "", cost: null, choice
 test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", { annotation: { type: "replaces", description: "classes-kit-descriptors" } }, async ({ judge, ledger }) => {
   // Opens with a capital, so the title case a wording takes leaves the tag as it is.
   const tag = `K${tagOf()}`;
-  const [blade, quiver, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}, ${PIECES} arrows`, `Old Notched Edge ${tag}`];
+  const [blade, quiver, printed, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}, ${PIECES} arrows`, `Old Notched Kit Blade X-${tag}`, `Old Notched X-${tag}`];
   const keep = async () => {
     for (const { uuid, kind } of await tagged(judge, tag)) await ledger.track(uuid, kind);
   };
@@ -58,13 +58,13 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
       key: `kit${tag}`, hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
       templates: [{
         rollMin: 1, rollMax: 18, name: `Kit ${tag}`, annotation: "", caste: "", abilities: [],
-        items: [line(`uuid:${edge.uuid}`, `old notched edge ${tag}`, 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
+        items: [line(`uuid:${edge.uuid}`, printed.toLowerCase().replace(tag.toLowerCase(), tag), 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
         spells: [], gp: null, sp: null, enc: "", alt: "", bundle: "",
       }],
     },
   });
 
-  // Build packages: the wording is a variation, and no second weapon is made.
+  // Build packages: the whole wording is a variation in the library, and no second weapon is made.
   const sheet = await openSheet(judge, cls.uuid);
   await tab(sheet, "templates");
   try {
@@ -75,7 +75,7 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   }
   /** @type {(type: string) => Promise<unknown[]>} The test's own items of a type, each with its key. */
   const made = async (type) => (await indexRows(judge, type, ["system.key"])).filter((r) => r.name.endsWith(tag)).map((r) => [r.name, r.at["system.key"]]);
-  expect(await made(VARIATION)).toEqual([[worded, "descriptor.printed"]]);
+  expect(await made(VARIATION)).toEqual([[printed, "descriptor.printed"]]);
   expect(await made("weapon")).toEqual([[blade, null]]);
   await shut(sheet);
 

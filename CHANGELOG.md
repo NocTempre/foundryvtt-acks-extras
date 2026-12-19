@@ -30,7 +30,7 @@ Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.
 
 ### Changed
 
-- **Gear from a class's starting kit is now your library's own item, with the page's wording as a variation on it, in title case.** A character gets the plain weapon, and the inventory shows what the page calls it in italics after the name. Attack rolls, chat cards and the character sheet's **Rolls** tab add an item's variations to its name in brackets, masterwork and silvered ones included; a variation hidden from the players is left out. A kit that prints a pair of weapons now gives two, in one row.
+- **Gear from a class's starting kit is now your library's own item, with the page's wording as a variation on it, in title case.** A character gets the plain weapon, and the inventory shows in italics after the name what the page adds to it: a page's sturdy leather armor is Leather Armor, *Sturdy*, and a wording that only repeats the name is left out. Attack rolls, chat cards and the character sheet's **Rolls** tab add an item's variations to its name in brackets, masterwork and silvered ones included; a variation hidden from the players is left out. A kit that prints a pair of weapons now gives two, in one row.
 
 ### Fixed
 

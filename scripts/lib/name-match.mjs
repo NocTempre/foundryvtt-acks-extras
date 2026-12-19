@@ -27,6 +27,48 @@ export function plainNameMatch(printed, name) {
   return said !== "" && base !== "" && (said === base || said === `${base}s` || said === `${base}es`);
 }
 
+/** Words that only join others, so one left beside a word taken out says nothing. */
+const JOINS = new Set(["with", "of", "and", "for", "in", "on", "to", "a", "an", "the"]);
+/** What opens a wording to count or measure a unit the item's quantity states already. */
+const COUNTS = new Set(["1", "lb", "week"]);
+/** Leftovers that describe nothing alone. */
+const EMPTY = /^(?:\d*|each|armor)$/iu;
+
+/**
+ * One word's fold, without its possessive or plural.
+ * @param {string | undefined} word
+ * @returns {string}
+ */
+const foldWord = (word) => foldName((word ?? "").replace(/[’']s?$/u, "")).replace(/(?<=..)(?<!s)s$/u, "");
+
+/**
+ * What a printed wording says beside the item it names: the words the item's
+ * name does not hold, so neither is read twice where both are shown. A bracket
+ * is kept whole. Empty where the wording adds nothing.
+ * @param {string} printed
+ * @param {string} name
+ * @returns {string}
+ */
+export function wordingBeside(printed, name) {
+  const named = name.replaceAll(/\([^)]*\)/gu, " ").split(/[\s,/&-]+/u).map(foldWord).filter((w) => w && !JOINS.has(w));
+  const held = new Set([...named, ...named.slice(1).map((w, i) => `${named[i]}${w}`)]);
+  const words = printed.match(/\([^)]*\)|[^\s(]+/gu) ?? [];
+  const folds = words.map((w) => (w.startsWith("(") ? "" : foldWord(w)));
+  /** @type {(i: number) => boolean} Do this word and the next spell one of the name's between them. */
+  const spells = (i) => Boolean(folds[i]) && Boolean(folds[i + 1]) && held.has(`${folds[i]}${folds[i + 1]}`);
+  const out = folds.map((f, i) => held.has(f) || spells(i) || spells(i - 1));
+  /** @type {string[]} */
+  const kept = [];
+  for (const [i, word] of words.entries()) {
+    const fold = folds[i] ?? "";
+    if (out[i] || (JOINS.has(fold) && (out[i + 1] || kept.length === 0)) || (kept.length === 0 && COUNTS.has(fold))) continue;
+    kept.push(fold === "and" && out[i - 1] ? "with" : word);
+  }
+  const text = kept.join(" ").replace(/[,;]+$/u, "");
+  const said = kept.length === 1 ? text.replaceAll(/^\(|\)$/gu, "") : text;
+  return EMPTY.test(said) ? "" : said.charAt(0).toUpperCase() + said.slice(1);
+}
+
 /** English inflectional endings a printed word and a library name may differ by. */
 const INFLECTIONS = new Set(["s", "es", "ed", "er", "ers", "ing", "ings", "ion", "ions", "ation", "ment", "ance", "ence", "ist"]);
 /** The shortest fold the inflection match accepts, so a short word cannot swallow an unrelated name. */

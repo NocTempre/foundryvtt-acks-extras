@@ -32979,7 +32979,11 @@
                   160,
                   175
                 ],
-                "ref": "def.equip.ironSpikes"
+                "ref": "def.equip.ironSpikes",
+                "qty": [
+                  173,
+                  174
+                ]
               },
               {
                 "name": [
