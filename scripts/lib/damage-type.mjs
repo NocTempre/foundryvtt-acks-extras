@@ -17,6 +17,7 @@ import { getPath } from "./dotted-path.mjs";
 import { isRecord } from "./sheet-rows.mjs";
 import { locOr } from "./util.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "./vocab.mjs";
+import { referredName } from "./item-model.mjs";
 
 /** @typedef {{mode: string, formula: string}} HeldGrip */
 /** @typedef {{heldGrip?: (actor: unknown, item: unknown, attackType: string) => HeldGrip | null | undefined, heldDieTip?: (held: HeldGrip) => string}} EquipmentApi */
@@ -271,7 +272,7 @@ const isWeapon = (item) => item.type === ITEM_TYPE.weapon;
 function weaponOptions(actor, w) {
   if (!isWeapon(w) || !w.system.equipped) return [];
   const damageType = damageTypeOf(w);
-  const base = { label: w.name, itemId: w.id, damageType, icon: damageTypeIcon(damageType), damage: w.system.damage.base.formula, at: 1 };
+  const base = { label: referredName(w), itemId: w.id, damageType, icon: damageTypeIcon(damageType), damage: w.system.damage.base.formula, at: 1 };
   // The die a melee swing deals is the one in the grip the weapon is held
   // in; `damage` stays the item's own base die, the field an edit writes.
   const api = equipmentApi();

@@ -65,6 +65,7 @@ import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { signed } from "./frame-model.mjs";
 import { notifyGuidance } from "./notify.mjs";
+import { referredName } from "./item-model.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
@@ -201,7 +202,7 @@ async function onEngaged(result) {
   const stamp = turnStamp({ combatId: combat?.id ?? null, round: combat?.round, turn: combat?.turn });
   const subjectInfo = { uuid: subject.token.uuid, name: subject.token.name };
   const kindKey = kindKeyOf(item, row);
-  const messageId = await engagedCardFor({ cardKey: engagedCardKey({ stamp, subjectUuid: subjectInfo.uuid }), stamp, round: combat?.round ?? null, moment, subject: subjectInfo, title: item.name });
+  const messageId = await engagedCardFor({ cardKey: engagedCardKey({ stamp, subjectUuid: subjectInfo.uuid }), stamp, round: combat?.round ?? null, moment, subject: subjectInfo, title: referredName(item) });
   if (!messageId) return;
   const bearers = (result.engagedBy ?? []).map((uuid) => ({ uuid, name: fromUuidSync(uuid)?.name ?? "" }));
   const entry = engagedEntry({ subject: subjectInfo.uuid, moment, momentKey: key, kindKey, itemUuid: item.uuid, rowKey, activationId: config.activationId, bearers });
@@ -261,7 +262,7 @@ async function whisperSave({ message, key, subjectToken, item, rowKey, activatio
   const inFight = Boolean(fightOf(subjectToken));
   const names = conditionNames(row).join(", ");
   const model = saveCardModel({
-    title: loc(engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item.name }), subtitle: subjectToken.name, words: w, target, targetTip: tip, ids: { itemUuid: item.uuid, rowKey, activationId }, subject: subjectToken.uuid, entryKey: key, messageId: message.id,
+    title: loc(engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: referredName(item) }), subtitle: subjectToken.name, words: w, target, targetTip: tip, ids: { itemUuid: item.uuid, rowKey, activationId }, subject: subjectToken.uuid, entryKey: key, messageId: message.id,
     ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(figures, inFight)) }) : "",
   });
   const whisper = await ChatMessage.create({
@@ -282,7 +283,7 @@ async function postOnce(result) {
     for (const s of result.written ?? []) entries[safeKey(s.key)] = { subject: s.key, state: "applied", recordIds: s.recordIds ?? [] };
   }
   const card = { ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: "once", bearer: { uuid: "", name: result.card?.subtitle ?? "" }, cardId: foundry.utils.randomID() }), direct: !result.card, title: result.card?.title ?? result.title ?? "", subjects: Object.fromEntries(subjects.map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), undetermined: Object.fromEntries((result.undetermined ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name }])), entries };
-  card.title ||= item?.name ?? "";
+  card.title ||= referredName(item);
   await ChatMessage.create({ content: storedContent(card.title, card.bearer.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
 }
 
@@ -302,7 +303,7 @@ const fuseCite = () => loc("itemRun.card.citeFuse");
 async function postFuse(result) {
   const item = fromUuidSync(result.itemUuid ?? "");
   const token = fromUuidSync(result.tokenUuid ?? "");
-  const title = item?.name ?? "";
+  const title = referredName(item);
   const bearer = { uuid: result.tokenUuid ?? "", name: token?.name ?? "" };
   const card = { ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: "", activationId: result.activationId, kind: "fuse", bearer, cardId: foundry.utils.randomID() }), title, cite: fuseCite(), outcome: result.outcome ?? null, roll: result.roll ?? null, fuse: result.fuse ?? null, blank: result.blank ?? [], burned: false };
   const message = await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ token }), content: storedContent(title, bearer.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
@@ -369,7 +370,7 @@ async function postConsume(result) {
   const bearer = { uuid: result.actorUuid ?? "", name: result.actorName ?? "" };
   const card = {
     ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: "", activationId: foundry.utils.randomID(), kind: "consume", bearer, cardId: foundry.utils.randomID() }),
-    title: result.itemName ?? item?.name ?? "", cite: itemCite(item) || swigCite(), outcome: result.outcome ?? "judge", heal: result.heal ?? null, why: result.why ?? "", left: result.left ?? { before: null, after: null },
+    title: result.itemName ?? referredName(item), cite: itemCite(item) || swigCite(), outcome: result.outcome ?? "judge", heal: result.heal ?? null, why: result.why ?? "", left: result.left ?? { before: null, after: null },
   };
   await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ token }), content: storedContent(card.title, bearer.name), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
 }
@@ -663,7 +664,7 @@ async function onPressed({ message, entry, early, item, subjectToken }) {
   const whisper = entry?.whisperId ? game.messages?.get?.(entry.whisperId) : null;
   if (whisper) await whisper.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN_WHISPER}.answered`]: entry.state });
   if (early && message) {
-    await postToJudges({ content: `<p>${esc(loc("itemRun.card.earlyWarn", { item: item?.name ?? "", name: subjectToken?.name ?? "" }))}</p>` });
+    await postToJudges({ content: `<p>${esc(loc("itemRun.card.earlyWarn", { item: referredName(item), name: subjectToken?.name ?? "" }))}</p>` });
   }
 }
 
@@ -754,7 +755,7 @@ function reachNote(radius, item, reach) {
  */
 function heldTipOf(value, item, reach) {
   const rolls = (reach?.on ?? []).map((key) => loc(`itemRun.strip.on.${key}`)).join(", ");
-  const line = value === null ? "" : loc("itemRun.card.tip.held", { item: item?.name ?? "", part: `${rolls} ${signed(value)}`.trim() });
+  const line = value === null ? "" : loc("itemRun.card.tip.held", { item: referredName(item), part: `${rolls} ${signed(value)}`.trim() });
   return standingPartTip({ line, cite: itemCite(item) });
 }
 
@@ -811,7 +812,7 @@ function raisedBody(message, card) {
   const bearer = card.bearer?.uuid ? { key: card.bearer.uuid, name: card.bearer.name, counted, ...(counted ? { row: bearerSub ? rowFor(bearerSub, { distance: false }) : { state: "waiting", feet: null } } : {}) } : null;
   const { note, noteTooltip } = reachNote(stamp.radius, item, reach);
   const model = reachCardModel({
-    title: item?.name ?? "", subtitle: card.bearer?.name, note, noteTooltip, words: { ...words(), bearerTip: loc("itemRun.card.bearerTip") },
+    title: referredName(item), subtitle: card.bearer?.name, note, noteTooltip, words: { ...words(), bearerTip: loc("itemRun.card.bearerTip") },
     rows: subjects.map((s) => rowFor(s, { distance: true })), undetermined: Object.values(card.undetermined ?? {}).map((s) => ({ key: s.uuid, name: s.name })), bearer, well: wellOf(card), ids: { itemUuid: card.itemUuid, rowKey: card.rowKey, activationId: card.activationId }, seat, lowered: card.lowered === true,
   });
   return renderRollCard(model);
@@ -841,9 +842,9 @@ function engagedBody(message, card) {
     const state = ["open", "applied", "undone", "closed"].includes(entry.state) ? entry.state : "open";
     const figure = state === "closed" ? { target: null, tip: null } : saveFigureOf(fromUuidSync(entry.subject)?.actor, row, item, drawnFigures(message, item, entry.rowKey).save);
     const bearerNames = (entry.bearers ?? []).map((b) => b.name).join(", ");
-    const tip = loc("itemRun.card.engagedByTip", { names: bearerNames, subject: subjectName, item: item?.name ?? "" });
+    const tip = loc("itemRun.card.engagedByTip", { names: bearerNames, subject: subjectName, item: referredName(item) });
     const holds = entry.saved === true ? (entry.immune !== undefined && entry.immune !== null
-      ? { text: loc("itemRun.card.engagedHolds", { turns: entry.immune }), tip: loc("itemRun.card.engagedHoldsTip", { turns: entry.immune, item: item?.name ?? "" }) + (cite ? ` (${cite})` : "") }
+      ? { text: loc("itemRun.card.engagedHolds", { turns: entry.immune }), tip: loc("itemRun.card.engagedHoldsTip", { turns: entry.immune, item: referredName(item) }) + (cite ? ` (${cite})` : "") }
       : { text: w.saved, ...(blankTip({ cite }) ? { tip: blankTip({ cite }) } : {}) }) : null;
     return {
       entryKey, entry, state, bearerNames, bearersTip: tip + (cite ? ` (${cite})` : ""), target: figure.target, targetTip: figure.tip ?? blankTip({ cite }),
@@ -896,7 +897,7 @@ function whisperBody(w, message) {
   const mine = ownsDoc(token);
   const names = conditionNames(row).join(", ");
   return renderRollCard(saveCardModel({
-    title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item?.name ?? "" }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },
+    title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: referredName(item) }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },
     subject: w.subject, entryKey: w.entryKey, messageId: w.messageId, entry: card ? entry : null, canPress: mine && (entry?.state ?? "open") === "open" && Boolean(entry),
     ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(stamp, Boolean(fightOf(token)))) }) : "",
     ...(entry?.state === "closed" ? { closedWord: loc("itemRun.card.closedBy", { name: entry.closedBy?.name ?? "" }) } : {}),

@@ -48,7 +48,7 @@ import {
   dueAtAfter, dueAtAfterFight, dueRecordIds, fightTurnLife, immuneRecordId, immunityRecordData, itemCite, itemRunUsedUp, kindKeyOf, itemRunOf, itemRunRowsOf, lastsRecordId, mayUndoEntry, promptCardModel, reachFigures, reachParts, readFuse, selfCountUpdate, standingPartDiffers,
   standingPartId, standingPartRecordData, turnLifeToAdopt, undoGuard, undoPlan, litCountOf, secondLight,
 } from "./item-run-logic.mjs";
-import { stackCountOf } from "./item-model.mjs";
+import { stackCountOf, referredName } from "./item-model.mjs";
 import { creatureKinds, fightOf, racesReady } from "./actor-read.mjs";
 import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "./swig-logic.mjs";
 import { adjustHp, resolveTargets } from "./hp.mjs";
@@ -273,7 +273,7 @@ async function runOnce({ item, run, token, judge }) {
   }
   const words = Object.fromEntries(["roll", "undo", "undetermined", "tick", "saved", "failed"].map((key) => [key, loc(`itemRun.card.${key}`)]));
   const card = promptCardModel({
-    title: item.name,
+    title: referredName(item),
     subtitle: token.name,
     words,
     subjects: admitted.filter((s) => !s.immune),
@@ -1488,7 +1488,7 @@ function spotAt(token) {
 async function runFuse({ item, run, actor, token, judge = false, mode = /** @type {string|null} */ (null) }) {
   const second = secondLight({ lit: litCountOf(actor?.effects, item.uuid), held: stackCountOf(item), judge });
   if (second === "refuse") return { ok: false, reason: "noSpare" };
-  if (second === "warn") notifyGuidance("warn", loc("itemRun.warn.noSpare", { item: item.name }));
+  if (second === "warn") notifyGuidance("warn", loc("itemRun.warn.noSpare", { item: referredName(item) }));
   const a = run.activation;
   const result = { ok: true, kind: "fuse", outcome: null, light: null, activationId: foundry.utils.randomID(), itemUuid: item.uuid, tokenUuid: token.uuid, roll: null, fuse: null, blank: [] };
   const target = figureNumber(a.throw);
@@ -1498,7 +1498,7 @@ async function runFuse({ item, run, actor, token, judge = false, mode = /** @typ
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
   const { roll: die, natural, total } = await rollThrow();
-  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name }, modeOptions(mode));
+  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: referredName(item) }, modeOptions(mode));
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
   result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
   result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
@@ -1513,7 +1513,7 @@ async function runFuse({ item, run, actor, token, judge = false, mode = /** @typ
   if (result.light !== "lit") return result;
   const dice = resolveFigure(a.fuseDice);
   if (dice === null || !Roll.validate(String(dice))) return { ...result, outcome: null, blank: [...result.blank, "fuseDice"] };
-  const count = Math.floor(Number((await plainRoll(actor, String(dice), {}, item.name, modeOptions(mode))).total));
+  const count = Math.floor(Number((await plainRoll(actor, String(dice), {}, referredName(item), modeOptions(mode))).total));
   if (!(count >= 1) || !spot) return { ...result, outcome: null, blank: [...result.blank, count >= 1 ? "spot" : "fuseDice"] };
   const fight = fightOf(token);
   const combatant = fight?.combatant ?? null;
@@ -1583,7 +1583,7 @@ const burstRow = (item) => itemRunRowsOf(item).find((r) => readReach(r?.reach)?.
  */
 export async function burstFuse({ actor, record, mode = /** @type {string|null} */ (null) }) {
   const item = record?.source ? fromUuidSync(record.source) : null;
-  const base = fuseFacts({ actor, record, itemName: item?.name });
+  const base = fuseFacts({ actor, record, itemName: referredName(item) });
   const answer = async (result) => {
     await presenter?.(result);
     return result;
@@ -1805,7 +1805,7 @@ async function runConsume({ item, run, actor, token, mode = /** @type {string|nu
   const drink = drinkOf(item);
   if (!drink) return { ok: false, reason: "noFigure" };
   if (before !== null) await item.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN}.activation.left`]: before - 1 });
-  const result = { ok: true, kind: "consume", outcome: "judge", itemUuid: item.uuid, itemName: item.name, actorUuid: actor.uuid, actorName: actor.name ?? "", tokenUuid: token.uuid, left: { before, after: before === null ? null : before - 1 }, heal: null, why: "" };
+  const result = { ok: true, kind: "consume", outcome: "judge", itemUuid: item.uuid, itemName: referredName(item), actorUuid: actor.uuid, actorName: actor.name ?? "", tokenUuid: token.uuid, left: { before, after: before === null ? null : before - 1 }, heal: null, why: "" };
   await racesReady();
   const drinkerKind = drinkerKindOf(creatureKinds(actor), drink.ownKind);
   const out = swigOutcome({ drinkerKind, drink });
@@ -2078,7 +2078,7 @@ async function dropDeletedBearerFuses(token) {
     if (!record) continue;
     if (linked) await deleteRecords(actor, [effect.id]);
     const item = fromUuidSync(record.source);
-    await presenter?.({ ok: false, ...fuseFacts({ actor: holder, record, itemName: item?.name ?? effect.name }), reason: "noBearer" });
+    await presenter?.({ ok: false, ...fuseFacts({ actor: holder, record, itemName: referredName(item) || effect.name }), reason: "noBearer" });
   }
 }
 

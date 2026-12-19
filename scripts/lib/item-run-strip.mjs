@@ -47,6 +47,7 @@ import { isRecord } from "./sheet-rows.mjs";
 import { signed } from "./frame-model.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
 import { sceneHasReach } from "./reach-glyph.mjs";
+import { referredName } from "./item-model.mjs";
 
 /** @typedef {import("./library.mjs").LibraryDoc} LibraryDoc */
 /** @typedef {NonNullable<ReturnType<typeof readReach>>} Reach */
@@ -134,7 +135,7 @@ function windowOf({ dueAt, turnLife, item, cite, name }) {
   const fightLive = typeof combatId === "string" && combatId ? clockGame().combats?.get?.(combatId)?.started === true : false;
   const win = windowLeft({ dueAt, worldTime: clockGame().time?.worldTime ?? null, turnSeconds: turnSeconds(), roundSeconds: roundSeconds(), ...(isRecord(turnLife) ? { turnLife } : {}), fightLive });
   if (!win) return { left: null, leftTip: "" };
-  const tip = (/** @type {string} */ words) => [item.name, words, cite].filter(Boolean).join(" · ");
+  const tip = (/** @type {string} */ words) => [referredName(item), words, cite].filter(Boolean).join(" · ");
   if (win.unit === "turns") return { left: win.left, leftTip: tip(loc("itemRun.strip.tip.window", { turns: win.left })) };
   const words = win.by === "clock" ? loc("itemRun.strip.tip.windowClock", { rounds: win.left, name }) : loc("itemRun.strip.tip.windowTurns", { rounds: win.left, name, count: win.count, seen: win.seen });
   return { left: win.left, leftUnit: "rounds", leftTip: tip(words) };
@@ -163,7 +164,7 @@ export function radiusFigure(reach, item) {
   const doc = isRecord(ref) ? ref["doc"] : null;
   const table = isRecord(ref) ? ref["table"] : null;
   const cite = (typeof doc === "string" && doc && typeof table === "string" && table ? citeOf(doc, table) : null) ?? itemCite(item);
-  const tip = radius === null ? blankTip({ cite }) : importTip({ label: item.name, figure: `${radius}′`, cite });
+  const tip = radius === null ? blankTip({ cite }) : importTip({ label: referredName(item), figure: `${radius}′`, cite });
   return { radius, tip: tip ?? "" };
 }
 
@@ -262,7 +263,7 @@ function openReach({ behavior, region }, token, actor) {
   const { radius, tip: radiusTip } = radiusFigure(reach, item);
   const cite = itemCite(item);
   /** @type {ReachRow} */
-  const out = { key: `${config.activationId}:${config.rowKey}`, engagedKind: engaged ? kindKey : "", bearerId: bearerToken.id, name: item.name, tag: "waiting", source, feet, radius, radiusTip, cite, feetTip: feet === null ? "" : loc("itemRun.card.tip.distance", { feet, name: source }) };
+  const out = { key: `${config.activationId}:${config.rowKey}`, engagedKind: engaged ? kindKey : "", bearerId: bearerToken.id, name: referredName(item), tag: "waiting", source, feet, radius, radiusTip, cite, feetTip: feet === null ? "" : loc("itemRun.card.tip.distance", { feet, name: source }) };
   return { token, actor, config, item, row, reach, engaged, subject, messageId, card, kindKey, source, cite, out };
 }
 
@@ -323,7 +324,7 @@ function standingRow({ reach, item, source, cite, out }) {
   const { feet, radius } = out;
   const value = figureNumber(reach.modifier);
   const rolls = reach.on.map((/** @type {string} */ key) => loc(`itemRun.strip.on.${key}`)).join(", ");
-  const pieces = [item.name, loc("itemRun.strip.tip.from", { source }), feet === null ? "" : loc("itemRun.strip.tip.away", { feet }), radius === null ? "" : loc("itemRun.strip.tip.reach", { radius }), value === null ? "" : `${rolls} ${signed(value)}`, cite];
+  const pieces = [referredName(item), loc("itemRun.strip.tip.from", { source }), feet === null ? "" : loc("itemRun.strip.tip.away", { feet }), radius === null ? "" : loc("itemRun.strip.tip.reach", { radius }), value === null ? "" : `${rolls} ${signed(value)}`, cite];
   return { ...out, tag: "always", part: value === null ? null : { value: signed(value), rolls, tip: pieces.filter(Boolean).join(" · ") } };
 }
 

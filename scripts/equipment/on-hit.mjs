@@ -19,6 +19,7 @@ import { turnSeconds } from "../lib/time-unit.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { consumeForAttack, onHitOf, shotStack } from "./ammo.mjs";
 import { classifyWeapon } from "./profiles.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 /** What a card with a blank figure answers: nothing written, the entry the Judge's. */
 const NO_FIGURE = Object.freeze({ records: [], names: [], life: "raised", state: "judge", judge: true, why: "figure" });
@@ -45,7 +46,7 @@ export function onHitPost({ stack, isHit, target, attacker, now } = {}) {
   return {
     kind: ON_HIT_KIND,
     itemUuid: stack.uuid,
-    title: hit.source || stack.name,
+    title: hit.source || referredName(stack),
     subtitle: attacker?.name ?? "",
     subjects: [{ key: target.uuid, name: target.name ?? "" }],
     saveName: hit.saveKind ?? "",

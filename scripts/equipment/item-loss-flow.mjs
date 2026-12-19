@@ -27,6 +27,7 @@ import { itemLossAcOf } from "./properties.mjs";
 import { overlayEnabled, planItemLoss, itemLossFigures, itemLossMaterials, lossMissing, ITEM_LOSS_TABLES } from "./overlays/item-loss.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -98,9 +99,9 @@ export function planMarkup(plan, { damageType, fromRear = false, figures = itemL
     const acTip = d.acLost ? ` data-tooltip-text="${tip("acTip", { stones: d.stones, per: figures.acPerStone })}"` : "";
     const ac = d.acLost ? `<span${acTip}>${esc(loc("itemLoss.acLost", { n: d.acLost }))}</span>` : "";
     const idle = d.stones ? "" : ` <em>${esc(loc("itemLoss.noEffect"))}</em>`;
-    return `<li data-tooltip-text="${tip("damageTip", { weight: stoneLabel(d.weight6), heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))}${idle} ${ac}</li>`;
+    return `<li data-tooltip-text="${tip("damageTip", { weight: stoneLabel(d.weight6), heavy: figures.heavyMin })}"><b>${esc(referredName(d.item))}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))}${idle} ${ac}</li>`;
   });
-  const marred = rows(plan.marred ?? [], (d) => `<li data-tooltip-text="${tip("marredTip", { weight: stoneLabel(d.weight6), left: stoneLabel(d.damage6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))} <em>${esc(loc("itemLoss.noEffect"))}</em></li>`);
+  const marred = rows(plan.marred ?? [], (d) => `<li data-tooltip-text="${tip("marredTip", { weight: stoneLabel(d.weight6), left: stoneLabel(d.damage6), light: figures.lightMax })}"><b>${esc(referredName(d.item))}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))} <em>${esc(loc("itemLoss.noEffect"))}</em></li>`);
   const unplaced = rows(plan.unplaced, (d) => `<li data-tooltip-text="${tip("unplacedTip", { weight: stoneLabel(d.weight6), light: figures.lightMax, heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
   const section = (key, body) => (body ? `<h4>${esc(loc(`itemLoss.${key}`))}</h4>${body}` : "");
   const nothing = !plan.destroyed.length && !plan.damaged.length && !(plan.marred ?? []).length && !plan.unplaced.length ? `<p><em>${esc(loc("itemLoss.nothing"))}</em></p>` : "";

@@ -451,6 +451,23 @@ export function descriptorsFor(item) {
 export const descriptionOf = (item) => contentsIn(item).filter((v) => isDescriptor(v) && !Reflect.get(v.system, "hidden")).map((v) => v.name).join(", ");
 
 /**
+ * What an item is called where it is referred to: its name, then the variations
+ * on it in brackets. Left out are one the players are not shown, whoever asks
+ * (a card is read by all), and one the name already says.
+ * @param {unknown} thing an item, or nothing
+ * @returns {string} "" for no item
+ */
+export function referredName(thing) {
+  const item = /** @type {Item.Stored | null | undefined} */ (thing);
+  if (!item?.name) return "";
+  const name = item.name.toLowerCase();
+  const told = contentsIn(item)
+    .filter((v) => v.type === VARIATION_TYPE && !Reflect.get(v.system, "hidden") && !name.includes(v.name.toLowerCase()))
+    .map((v) => v.name);
+  return told.length ? `${item.name} (${told.join(", ")})` : item.name;
+}
+
+/**
  * What a row is described as: its descriptions' names in order, or null where anything else is stored inside it.
  * @param {Item.Stored} item
  * @returns {string | null}

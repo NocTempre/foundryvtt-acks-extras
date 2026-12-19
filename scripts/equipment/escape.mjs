@@ -72,6 +72,7 @@ import { warmBorrowedClasses } from "../abilities/ability-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { equipmentSets, refuseItems, refuseQuiet, refuseRelay } from "./rules.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 /** The lang keys of the escape presses and their card. */
 const ESCAPE_PREFIX = "ACKS-EQUIPMENT.escape";
@@ -643,7 +644,7 @@ async function throwAttack(attacker, entry, plan, event, outside = null) {
   const figures = escapeFigures();
   const weapons = weaponsOf(attacker);
   const options = [
-    ...weapons.map((item) => ({ value: item.id, label: !burn && cutsWeb(item.system?.damage?.base) ? loc("dialog.qualifies", { name: item.name }) : item.name })),
+    ...weapons.map((item) => ({ value: item.id, label: !burn && cutsWeb(item.system?.damage?.base) ? loc("dialog.qualifies", { name: referredName(item) }) : referredName(item) })),
     { value: "", label: loc("dialog.none") },
   ];
   const ask = [];
@@ -705,7 +706,7 @@ async function throwAttack(attacker, entry, plan, event, outside = null) {
   const { roll, natural, total } = await rollThrow({ formula: made.formula, parts: judge ? [{ value: judge, label: situationalLabel() }] : [], data: attacker.getRollData?.() ?? {} });
   const success = target == null ? null : attackHits({ natural, total, target });
   const bonus = made.modifiers.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
-  const who = item ? loc("part.attackWith", { weapon: item.name }) : loc("part.attackBare");
+  const who = item ? loc("part.attackWith", { weapon: referredName(item) }) : loc("part.attackBare");
   const listed = made.modifiers.map((m) => `${m.label} ${m.value}`).join(" · ");
   plan.parts.unshift({ key: "attack", label: who, cite: listed, pending: false, held: false, valueText: signed(bonus), value: bonus });
   if (judge) plan.parts.splice(1, 0, { key: "judge", label: loc("part.judge"), cite: "", pending: false, held: false, valueText: signed(judge), value: judge });
@@ -714,7 +715,7 @@ async function throwAttack(attacker, entry, plan, event, outside = null) {
     plan.baseText = String(sheet);
     plan.baseLabel = loc("part.sheetAttack");
   }
-  if (!burn && !cutsWeb(item?.system?.damage?.base)) plan.note = loc("card.weaponWarn", { weapon: item?.name ?? loc("card.ownAttack"), page: page("web") });
+  if (!burn && !cutsWeb(item?.system?.damage?.base)) plan.note = loc("card.weaponWarn", { weapon: referredName(item) || loc("card.ownAttack"), page: page("web") });
   return { total, target, face: natural, success, rolled: roll, mode: asked.messageMode, fire: burn ? { damage, rounds } : null, typed: typedFigures, kind: type, note: barNote };
 }
 

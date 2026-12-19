@@ -36,6 +36,7 @@ import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
 import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
 import { docOf, toNum as num } from "../lib/util.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 /** The sheet's own actor flag, always an object. */
 export { sheetFlag };
@@ -324,7 +325,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
       conditions: conditions.move,
     },
     grip: {
-      weapons: loadout.weapons.map((w) => ({ id: w.item.id, name: w.item.name, twoHanded: Boolean(w.wieldTwoHanded), canTwoHand: Boolean(w.canTwoHand), grip: w.grip, blocked: Boolean(w.gripBlocked) })),
+      weapons: loadout.weapons.map((w) => ({ id: w.item.id, name: referredName(w.item), twoHanded: Boolean(w.wieldTwoHanded), canTwoHand: Boolean(w.canTwoHand), grip: w.grip, blocked: Boolean(w.gripBlocked) })),
       shieldInHand: (loadout.handShields?.length ?? 0) > 0,
       cleaves: num(sys.fight?.cleaves),
       handsUsed: loadout.handsUsed,

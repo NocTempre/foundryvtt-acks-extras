@@ -737,16 +737,22 @@ const gearSlice = (text, span) => {
   return part;
 };
 
-/** The words that count a kit's things without a figure, by `printKey`. */
+/**
+ * The words that count a kit's things without a figure, by `printKey`.
+ * @type {Map<string, number>}
+ */
 const PAIR_WORDS = byPrintKey({ pair: 2 });
 
 /**
  * The count a gear item's `qty` span states: a figure, or the word for two of a thing; else null.
  * @param {string} text
- * @param {[number, number]} span
+ * @param {unknown} at the span
  * @returns {number | null}
  */
-const countOfSpan = (text, span) => PAIR_WORDS.get(printKey(wholeWords(text, span) ?? "")) ?? wholeFigure(text, span[0], span[1]);
+const countOfSpan = (text, at) => {
+  const span = /** @type {[number, number]} */ (at);
+  return PAIR_WORDS.get(printKey(wholeWords(text, span) ?? "")) ?? wholeFigure(text, span[0], span[1]);
+};
 
 /** Whether `inner` lies inside `outer` (both `[from, to]`). */
 const within = (inner, outer) => Array.isArray(inner) && inner[0] >= outer[0] && inner[1] <= outer[1];

@@ -49,6 +49,7 @@ import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { escapeEntries, escapePresses, rollEscapeId, targetRefs } from "../equipment/escape.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 const UNARMED_PREFIX = "ACKS-EQUIPMENT.unarmedDie";
 
@@ -179,7 +180,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
       const rolled = attackBonusOf(actor, attackTypeOfRow(item, key), { item, damageMode: missileMode ? null : heldGrip(actor, item).mode });
       const suffix = mode.twoHanded ? loc("rolls.mode.twoHanded") : missileMode && item.system?.melee ? loc("rolls.mode.thrown") : "";
       attackRows.push(
-        row(`wpn:${item.id}:${mode.id}`, suffix ? `${item.name}, ${suffix}` : item.name, figure(rolled), {
+        row(`wpn:${item.id}:${mode.id}`, suffix ? `${referredName(item)}, ${suffix}` : referredName(item), figure(rolled), {
           ...parts(rolled),
           line: [`${mode.v} ${typeLabel}`.trim(), state].filter(Boolean).join(" · "),
           lineTip: mode.tip ?? "",

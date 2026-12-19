@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
-import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf } from "../lib/item-model.mjs";
+import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf, referredName } from "../lib/item-model.mjs";
 import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
@@ -104,17 +104,17 @@ export async function prepareTorch(actor, item, { draw = false } = {}) {
   await rowsSettled();
   const data = readiedWeaponData(item);
   if (!data) {
-    notify("notReadiable", { item: item?.name ?? "" });
+    notify("notReadiable", { item: referredName(item) });
     return null;
   }
   if (roundsOf(item) < 1) {
-    notify("noStock", { item: item.name });
+    notify("noStock", { item: referredName(item) });
     return null;
   }
   const [created] = (await actor?.createEmbeddedDocuments?.("Item", [data])) ?? [];
   const left = await consumeItem(item, 1);
   if (left <= 0) await item.delete?.();
-  notify("readied", { item: item.name });
+  notify("readied", { item: referredName(item) });
   if (draw && created) await drawItem(created);
   return created ?? null;
 }

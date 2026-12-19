@@ -23,7 +23,7 @@
  */
 import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
 import { itemRunOf, itemRunUsedUp, litCountOf } from "./item-run-logic.mjs";
-import { stackCountOf } from "./item-model.mjs";
+import { stackCountOf, referredName } from "./item-model.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -101,7 +101,7 @@ export function itemRunHudControls(items, { owns = (item) => item.isOwner === tr
       if (lit > 0 && (stackCountOf(item) ?? 1) <= lit) continue;
     }
     const active = kind === "toggle" && state.active;
-    found.push({ order: Number(item.sort) || 0, control: { id: item.id, name: item.name ?? "", kind, verb: verbOf(kind, active), active, img: pictureOf(item, defaultImgsOf) } });
+    found.push({ order: Number(item.sort) || 0, control: { id: item.id, name: referredName(item), kind, verb: verbOf(kind, active), active, img: pictureOf(item, defaultImgsOf) } });
   }
   // Array#sort is stable, so equal `sort` values keep the list's order.
   return found.sort((a, b) => a.order - b.order).map((entry) => entry.control);

@@ -23,6 +23,7 @@ import { prepareUnarmedStrike } from "./unarmed-prompt.mjs";
 import { registerUnarmedOffer } from "./unarmed-offer.mjs";
 import { needsDamageFormula, damageAnswer, DAMAGE_FIELD } from "./damage-blank.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -33,7 +34,7 @@ const loc = makeLoc(LANG);
 async function askFormula(item) {
   for (;;) {
     const typed = await askOne({
-      title: loc("damagePrompt.title", { name: item.name ?? "" }),
+      title: loc("damagePrompt.title", { name: referredName(item) }),
       label: loc("damagePrompt.label"),
       name: "formula",
       hint: loc("damagePrompt.hint"),
@@ -77,7 +78,7 @@ export async function prepareDamageFormula(ctx) {
   if (isUnarmedStrike(item)) return prepareUnarmedStrike(item);
   const live = item.id ? (item.collection?.get?.(item.id) ?? null) : null;
   if (live && !live.isOwner) {
-    notifyGuidance("warn", loc("damagePrompt.notOwner", { name: item.name ?? "" }));
+    notifyGuidance("warn", loc("damagePrompt.notOwner", { name: referredName(item) }));
     return false;
   }
   const formula = await askFormula(item);

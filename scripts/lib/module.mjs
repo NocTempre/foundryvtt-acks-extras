@@ -118,6 +118,7 @@ import { installAttackBars } from "./attack-bars.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
 import { installAttackSide, SETTING_ATTACK_SIDE, SETTING_ATTACK_SIDE_PICK } from "./attack-side.mjs";
 import { installAttackRetarget } from "./attack-retarget.mjs";
+import { installReferredNames } from "./referred-names.mjs";
 import { installDelayedDamage } from "./delayed-damage.mjs";
 import { declareDefenseTables } from "./defenses.mjs";
 import { declareThrowTables } from "./throws.mjs";
@@ -1298,6 +1299,7 @@ Hooks.once("ready", () => {
 
   // The attack dialog opened again when the user targets another token.
   installAttackRetarget();
+  installReferredNames();
 
   // Typed modifiers gated by a roll gate (a light), read on the attack throw.
   installRollGates();

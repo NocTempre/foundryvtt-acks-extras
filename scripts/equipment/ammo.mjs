@@ -13,7 +13,7 @@ import { slug } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
 import { slotFigure } from "../lib/aura-reach-logic.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
-import { stackCountOf, foldIntoRest, gearOf } from "../lib/item-model.mjs";
+import { stackCountOf, foldIntoRest, gearOf, referredName } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 
@@ -183,13 +183,13 @@ export async function consumeForAttack(actor, item, profile, options = {}) {
     const shatters = profile?.special?.includes("splash") || profile?.special?.includes("consumable");
     if (rounds > 1) {
       await setRounds(item, rounds - 1);
-      notify(shatters ? "usedStack" : "threwStack", { item: item.name, left: rounds - 1 });
+      notify(shatters ? "usedStack" : "threwStack", { item: referredName(item), left: rounds - 1 });
     } else if (shatters) {
       await setRounds(item, 0); // shattered flask — gone, not recoverable
-      notify("usedLast", { item: item.name });
+      notify("usedLast", { item: referredName(item) });
     } else {
       await markThrown(item);
-      notify("threwSingle", { item: item.name });
+      notify("threwSingle", { item: referredName(item) });
     }
     return;
   }
@@ -199,13 +199,13 @@ export async function consumeForAttack(actor, item, profile, options = {}) {
   if (!launcherAmmoPattern(item, profile)) return; // a pure-thrown missile (bola/oil) is handled above; unknown → skip
   const ammo = shotStack(actor, item, profile);
   if (!ammo) {
-    notify("outOf", { item: item.name });
+    notify("outOf", { item: referredName(item) });
     return;
   }
   const left = roundsOf(ammo) - 1;
   await setRounds(ammo, left);
   // The shot counts as silver whatever is concealed; the message names only what this seat may see.
-  notify(isSilvered(ammo, { seenOnly: true }) ? "firedSilver" : "fired", { ammo: ammo.name, left });
+  notify(isSilvered(ammo, { seenOnly: true }) ? "firedSilver" : "fired", { ammo: referredName(ammo), left });
 }
 
 /**

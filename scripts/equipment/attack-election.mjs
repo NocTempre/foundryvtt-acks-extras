@@ -20,6 +20,7 @@ import { LANG } from "./constants.mjs";
 import { electableEffects } from "./attack-mods.mjs";
 import { makeLoc, escape as esc } from "../lib/util.mjs";
 import { isSpellCarrier } from "../lib/patches/attack-throw.mjs";
+import { referredName } from "../lib/item-model.mjs";
 
 const loc = makeLoc(LANG);
 const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
@@ -47,7 +48,7 @@ export function electionContent(offers) {
 async function promptElection(weapon, offers) {
   const picked = await foundry.applications.api.DialogV2.prompt({
     classes: CLASSES,
-    window: { title: loc("attackElection.title", { name: weapon.name ?? "" }) },
+    window: { title: loc("attackElection.title", { name: referredName(weapon) }) },
     content: electionContent(offers),
     ok: {
       label: loc("attackElection.go"),
