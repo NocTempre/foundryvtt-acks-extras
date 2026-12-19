@@ -737,6 +737,14 @@ const gearSlice = (text, span) => {
   return part;
 };
 
+/**
+ * The count a gear item's `qty` span states: a figure, or the word for two of a thing; else null.
+ * @param {string} text
+ * @param {[number, number]} span
+ * @returns {number | null}
+ */
+const countOfSpan = (text, span) => (printKey(wholeWords(text, span) ?? "") === "pair" ? 2 : wholeFigure(text, span[0], span[1]));
+
 /** Whether `inner` lies inside `outer` (both `[from, to]`). */
 const within = (inner, outer) => Array.isArray(inner) && inner[0] >= outer[0] && inner[1] <= outer[1];
 
@@ -777,7 +785,7 @@ const COIN_UNITS = Object.freeze(["gp", "sp"]);
  * cell's text, as messages naming the part and position, never a word. A row is
  * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, comma?, carriedIn?, holds?, spells?}`:
  * the name is one printed descriptor (whole text, a word character at its start,
- * one at its end or a closing bracket), `qty` is one figure and `cost` a figure
+ * one at its end or a closing bracket), `qty` is one figure or the word "pair", and `cost` a figure
  * straight inside a bracket and before `gp` (a space may stand between), each
  * inside the name; `carriedIn: true` marks an item carried in the item straight
  * above it, the `carries` joiner standing between the two names; `comma` is the one
@@ -821,7 +829,7 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
     end = item.name[1];
     take(`${where} name`, item.name);
     if (item.ref !== undefined) refOk(where, item.ref);
-    if (item.qty !== undefined && (!within(item.qty, item.name) || wholeFigure(text, item.qty[0], item.qty[1]) === null)) out.push(`${where} qty is not one figure inside the name`);
+    if (item.qty !== undefined && (!within(item.qty, item.name) || countOfSpan(text, item.qty) === null)) out.push(`${where} qty is not one figure, or the word for two, inside the name`);
     if (item.cost !== undefined && (!within(item.cost, item.name) || costOfSpan(text, item.cost) === null)) out.push(`${where} cost is not a figure inside a bracket before its unit`);
     if (item.comma !== undefined) {
       const at = Array.isArray(item.comma) ? item.comma[0] : -1;
@@ -892,11 +900,11 @@ export function readGearCell(row, text) {
     return at < 0 ? name : name.slice(0, at) + name.slice(at + 1);
   };
   const items = (row?.items ?? []).map((item, i) => {
-    const qty = figure(item.qty);
+    const qty = item.qty ? countOfSpan(text, item.qty) ?? 1 : 1;
     return {
       ref: item.ref ?? "",
       name: nameOf(item),
-      qty: qty > 0 ? qty : 1,
+      qty: qty || 1,
       cost: figure(item.cost) ?? 0,
       carriedIn: item.carriedIn === true && i > 0 ? nameOf(row.items[i - 1]) : "",
       holds: item.holds ? text.slice(item.holds[0], item.holds[1]) : "",

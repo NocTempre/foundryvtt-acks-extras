@@ -2054,7 +2054,7 @@
         {
           "items": [
             { "name": [0, 10], "ref": "def.weapon.battleAxe" },
-            { "name": [12, 32], "ref": "def.weapon.handAxe" },
+            { "name": [12, 32], "ref": "def.weapon.handAxe", "qty": [21, 22] },
             { "name": [34, 67], "ref": "def.armor.shield" },
             { "name": [69, 94], "ref": "def.equip.tunicAndPants" },
             { "name": [96, 108], "ref": "def.priced.belt-sash-leather" },
@@ -2086,7 +2086,7 @@
         },
         {
           "items": [
-            { "name": [0, 43], "ref": "def.weapon.battleAxe" },
+            { "name": [0, 43], "ref": "def.weapon.battleAxe", "qty": [0, 4] },
             { "name": [45, 56], "ref": "def.weapon.handAxe", "qty": [45, 46] },
             { "name": [58, 82], "ref": "def.equip.dwarvenCloak" },
             { "name": [84, 109], "ref": "def.equip.tunicAndPants" },
@@ -2892,7 +2892,7 @@
         {
           "items": [
             { "name": [0, 11], "ref": "def.weapon.club" },
-            { "name": [13, 28], "ref": "def.weapon.dagger" },
+            { "name": [13, 28], "ref": "def.weapon.dagger", "qty": [13, 17] },
             { "name": [30, 35], "ref": "def.weapon.sling" },
             { "name": [41, 57], "ref": "def.weapon.slingStones", "qty": [41, 43], "carriedIn": true },
             { "name": [59, 72], "ref": "def.armor.leatherArmor" },
@@ -2911,7 +2911,7 @@
         {
           "items": [
             { "name": [0, 18], "ref": "def.weapon.club" },
-            { "name": [20, 35], "ref": "def.weapon.dagger" },
+            { "name": [20, 35], "ref": "def.weapon.dagger", "qty": [20, 24] },
             { "name": [37, 42], "ref": "def.weapon.sling" },
             { "name": [48, 64], "ref": "def.weapon.slingStones", "qty": [48, 50], "carriedIn": true },
             { "name": [66, 70], "ref": "def.weapon.whip" },
@@ -2932,7 +2932,7 @@
         {
           "items": [
             { "name": [0, 41], "ref": "def.weapon.club" },
-            { "name": [43, 58], "ref": "def.weapon.dagger" },
+            { "name": [43, 58], "ref": "def.weapon.dagger", "qty": [43, 47] },
             { "name": [60, 65], "ref": "def.weapon.sling" },
             { "name": [71, 87], "ref": "def.weapon.slingStones", "qty": [71, 73], "carriedIn": true },
             { "name": [89, 93], "ref": "def.weapon.whip" },
@@ -2953,7 +2953,7 @@
         {
           "items": [
             { "name": [0, 18], "ref": "def.weapon.club" },
-            { "name": [20, 35], "ref": "def.weapon.dagger" },
+            { "name": [20, 35], "ref": "def.weapon.dagger", "qty": [20, 24] },
             { "name": [37, 42], "ref": "def.weapon.sling" },
             { "name": [48, 64], "ref": "def.weapon.slingStones", "qty": [48, 50], "carriedIn": true },
             { "name": [66, 70], "ref": "def.weapon.whip" },
@@ -2974,7 +2974,7 @@
         },
         {
           "items": [
-            { "name": [0, 22], "ref": "def.weapon.silverDagger" },
+            { "name": [0, 22], "ref": "def.weapon.silverDagger", "qty": [0, 4] },
             { "name": [24, 29], "ref": "def.weapon.sling" },
             { "name": [35, 51], "ref": "def.weapon.slingStones", "qty": [35, 37], "carriedIn": true },
             { "name": [53, 57], "ref": "def.weapon.whip" },

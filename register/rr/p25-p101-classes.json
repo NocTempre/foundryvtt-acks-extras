@@ -2401,7 +2401,7 @@
             { "name": [0, 8], "ref": "def.weapon.crossbow" },
             { "name": [10, 28], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
             { "name": [30, 41], "ref": "def.weapon.shortSword" },
-            { "name": [43, 58], "ref": "def.weapon.dagger" },
+            { "name": [43, 58], "ref": "def.weapon.dagger", "qty": [43, 47] },
             { "name": [60, 73], "ref": "def.armor.leatherArmor" },
             { "name": [75, 92], "ref": "def.equip.dwarvenCloak" },
             { "name": [94, 119], "ref": "def.equip.tunicAndPants" },
@@ -2751,7 +2751,7 @@
           "items": [
             { "name": [0, 8], "ref": "def.weapon.arbalest" },
             { "name": [10, 28], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
-            { "name": [30, 65], "ref": "def.weapon.shortSword" },
+            { "name": [30, 65], "ref": "def.weapon.shortSword", "qty": [30, 34] },
             { "name": [67, 93], "ref": "def.armor.leatherArmor" },
             { "name": [95, 115], "ref": "def.equip.dwarvenCloak" },
             { "name": [117, 138], "ref": "def.equip.tunicAndPants" },
@@ -3125,7 +3125,7 @@
             { "name": [0, 13], "ref": "def.weapon.compositeBow" },
             { "name": [15, 24], "ref": "def.equip.bowquiver" },
             { "name": [30, 39], "ref": "def.weapon.quiver20Arrows", "qty": [30, 32], "carriedIn": true },
-            { "name": [41, 58], "ref": "def.weapon.shortSword" },
+            { "name": [41, 58], "ref": "def.weapon.shortSword", "qty": [41, 45] },
             { "name": [60, 86], "ref": "def.armor.scaleArmor" },
             { "name": [88, 108], "ref": "def.equip.tunicAndPants" },
             { "name": [110, 123], "ref": "def.equip.belt" },
@@ -5561,7 +5561,7 @@
         {
           "items": [
             { "name": [0, 37], "ref": "def.equip.holySymbol" },
-            { "name": [39, 71], "ref": "def.weapon.sword" },
+            { "name": [39, 71], "ref": "def.weapon.sword", "qty": [39, 43] },
             { "name": [73, 95], "ref": "def.armor.leatherArmor" },
             { "name": [97, 134], "ref": "def.equip.hat", "cost": [123, 125] },
             { "name": [136, 160], "ref": "def.equip.dwarvenCloak" },
@@ -9081,7 +9081,7 @@
           "items": [
             { "name": [0, 13], "ref": "def.weapon.compositeBow" },
             { "name": [15, 36], "ref": "def.weapon.quiver20Arrows", "qty": [27, 29] },
-            { "name": [38, 76], "ref": "def.weapon.shortSword" },
+            { "name": [38, 76], "ref": "def.weapon.shortSword", "qty": [38, 42] },
             { "name": [78, 91], "ref": "def.armor.leatherArmor" },
             { "name": [93, 119], "ref": "def.equip.tunicAndPants" },
             { "name": [121, 133], "ref": "def.equip.dwarvenBoots" },
@@ -9444,7 +9444,7 @@
             { "name": [0, 17], "ref": "def.equip.spellBookBlank", "holds": [23, 53], "spells": [{ "name": [23, 36] }, { "name": [41, 53] }] },
             { "name": [55, 63], "ref": "def.weapon.longBow" },
             { "name": [65, 86], "ref": "def.weapon.quiver20Arrows", "qty": [77, 79] },
-            { "name": [88, 120], "ref": "def.weapon.sword" },
+            { "name": [88, 120], "ref": "def.weapon.sword", "qty": [88, 92] },
             { "name": [122, 140], "ref": "def.armor.bandedPlateArmor" },
             { "name": [142, 167], "ref": "def.equip.tunicAndPants" },
             { "name": [169, 182], "ref": "def.equip.belt" },

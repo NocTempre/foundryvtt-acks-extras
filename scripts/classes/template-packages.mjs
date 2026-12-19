@@ -108,12 +108,12 @@ export function applyShortfall(rows, short = { profs: 0, spells: 0 }) {
 /**
  * What one template equipment entry is called.
  *
- * The count lives on the quantity field, never as a numeral in the name (RR
- * p. 46). The page that lists a package and the grant that materializes it
+ * The count lives on the quantity field, never as a numeral or a "pair of" in
+ * the name (RR p. 46). The page that lists a package and the grant that materializes it
  * both read this rule.
  */
 export function templateItemName(entry) {
-  const printed = (entry.qty > 1 ? String(entry.name ?? "").replace(/^\d+\s+/, "") : String(entry.name ?? "")).replace(
+  const printed = (entry.qty > 1 ? String(entry.name ?? "").replace(/^(?:\d+|pair of|brace of \d+)\s+/iu, "") : String(entry.name ?? "")).replace(
     /^\w/,
     (c) => c.toUpperCase(),
   );
@@ -132,13 +132,16 @@ export function isPlainBase(entry, base) {
 }
 
 /** Where a descriptor's head noun ends: a mark, or the word that opens what qualifies it. */
-const HEAD_END = /\s*[,(]|\s+(?:of|with|in|for|and|from|made)\s/i;
+const HEAD_END = /\s*[,(]|\s+(?:of|with|in|for|and|from|made)\s/iu;
+/** Letters a base's name needs before it is looked for in a descriptor. */
+const NAME_MIN = 3;
 
 /**
  * What one unit of a printed kit entry is called, the name its description
- * carries. An entry that counts several prints its head noun plural and each
- * unit takes the singular, the form the base's own name ends in where one does;
- * a base named in the plural (a week's rations) keeps the print as it stands.
+ * carries. An entry that counts several prints its noun plural and each unit
+ * takes the singular: the base's own name where the wording holds its plural,
+ * else the word its head ends in. A base named in the plural (a week's rations)
+ * keeps the print as it stands.
  * @param {object} entry a template equipment entry
  * @param {string} [baseName]
  * @returns {string}
@@ -146,14 +149,14 @@ const HEAD_END = /\s*[,(]|\s+(?:of|with|in|for|and|from|made)\s/i;
 export function describedName(entry, baseName = "") {
   const printed = templateItemName(entry);
   if ((Number(entry.qty) || 1) <= 1 || /[^s]s\b/i.test(baseName)) return printed;
+  const tails = nameVariants(baseName).map(fold).filter((f) => f.length >= NAME_MIN);
+  for (const { 0: word, index } of printed.matchAll(/[\p{L}'’-]+/gu)) {
+    const form = singularsOf(word).slice(1).find((one) => tails.some((t) => fold(printed.slice(0, index) + one).endsWith(t)));
+    if (form) return printed.slice(0, index) + form + printed.slice(index + word.length);
+  }
   const end = printed.search(HEAD_END);
-  const head = (end < 0 ? printed : printed.slice(0, end)).split(/\s+/);
-  const word = head.pop() ?? "";
-  const forms = singularsOf(word).slice(1);
-  const tails = nameVariants(baseName).map(fold).filter((f) => f.length >= 3);
-  const one = forms.find((form) => tails.some((t) => fold([...head, form].join(" ")).endsWith(t)))
-    ?? (/(?:[^aeiou]e|[^eius])s$/i.test(word) ? word.slice(0, -1) : word);
-  return [...head, one].join(" ") + (end < 0 ? "" : printed.slice(end));
+  const head = end < 0 ? printed : printed.slice(0, end);
+  return (/(?:[^aeiou]e|[^eius])s$/iu.test(head) ? head.slice(0, -1) : head) + (end < 0 ? "" : printed.slice(end));
 }
 
 /**
