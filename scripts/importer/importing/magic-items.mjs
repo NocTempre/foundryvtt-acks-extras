@@ -34,6 +34,12 @@ export const MAGIC_CATEGORIES = Object.freeze(["potions", "rings", "scrolls", "i
 /** The core item type each category is built as; every category not listed is a plain item. */
 export const CATEGORY_CORE_TYPE = Object.freeze({ swords: "weapon", weapons: "weapon", armors: "armor" });
 
+/**
+ * The markets kind of each category the item's own core type does not say (`magicKindOf`).
+ * @type {Readonly<Record<string, string>>}
+ */
+const CATEGORY_KIND = Object.freeze({ potions: "potion", scrolls: "scroll" });
+
 /** The core item type of a category (`item` for any not mapped). */
 export const coreTypeOf = (category) => CATEGORY_CORE_TYPE[category] ?? "item";
 
@@ -88,8 +94,8 @@ export const cookbookItemsProvider = Object.freeze({
  * two located figures; whatever else the executor's scans produced for the
  * entry (`effects`, `defenses`, `rolls`, a derived key) is never read. The
  * base cost is the item's listed price (`system.cost`, the one store of a magic
- * item's worth); the markets flag holds `magic: true` and the located apparent
- * value. A figure the page did not give is absent, never 0: with no base cost
+ * item's worth); the markets flag holds `magic: true`, a potion's or scroll's kind
+ * and the located apparent value. A figure the page did not give is absent, never 0: with no base cost
  * the item's cost is core's initial, and a repair leaves a price a Judge set. The
  * figures are also recorded in the cookbook stamp (`read.markets`, and `read.cost`
  * for the price), where a repair finds what the import last wrote. The core
@@ -103,7 +109,10 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   for (const spec of node.fields?.values ?? []) {
     if (MARKET_FIGURES.includes(spec?.field) && Number.isFinite(spec.amount)) located[spec.field] = spec.amount;
   }
-  const { baseCostGp, ...marketFigures } = located;
+  const { baseCostGp, ...figures } = located;
+  const { category = "" } = /** @type {{category?: string}} */ (entry.meta ?? {});
+  const kind = CATEGORY_KIND[category];
+  const marketFigures = { ...(kind ? { kind } : {}), ...figures };
   const read = {
     ...(Object.keys(marketFigures).length ? { markets: { ...marketFigures } } : {}),
     ...(baseCostGp !== undefined ? { cost: baseCostGp } : {}),
@@ -117,7 +126,7 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   };
   return {
     name: printedNameOf(node, entry.name),
-    type: coreTypeOf(entry.meta?.category),
+    type: coreTypeOf(category),
     img: DEFAULT_IMG.ITEM,
     folder,
     system: {
