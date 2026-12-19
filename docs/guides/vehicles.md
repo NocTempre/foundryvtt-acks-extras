@@ -1,7 +1,7 @@
 # Vehicles
 
-Carts, wagons, chariots, palanquins, galleys and ships are actors, like
-characters.
+Carts, wagons, chariots, palanquins, galleys and ships are actors, with their
+seats, crew, team and hold, and a speed that follows the load.
 
 ## The sheet
 

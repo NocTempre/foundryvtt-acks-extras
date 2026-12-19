@@ -1,5 +1,8 @@
 # Classes — using them at the table
 
+A class is a document: imported from your own book, or laid out in the class
+builder from build values you choose.
+
 ## Getting class documents
 
 Import them from your own book: connect the Revised Rulebook — and By This

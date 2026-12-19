@@ -1,10 +1,8 @@
 # Map setup & token scale
 
-Most map images arrive slightly wrong: the drawn grid does not line up with
-Foundry's, its cells are an odd number of pixels, and the only statement of
-scale is a printed bar in the margin. **Map setup** fixes all three from a
-few samples you draw on the canvas, then sizes tokens to what they actually
-are.
+**Map setup** fits Foundry's grid to the one drawn on your map, whole pixels and
+scale included, from a few samples you draw on the canvas, then sizes tokens to
+what they actually are.
 
 Two parts, and they do different jobs. **Battlemap** in the scene controls
 down the left of the canvas — the ruler icon — holds the ways of sampling a

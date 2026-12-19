@@ -267,6 +267,9 @@ write(
   ) + "\n",
 );
 
+// The landing page's cards: each guide's own title and opening, told nowhere else.
+write(path.join(SITE, "src", "data", "guides.json"), JSON.stringify(guides.map(({ slug, title, description }) => ({ slug, title, description })), null, 2) + "\n");
+
 // A staged guide with no sidebar entry still builds and still answers search,
 // so it ships as a page nothing links to. Compare the two lists rather than
 // trusting either.

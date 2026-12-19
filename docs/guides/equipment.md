@@ -1,10 +1,11 @@
 # Equipment, containers and fighting styles
 
-The character sheet's inventory carries containers, wear locations and hand
-accounting. On the system's own character sheet, core's rows are moved into
-place rather than rebuilt, so core's controls keep working; the module's
-character sheet shows the same on its Equipment tab
-([the character sheet](character-sheet.md#equipment)).
+Equip limits and a hand budget, fighting styles read from what is equipped, and
+containers that carry their own encumbrance.
+
+On the system's own character sheet, core's rows are moved into place rather than
+rebuilt, so core's controls keep working; the module's character sheet shows the
+same on its Equipment tab ([the character sheet](character-sheet.md#equipment)).
 
 ![](../releases/v3.3.0/equipment-light-controls.png)
 

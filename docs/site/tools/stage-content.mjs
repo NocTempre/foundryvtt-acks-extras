@@ -118,7 +118,8 @@ function stageGuides() {
     let body = src.replace(/^#\s+.+$/m, "").trimStart();
 
     const lead = body.split(/\n\s*\n/).find((p) => p.trim() && !p.trimStart().startsWith("!["));
-    const description = plain(lead ?? title).slice(0, 300);
+    // Whole sentences, as many as fit: the landing page's card and the page's meta tag show it.
+    const description = /^.{0,300}[.!?](?=\s|$)/u.exec(plain(lead ?? title))?.[0] ?? title;
 
     // `![](../releases/v1.3.0/shot.png)` -> the staged asset, with the caption
     // that follows lifted into alt text.

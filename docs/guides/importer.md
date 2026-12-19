@@ -1,6 +1,6 @@
 # Importing from your books
 
-Book content arrives from **your own PDFs**. The module ships extraction
+Book content arrives from **your own PDFs**. The module ships
 extractions — page geometry, patterns and anchors — and never the book text. The GM
 connects a book once, imports what the cookbook ships, and what comes out is
 ordinary world documents that everyone at the table can read, players who own

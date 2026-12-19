@@ -26,11 +26,12 @@ hero:
       variant: minimal
 ---
 
-import { Card, CardGrid, LinkCard } from "@astrojs/starlight/components";
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
 // Written by tools/sync.mjs from the registration calls themselves. A count
 // typed here instead goes stale the moment a feature registers one more — and
 // did, sitting at 44 through four releases.
 import counts from "../../data/counts.json";
+import guides from "../../data/guides.json";
 
 ## What it does
 
@@ -42,111 +43,7 @@ attention on the decisions instead.
 Every feature is opt-in through its own settings, and the defaults are RAW.
 
 <CardGrid>
-  <Card title="Importing from your books" icon="seti:package">
-    Connect your own PDFs and import monsters, classes, abilities, equipment and
-    tables — the cookbook is shipped, your books supply the values. Read how to
-    connect, import and audit what the importer finds.
-    [Read the guide](/foundryvtt-acks-extras/guides/importer/)
-  </Card>
-  <Card title="Classes & the class builder" icon="seti:shield">
-    Class items imported from your own book, and a constructor that lays out an
-    XP schedule, spell grids, attack and save chassis and racial traits from
-    build values you choose.
-    [Read the guide](/foundryvtt-acks-extras/guides/classes/)
-  </Card>
-  <Card title="Equipment & fighting styles" icon="seti:pipeline">
-    Equip limits and a hand budget, fighting styles detected from what is
-    equipped, containers that carry their own encumbrance, ammunition and thrown
-    weapons. [Read the guide](/foundryvtt-acks-extras/guides/equipment/)
-  </Card>
-  <Card title="Exploration & overland travel" icon="seti:folder">
-    The party as one token and one marching order, a dungeon-turn clock,
-    torches that burn down — and above ground, a journey with weather off the
-    calendar, packs that are pooled and run out, foraging and searching, cities
-    crossed a turn at a time, and a way of getting quietly lost.
-    [Read the guide](/foundryvtt-acks-extras/guides/formation/)
-  </Card>
-  <Card title="Battlemaps & hex terrain" icon="seti:image">
-    Terrain painted onto a scene as Regions and read back by the travel
-    readout, roads declared between a hex's edges and corners, and battlemaps
-    lined up to the grid.
-    [Read the guide](/foundryvtt-acks-extras/guides/battlemap/)
-  </Card>
-  <Card title="Henchmen & hirelings" icon="seti:crystal">
-    Availability kept on the market for every recruiter in town, recruitment
-    postings, hiring throws, loyalty and morale, wages and arrears.
-    [Read the guide](/foundryvtt-acks-extras/guides/henchmen/)
-  </Card>
-  <Card title="Proficiencies & class powers" icon="seti:plan">
-    An ability item with several throws instead of one, targets that scale with
-    level or rank, and rolls that pick up their own modifiers.
-    [Read the guide](/foundryvtt-acks-extras/guides/abilities/)
-  </Card>
-  <Card title="Influence & reactions" icon="seti:notebook">
-    A social roll with its whole modifier stack itemized before you commit, and
-    attitude tracked per subject.
-    [Read the guide](/foundryvtt-acks-extras/guides/influence/)
-  </Card>
-  <Card title="Places, storage & markets" icon="seti:db">
-    A Location actor that nests, holds goods attributed to their owners, and
-    optionally carries a recruitment market.
-    [Read the guide](/foundryvtt-acks-extras/guides/location/)
-  </Card>
-  <Card title="The Monstrous Manual stat block" icon="seti:pytorch">
-    The full stat block on the sheet and in chat — the way the book prints it,
-    for monsters imported from your own copy.
-    [Read the guide](/foundryvtt-acks-extras/guides/monsters/)
-  </Card>
-  <Card title="The character sheet" icon="seti:json">
-    A sheet for the character you play: a band across the header, the portrait
-    between two rails, and tabs organised by what you do at the table. The
-    system's own sheet stays one Configure Sheet away.
-    [Read the guide](/foundryvtt-acks-extras/guides/character-sheet/)
-  </Card>
-  <Card title="Magic & the spell sheet" icon="seti:babel">
-    The spell as a document with structure: the stat line as fields, the lists
-    it belongs to, and one sheet for a spell imported, dragged from a compendium
-    or made by hand.
-    [Read the guide](/foundryvtt-acks-extras/guides/magic/)
-  </Card>
-  <Card title="Magic items" icon="star">
-    A magic item rolled down the item-generation tables of your own Judges
-    Journal and Treasure Tome, once imported, by a Judge-only roller.
-    [Read the guide](/foundryvtt-acks-extras/guides/magic-items/)
-  </Card>
-  <Card title="Searching a scene" icon="magnifier">
-    Everything there is to look at in a room or on a battlefield on one screen:
-    characters assigned to check each thing, the party's own clock paying for
-    the time, and finds drawn from the treasure the Judge rolled.
-    [Read the guide](/foundryvtt-acks-extras/guides/scene-search/)
-  </Card>
-  <Card title="Vehicles" icon="seti:happenings">
-    Carts, wagons, chariots, palanquins, galleys and ships as actors, with
-    their seats, crew, team and hold, and a speed that follows the load.
-    [Read the guide](/foundryvtt-acks-extras/guides/vehicles/)
-  </Card>
-  <Card title="Item markets" icon="seti:csv">
-    Buy and sell equipment at any settlement with a market, with merchant
-    imports, commissions, directed searches, the magic-item market, mercantile
-    ventures and market research.
-    [Read the guide](/foundryvtt-acks-extras/guides/markets/)
-  </Card>
-  <Card title="Factions, standing & status" icon="seti:license">
-    An organisation the party deals with, and a ledger of how it stands toward a
-    party or a character, in figures the Judge writes.
-    [Read the guide](/foundryvtt-acks-extras/guides/factions/)
-  </Card>
-  <Card title="Domains" icon="seti:hex">
-    A ruler's land kept as the campaign game keeps it: territory and peasant
-    families, settlements and strongholds, the month's revenue and expenses,
-    morale, and the lieges and vassals around it.
-    [Read the guide](/foundryvtt-acks-extras/guides/domains/)
-  </Card>
-  <Card title="Appearance" icon="seti:css">
-    One palette for every window the module and the system open, with settings
-    that shape the book look and a switch for your seat to turn it off.
-    [Read the guide](/foundryvtt-acks-extras/guides/appearance/)
-  </Card>
+  {guides.map(({ slug, title, description }) => <LinkCard title={title} href={`/foundryvtt-acks-extras/guides/${slug}/`} description={description} />)}
 </CardGrid>
 
 ## Start here
