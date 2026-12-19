@@ -2,6 +2,7 @@
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS } from "./constants.mjs";
 import { refName, classByKey } from "./registry.mjs";
 import { builderTables } from "./builder.mjs";
+import { classesSets } from "./rules.mjs";
 import { refOf } from "./grants.mjs";
 import { sourceOf } from "../lib/source-stamp.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
@@ -18,7 +19,7 @@ const { ItemSheetV2 } = foundry.applications.sheets;
  */
 function buildContext(sys) {
   /** @type {{magicTypes?: object} | null} */
-  const tables = builderTables();
+  const tables = classesSets.builder.inHand() ? builderTables() : null;
   /** @type {(key: string) => string} */
   const named = (key) => /** @type {{name?: string} | null} */ (classByKey(key))?.name ?? key;
   /** @type {string[]} */
@@ -64,6 +65,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
 
   /** @override */
   async _prepareContext(options) {
+    await classesSets.builder.load();
     const context = await super._prepareContext(options);
     const sys = this.item.system;
     context.item = this.item;

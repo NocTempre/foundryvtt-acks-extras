@@ -7,7 +7,7 @@
  * Legacy and Rewards windows each load it as they begin. `hitPoints` and
  * `chargen` load at their writers' entries and as their windows open.
  * `builder` is the class builder's document: a class sheet with the builder on and
- * its derive press load it.
+ * its derive press load it, and a race sheet as it opens.
  */
 export default {
   experience: { docs: ["experience"] },
