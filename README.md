@@ -81,26 +81,25 @@ so a tag is enough to get that release running, with or without its zip.
 
 ## Getting started
 
-1. Enable the module in **Settings tab → Module Management**, and accept when
-   Foundry offers to enable lib-wrapper with it. Nothing is
-   mandatory — every feature is opt-in through its own settings, and the
-   defaults are RAW.
-2. Open **Settings tab → Game Settings → ACKS II — Extras**. World-scoped
-   toggles are grouped by feature; the optional-rule *overlays* are all off
-   unless the rule is already core.
-3. Open a character. It opens on the module's own sheet, and the system's is
-   one **Configure Sheet** away. See
-   [The character sheet](https://noctempre.github.io/foundryvtt-acks-extras/guides/character-sheet/).
-4. If you own the books, open the **Compendium Packs tab → ACKS II — Extras →
-   Macros → ACKS Extras Macros** compendium. Both macros you need sit in
-   folders inside it:
-   - **ACKS Extras → Your Books → Your ACKS Books (this seat)** connects a PDF
-     from this computer.
-   - **ACKS Extras → Import from your books → Import Everything (GM)**, run by
-     the GM, brings in classes, spells, proficiencies, equipment, monsters,
-     tables and more from that copy. Players who own no books read the result.
+Enable the module in **Settings tab → Module Management**, and accept when
+Foundry offers to enable lib-wrapper with it. Nothing is mandatory: every
+feature is opt-in through its own settings, and the defaults are RAW. A character
+opens on the module's own
+[sheet](https://noctempre.github.io/foundryvtt-acks-extras/guides/character-sheet/),
+and the system's is one **Configure Sheet** away.
 
-   See [Importing from your books](https://noctempre.github.io/foundryvtt-acks-extras/guides/importer/).
+1. Open the **Settings** sidebar tab. Press **Game Settings**. Open the **ACKS II — Extras** tab.
+2. Press **Open the import manager**. You see **On this computer**.
+3. Open the **Import** tab. You see **Import everything**.
+
+The settings are grouped by feature, and the optional-rule *overlays* are all
+off unless the rule is already core. *Manage Imports* needs your own books:
+connect a PDF under *On this computer*, then *Import everything* brings in
+classes, spells, proficiencies, equipment, monsters, tables and more from it. A
+player who owns a book connects it with the **Your ACKS Books (this seat)** macro
+(**Compendium Packs tab → ACKS II — Extras → Macros → ACKS Extras Macros**), and
+one who owns none reads the result. See
+[Importing from your books](https://noctempre.github.io/foundryvtt-acks-extras/guides/importer/).
 
 ---
 

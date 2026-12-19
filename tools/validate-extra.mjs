@@ -183,14 +183,14 @@ for (const { file, text } of files) {
 }
 
 /* --- 4c. A walked guide holds steps in the one form, each section walked ----
-   A guide with a spec in `tools/e2e/guides` has every numbered step in a form
-   of `guide-steps.mjs`, and its spec walks every section that has steps. */
+   Every numbered step in a form of `guide-steps.mjs`; `start-pages.spec.mjs` walks the site's start pages. */
 {
   const guides = path.join(ROOT, "docs", "guides");
   const unwalked = [];
-  for (const f of fs.existsSync(guides) ? fs.readdirSync(guides).filter((n) => n.endsWith(".md")) : []) {
-    const slug = path.basename(f, ".md");
-    const spec = path.join(ROOT, "tools", "e2e", "guides", `${slug}.spec.mjs`);
+  const pages = [...(fs.existsSync(guides) ? fs.readdirSync(guides).filter((n) => n.endsWith(".md")) : []), "../../README.md", "../site/src/content/docs/start/report-a-bug.md"];
+  for (const f of pages.filter((n) => fs.existsSync(path.join(guides, n)))) {
+    const slug = f.replace(/\.md$/u, "");
+    const spec = path.join(ROOT, "tools", "e2e", "guides", `${f.startsWith("..") ? "start-pages" : slug}.spec.mjs`);
     const walks = fs.existsSync(spec) ? fs.readFileSync(spec, "utf8") : null;
     if (walks === null) unwalked.push(slug);
     for (const [anchor, steps] of walks === null ? [] : stepsOf(fs.readFileSync(path.join(guides, f), "utf8"))) {

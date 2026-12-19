@@ -55,8 +55,11 @@ missing, that's a report worth filing too.
 
 Something in your world looks broken rather than behaving wrongly? Examples
 are a sheet listing someone who was deleted, a purchase you cannot find, or a
-party member who is not there. As the GM, run **Repair This World (GM)**
-from the *ACKS Extras Macros* compendium, or open it from **Settings tab →
-Game Settings → ACKS II — Extras → Repair this world**. It lists the damage this module knows how to find and changes
+party member who is not there. As the GM:
+
+1. Open the **Settings** sidebar tab. Press **Game Settings**. Open the **ACKS II — Extras** tab.
+2. Press **Open the repair tool**. You see **Repair This World**.
+
+It lists the damage this module knows how to find and changes
 nothing until you choose. If it finds nothing, or its fix does not take, that
 is worth a report. Say what it listed.
