@@ -108,6 +108,10 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
     if (typeof data.selections === "string") {
       data.selections = data.selections.split(",").map((s) => s.trim()).filter(Boolean);
     }
+    // A capability typed as a name is stored as its token.
+    if (typeof data.provides === "string") {
+      data.provides = data.provides.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (/^[a-z]+[:.]/.test(s) ? s : `kw:${s.toLowerCase().replaceAll(/[^a-z0-9]/g, "")}`));
+    }
     return AbilityExtras.fromSource(data, { strict: false }).toObject();
   }
 }

@@ -120,15 +120,16 @@
     </div>
   </fieldset>
 
-  {{#if provides.length}}
     <fieldset>
       <legend>{{localize "ACKS-ABILITIES.mech.provides"}}</legend>
       <p class="hint">{{localize "ACKS-ABILITIES.mech.providesHint"}}</p>
+      <input type="text" name="{{x}}.provides" value="{{providesCSV}}" aria-label="{{localize "ACKS-ABILITIES.mech.provides"}}" data-tooltip="{{localize "ACKS-ABILITIES.mech.providesEditHint"}}">
+      {{#if provides.length}}
       <ul class="acks-abilities-caps">
         {{#each provides}}<li><code data-tooltip="{{this.token}}">{{this.label}}</code></li>{{/each}}
       </ul>
+      {{/if}}
     </fieldset>
-  {{/if}}
 
   <fieldset>
     <legend>{{localize "ACKS-ABILITIES.mech.effects"}}</legend>

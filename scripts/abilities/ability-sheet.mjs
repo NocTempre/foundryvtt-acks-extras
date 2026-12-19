@@ -631,6 +631,7 @@ export function createAbilitySheet(Base) {
       context.aliasOf = extras.aliasOf ? refName(extras.aliasOf, this) : null;
       // Capabilities read better as the thing they stand for than as raw
       // tokens: "kw:sensingevil" is the Sensing Evil capability.
+      context.providesCSV = (extras.provides ?? []).join(", ");
       context.provides = (extras.provides ?? []).map((token) => ({ token, label: capabilityLabel(token, this) }));
       return context;
     }

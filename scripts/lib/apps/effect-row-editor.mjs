@@ -322,8 +322,8 @@ const DEFAULT_FIELDS = ["appliesTo", "value", "range"];
 /** Which fields each kind edits, in the order they are shown; the tail is shared. */
 const TYPE_FIELDS = {
   // A modifier's tail groups what narrows it: scope, the kind the caster picks, the attack kinds, then the gates.
-  modifier: ["appliesTo", "target", "mode", "value", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "endsOn", "appliesToRoll"],
-  ward: ["appliesTo", "value", "range", "saveEffect", ...SCOPE_FIELDS, "endsOn"],
+  modifier: ["appliesTo", "target", "mode", "value", "forWhat", "ownSave", "stacksWith", "notStacksWith", "ifHas", ...SCOPE_FIELDS, "pickKind", "attackKinds", "gate.light", "gate.status", "gate.occasion", "endsOn", "appliesToRoll", "lasts", "reversed"],
+  ward: ["appliesTo", "value", "range", "saveEffect", ...SCOPE_FIELDS, "endsOn", "lasts", "reversed"],
   attributeSubstitution: ["attribute", "insteadOf", "target"],
   throw: ["forWhat", "roll", "rollType", "value"],
   progressionAs: ["as", "atLevelNum", "atLevelDen"],
@@ -351,7 +351,7 @@ const TYPE_FIELDS = {
   capability: ["frequency", "restriction"],
   damage: ["appliesTo", "roll", "damage", "value", "max", "saveEffect", "delivery", "extraordinary", "lasts", "rounds", "recur", "recurAt", "recurSave", "recurTarget", "exemptSizeFrom", "exemptSizeOver", "reversed"],
   heal: ["appliesTo", "healKind", "roll", "value", "max", "saveEffect", "reversed"],
-  summon: ["summonFormat", "ref", "amount", "value", "control", "controlEnd"],
+  summon: ["summonFormat", "ref", "amount", "value", "max", "control", "controlEnd"],
   control: ["appliesTo", "control"],
   // Neither kind reads a figure: a save decides whether it lands, and `appliesTo` names who it meets.
   slay: ["appliesTo", "saveEffect", "reversed"],

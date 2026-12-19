@@ -121,13 +121,24 @@ function build(doc, item, app) {
     }
     section.append(box);
   }
+  const not = make(doc, "input");
+  not.type = "text";
+  not.value = (kit.suits?.notUnits ?? []).join(", ");
+  not.disabled = !editable;
+  not.dataset.field = "notUnits";
+  not.setAttribute("data-tooltip-text", say("kits.suit.notUnitsHint"));
+  section.append(labelled(doc, say("kits.suit.notUnits"), not));
   return wire(section, item);
 }
 
 /** The troop types a kit may be: the ones a family's Kit axis knows, the mercenary types, then the imported organisation's, one row to a label. */
-function kitTroops() {
-  const hired = Object.entries(foundry.utils.getProperty(game.i18n.translations, TROOP_PREFIX) ?? {});
-  const pairs = [...Object.entries(TROOP_LABELS), ...hired, ...importedOrganisation().troops.rows.map((r) => [r.key, r.label])];
+const kitTroops = () => troopRows([...Object.entries(TROOP_LABELS), ...hiredTroops(), ...importedOrganisation().troops.rows.map((r) => [r.key, r.label])]);
+
+/** The mercenary types, as `[key, label]` pairs. */
+const hiredTroops = () => Object.entries(foundry.utils.getProperty(game.i18n.translations, TROOP_PREFIX) ?? {});
+
+/** Pairs as a select's or a box group's rows, the first of a label kept. */
+function troopRows(pairs) {
   const seen = new Set();
   return pairs.flatMap(([value, label]) => (typeof label !== "string" || seen.has(label) ? [] : (seen.add(label), [{ value, label }])));
 }
@@ -184,7 +195,7 @@ export function rankChoices() {
 /**
  * The vocabulary of one suits group, as the world holds it. Ranks are the Role axis's, then the two a kit
  * alone lists (`KIT_RANKS`, never the Role axis's, so no stack matches them); troop types are
- * the organisation's troop axis (the importer's labels, the imported rows' keys); variants are the ones a
+ * the organisation's troop axis (the importer's labels, the imported rows' keys), then the mercenary types; variants are the ones a
  * kit already lists, named by a family template that carries them. Where nothing is imported the group
  * lists only what the kit itself stores. A kit a shelf holds unloaded is read by `libraryHeld`, and the troop rows are loaded before the group is built (`registerKitSuits`).
  * @returns {{value: string, label: string}[]}
@@ -192,8 +203,7 @@ export function rankChoices() {
 function listed(key, app) {
   if (key === "roles") return rankChoices();
   if (key === "troops") {
-    const rows = importedOrganisation().troops.rows;
-    return rows.length ? [{ value: NO_TROOP, label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows.map((r) => ({ value: r.key, label: r.label }))] : [];
+    return [{ value: NO_TROOP, label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...troopRows([...importedOrganisation().troops.rows.map((r) => [r.key, r.label]), ...hiredTroops()])];
   }
   const labels = variantLabels();
   const keys = new Set();
@@ -270,7 +280,8 @@ async function write(item, field, target) {
     else await item.update({ [flag]: unset() });
   } else if (field === "variantAdd") {
     if (target.value) await addVariant(item, target.value);
-  } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
+  } else if (field === "notUnits") await item.update({ [`${flag}.suits.notUnits`]: target.value.split(",").map((s) => s.trim()).filter(Boolean) });
+  else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
   else if (field.startsWith("stat.")) await writeStat(item, flag, field.slice(5), target);
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);

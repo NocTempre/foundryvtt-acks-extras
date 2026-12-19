@@ -3,6 +3,8 @@
   - an ability's effect as a level table, the throw a row acts on, and a throw's key (Mechanics tab → a row's or a throw's own window);
   - how a spell's save is rolled (Overview tab), and how long a damage effect lasts (its own window);
   - a class's book, cleaves per round, the level of each listed spell and what a starting package adds in coin; a race's book, languages and place in a class build;
-  - a kit's troop type, armour class, damage, movement, morale and note (a bundle → Kit);
+  - what capabilities an ability provides (Mechanics tab);
+  - how long a spell's modifier or ward lasts and whether it belongs to the reversed form, and the most creatures a summoning calls (the effect's own window);
+  - a kit's mercenary troop types and the units it is never for, its troop type, armour class, damage, movement, morale and note (a bundle → Kit);
   - the name a template gives what it generates (Actors sidebar tab → open a template → Edit structure);
   - a trap's and a variation's name and picture.

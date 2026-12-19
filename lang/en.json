@@ -3475,6 +3475,7 @@
   "ACKS-ABILITIES.mech.languageGrantCiteTip": "How many languages this ability grants. Blank grants none. Page: {cite}",
   "ACKS-ABILITIES.mech.deprecated": "Removed in ACKS II",
   "ACKS-ABILITIES.mech.provides": "Provides",
+  "ACKS-ABILITIES.mech.providesEditHint": "Capability names or tokens, separated by commas.",
   "ACKS-ABILITIES.mech.providesHint": "What this ability lets you do, named independently of this entry. A prerequisite written against a capability is met by any ability providing it — and holding the same capability twice does not stack.",
   "ACKS-ABILITIES.mech.effects": "Imported mechanics",
   "ACKS-ABILITIES.mech.effectsHint": "What this ability does, as read from your book. Each modifier row is marked with what the sheet does with it. An Active Effect of your own under Effects below that writes the same field stands in for the row, so the two never add twice.",
@@ -10734,6 +10735,8 @@
         "offer": "Offer this bundle as a kit",
         "cite": "Page reference",
         "citeHint": "Shown in the kit's tooltips.",
+        "notUnits": "Never for units of",
+        "notUnitsHint": "Kinds of unit this kit is never offered to, separated by commas.",
         "stat": {
           "heading": "Gives the wearer",
           "hint": "Leave a box empty to keep the creature's own.",
