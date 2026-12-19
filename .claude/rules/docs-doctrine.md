@@ -40,6 +40,8 @@ is answered by deleting stale text: "link chains is a disapproved workaround".
   labels). A tab inside a window names the window. A guide states a window's
   path once and later mentions name the window; a changelog bullet carries
   the path itself, since it is read alone.
+  **An instruction in a guide is a numbered step** in a form of
+  `tools/e2e/guide-steps.mjs`, and the guide's spec in `tools/e2e/guides` walks it.
 - `docs/<feature>/wip/` — in-flight audits/plans/proposals only. When the
   work lands, its rulings move into DECISIONS, its unbuilt rows into ROADMAP, and **the artifact is
   deleted in the same session** — a wip file that outlives its work reads as

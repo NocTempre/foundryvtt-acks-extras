@@ -22,6 +22,7 @@ on:
       - "module.json"
       - "packs/_source/**"
       - "tools/e2e/**"
+      - "docs/guides/**"
       - ".github/workflows/live-walks.yml"
   workflow_dispatch:
 

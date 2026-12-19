@@ -1334,3 +1334,29 @@ The owner, asked whether the walks may run on push with the runner machine's nam
 **Ruled.** `.claude/hooks/walk-guard.mjs` refuses a run with `E2E_DRAFT` or `E2E_FAULT` set and a new or scratch spec, unless it carries the owner's words as `owner-asked: "<words>"`. `.claude/hooks/owner-calls.mjs` refuses an architect's handback with no "Owner's calls" section. `CLAUDE.md`, `shared-tree.md` and `live-testing.md` no longer order a walk per change or per slice; this supersedes in part the 2026-11-12 branch model's "a feature is walked on `main`".
 
 **Cost.** A surface no kept spec reaches is checked by the gate and its suites until a report or the owner's ask finds it. Both hooks read words: an `owner-asked:` line can be written without the owner, and no hook can tell whether an option narrows a ruling. The section makes the call visible; taking one stays a breach a reader has to catch.
+
+## 2026-12-19 — A guide's steps are walked as written, in one form, and the walk takes its pictures
+
+**Problem.** Nothing said when a guide stopped matching the module. The places
+guide named a Parent field, a Stack count and a Roster that no sheet shows. The
+owner: "every guide and .io explainer should get a matching playwright to
+trigger a rewrite if they start to fail (and also force standardized
+instructions", and "they can capture the updated screenshots for "free" when run
+instead of requiring tokens".
+
+**Ruled.**
+
+- An instruction is a numbered step whose sentences are each in a form of
+  `tools/e2e/guide-steps.mjs`. A guide's spec in `tools/e2e/guides` hands a
+  section to `walkGuide`, which reads those steps and does them, so the guide
+  is the script and no second copy of it is kept.
+- A step the module no longer answers fails as `REWRITE <guide>#<section> step
+  <n>`, and the guide is what is rewritten, unless the module is what broke.
+- `npm run validate` holds a guide that has a walk to the form, refuses a
+  section with steps its spec never walks, and lists the guides with no walk.
+- A picture indented under a step is the window as that step leaves it. A run
+  with `E2E_SHOTS` set saves it over the file the guide names; any other run
+  saves it under `aia-tmp/guide-shots`.
+
+**Cost.** A step's example names are the walk's fixtures, so a guide and its
+spec change together where one is renamed. Prose outside the steps is unchecked.

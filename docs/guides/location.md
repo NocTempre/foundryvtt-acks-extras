@@ -4,24 +4,20 @@ A **place** is anything that holds things: a duchy, a town, an inn, its cellar,
 and the chest in the cellar. They nest, they hold goods and living things, and
 some of them have a recruitment market. One actor type covers all of it.
 
-![](../releases/v4.0.0/location-sheet.png)
-
-*A place that holds goods, and who is recorded there.*
-
 ## Make a place
 
-Actors sidebar → **Create Actor** → type **Location**.
+1. Open the **Actors** sidebar tab. Press **Create Actor**.
+2. Type `Riverside Inn` under **Name**. Pick **Location** under **Type**.
+3. Press **Create Actor**. You see **Who is here**.
+4. Press **Place inside**. Type `Cellar`. Press **Confirm**. You see **Riverside Inn**.
 
-A new place opens on the **Contents** tab with nothing but a name. That is the
-whole of the minimum: identity, and what it sits inside.
+   ![](../releases/v4.0.0/location-sheet.png)
 
-- **Parent** — the place this one is in. Set it and a breadcrumb appears
-  (Duchy › Inn › cellar).
-- **Stack count** — for eight identical warehouse bays, keep one actor and set
-  the count to 8. Split one off when it becomes interesting.
-- **Roster** — the living things kept here: a garrison, a stabled horse, a
-  captive. These are references to real actors, so a deleted actor leaves a
-  struck-through row rather than vanishing.
+   *A place inside another, with the one around it above its name.*
+5. Open the **Settings** tab. Type `8` under **Identical instances**. You see **×8**.
+
+Drag the living things kept at a place onto **Who is here**. A deleted actor
+leaves a struck-through row.
 
 On a place with a market, **Influence** under **Who is here** asks which
 character is speaking and opens the Influence window for them, with any
@@ -106,6 +102,14 @@ to drag the place out of the compendium into the Actors sidebar and roll there.
 
 ## Store goods there
 
+1. Open the **Storage** tab.
+
+   ![](../releases/v11.14.2/location-storage-off.png)
+
+   *A place that holds no goods yet.*
+2. Press **Hold goods here**. Press **Leave something here**.
+3. Pick **Marcus** under **From**. Tick **Rope**. Press **Leave it here**. You see **Rope**.
+
 Drag an item onto the place's sheet, or press **Leave something here** — on the
 **Storage** tab of the place's sheet (a seat with Observer or Owner on the place) or of your own
 character's sheet.
@@ -141,11 +145,6 @@ any other actor that is not a character. The manager lists every place that
 holds goods, empty or not, and only those are offered under **Move to**. A
 place that holds goods is kept when **Clean up empty locations** clears empty
 places at world start; **Stop holding goods** on the Storage tab turns it off again.
-
-![](../releases/v11.14.2/location-storage-off.png)
-
-*A place that holds no goods yet: its Storage tab says so, and **Hold goods
-here** turns it on.*
 
 One of those piles is **the house** — what the place itself owns rather than
 what somebody left there. A player takes a row of the house only once the

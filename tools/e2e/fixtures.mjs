@@ -19,6 +19,7 @@ import { openSeat } from "./seat.mjs";
 export { blocked } from "./env.mjs";
 export * from "./helpers.mjs";
 export * from "./clients.mjs";
+export { walkGuide } from "./guide.mjs";
 export { expect };
 
 /** Logged errors and warnings that are not a failure, by their exact text. */
@@ -89,7 +90,7 @@ class Seats {
 
 const seat = (name) => [async ({ seats }, use) => use(await seats.page(name)), { timeout: SEAT_MS }];
 
-export const test = base.extend({
+export const test = /** @type {import("@playwright/test").TestType<import("./guide.mjs").Seats, object>} */ (/** @type {unknown} */ (base.extend({
   seats: [async ({ browser }, use) => {
     const seats = new Seats(browser);
     await use(seats);
@@ -151,7 +152,7 @@ export const test = base.extend({
     const unkept = ledger.tracked().filter((e) => !e.marker).map((e) => e.uuid);
     if (unkept.length) expect((await ledger.sweepTracked({ only: unkept })).failed, "fixtures that would not go").toEqual([]);
   },
-});
+})));
 
 /**
  * Mark this file's run on its node: `live(import.meta.url)`, once, at the top

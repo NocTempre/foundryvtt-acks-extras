@@ -25,6 +25,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { stepsOf } from "./e2e/guide-steps.mjs";
 import { harnessProblems, specProblems } from "./validate-specs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -179,6 +180,25 @@ for (const { file, text } of files) {
     const text = fs.readFileSync(file, "utf8");
     for (const p of f.endsWith(".spec.mjs") ? specProblems(file, text, e2e, lang) : harnessProblems(text)) errors.push(`tools/e2e/${f.replaceAll("\\", "/")}: ${p}`);
   }
+}
+
+/* --- 4c. A walked guide holds steps in the one form, each section walked ----
+   A guide with a spec in `tools/e2e/guides` has every numbered step in a form
+   of `guide-steps.mjs`, and its spec walks every section that has steps. */
+{
+  const guides = path.join(ROOT, "docs", "guides");
+  const unwalked = [];
+  for (const f of fs.existsSync(guides) ? fs.readdirSync(guides).filter((n) => n.endsWith(".md")) : []) {
+    const slug = path.basename(f, ".md");
+    const spec = path.join(ROOT, "tools", "e2e", "guides", `${slug}.spec.mjs`);
+    const walks = fs.existsSync(spec) ? fs.readFileSync(spec, "utf8") : null;
+    if (walks === null) unwalked.push(slug);
+    for (const [anchor, steps] of walks === null ? [] : stepsOf(fs.readFileSync(path.join(guides, f), "utf8"))) {
+      for (const { n, unread } of steps) for (const said of unread) errors.push(`docs/guides/${f}#${anchor} step ${n}: "${said}" is in no form of tools/e2e/guide-steps.mjs`);
+      if (!walks.includes(`walkGuide(judge, "${slug}", "${anchor}")`) && !walks.includes(`walkGuide(player, "${slug}", "${anchor}")`)) errors.push(`docs/guides/${f}#${anchor} has steps its spec never walks`);
+    }
+  }
+  if (unwalked.length) notes.push(`${unwalked.length} guide(s) have no walk yet: ${unwalked.join(", ")}`);
 }
 
 for (const n of notes) console.log(`  note: ${n}`);
