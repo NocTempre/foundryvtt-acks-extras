@@ -45,9 +45,10 @@ const say = (key, data = {}) => game.i18n.format(`${LANG}.enchanting.${key}`, /*
  */
 function enchantFigures() {
   const ladder = /** @type {{rungs: {level: number}[]}} */ (readLadder());
+  /** @type {unknown} */
   const named = footnoteNames(/** @type {never} */ (ladder), "item");
   const rows = ladder.rungs.flatMap(({ level }) => {
-    const at = /** @type {ResearchRow | null} */ (researchRateAt(ladder, level, /** @type {never} */ ({ named })));
+    const at = /** @type {ResearchRow | null} */ (researchRateAt(ladder, level, { named: /** @type {never} */ (named) }));
     return typeof at?.throw === "number" ? [{ level, rate: at.rate, throw: at.throw }] : [];
   });
   const prose = readResearchProse();
