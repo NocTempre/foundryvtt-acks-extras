@@ -1,3 +1,4 @@
+// @ts-check
 /**
  * The Revised Rulebook's table extraction map for a market's spellcasters, in the
  * `availability` document: the castings for sale with their fees and a caster's
