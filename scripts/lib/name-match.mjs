@@ -17,13 +17,13 @@ export const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-
  * Does a printed name say nothing but another's: the folded names are equal, or
  * the printed one is its plural (`s` / `es`). Compared whole: a slash or comma
  * variant is not plain, since the folded forms differ.
- * @param {unknown} printed
- * @param {unknown} name
+ * @param {string | null | undefined} printed
+ * @param {string | null | undefined} name
  * @returns {boolean}
  */
 export function plainNameMatch(printed, name) {
-  const said = foldName(String(printed ?? ""));
-  const base = foldName(String(name ?? ""));
+  const said = foldName(printed);
+  const base = foldName(name);
   return said !== "" && base !== "" && (said === base || said === `${base}s` || said === `${base}es`);
 }
 

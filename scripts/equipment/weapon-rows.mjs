@@ -20,7 +20,11 @@ const ROWS_DEBOUNCE_MS = 50;
 /** The cookbook id prefix the importer mints a weapon row under. */
 const MINTED_PREFIX = "def.weapon.";
 
-/** What the rows need from the library: the minted weapons and every variation (the masterwork figure reads those). */
+/**
+ * What the rows need from the library: the minted weapons and every variation (the masterwork figure reads those).
+ * @param {import("../lib/library.mjs").LibraryDoc} row
+ * @returns {boolean}
+ */
 export const isRowSource = (row) =>
   isLibraryVariation(row) || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
 

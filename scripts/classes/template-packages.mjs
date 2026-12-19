@@ -145,7 +145,7 @@ const HEAD_END = /\s*[,(]|\s+(?:of|with|in|for|and|from|made)\s/i;
  */
 export function describedName(entry, baseName = "") {
   const printed = templateItemName(entry);
-  if (!(entry.qty > 1) || /[^s]s\b/i.test(baseName)) return printed;
+  if ((Number(entry.qty) || 1) <= 1 || /[^s]s\b/i.test(baseName)) return printed;
   const end = printed.search(HEAD_END);
   const head = (end < 0 ? printed : printed.slice(0, end)).split(/\s+/);
   const word = head.pop() ?? "";
@@ -308,6 +308,8 @@ export function resolveBase(entry) {
  * The base a piece of gear is an instance of — the world's own imported gear
  * first, else the imports held in a pack, by the same two keys over its
  * index. The system's shipped equipment is never a base; see `importPacks`.
+ * @param {object} entry a template equipment entry
+ * @returns {Promise<object | null>}
  */
 export async function resolveBaseDoc(entry) {
   await loadLibrary(SOURCE_SHELVES);

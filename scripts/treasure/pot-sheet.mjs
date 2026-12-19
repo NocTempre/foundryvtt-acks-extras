@@ -34,10 +34,9 @@ import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import {
-  addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsFromItem, viewOf,
+  addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsOfDrop, viewOf,
 } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
-import { describedGoods, describedPart } from "../lib/bundles.mjs";
 
 const { HandlebarsApplicationMixin, DocumentSheetV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -493,7 +492,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
   _onClose(options) {
     if (this.#userHook !== null) Hooks.off("userConnected", this.#userHook);
     this.#userHook = null;
-    return super._onClose(options);
+    super._onClose(options);
   }
 
   /** @override */
@@ -631,7 +630,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       return;
     }
     const bucket = zone === BUCKET.add || zone === BUCKET.replace ? zone : null;
-    await addTruths(this.document, truthsFromItem(item, describedPart(item) ? await describedGoods(item) : null), { bucket });
+    await addTruths(this.document, await truthsOfDrop(item), { bucket });
   }
 
   /* -------------------------------------------- */

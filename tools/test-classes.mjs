@@ -1234,6 +1234,7 @@ const {
   buildGearData,
 } = await import("../scripts/classes/template-packages.mjs");
 const { plainNameMatch } = await import("../scripts/lib/name-match.mjs");
+const { setPath } = await import("../scripts/lib/dotted-path.mjs");
 
 const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey }
   = await import("../scripts/classes/paths.mjs");
@@ -1321,12 +1322,7 @@ test("templateItemName keeps a bracketed price out of nothing it owns", () => {
 
 await atest("a kit entry is a copy of its base under the base's name, with the printed wording inside", async () => {
   const saved = globalThis.foundry;
-  const setProperty = (obj, path, value) => {
-    const keys = path.split(".");
-    const last = keys.pop();
-    keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = value;
-  };
-  globalThis.foundry = { utils: { Semaphore, setProperty } };
+  globalThis.foundry = { utils: { Semaphore, setProperty: setPath } };
   const stamp = { cookbook: { id: "def.test", read: { days: 3 } } };
   const base = {
     name: "Loaf", uuid: "Item.loaf", flags: { "acks-extras": stamp }, system: { cost: 2 },

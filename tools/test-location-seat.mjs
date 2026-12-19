@@ -388,7 +388,7 @@ ok("an item dropped from a compendium files under the house for the place's owne
   const globals = {
     takeThingDrop: async () => false,
     storage: () => lib,
-    arrivingGoods: async (i) => [i],
+    arrivingGoods: (i) => Promise.resolve([i]),
     idsOf: () => ({}),
     acksExtras: { lib: { money: { HOUSE_OWNER: "house" } } },
     game: { user: { isGM: false } },

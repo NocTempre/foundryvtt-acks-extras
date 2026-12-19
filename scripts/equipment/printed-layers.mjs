@@ -26,7 +26,11 @@ import { notifyGuidance } from "../lib/notify.mjs";
 /** The key family the masterwork variations share. */
 const MASTERWORK_FAMILY = "masterwork";
 
-/** Is this row a variation a Judge may apply: not the description a class kit minted (`templatePart`), which stands for an item? */
+/**
+ * Is this row a variation a Judge may apply: not the description a class kit minted (`templatePart`), which stands for an item?
+ * @param {{type?: string, flags?: Record<string, Record<string, unknown> | undefined>}} row
+ * @returns {boolean}
+ */
 export const isLibraryVariation = (row) => row.type === VARIATION_ITEM_TYPE && !row.flags?.[MODULE_ID]?.templatePart;
 
 /**
@@ -148,7 +152,7 @@ export function heldCostAdd(item) {
   let held = false;
   let costAdd = 0;
   for (const doc of contentsIn(item)) {
-    if (doc?.type !== VARIATION_ITEM_TYPE) continue;
+    if (doc.type !== VARIATION_ITEM_TYPE) continue;
     held = true;
     const def = definitionFrom(doc);
     const total = def ? sumDeltas([entryOf(doc)], (k) => (k === def.key ? def : null), { item }) : null;
@@ -179,7 +183,7 @@ export function masterworkBonusParts(item, on) {
   const figures = [];
   // Not `variationItemsOf`: that file imports `properties.mjs`, which imports this one.
   for (const doc of contentsIn(item)) {
-    if (doc?.type !== VARIATION_ITEM_TYPE || familyOf(doc.system?.key) !== MASTERWORK_FAMILY) continue;
+    if (doc.type !== VARIATION_ITEM_TYPE || familyOf(Reflect.get(doc.system, "key")) !== MASTERWORK_FAMILY) continue;
     const def = definitionFrom(doc);
     if (!def) continue;
     const total = sumDeltas([entryOf(doc)], (k) => (k === def.key ? def : null), { item });

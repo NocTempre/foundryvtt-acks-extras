@@ -26,7 +26,7 @@ import { isGoods, isNaturalWeapon } from "../lib/item-model.mjs";
 import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
-import { potOf, truthsFromItem } from "./pot.mjs";
+import { potOf, truthsFromItem, truthsOfDrop } from "./pot.mjs";
 import { seedDeal } from "./pot-logic.mjs";
 import { dealFiguresStamp } from "./search-deal-figure.mjs";
 import {
@@ -93,9 +93,13 @@ function factsOf(combatant) {
   };
 }
 
-/** The goods a body carries as snapshot truths, `[{itemId, truths}]`. Synchronous. */
+/**
+ * The goods a body carries as snapshot truths. Synchronous.
+ * @param {Actor.Stored} actor
+ * @returns {{itemId: string, truths: object[]}[]}
+ */
 function goodsOf(actor) {
-  return (actor.items?.contents ?? [])
+  return actor.items.contents
     .filter((item) => isGoods(item) && !isNaturalWeapon(item, { ownerType: actor.type }))
     .map((item) => ({ itemId: item.id, truths: truthsFromItem(item) }));
 }
@@ -148,7 +152,8 @@ async function drawTables(draws) {
       const spec = specOfResult(result);
       if (!spec) continue;
       const item = spec.kind === "item" ? await fromUuid(spec.uuid) : null;
-      if (item?.documentName === "Item") truths.push(...truthsFromItem(item));
+      const found = item?.documentName === "Item" ? await truthsOfDrop(item) : [];
+      if (found.length) truths.push(...found);
       else if (spec.label) lines.push(spec.label);
     }
   }

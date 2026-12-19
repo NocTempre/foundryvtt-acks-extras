@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { ITEM_TYPE, nameVariants, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
-import { libraryHeld, libraryDocsWhere, libraryItems } from "../../lib/library.mjs";
+import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
 import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { refOf } from "../../classes/grants.mjs";
@@ -19,10 +19,22 @@ import { isWorn, stackCountOf } from "../../lib/item-model.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
 import { hirelingRoster } from "../../lib/actor-read.mjs";
 
-/** Is the candidate's name a whole word of the typed one, plural or not, whatever its own gaps? */
+/** The item types a gear or weapon line may land as. */
+const GEAR = new Set([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item]);
+/** Letters a name needs before it is looked for anywhere in what was typed. */
+const ANYWHERE = 6;
+/** Letters a name needs before it is looked for at all, as a whole word. */
+const AS_A_WORD = 4;
+
+/**
+ * Is the candidate's name a whole word of the typed one, plural or not, whatever its own gaps?
+ * @param {string} candidate
+ * @param {string} typed
+ * @returns {boolean}
+ */
 function wordOf(candidate, typed) {
-  const body = candidate.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
-  return body !== "" && new RegExp(`(^|[^a-z0-9])${body}(?:e?s)?([^a-z0-9]|$)`, "i").test(typed);
+  const body = candidate.trim().split(/\s+/u).map((w) => w.replaceAll(/[.*+?^${}()|[\]\\]/gu, String.raw`\$&`)).join(String.raw`\s*`);
+  return body !== "" && new RegExp(`(^|[^a-z0-9])${body}(?:e?s)?([^a-z0-9]|$)`, "iu").test(typed);
 }
 
 /**
@@ -40,11 +52,11 @@ export function typedGearMatch(typed, candidates) {
   let best = null;
   let most = 0;
   for (const candidate of said ? candidates : []) {
-    for (const variant of nameVariants(candidate?.name ?? "")) {
+    for (const variant of nameVariants(candidate.name ?? "")) {
       const name = slug(variant);
-      const held = name.length >= 6 ? said.includes(name) : name.length >= 4 && wordOf(variant, typed);
-      const score = name && name === said ? name.length + 1000 : held ? name.length : 0;
-      if (score > most) [best, most] = [candidate, score];
+      if (name && name === said) return candidate;
+      const held = name.length >= ANYWHERE ? said.includes(name) : name.length >= AS_A_WORD && wordOf(variant, typed);
+      if (held && name.length > most) [best, most] = [candidate, name.length];
     }
   }
   return best;
@@ -58,9 +70,9 @@ export function typedGearMatch(typed, candidates) {
  */
 export async function typedGear(name) {
   const entry = { name, qty: 1 };
-  const base = (await resolveBaseDoc(entry))
-    ?? typedGearMatch(name, libraryItems().filter((i) => [ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(i.type) && !templatePartOf(i)));
-  const { data, resolution } = await buildGearData(entry, { base });
+  const isGear = (/** @type {{type?: string}} */ row) => GEAR.has(row.type ?? "") && !templatePartOf(row);
+  const found = await resolveBaseDoc(entry);
+  const { data, resolution } = await buildGearData(entry, { base: found ?? typedGearMatch(name, await libraryDocsWhere("Item", isGear)) });
   return { data: { ...data, name: templateItemName(entry) }, resolution };
 }
 

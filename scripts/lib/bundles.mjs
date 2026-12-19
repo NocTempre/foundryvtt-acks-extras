@@ -19,6 +19,7 @@ import { variationDataOf, withVariations } from "../equipment/variation-items.mj
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
+import { getPath } from "./dotted-path.mjs";
 
 /** @typedef {ReturnType<typeof bundleRows>[number]} BundleRow */
 /** @typedef {import("./bundles-logic.mjs").ItemData} ItemData */
@@ -78,12 +79,18 @@ export const droppedGoods = (item) => goodsForDrop(copyDataOf(item));
  * The part stamp of a kit description standing for a base item, or null for
  * anything else. One inside an item no longer stands for it and carries none.
  * @param {{type?: string, system?: object, flags?: object} | null | undefined} doc
- * @returns {{base: string, cost?: number} | null}
+ * @returns {{base: string, cost: number} | null}
  */
 export function describedPart(doc) {
-  const part = isDescriptor(doc) ? Reflect.get(Reflect.get(doc?.flags ?? {}, LIB_ID) ?? {}, FLAG_TEMPLATE_PART) : null;
-  return part?.base ? part : null;
+  const part = isDescriptor(doc) ? getPath(doc, `flags.${LIB_ID}.${FLAG_TEMPLATE_PART}`) : null;
+  if (!isRecord(part) || typeof part["base"] !== "string" || part["base"] === "") return null;
+  return { base: part["base"], cost: Number(part["cost"]) || 0 };
 }
+
+/** What a description carries only while it stands in the library. */
+const LIBRARY_STAMPS = new Set([FLAG_TEMPLATE_PART, "asImported", "cookbook"]);
+/** Opens a part's base where the base has no cookbook id to be named by. */
+const BY_UUID = "uuid:";
 
 /**
  * A copy of `base` as a kit description has it: at the printed price, and the
@@ -94,14 +101,12 @@ export function describedPart(doc) {
  */
 export function describedCopy(base, description) {
   const data = stripForCopy(copyDataOf(base));
-  const cost = Number(describedPart(description)?.cost) || 0;
+  const cost = describedPart(description)?.cost ?? 0;
   if (cost > 0) data.system = { ...data.system, cost };
-  if (plainNameMatch(description["name"], base.name)) return { data, variations: [] };
+  if (plainNameMatch(String(description["name"]), base.name)) return { data, variations: [] };
   const inside = stripForCopy(structuredClone(description));
-  const own = { ...inside.flags?.[LIB_ID] };
-  for (const key of [FLAG_TEMPLATE_PART, "asImported", "cookbook"]) delete own[key];
-  inside.flags = { [LIB_ID]: own };
-  return { data, variations: [inside] };
+  const kept = Object.entries(inside.flags?.[LIB_ID] ?? {}).filter(([key]) => !LIBRARY_STAMPS.has(key));
+  return { data, variations: [{ ...inside, flags: { [LIB_ID]: Object.fromEntries(kept) } }] };
 }
 
 /**
@@ -114,13 +119,17 @@ export function describedCopy(base, description) {
 export async function describedGoods(doc) {
   const part = describedPart(doc);
   if (!part) return { data: copyDataOf(doc), variations: [] };
-  const base = part.base.startsWith("uuid:")
-    ? await foundry.utils.fromUuid(part.base.slice(5)).catch(() => null)
+  const base = part.base.startsWith(BY_UUID)
+    ? await foundry.utils.fromUuid(part.base.slice(BY_UUID.length)).catch(() => null)
     : await byCookbookIdAsync("Item", part.base);
   return isItemDoc(base) ? describedCopy(base, doc.toObject()) : null;
 }
 
-/** @param {object[]} goods @returns {{keepId?: boolean}} the delivery options of goods that may carry ids (`withVariations`) */
+/**
+ * The delivery options of goods that may carry ids (`withVariations`).
+ * @param {object[]} goods
+ * @returns {{keepId?: boolean}}
+ */
 export const idsOf = (goods) => (goods.some((good) => "_id" in good) ? { keepId: true } : {});
 
 /**
@@ -139,8 +148,8 @@ export async function arrivingGoods(item) {
 /**
  * An item dropped from outside any actor lands on `actor` as the stack it is,
  * folding into an identical stack the actor already carries rather than
- * making a second row. A kit description lands as one of the item it stands for. A place that keeps goods for owners takes the same
- * goods through `stockProvider`, which stamps whose they are.
+ * making a second row. A kit description lands as one of the item it stands
+ * for. A place that keeps goods for owners takes the same goods through `stockProvider`, which stamps whose they are.
  * @param {Actor.Stored} actor
  * @param {Item.Stored} item
  * @returns {Promise<{created: Item[], updated: Item[]}>}
@@ -225,6 +234,7 @@ export const goodsOfBundle = (bundle) => goodsOfRows(bundleRows(bundle));
  * @returns {Promise<{goods: object[], missing: string[]}>}
  */
 async function goodsOfRows(rows) {
+  /** @type {object[]} */
   const goods = [];
   const missing = [];
   for (const row of rows) {

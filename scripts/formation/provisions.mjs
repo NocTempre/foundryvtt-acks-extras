@@ -146,7 +146,7 @@ export function provisionOf(item) {
   const declared = flagOf(item, "provision");
   if (declared?.kind === "none") return null;
   const foraged = flagOf(item, "foraged");
-  const stamp = flagOf(item, "cookbook")?.id;
+  const stamp = String(flagOf(item, "cookbook")?.id ?? "");
   const told = descriptionOf(item);
 
   if (PROVISION_KINDS.includes(declared?.kind)) {

@@ -324,7 +324,12 @@ export async function takeOut(item) {
   return true;
 }
 
-/** What a container carries: its contents less the variations that say what the container itself is. */
+/**
+ * What a container carries: its contents less the variations that say what the container itself is.
+ * @param {unknown} actor
+ * @param {unknown} id
+ * @returns {Item.Stored[]}
+ */
 export const goodsIn = (actor, id) => contentsOf(actor, id).filter((i) => !isVariationItem(i));
 
 /**

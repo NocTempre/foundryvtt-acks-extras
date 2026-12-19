@@ -40,7 +40,11 @@ export function variationItemsOf(item) {
   return variationsAmong(contentsIn(item));
 }
 
-/** The plain data of the variations an item holds, for a record that keeps what an item held without the documents. */
+/**
+ * The plain data of the variations an item holds, for a record that keeps what an item held without the documents.
+ * @param {unknown} item
+ * @returns {object[]}
+ */
 export function variationDataOf(item) {
   return variationItemsOf(item).map((v) => v.toObject());
 }

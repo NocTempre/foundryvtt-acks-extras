@@ -188,7 +188,12 @@ export async function splitOne(item) {
   return created;
 }
 
-/** `splitOne`'s read and its two writes, in the goods turn: the stack is read again when the turn comes. */
+/**
+ * `splitOne`'s read and its two writes, in the goods turn: the stack is read again when the turn comes.
+ * @param {Item.Stored} item
+ * @param {string} slot
+ * @returns {Promise<Item | null | undefined>}
+ */
 async function splitNow(item, slot) {
   if (!canSplit(item)) return null;
   const q = quantityOf(item);
@@ -196,7 +201,7 @@ async function splitNow(item, slot) {
   const data = item.toObject();
   delete data._id;
   setPath(data, q.path, taken);
-  data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [SPLIT_FROM]: item.id } };
+  data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], [SPLIT_FROM]: item.id } };
   // The declared slot travels with the copy, so `setWorn` has a slot to accept.
   data.flags[MODULE_ID].gear = { ...data.flags[MODULE_ID].gear, slots: [slot] };
   const created = item.parent
@@ -238,6 +243,7 @@ function matchesStack(split, stack) {
  * it is taken off, loses its mark of where it came from, and nothing is deleted.
  * The stack may have been deleted since — then the split item simply stands on
  * its own and stays.
+ * @param {Item} split
  * @returns {Promise<boolean>} whether it rejoined a stack
  */
 export async function restack(split) {

@@ -160,7 +160,10 @@ ok("empty, zero and junk quantities carry nothing", () => {
 
 /* --- provisionOf: what an item IS, never what a fragment of its name resembles */
 const stamped = (name, qty, flags, type = "item") => item(name, qty, null, flags, type);
-/** The item with a class kit's printed wording inside it, the way the generator hands it over. */
+/**
+ * The item with a class kit's printed wording inside it, the way the generator hands it over.
+ * @type {(wording: string, base: object) => object}
+ */
 const told = (wording, base) => {
   const description = { id: "told", name: wording, type: "acks-extras.variation", system: { key: "descriptor.printed", hidden: false }, flags: { "acks-extras": { containedIn: "held" } } };
   return Object.assign(base, { id: "held", parent: { items: [base, description] } });

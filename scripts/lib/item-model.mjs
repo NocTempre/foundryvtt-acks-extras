@@ -427,48 +427,59 @@ export const hasStock = (item) => (stackCountOf(item) ?? 1) > 0;
  * printed description (`isDescriptor`) is not one: a divided part takes a copy
  * (`descriptorsFor`).
  */
-export const holdsVariation = (item) => contentsIn(item).some((v) => v?.type === VARIATION_TYPE && !isDescriptor(v));
+export const holdsVariation = (item) => contentsIn(item).some((v) => v.type === VARIATION_TYPE && !isDescriptor(v));
 
 /**
  * The printed descriptions inside a row, as the data of copies to go inside the
  * part divided off it.
- * @param {Item} item the row divided
- * @returns {(id: string) => object[]} the rows to create, given the part's id
+ * @param {Item.Stored} item the row divided
+ * @returns {(id: string) => Item.CreateData[]} the rows to create, given the part's id
  */
 export function descriptorsFor(item) {
   const told = contentsIn(item).filter(isDescriptor).map((v) => v.toObject());
-  return (id) => told.map((row) => {
-    const copy = foundry.utils.deepClone(row);
-    delete copy._id;
-    copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags?.[MODULE_ID], containedIn: id } };
-    return copy;
-  });
+  return (id) => told.map(({ _id, ...row }) => ({
+    ...row,
+    flags: { ...row.flags, [MODULE_ID]: { ...row.flags[MODULE_ID], containedIn: id } },
+  }));
 }
 
 /**
  * What a class kit's page calls this item, or "" where nothing inside it says.
- * @param {Item} item
+ * @param {Item.Stored} item
  * @returns {string}
  */
-export const descriptionOf = (item) => contentsIn(item).filter((v) => isDescriptor(v) && !v.system.hidden).map((v) => v.name).join(", ");
+export const descriptionOf = (item) => contentsIn(item).filter((v) => isDescriptor(v) && !Reflect.get(v.system, "hidden")).map((v) => v.name).join(", ");
 
-/** What a row is described as: its descriptions' names in order, or null where anything else is stored inside it. */
+/**
+ * What a row is described as: its descriptions' names in order, or null where anything else is stored inside it.
+ * @param {Item.Stored} item
+ * @returns {string | null}
+ */
 const toldOf = (item) => {
   const inside = contentsIn(item);
-  return inside.every(isDescriptor) ? JSON.stringify(inside.map((v) => v.name).sort()) : null;
+  return inside.every(isDescriptor) ? JSON.stringify(inside.map((v) => v.name).toSorted((a, b) => a.localeCompare(b))) : null;
 };
 
-/** May two rows of one thing become one: nothing stored inside either but the same printed descriptions? */
+/**
+ * May two rows of one thing become one: nothing stored inside either but the same printed descriptions?
+ * @param {Item.Stored} a
+ * @param {Item.Stored} b
+ * @returns {boolean}
+ */
 export function sameDescription(a, b) {
   const told = toldOf(a);
   return told !== null && told === toldOf(b);
 }
 
-/** Delete a row whose count another row took, with the descriptions inside it. */
+/**
+ * Delete a row whose count another row took, with the descriptions inside it.
+ * @param {Item.Stored} item
+ * @returns {Promise<void>}
+ */
 export async function deleteDescribed(item) {
   const told = contentsIn(item).filter(isDescriptor).map((v) => v.id);
-  if (!told.length) return item.delete();
-  return item.parent.deleteEmbeddedDocuments("Item", [item.id, ...told]);
+  if (told.length && item.parent) await item.parent.deleteEmbeddedDocuments("Item", [item.id, ...told]);
+  else await item.delete();
 }
 
 /**
@@ -507,7 +518,13 @@ export function divideStack(item, count, { also = null } = {}) {
   return inGoodsTurn(() => divideNow(item, count, also));
 }
 
-/** `divideStack`, inside its goods turn. */
+/**
+ * `divideStack`, inside its goods turn.
+ * @param {Item.Stored} item
+ * @param {unknown} count
+ * @param {object | null} also
+ * @returns {Promise<Item.Stored | null>}
+ */
 async function divideNow(item, count, also) {
   const q = quantityOf(item);
   const take = Math.floor(Number(count));
@@ -516,7 +533,7 @@ async function divideNow(item, count, also) {
   delete copy._id;
   foundry.utils.setProperty(copy, q.path, take);
   if (copy.system && "quantitybank" in copy.system) copy.system.quantitybank = 0;
-  if (copy.flags?.[MODULE_ID]?.[FLAG_GEAR]?.wornAt) copy.flags[MODULE_ID][FLAG_GEAR].wornAt = "";
+  if (copy.flags[MODULE_ID]?.[FLAG_GEAR]?.wornAt) copy.flags[MODULE_ID][FLAG_GEAR].wornAt = "";
   const made = await createCopyBeside(item, copy, copyIdFor(item, q.value), descriptorsFor(item));
   if (!made) return null;
   // A pending change is the expanded object a hook was handed, so the count
@@ -909,13 +926,19 @@ export function siblingsOf(item) {
  * a container need not be carried by anyone. Passing the container item itself
  * asks `siblingsOf` where to look, which is what callers holding only the
  * container should do.
+ * @param {unknown} owner
+ * @param {unknown} containerId
+ * @returns {Item.Stored[]}
  */
 export function contentsOf(owner, containerId) {
   const items = owner?.items ?? (typeof owner?.filter === "function" ? owner : null);
-  return items?.filter((i) => containedIn(i) === containerId) ?? [];
+  return /** @type {Item.Stored[]} */ (items?.filter((i) => containedIn(i) === containerId) ?? []);
 }
 
-/** Everything contained in this item, wherever the item happens to live. */
+/**
+ * Everything contained in this item, wherever the item happens to live.
+ * @type {(item: {id?: string | null} | null | undefined) => Item.Stored[]}
+ */
 export const contentsIn = (item) => (item?.id ? contentsOf(siblingsOf(item), item.id) : []);
 
 /**

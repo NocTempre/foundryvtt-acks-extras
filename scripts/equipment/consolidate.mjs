@@ -76,7 +76,11 @@ export function identityIndex() {
 /** Does this row stand in a place of its own: neither equipped, worn nor thrown away? */
 const atRest = (item) => !isInUse(item);
 
-/** Can a row be somebody's twin at all: a stack with something left, nothing but a printed description in it, and not away? */
+/**
+ * Can a row be somebody's twin at all: a stack with something left, nothing but a printed description in it, and not away?
+ * @param {Item.Stored} item
+ * @returns {boolean}
+ */
 const mayBeTwin = (item) => isStackable(item) && !isThrownAway(item) && contentsIn(item).every(isDescriptor);
 
 /**

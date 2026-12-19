@@ -18,7 +18,7 @@ import { variationDataOf, withVariations } from "../equipment/variation-items.mj
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
+import { listsGoods, deliverItems, describedGoods, describedPart, droppedGoods } from "../lib/bundles.mjs";
 import { goodsForRow } from "../lib/bundles-logic.mjs";
 import { HOUSE_OWNER, coinTemplate, creditCoin, mintCoin, mintedWeights6 } from "../lib/money.mjs";
 import { isProvider, stockProvider } from "../lib/storage.mjs";
@@ -100,6 +100,16 @@ export async function newPot({ name = "", render = true, deal = undefined } = {}
   return pile;
 }
 
+/**
+ * `truthsFromItem` for a library item a user names: a kit description makes the truth of the item it stands for.
+ * @param {unknown} item
+ * @returns {Promise<object[]>}
+ */
+export async function truthsOfDrop(item) {
+  const doc = /** @type {Item.Stored} */ (item);
+  return truthsFromItem(doc, describedPart(doc) ? await describedGoods(doc) : null);
+}
+
 /** The mask a dropped item already wears (the equipment feature's disguise), or null. */
 function maskOf(item) {
   const flag = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.DISGUISE) ?? item?.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
@@ -109,9 +119,12 @@ function maskOf(item) {
 
 /**
  * The truths a dropped item makes, one per document it delivers (a bundle is
- * several). `described` is what a kit description stands for (`describedGoods`),
- * read by a caller that can wait. Knowledge of each good's magic is read from its own data, which
+ * several). Knowledge of each good's magic is read from its own data, which
  * carries the markets flag `isMagical` reads.
+ * @param {Item.Stored} item
+ * @param {{data: import("../lib/bundles-logic.mjs").ItemData, variations: object[]} | null} [described]
+ *   what a kit description stands for (`truthsOfDrop`)
+ * @returns {object[]}
  */
 export function truthsFromItem(item, described = null) {
   const goods = described ? goodsForRow(described.data, 1) : droppedGoods(item);

@@ -423,7 +423,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
 
   const facts = stackFacts(stack);
   const { goods, missing } = await stampedGoods(bundle, "body");
-  const items = goods.map((g) => ({ ...g, _id: g._id ?? foundry.utils.randomID() }));
+  const items = goods.map((g) => ({ _id: foundry.utils.randomID(), ...g }));
   const base = stack.template?.snapshot ?? {};
   const plan = statPlan(kit.stat, {
     role: facts.role,

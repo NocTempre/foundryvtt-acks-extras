@@ -288,17 +288,13 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
       delete copy.flags[LIB_ID][STORAGE_KEY];
     }
 
-    creates.push(copy);
+    creates.push(copy, ...(plan.whole ? [] : descriptionsFor(items, id, copy._id, newId)));
     // A coin row with a balance still in the system's banked field is emptied,
     // not removed: `emptyMoneyDeletes` keeps the row for the same balance.
     const src = byId.get(id);
     const keepsRow = isMoney(src) && num(src.system?.quantitybank) > 0;
     if (plan.whole && !keepsRow) sourceDeletes.push(id);
     else sourceUpdates.push({ _id: id, [plan.path]: plan.remain });
-    if (plan.whole) continue;
-    for (const told of items) {
-      if (isDescriptor(told) && containedInOf(told) === id) creates.push({ ...inContainer(told, copy._id), _id: newId() });
-    }
   }
 
   return { creates, sourceUpdates, sourceDeletes, idMap };
@@ -393,7 +389,24 @@ function coinSlotKey(plain, present, { byOwner = false } = {}) {
   return `${signature}|@${box && present.has(box) ? box : ""}`;
 }
 
-/** A copy of `plain` put inside `containerId`, or made loose when there is none. */
+/**
+ * Copies of the printed descriptions one row holds, put inside the part divided off it.
+ * @param {unknown[]} items the holder's items, plain data
+ * @param {unknown} id the row divided
+ * @param {unknown} partId
+ * @param {() => string | null} newId
+ * @returns {object[]}
+ */
+const descriptionsFor = (items, id, partId, newId) =>
+  /** @type {object[]} */ (items).filter((i) => isDescriptor(i) && containedInOf(i) === id).map((i) => Object.assign(inContainer(i, partId), { _id: newId() }));
+
+/**
+ * A copy of `plain` put inside `containerId`, or made loose when there is none.
+ * @template {object} T
+ * @param {T} plain
+ * @param {unknown} containerId
+ * @returns {T}
+ */
 function inContainer(plain, containerId) {
   const copy = structuredClone(plain);
   copy.flags = { ...copy.flags, [EQUIPMENT_ID]: { ...copy.flags?.[EQUIPMENT_ID] } };

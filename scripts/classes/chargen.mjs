@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage, fromUuid, CONFIG */
+/* global game, foundry, ChatMessage, fromUuid, CONFIG */
 /**
  * Chargen: applying a starting template — the printed selection rule, the
  * Intellect accounting, and the starting gear.
@@ -221,9 +221,15 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
   }
 }
 
-/** How the chat card names one thing handed out: its name, what the page calls it, and how many. */
+/**
+ * How the chat card names one thing handed out: its name, what the page calls it, and how many.
+ * @param {{name?: unknown}} data
+ * @param {{name?: unknown}[]} variations
+ * @param {number} count
+ * @returns {string}
+ */
 const cardName = (data, variations, count) =>
-  `${data.name}${variations.length ? ` (${variations.map((v) => v.name).join(", ")})` : ""}${count > 1 ? ` ×${count}` : ""}`;
+  `${String(data.name)}${variations.length ? ` (${variations.map((v) => v.name).join(", ")})` : ""}${count > 1 ? ` ×${count}` : ""}`;
 
 /**
  * Grant a bundle's resolved rows: each linked document cloned onto the actor
@@ -251,14 +257,14 @@ async function grantBundleRows(actor, rows, report) {
       data.flags = { ...data.flags, [MODULE_ID]: { ...mine, grantedFrom: mine.grantedFrom ?? refOf(r.doc) } };
       const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
       await actor.createEmbeddedDocuments("Item", copies);
-      report.granted.push(copies.length > 1 ? `${data.name} ×${copies.length}` : data.name);
+      report.granted.push(cardName(data, [], quantity));
     } else if (r.type === ITEM_TYPE.spell) {
       await actor.createEmbeddedDocuments("Item", [data]);
       report.granted.push(data.name);
     } else if (r.type === ITEM_TYPE.money) {
       // Coin lands on the character's row of its own kind, never a second.
       await creditCoin(actor, [{ source: data, count: quantity }]);
-      report.items.push(quantity > 1 ? `${data.name} ×${quantity}` : data.name);
+      report.items.push(cardName(data, [], quantity));
       paidCoin = true;
     } else if (data.type === ITEM_TYPE.item) {
       // The bundle lists what it prints (one quiver); a row with a bundle size
