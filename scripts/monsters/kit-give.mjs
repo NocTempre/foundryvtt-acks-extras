@@ -299,7 +299,7 @@ async function giveIn(ctx, stackKey, bundle, { by = "hand" } = {}) {
   const { goods: given, missing } = await stampedGoods(bundle, "stack");
   // A human troop kit (it names its row) is put on and taken in hand; core reads a character's armour class from what is equipped.
   const goods = kit.row ? equipGoods(given) : given;
-  const created = goods.length ? await base.createEmbeddedDocuments("Item", goods) : [];
+  const created = goods.length ? await base.createEmbeddedDocuments("Item", goods, { keepId: true }) : [];
 
   const plan = statPlan(kit.stat, {
     role: facts.role,
@@ -364,7 +364,7 @@ export async function giveToOfficer(group, bundle, { by = "hand" } = {}) {
   if (!officer.isOwner) return refused("base");
   if (heldOfficerKit(officer)) await takeOffOfficer(group);
   const { goods, missing } = await stampedGoods(bundle, "officer");
-  const created = goods.length ? await officer.createEmbeddedDocuments("Item", goods) : [];
+  const created = goods.length ? await officer.createEmbeddedDocuments("Item", goods, { keepId: true }) : [];
   const off = !suitReading(kit.suits, officerFacts(group)).suits;
   const record = { ref: bundle.uuid, name: bundle.name, by, off, cite: kit.cite ?? "", itemIds: created.map((i) => i.id) };
   await officer.update({ [`flags.${MODULE_ID}.${OFFICER_FLAG}`]: foundry.data.operators.ForcedReplacement.create(record) });
@@ -423,7 +423,7 @@ export async function giveToBody(group, stackKey, memberKey, bundle, { by = "han
 
   const facts = stackFacts(stack);
   const { goods, missing } = await stampedGoods(bundle, "body");
-  const items = goods.map((g) => ({ ...g, _id: foundry.utils.randomID() }));
+  const items = goods.map((g) => ({ ...g, _id: g._id ?? foundry.utils.randomID() }));
   const base = stack.template?.snapshot ?? {};
   const plan = statPlan(kit.stat, {
     role: facts.role,

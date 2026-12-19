@@ -5,7 +5,7 @@
   <div class="acks-extras-frame__gear-main">
     <img class="acks-extras-frame__gear-img" src="{{img}}" alt="" inert>
     <span class="acks-extras-frame__gear-text">
-      <a class="acks-extras-frame__gear-name" data-action="itemEdit">{{name}}{{#if stack}} <span class="acks-nums{{#if filled}} acks-extras-frame__gear-fill{{/if}}" data-tooltip-text="{{countTip}}">{{face}}</span>{{/if}}</a>
+      <a class="acks-extras-frame__gear-name" data-action="itemEdit">{{name}}{{#if stack}} <span class="acks-nums{{#if filled}} acks-extras-frame__gear-fill{{/if}}" data-tooltip-text="{{countTip}}">{{face}}</span>{{/if}}{{#if told}} <span class="acks-extras-frame__gear-told">{{told}}</span>{{/if}}</a>
       {{#if line}}<span class="acks-extras-frame__gear-line acks-nums"{{#if lineTip}} data-tooltip-text="{{lineTip}}"{{/if}}>{{line}}</span>{{/if}}
       {{#if run}}{{> "modules/acks-extras/templates/lib/item-run-row.hbs" run hideButtons=true}}{{/if}}
     </span>

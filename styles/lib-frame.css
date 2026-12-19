@@ -1532,6 +1532,12 @@ span.acks-extras-disguise__tile-btn {
   cursor: pointer;
 }
 
+/* What a class kit's page calls the item, after the name of what it is. */
+.acks-extras-frame__gear-told {
+  font-style: italic;
+  color: var(--acks-ink-soft);
+}
+
 /* What is left of a stack's bundles, drawn after the name in place of `×N`. */
 .acks-extras-frame__gear-fill {
   color: var(--acks-spot);

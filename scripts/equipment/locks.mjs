@@ -8,7 +8,7 @@
  * invents a target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
  */
 import { MODULE_ID, HOOKS, ITEM_FLAGS } from "./constants.mjs";
-import { containerOf, isLocked, setOpened, setJammed, contentsOf, isFragile, lockBypass } from "./containers.mjs";
+import { containerOf, isLocked, setOpened, setJammed, goodsIn, isFragile, lockBypass } from "./containers.mjs";
 import { slug, SLOT, outcomeFires } from "../lib/vocab.mjs";
 import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
@@ -323,7 +323,7 @@ export const bashOpen = equipmentSets.bash.command(async (actor, container) => {
  * Separate from bashOpen so a Judge can apply the outcome without a roll.
  */
 export async function destroyContainer(actor, container) {
-  const contents = contentsOf(actor, container.id);
+  const contents = goodsIn(actor, container.id);
   const fragile = isFragile(container);
 
   if (contents.length) {

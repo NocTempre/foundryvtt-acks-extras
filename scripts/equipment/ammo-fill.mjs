@@ -18,7 +18,7 @@ import { bundledAmmoCount } from "./config.mjs";
 function bundleSource(item, per) {
   if (bundledAmmoCount(item?.name) === per) return "name";
   const flags = item?.flags?.[MODULE_ID] ?? {};
-  return flags.cookbook || flags.skin ? "import" : "hand";
+  return flags.cookbook ? "import" : "hand";
 }
 
 /**

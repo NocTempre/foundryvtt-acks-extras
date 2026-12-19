@@ -19,6 +19,7 @@ import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
+import { goodsForRow } from "../lib/bundles-logic.mjs";
 import { HOUSE_OWNER, coinTemplate, creditCoin, mintCoin, mintedWeights6 } from "../lib/money.mjs";
 import { isProvider, stockProvider } from "../lib/storage.mjs";
 import { magicKnowledge, physicalItems } from "../lib/item-model.mjs";
@@ -108,14 +109,15 @@ function maskOf(item) {
 
 /**
  * The truths a dropped item makes, one per document it delivers (a bundle is
- * several). Knowledge of each good's magic is read from its own data, which
+ * several). `described` is what a kit description stands for (`describedGoods`),
+ * read by a caller that can wait. Knowledge of each good's magic is read from its own data, which
  * carries the markets flag `isMagical` reads.
  */
-export function truthsFromItem(item) {
-  const goods = droppedGoods(item);
+export function truthsFromItem(item, described = null) {
+  const goods = described ? goodsForRow(described.data, 1) : droppedGoods(item);
   const weights = goodsWeights6(goods);
   // Each good keeps the variations its item held, concealed ones as they are concealed.
-  const variations = variationDataOf(item);
+  const variations = described?.variations ?? variationDataOf(item);
   return goods.map((data, i) => {
     const disguise = data.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
     const known = magicKnowledge(data, { isGM: false });

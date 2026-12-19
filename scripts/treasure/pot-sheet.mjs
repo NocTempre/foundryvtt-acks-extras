@@ -37,6 +37,7 @@ import {
   addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, potPartyId, removeDealRow, removeStaged, rosterParties, setDealMetInLair, setDealOption, setDealToggle, setMode, setPotParty, stepDealRow, truthsFromItem, viewOf,
 } from "./pot.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { describedGoods, describedPart } from "../lib/bundles.mjs";
 
 const { HandlebarsApplicationMixin, DocumentSheetV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -630,7 +631,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
       return;
     }
     const bucket = zone === BUCKET.add || zone === BUCKET.replace ? zone : null;
-    await addTruths(this.document, truthsFromItem(item), { bucket });
+    await addTruths(this.document, truthsFromItem(item, describedPart(item) ? await describedGoods(item) : null), { bucket });
   }
 
   /* -------------------------------------------- */

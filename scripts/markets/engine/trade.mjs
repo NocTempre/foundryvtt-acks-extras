@@ -284,8 +284,8 @@ export const CATALOG_INDEX_FIELDS = Object.freeze(["system.cost", "system.subtyp
 
 /**
  * Whether item data can stand in the shop at all: a tradeable type other than
- * a bundle, priced above zero, and not a class-template copy (a starting-kit
- * skin trades as its base). The masterwork gate is the market's, applied apart.
+ * a bundle, priced above zero, and not a part minted for a class's starting
+ * kit. The masterwork gate is the market's, applied apart.
  */
 export function shopListable(data) {
   if (isTemplateCopy(data)) return false;
@@ -298,7 +298,7 @@ export function shopListable(data) {
  * hold (`catalog-sources.mjs`) — world items first (a Judge's customisation
  * wins), then each Item compendium the shop lists, in `game.packs` order — priced
  * above zero, masterwork gated behind the market's contact, class-template
- * copies (starting-kit skins) left to their base. One row per distinct item
+ * parts left out. One row per distinct item
  * key, the identity the ledger caps on, carrying the document it came from
  * (`sourceUuid`), which is what a buy of the row takes. Every row says
  * whether it trades as magic stock (`magic`, with the `magicBaseGp` its band

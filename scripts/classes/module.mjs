@@ -40,7 +40,6 @@ import {
   netBonusPicks,
   templateShortfall,
   resolveBase,
-  registerChargen,
 } from "./chargen.mjs";
 import { registerChargenPage, redrawChargenPages, METHOD_SETTING, methodOptions, fillMethodChoices } from "./stat-page.mjs";
 import { redrawClassPickers } from "./assign-app.mjs";
@@ -53,7 +52,6 @@ import {
   buildGearData,
   buildProfData,
   applyShortfall,
-  bestBaseMatch,
   findSource,
   resolveBaseDoc,
   TEMPLATE_PART,
@@ -232,7 +230,6 @@ Hooks.once("init", () => {
       buildGearData,
       buildProfData,
       applyShortfall,
-      bestBaseMatch,
       // Resolution reaches the compendia as well as the world; a locked pack
       // document is copied in so a Judge can repair it.
       findSource,
@@ -262,7 +259,6 @@ registerLevelUp();
 // A character's experience adjustment is stored when its scores or class are written, and drawn from there.
 registerXpFigure();
 registerReopenChargen();
-registerChargen();
 registerChargenPage();
 // A ledger written to a player's User redraws the open sheets of their characters.
 Hooks.on("updateUser", legacy.rerenderLegacySheets);

@@ -1,20 +1,19 @@
 /* global game, foundry, Hooks, ChatMessage, fromUuid, CONFIG */
 /**
  * Chargen: applying a starting template — the printed selection rule, the
- * Intellect accounting, and the named-item skinning layer.
+ * Intellect accounting, and the starting gear.
  *
  * RAW (RR p.23): roll the template die, then take the rolled template or any template
  * from a LOWER band, never a higher one; a Judge may allow a straight pick.
  * The rolling and the choosing happen on the character's own Scores Generator
  * ([stat-page.mjs](stat-page.mjs)); this file applies what was chosen —
  * proficiencies as owned abilities (a printed rank N grants N copies — the
- * family's taken-multiple-times convention), equipment as SKINS — the
- * printed descriptor becomes the item's name over the base item's mechanics
- * — coin as a money item, and the Intellect bonus general picks.
+ * family's taken-multiple-times convention), equipment as copies of the base
+ * item with the printed wording inside as a variation, coin as a money item, and the Intellect bonus general picks.
  *
  * A template bound to a materialized bundle grants the bundle's linked world
  * documents instead — the repairable layer template-packages.mjs owns, which
- * also owns base resolution and the skinning payloads for a template with no
+ * also owns base resolution and the gear payloads for a template with no
  * bundle.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
@@ -27,16 +26,18 @@ import { grantLanguages } from "./languages.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, stackCountOf } from "../lib/item-model.mjs";
+import { describedGoods } from "../lib/bundles.mjs";
+import { withVariations } from "../equipment/variation-items.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
-import { elementOf, unset } from "../lib/util.mjs";
+import { unset } from "../lib/util.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { rollStartingAge, startingAgeOf } from "./starting-age.mjs";
 import { watermarkUpdate } from "../character-sheet/old-age-schedule.mjs";
 import { stampBirthday } from "../character-sheet/birthday.mjs";
 
-// The base-resolution and skinning layer lives in template-packages.mjs (the
+// The base-resolution layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
 // on the legacy row path). Re-exported so consumers keep one import site.
 export { resolveBase, templateItemName };
@@ -149,7 +150,7 @@ async function grantRanked(actor, entry, report) {
 
 /**
  * Grant one template row's printed entries the legacy way: abilities by ref,
- * equipment as skins resolved at grant time, spells by uuid or world name.
+ * equipment resolved at grant time, spells by uuid or world name.
  * The whole path when no bundle is bound; in bundle mode it carries only the
  * leftover cells the materializer could not place, so nothing printed is
  * silently dropped.
@@ -169,15 +170,15 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
     if (entry.ref) await grantRanked(actor, entry, report);
     else if (entry.name) report.unresolved.push(entry.name);
   }
-  const payloads = [];
-  for (const entry of items) payloads.push((await buildGearData(entry)).data);
+  const built = [];
+  for (const entry of items) built.push(await buildGearData(entry));
+  const payloads = built.map((b) => b.data);
   if (payloads.length) {
-    await actor.createEmbeddedDocuments("Item", payloads);
+    const rows = built.flatMap((b) => withVariations([b.data], b.variation ? [b.variation] : []));
+    await actor.createEmbeddedDocuments("Item", rows, { keepId: true });
     // Named as printed: a quiver of twenty arrows is one quiver on the card.
-    report.items.push(...payloads.map((p) => {
-      const printed = Math.ceil((stackCountOf(p) ?? 1) / bundleSizeOf(p));
-      return printed > 1 ? `${p.name} ×${printed}` : p.name;
-    }));
+    report.items.push(...built.map(({ data, variation }) =>
+      cardName(data, variation ? [variation] : [], Math.ceil((stackCountOf(data) ?? 1) / bundleSizeOf(data)))));
     // A weapon whose table row nothing could name is granted anyway — it rolls
     // and it weighs — but it carries no proficiency category, so the sheet will
     // call this character non-proficient with the weapon its own template gave
@@ -220,11 +221,16 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
   }
 }
 
+/** How the chat card names one thing handed out: its name, what the page calls it, and how many. */
+const cardName = (data, variations, count) =>
+  `${data.name}${variations.length ? ` (${variations.map((v) => v.name).join(", ")})` : ""}${count > 1 ? ` ×${count}` : ""}`;
+
 /**
  * Grant a bundle's resolved rows: each linked document cloned onto the actor
  * — an ability as rank-N copies stamped `grantedFrom` so a re-apply
  * recognises them, gear with the row's quantity (stackables on the quantity
- * field, the rest as copies — the same shape core's own bundle drop makes),
+ * field, the rest as copies — the same shape core's own bundle drop makes), a
+ * kit description as its base with the description inside (`describedGoods`),
  * spells as spell items. A money item a Judge placed in the bundle IS the
  * coin: it lands as printed and the caller skips the row's gp/sp.
  * @returns {Promise<boolean>} whether money items paid the coin
@@ -232,7 +238,13 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
 async function grantBundleRows(actor, rows, report) {
   let paidCoin = false;
   for (const r of rows) {
-    const data = stripForCopy(r.doc.toObject());
+    const goods = await describedGoods(r.doc);
+    if (!goods) {
+      report.unresolved.push(r.name);
+      continue;
+    }
+    const { variations } = goods;
+    const data = stripForCopy(goods.data);
     const quantity = Math.max(1, r.quantity || 1);
     if (r.type === ITEM_TYPE.ability) {
       const mine = data.flags?.[MODULE_ID] ?? {};
@@ -248,16 +260,16 @@ async function grantBundleRows(actor, rows, report) {
       await creditCoin(actor, [{ source: data, count: quantity }]);
       report.items.push(quantity > 1 ? `${data.name} ×${quantity}` : data.name);
       paidCoin = true;
-    } else if (r.type === ITEM_TYPE.item) {
+    } else if (data.type === ITEM_TYPE.item) {
       // The bundle lists what it prints (one quiver); a row with a bundle size
       // is counted in its units (`bundleSizeOf`: the quiver's arrows).
       foundry.utils.setProperty(data, "system.quantity", quantity * bundleSizeOf(data));
-      await actor.createEmbeddedDocuments("Item", [data]);
-      report.items.push(quantity > 1 ? `${data.name} ×${quantity}` : data.name);
+      await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true });
+      report.items.push(cardName(data, variations, quantity));
     } else {
       const copies = Array.from({ length: quantity }, () => foundry.utils.deepClone(data));
-      await actor.createEmbeddedDocuments("Item", copies);
-      report.items.push(copies.length > 1 ? `${data.name} ×${copies.length}` : data.name);
+      await actor.createEmbeddedDocuments("Item", withVariations(copies, variations), { keepId: true });
+      report.items.push(cardName(data, variations, quantity));
     }
   }
   return paidCoin;
@@ -509,33 +521,4 @@ export async function applyChargen(
     }${report.unresolved.length ? `<p><em>?</em> ${report.unresolved.map((n) => foundry.utils.escapeHTML(n)).join(", ")}</p>` : ""}`,
   });
   return report;
-}
-
-/** A skinned item's sheet names what it is an instance of. */
-function onRenderItemSheet(app, element) {
-  const root = elementOf(element);
-  if (!root) return;
-  const doc = app.document;
-  const skin = doc?.flags?.[MODULE_ID]?.skin;
-  if (!skin?.baseName || root.querySelector(".acks-extras-classes-skinbadge")) return;
-  const badge = document.createElement("p");
-  badge.className = "acks-extras-classes-skinbadge hint";
-  badge.textContent = skin.embellishment
-    ? game.i18n.format(`${LANG_PREFIX}.skin.badgeEmbellished`, { embellishment: skin.embellishment, base: skin.baseName })
-    : game.i18n.format(`${LANG_PREFIX}.skin.badge`, { base: skin.baseName });
-  const anchor = root.querySelector(".sheet-header, header") ?? root.firstElementChild;
-  anchor?.insertAdjacentElement("afterend", badge);
-}
-
-/**
- * Register the chargen hooks (called once from classes/module.mjs).
- *
- * There is no dice control beside the class picker any more: the character's
- * own Scores Generator already rolls the attributes and the template die, so a
- * second button opening a second dialog asked the same questions twice and
- * rolled the template a second time. The page carries the whole of chargen
- * (stat-page.mjs); what remains here is the skin badge.
- */
-export function registerChargen() {
-  Hooks.on("renderApplicationV2", onRenderItemSheet);
 }

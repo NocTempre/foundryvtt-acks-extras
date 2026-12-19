@@ -142,13 +142,12 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         choice: choiceSpecField(),
       });
 
-    /** One granted item inside a template's bundle, with its printed skin. */
+    /** One granted item inside a template's bundle, as printed. */
     const templateItem = () =>
       new SchemaField({
         ref: str(), // base equipment doc (cookbook id or uuid:…)
         name: str(), // the printed descriptor ("long bearded axe")
         qty: int(1, { min: 1 }),
-        skinName: str(), // display name for the skinned copy ("" = use `name`)
         note: str(),
         // What the page prices this piece at, for the items with no catalogue
         // row of their own. Zero means the cell said nothing.

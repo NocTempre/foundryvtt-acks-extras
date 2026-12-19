@@ -107,7 +107,6 @@ export function templateGear({ entry, node, id = "" }) {
         ref: it.ref,
         name: it.name,
         qty: it.qty,
-        skinName: "",
         note: [it.carriedIn ? `carried in ${it.carriedIn.toLowerCase()}` : "", it.holds ? `holds ${it.holds}` : ""].filter(Boolean).join("; "),
         ...(it.cost > 0 ? { cost: it.cost } : {}),
       };

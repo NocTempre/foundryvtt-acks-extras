@@ -16,7 +16,7 @@
  *   one left partial stays.
  *
  * Nobody's twin: a row in use is never drawn from, nor a thrown-away row, a row
- * holding contents (a variation included), a row with effects of its own, or one
+ * holding anything but the same printed description, a row with effects of its own, or one
  * kept for another owner. A twin inside a locked container is drawn from only
  * where `lockBypass` lets the seat (a key, or the Judge, who is warned).
  *
@@ -25,9 +25,9 @@
  * write cut short leaves a duplicate and never a loss.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
-import { containedIn, contentsIn, oneAtATime } from "../lib/item-model.mjs";
+import { containedIn, contentsIn, deleteDescribed, oneAtATime, sameDescription } from "../lib/item-model.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
-import { isInUse, isStackable, stackSignature } from "../lib/storage-logic.mjs";
+import { isDescriptor, isInUse, isStackable, stackSignature } from "../lib/storage-logic.mjs";
 import { canPool, fillOf, poolInto, spendFrom } from "../lib/stack-fill.mjs";
 import { isThrownAway } from "./ammo.mjs";
 import { isLocked, lockBypass } from "./containers.mjs";
@@ -76,8 +76,8 @@ export function identityIndex() {
 /** Does this row stand in a place of its own: neither equipped, worn nor thrown away? */
 const atRest = (item) => !isInUse(item);
 
-/** Can a row be somebody's twin at all: a stack with something left, nothing stored in it, and not away? */
-const mayBeTwin = (item) => isStackable(item) && !isThrownAway(item) && !contentsIn(item).length;
+/** Can a row be somebody's twin at all: a stack with something left, nothing but a printed description in it, and not away? */
+const mayBeTwin = (item) => isStackable(item) && !isThrownAway(item) && contentsIn(item).every(isDescriptor);
 
 /**
  * What consolidating `item` would move, read and not written.
@@ -126,7 +126,7 @@ export function planConsolidate(actor, item, { identity = twinIdentity, bypass =
 
   const twins = rows
     .filter((row) => row.id !== item.id && atRest(row) && mayBeTwin(row) && (inUse || (containedIn(row) ?? null) === here))
-    .filter((row) => identity(row) === ours && (fillOf(row)?.left ?? 0) > 0)
+    .filter((row) => identity(row) === ours && sameDescription(row, item) && (fillOf(row)?.left ?? 0) > 0)
     .map((row, order) => ({ row, left: fillOf(row).left, order }))
     .sort((a, b) => a.left - b.left || a.order - b.order);
 
@@ -162,7 +162,7 @@ export function consolidate(actor, item, opts = {}) {
       const twin = actor.items.get?.(draw.item.id);
       if (!twin) continue;
       await poolInto(target, draw.take);
-      if (draw.whole) await twin.delete();
+      if (draw.whole) await deleteDescribed(twin);
       else await spendFrom(twin, draw.take, { moved: true });
     }
     return plan;

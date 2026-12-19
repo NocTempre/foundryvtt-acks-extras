@@ -8,11 +8,14 @@
  * already embedded is opened where it lies by `unpackEmbeddedBundle`.
  */
 import { ACTOR_TYPE, ITEM_TYPE } from "./vocab.mjs";
-import { ANIMAL_TYPE, LANG_PREFIX } from "./constants.mjs";
-import { LIB_ID } from "./storage-logic.mjs";
+import { ANIMAL_TYPE, FLAG_TEMPLATE_PART, LANG_PREFIX } from "./constants.mjs";
+import { LIB_ID, isDescriptor } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
-import { libraryRows } from "./library.mjs";
+import { byCookbookIdAsync, libraryRows } from "./library.mjs";
+import { plainNameMatch } from "./name-match.mjs";
+import { stripForCopy } from "./doc-copy.mjs";
+import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
 import { notifyGuidance } from "./notify.mjs";
 import { isRecord } from "./sheet-rows.mjs";
@@ -72,15 +75,80 @@ const copyDataOf = (item) => (item.inCompendium ? game.items.fromCompendium(item
 export const droppedGoods = (item) => goodsForDrop(copyDataOf(item));
 
 /**
+ * The part stamp of a kit description standing for a base item, or null for
+ * anything else. One inside an item no longer stands for it and carries none.
+ * @param {{type?: string, system?: object, flags?: object} | null | undefined} doc
+ * @returns {{base: string, cost?: number} | null}
+ */
+export function describedPart(doc) {
+  const part = isDescriptor(doc) ? Reflect.get(Reflect.get(doc?.flags ?? {}, LIB_ID) ?? {}, FLAG_TEMPLATE_PART) : null;
+  return part?.base ? part : null;
+}
+
+/**
+ * A copy of `base` as a kit description has it: at the printed price, and the
+ * description to put inside, which is left out where it only repeats the base's name.
+ * @param {Item.Stored} base
+ * @param {ItemData} description the variation's plain data
+ * @returns {{data: ItemData, variations: ItemData[]}}
+ */
+export function describedCopy(base, description) {
+  const data = stripForCopy(copyDataOf(base));
+  const cost = Number(describedPart(description)?.cost) || 0;
+  if (cost > 0) data.system = { ...data.system, cost };
+  if (plainNameMatch(description["name"], base.name)) return { data, variations: [] };
+  const inside = stripForCopy(structuredClone(description));
+  const own = { ...inside.flags?.[LIB_ID] };
+  for (const key of [FLAG_TEMPLATE_PART, "asImported", "cookbook"]) delete own[key];
+  inside.flags = { [LIB_ID]: own };
+  return { data, variations: [inside] };
+}
+
+/**
+ * What a library document stands for when it is handed over: a kit description
+ * its base with the description inside, anything else itself. Null where the
+ * base a description names is gone.
+ * @param {Item.Stored} doc
+ * @returns {Promise<{data: ItemData, variations: ItemData[]} | null>}
+ */
+export async function describedGoods(doc) {
+  const part = describedPart(doc);
+  if (!part) return { data: copyDataOf(doc), variations: [] };
+  const base = part.base.startsWith("uuid:")
+    ? await foundry.utils.fromUuid(part.base.slice(5)).catch(() => null)
+    : await byCookbookIdAsync("Item", part.base);
+  return isItemDoc(base) ? describedCopy(base, doc.toObject()) : null;
+}
+
+/** @param {object[]} goods @returns {{keepId?: boolean}} the delivery options of goods that may carry ids (`withVariations`) */
+export const idsOf = (goods) => (goods.some((good) => "_id" in good) ? { keepId: true } : {});
+
+/**
+ * `droppedGoods` with each good's variations beside it, and a kit description as
+ * one of the item it stands for. A description whose base is gone is said and delivers nothing.
+ * @param {Item.Stored} item
+ * @returns {Promise<object[]>} plain item data; goods holding variations carry ids the caller keeps
+ */
+export async function arrivingGoods(item) {
+  if (!describedPart(item)) return withVariations(droppedGoods(item), variationDataOf(item));
+  const { goods, missing } = await goodsOfRows([{ name: item.name, uuid: item.uuid, type: item.type, count: 1 }]);
+  if (missing.length) notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.storage.bundleMissing`, { names: missing.join(", ") }));
+  return goods;
+}
+
+/**
  * An item dropped from outside any actor lands on `actor` as the stack it is,
  * folding into an identical stack the actor already carries rather than
- * making a second row. A place that keeps goods for owners takes the same
+ * making a second row. A kit description lands as one of the item it stands for. A place that keeps goods for owners takes the same
  * goods through `stockProvider`, which stamps whose they are.
  * @param {Actor.Stored} actor
  * @param {Item.Stored} item
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
-export const deliverDrop = (actor, item) => deliverItems(actor, droppedGoods(item));
+export async function deliverDrop(actor, item) {
+  const goods = await arrivingGoods(item);
+  return deliverItems(actor, goods, idsOf(goods));
+}
 
 /**
  * A bundle dropped on `actor`'s sheet arrives as the goods it lists
@@ -149,16 +217,24 @@ export async function resolveBundleRow(row) {
  * @param {Item.Stored} bundle
  * @returns {Promise<{goods: object[], missing: string[]}>}
  */
-export async function goodsOfBundle(bundle) {
+export const goodsOfBundle = (bundle) => goodsOfRows(bundleRows(bundle));
+
+/**
+ * `goodsOfBundle` for rows already read off a bundle.
+ * @param {BundleRow[]} rows
+ * @returns {Promise<{goods: object[], missing: string[]}>}
+ */
+async function goodsOfRows(rows) {
   const goods = [];
   const missing = [];
-  for (const row of bundleRows(bundle)) {
-    const source = await resolveBundleRow(row);
+  for (const row of rows) {
+    const doc = await resolveBundleRow(row);
+    const source = doc ? await describedGoods(doc) : null;
     if (!source) {
       missing.push(row.name || row.uuid);
       continue;
     }
-    goods.push(...goodsForRow(copyDataOf(source), row.count));
+    goods.push(...withVariations(goodsForRow(source.data, row.count), source.variations));
   }
   return { goods, missing };
 }
@@ -175,7 +251,7 @@ export async function goodsOfBundle(bundle) {
 export async function unpackBundle(actor, bundle) {
   const { goods, missing } = await goodsOfBundle(bundle);
   if (!goods.length) return { created: [], updated: [], missing };
-  return { ...(await deliverItems(actor, goods)), missing };
+  return { ...(await deliverItems(actor, goods, idsOf(goods))), missing };
 }
 
 /**
@@ -202,10 +278,10 @@ export async function unpackEmbeddedBundle(bundle) {
       if (missing.length) return { ok: false, stage, created, missing };
       const plan = planEmbeddedUnpack(bundleId, goods, held, { coinInto: coinContainerOf(actor) });
       await actor.updateEmbeddedDocuments("Item", plan.updates);
-      if (plan.creates.length) created = await actor.createEmbeddedDocuments("Item", plan.creates);
+      if (plan.creates.length) created = await actor.createEmbeddedDocuments("Item", plan.creates, { keepId: true });
     } else if (stage === "create") {
       const creates = journaledCreates(bundle.getFlag(LIB_ID, UNPACK_JOURNAL));
-      if (creates.length) created = await actor.createEmbeddedDocuments("Item", creates);
+      if (creates.length) created = await actor.createEmbeddedDocuments("Item", creates, { keepId: true });
     }
     await actor.deleteEmbeddedDocuments("Item", [bundleId]);
     return { ok: true, stage, created, missing: [] };

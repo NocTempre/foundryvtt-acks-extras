@@ -160,6 +160,11 @@ ok("empty, zero and junk quantities carry nothing", () => {
 
 /* --- provisionOf: what an item IS, never what a fragment of its name resembles */
 const stamped = (name, qty, flags, type = "item") => item(name, qty, null, flags, type);
+/** The item with a class kit's printed wording inside it, the way the generator hands it over. */
+const told = (wording, base) => {
+  const description = { id: "told", name: wording, type: "acks-extras.variation", system: { key: "descriptor.printed", hidden: false }, flags: { "acks-extras": { containedIn: "held" } } };
+  return Object.assign(base, { id: "held", parent: { items: [base, description] } });
+};
 
 ok("magic items whose names merely contain a provision's letters are no provision", () => {
   for (const name of [
@@ -172,26 +177,24 @@ ok("magic items whose names merely contain a provision's letters are no provisio
   assert.equal(daysCarried(bag, FOOD) + daysCarried(bag, WATER), 0, "none of them feeds or waters anyone");
 });
 
-ok("an imported identity reads its kind, by cookbook id and by the id a class-kit item was cut from", () => {
+ok("an imported identity reads its kind, by cookbook id", () => {
   assert.deepEqual(provisionOf(stamped("Rations, Iron", 2, { cookbook: { id: "def.equip.rationsIron", read: { days: 3 } } })),
     { kind: "food", units: 2, perUnit: 3, days: 6, source: "imported", sized: true, sizeSource: "page", left: null });
   assert.deepEqual(provisionOf(stamped("Rations, Iron", 2, { cookbook: { id: "def.equip.rationsIron" } })),
     { kind: "food", units: 2, perUnit: null, days: null, source: "imported", sized: false, sizeSource: null, left: null },
     "the identity names the kind; with no figure from the page it has no size");
   assert.equal(provisionOf(stamped("Rations, Standard", 1, { cookbook: { id: "def.equip.rationsStandard" } })).kind, "food");
-  const weekKit = provisionOf(stamped("1 week's iron rations", 2, { skin: { base: "def.equip.rationsIron" } }));
-  assert.equal(weekKit.kind, "food");
-  assert.equal(weekKit.source, "imported");
-  assert.equal(weekKit.days, 14, "a week by name is seven days a unit");
+  const weekKit = provisionOf(told("1 week's iron rations", stamped("Rations, Iron", 2, { cookbook: { id: "def.equip.rationsIron" } })));
+  assert.equal(weekKit.days, 14, "a week in a kit's wording is seven days a unit");
   const vessel = provisionOf(stamped("Waterskin/Wineskin", 1, { cookbook: { id: "def.equip.waterskinWineskin" } }));
   assert.equal(vessel.kind, "water", "the imported entry itself names both and is water");
-  assert.equal(provisionOf(stamped("Leaky waterskin", 1, { skin: { base: "def.equip.waterskinWineskin" } })).kind, "water");
-  assert.equal(provisionOf(stamped("Waterskin", 1, { skin: { base: "def.equip.waterskinWineskin" } })).source, "imported");
+  assert.equal(provisionOf(told("Leaky waterskin", stamped("Waterskin/Wineskin", 1, { cookbook: { id: "def.equip.waterskinWineskin" } }))).kind, "water");
 });
 
-ok("a wineskin is not water, whatever vessel it was cut from", () => {
-  assert.equal(provisionOf(stamped("Wineskin", 2, { skin: { base: "def.equip.waterskinWineskin" } })), null);
-  assert.equal(daysCarried(carrying(stamped("Wineskin", 2, { skin: { base: "def.equip.waterskinWineskin" } })), WATER), 0);
+ok("a vessel a kit calls a wineskin is not water", () => {
+  const wine = told("Wineskin", stamped("Waterskin/Wineskin", 2, { cookbook: { id: "def.equip.waterskinWineskin" } }));
+  assert.equal(provisionOf(wine), null);
+  assert.equal(daysCarried(carrying(wine), WATER), 0);
 });
 
 ok("a hand-made item with no identity reads by whole word and says it was the name", () => {
@@ -265,12 +268,6 @@ ok("a hand size applies to an item whose kind is read as it reads, and to one de
   assert.equal(provisionOf(item("Rations", 3, null, { provision: { kind: "food", perUnit: null } })).sized, false);
 });
 
-ok("a class-kit copy reads the sizes its skin carries", () => {
-  const kit = provisionOf(stamped("Waterskin", 1, { skin: { base: "def.equip.waterskinWineskin", read: { holds: { amount: 25, unit: "unit" }, daily: 100 } } }));
-  assert.deepEqual([kit.kind, kit.perUnit, kit.sizeSource], ["water", 0.25, "page"]);
-  assert.equal(provisionOf(stamped("Rations", 2, { skin: { base: "def.equip.rationsIron", read: { days: 3 } } })).days, 6);
-});
-
 ok("a vessel's unit is the part of a person's day it holds, and what is left defaults to full", () => {
   const w = provisionOf(vessel({ holds: { amount: 10, unit: "unit" }, daily: 40 }, "Waterskin", 4));
   assert.deepEqual([w.kind, w.perUnit, w.days, w.left, w.sizeSource], ["water", 0.25, 1, 1, "page"]);
@@ -282,8 +279,6 @@ ok("a vessel's unit is the part of a person's day it holds, and what is left def
 ok("where the page counts vessels to a day, a vessel is that share of the day, over its holding's own ratio", () => {
   const w = provisionOf(vessel({ holds: { amount: 9, unit: "unit" }, daily: 40, perDay: 4 }, "Waterskin", 4));
   assert.deepEqual([w.perUnit, w.days, w.sizeSource], [0.25, 1, "page"]);
-  const kit = provisionOf(stamped("Waterskin", 2, { skin: { base: "def.equip.waterskinWineskin", read: { holds: { amount: 9, unit: "unit" }, daily: 40, perDay: 4 } } }));
-  assert.equal(kit.perUnit, 0.25, "a kit copy reads the count from its skin");
 });
 
 ok("what is left in a vessel is the stored figure, clamped to what the stack holds, and null or blank is never set", () => {

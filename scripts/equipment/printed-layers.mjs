@@ -26,6 +26,9 @@ import { notifyGuidance } from "../lib/notify.mjs";
 /** The key family the masterwork variations share. */
 const MASTERWORK_FAMILY = "masterwork";
 
+/** Is this row a variation a Judge may apply: not the description a class kit minted (`templatePart`), which stands for an item? */
+export const isLibraryVariation = (row) => row.type === VARIATION_ITEM_TYPE && !row.flags?.[MODULE_ID]?.templatePart;
+
 /**
  * The library's variation documents the shelves hold now, answered
  * synchronously (`libraryHeld`): a variation a shelf does not hold is loaded by
@@ -33,7 +36,7 @@ const MASTERWORK_FAMILY = "masterwork";
  * it has landed. The answer carries `pending` and `failed`; a reader that
  * would state a figure as absent checks them first.
  */
-export const heldVariations = (redraw = null) => libraryHeld("Item", (row) => row.type === VARIATION_ITEM_TYPE, { redraw });
+export const heldVariations = (redraw = null) => libraryHeld("Item", isLibraryVariation, { redraw });
 
 /**
  * The library's variation document carrying `key`, or null. A variation
@@ -56,7 +59,7 @@ export function libraryVariation(key, items = heldVariations()) {
  * Foundry drops a shelf's documents after it idles, and a figure read from an
  * evicted shelf reads as not imported.
  */
-export const libraryVariations = () => libraryDocsWhere("Item", (row) => row.type === VARIATION_ITEM_TYPE);
+export const libraryVariations = () => libraryDocsWhere("Item", isLibraryVariation);
 
 /**
  * The library's variation document carrying `key`, read afresh for an action

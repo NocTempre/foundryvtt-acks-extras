@@ -43,6 +43,7 @@ import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
+import { describedPart } from "../lib/bundles.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -653,6 +654,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       stripRepresented(t, dropped);
     } else if (dropped.type === ITEM_TYPE.ability) t.abilities = fill(t.abilities ?? [], "ability", { ref: refOf(dropped), name: dropped.name, rank: 1 });
     else if ([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(dropped.type)) t.items = fill(t.items ?? [], "item", { ref: refOf(dropped), name: dropped.name, qty: 1 });
+    else if (describedPart(dropped)) t.items = fill(t.items ?? [], "item", { ref: describedPart(dropped).base, name: dropped.name, qty: 1 });
     else if (dropped.type === ITEM_TYPE.spell) t.spells = fill(t.spells ?? [], "spell", { uuid: dropped.uuid, name: dropped.name });
     else return rejectDrop(dropped, "templateDrop");
     await this.item.update({ "system.templates": templates });

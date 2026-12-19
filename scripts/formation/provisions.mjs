@@ -7,7 +7,7 @@
  * counts and returns an allocation; reading packs and writing conditions belong
  * to the caller.
  */
-import { stackCountOf } from "../lib/item-model.mjs";
+import { descriptionOf, stackCountOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { DAYS_PER_WEEK } from "../lib/world-time.mjs";
 import { MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
@@ -74,11 +74,10 @@ function nameDays(name) {
  * The size the import read off the page, in days a unit: a ration's stated
  * duration, or for a vessel one share of the vessels the page counts to a
  * person's day (`perDay`), else what it holds as a fraction of that day (both
- * read in one unit). A class-kit copy carries the figures under its `skin`
- * flag, since the copy sheds the importer's own stamp.
+ * read in one unit).
  */
 export function pageDays(item, kind) {
-  const read = flagOf(item, "cookbook")?.read ?? flagOf(item, "skin")?.read;
+  const read = flagOf(item, "cookbook")?.read;
   if (!read) return null;
   if (kind === "food") return sizeFigure(read.days);
   if (kind === "water") {
@@ -106,8 +105,8 @@ export function pageDays(item, kind) {
  *    is ignored.
  * 2. `foraged`: the flag foraging writes.
  * 3. `imported`: the importer's identity on the item, `cookbook.id` for an
- *    entry made from its described row and `skin.base` for a class-kit item
- *    cut from one; a vessel whose own name says wine and not water is no water.
+ *    entry made from its described row; a vessel whose printed description
+ *    (`descriptionOf`), else its own name, says wine and not water is no water.
  * 4. `name`: a hand-made item with no identity, by whole word only.
  *
  * Steps 2 to 4 read goods of type `item` alone, the type the sheet offers the
@@ -147,7 +146,8 @@ export function provisionOf(item) {
   const declared = flagOf(item, "provision");
   if (declared?.kind === "none") return null;
   const foraged = flagOf(item, "foraged");
-  const stamps = [flagOf(item, "cookbook")?.id, flagOf(item, "skin")?.base];
+  const stamp = flagOf(item, "cookbook")?.id;
+  const told = descriptionOf(item);
 
   if (PROVISION_KINDS.includes(declared?.kind)) {
     kind = declared.kind;
@@ -157,16 +157,16 @@ export function provisionOf(item) {
   } else if (PROVISION_KINDS.includes(foraged)) {
     kind = foraged;
     source = "foraged";
-  } else if (stamps.some((id) => FOOD_IDENTITIES.includes(id))) {
+  } else if (FOOD_IDENTITIES.includes(stamp)) {
     kind = "food";
     source = "imported";
-  } else if (stamps.includes(VESSEL_IDENTITY) && !holdsOnlyWine(name)) {
+  } else if (stamp === VESSEL_IDENTITY && !holdsOnlyWine(told || name)) {
     kind = "water";
     source = "imported";
   } else if (RATION_PATTERN.test(name)) {
     kind = "food";
     source = "name";
-  } else if (WATER_PATTERN.test(name)) {
+  } else if (WATER_PATTERN.test(name) && !holdsOnlyWine(told || name)) {
     kind = "water";
     source = "name";
   }
@@ -183,7 +183,7 @@ export function provisionOf(item) {
     if (perUnit !== null) sizeSource = "page";
   }
   if (perUnit === null) {
-    perUnit = nameDays(name);
+    perUnit = nameDays(name) ?? nameDays(told);
     if (perUnit !== null) sizeSource = "name";
   }
 

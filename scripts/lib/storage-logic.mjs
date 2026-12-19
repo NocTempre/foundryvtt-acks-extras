@@ -35,6 +35,19 @@ export const STORAGE_KEY = "storage";
  */
 export const HOUSE_OWNER = `${LIB_ID}:house`;
 
+/** The key of the variation that records how a kit's page describes an item. */
+export const DESCRIPTOR_KEY = "descriptor.printed";
+
+/**
+ * Is this the description a class kit prints for an item: the variation whose
+ * key family is `descriptor`? It moves no figure, so a row holding nothing else
+ * divides, joins and is handed over in part, each part with its own copy; every
+ * other variation holds its row whole. Reads a document or plain data.
+ * @param {{type?: string, system?: object} | null | undefined} item
+ * @returns {boolean}
+ */
+export const isDescriptor = (item) => item?.type === VARIATION_TYPE && String(item.system?.key ?? "").startsWith("descriptor.");
+
 /** The flag naming the bundle a copy was unpacked from: provenance, never identity. */
 export const UNPACKED_FROM = "unpackedFrom";
 
@@ -220,8 +233,9 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
   const byId = new Map(items.map((i) => [i._id, i]));
 
   // A row holding a variation moves whole whatever count was asked: a divided
-  // copy would arrive with none of the variation documents inside it.
-  const holdsVariation = new Set(items.filter((i) => i?.type === VARIATION_TYPE && containedInOf(i)).map(containedInOf));
+  // copy would arrive with none of the variation documents inside it. A printed
+  // description is copied into the part that goes (below), so it holds nothing.
+  const holdsVariation = new Set(items.filter((i) => i?.type === VARIATION_TYPE && containedInOf(i) && !isDescriptor(i)).map(containedInOf));
 
   const plans = new Map();
   for (const [id, requested] of readSpec(spec, byId)) {
@@ -281,6 +295,10 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
     const keepsRow = isMoney(src) && num(src.system?.quantitybank) > 0;
     if (plan.whole && !keepsRow) sourceDeletes.push(id);
     else sourceUpdates.push({ _id: id, [plan.path]: plan.remain });
+    if (plan.whole) continue;
+    for (const told of items) {
+      if (isDescriptor(told) && containedInOf(told) === id) creates.push({ ...inContainer(told, copy._id), _id: newId() });
+    }
   }
 
   return { creates, sourceUpdates, sourceDeletes, idMap };

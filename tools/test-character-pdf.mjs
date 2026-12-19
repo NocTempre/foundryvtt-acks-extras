@@ -449,7 +449,48 @@ test("the blank is a fresh copy of the open sheet, and nothing when it is not op
 
 section("official sheet: a class the world cannot bind");
 globalThis.Hooks ??= { on() {}, once() {}, callAll() {} };
-const { classUnbound, matchClass } = await import("../scripts/character-sheet/pdf/match.mjs");
+const { classUnbound, matchClass, typedGearMatch } = await import("../scripts/character-sheet/pdf/match.mjs");
+
+test("a short base name resolves by exact match", () => {
+  const world = [{ name: "Staff" }, { name: "Quarterstaff" }];
+  assert.equal(typedGearMatch("staff", world), world[0]);
+});
+
+test("a 4–5 letter base needs a word boundary, never a bare substring", () => {
+  const world = [{ name: "Mace" }];
+  assert.equal(typedGearMatch("Iron-shod mace", world), world[0]);
+  assert.equal(typedGearMatch("Grimace mask", world), null);
+});
+
+test("a ≥6 base still resolves by containment, longest match winning", () => {
+  const world = [{ name: "Short Bow" }, { name: "Spellbook (blank)" }];
+  assert.equal(typedGearMatch("Crudely-crafted shortbow", world), world[0]);
+  // The paren-stripped candidate name is what an embellished instance holds.
+  assert.equal(typedGearMatch("Iron-shod spellbook with brass clasps", world), world[1]);
+});
+
+test("descriptor within a base descriptor resolves the staff skin", () => {
+  const world = [{ name: "Staff" }];
+  assert.equal(typedGearMatch("Staff tipped with glass gemstone", world), world[0]);
+});
+
+test("the catalogue's head-first naming meets the cell's English", () => {
+  const world = [{ name: "Rations, Iron" }, { name: "Saddle and tack, Riding" }, { name: "Waterskin/Wineskin" }];
+  assert.equal(typedGearMatch("1 week’s iron rations", world), world[0]);
+  assert.equal(typedGearMatch("riding saddle and tack", world), world[1]);
+  // A slash names one row by either word.
+  assert.equal(typedGearMatch("moldy waterskin", world), world[2]);
+  assert.equal(typedGearMatch("wineskin", world), world[2]);
+});
+
+test("a plural cell names the singular base", () => {
+  const world = [{ name: "Torch" }, { name: "Dart" }, { name: "Sword" }];
+  assert.equal(typedGearMatch("Torches", world), world[0]);
+  assert.equal(typedGearMatch("Feathered darts", world), world[1]);
+  assert.equal(typedGearMatch("Pair of gracefully curved swords", world), world[2]);
+  // The whole-word rule still holds either side of the plural.
+  assert.equal(typedGearMatch("Swordfish steaks", world), null);
+});
 const { CLASS_TYPE } = await import("../scripts/classes/constants.mjs");
 const classDoc = (name, levels) => ({ name, type: CLASS_TYPE, system: { key: name.toLowerCase(), isStub: !levels } });
 test("a name only a stub answers matches the stub, which binds nothing and is reported", () => {
@@ -600,7 +641,7 @@ function gearBench(rows) {
       calls.stored.push({ id: row.id, box: box.id });
       row.flags = { "acks-extras": { containedIn: box.id } };
     },
-    buildGearData: async ({ name }) => ({ data: { name, type: "weapon", system: { cost: 3, weight6: 1, quantity: 1 }, flags: {} } }),
+    typedGear: async (name) => ({ data: { name, type: "weapon", system: { cost: 3, weight6: 1, quantity: 1 }, flags: {} } }),
     // A delivery folds into the row the actor already holds under the name, as a stack does.
     deliverItems: async (_actor, goods) => {
       calls.delivered++;

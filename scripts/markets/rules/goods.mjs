@@ -30,14 +30,11 @@ export function isMasterwork(itemData, contents = []) {
 }
 
 /**
- * A class template's own copy of a good — a starting-kit skin carrying the
- * printed descriptor over its base (a described sword over Sword), or any other
- * template part. Never a catalogue good: the market lists the base it was
- * skinned from, so one shop item is not listed once per descriptor.
+ * A part minted for a class's starting kit (`templatePart`). Never a catalogue
+ * good: the market lists the base it describes or was made from.
  */
 export function isTemplateCopy(itemData) {
-  const bag = itemData?.flags?.[MODULE_ID];
-  return Boolean(bag?.skin || bag?.[FLAG_TEMPLATE_PART]);
+  return Boolean(itemData?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_PART]);
 }
 
 /**

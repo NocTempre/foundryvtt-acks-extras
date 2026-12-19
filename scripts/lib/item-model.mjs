@@ -7,7 +7,7 @@
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
 import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ACTOR_TYPE, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
-import { containedInOf, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
+import { containedInOf, isDescriptor, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { getPath, setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
@@ -421,11 +421,55 @@ export function physicalItems(actor) {
 export const hasStock = (item) => (stackCountOf(item) ?? 1) > 0;
 
 /**
- * Does a variation document sit inside this item? A copy made from the item's
- * data gets none of them, and the recompute of its fields would strip the bonus
- * they baked in, so a row that holds one is never divided or split.
+ * Does a variation that moves a figure sit inside this item? A copy made from
+ * the item's data gets none of them, and the recompute of its fields would strip
+ * the bonus they baked in, so a row that holds one is never divided or split. A
+ * printed description (`isDescriptor`) is not one: a divided part takes a copy
+ * (`descriptorsFor`).
  */
-export const holdsVariation = (item) => contentsIn(item).some((v) => v?.type === VARIATION_TYPE);
+export const holdsVariation = (item) => contentsIn(item).some((v) => v?.type === VARIATION_TYPE && !isDescriptor(v));
+
+/**
+ * The printed descriptions inside a row, as the data of copies to go inside the
+ * part divided off it.
+ * @param {Item} item the row divided
+ * @returns {(id: string) => object[]} the rows to create, given the part's id
+ */
+export function descriptorsFor(item) {
+  const told = contentsIn(item).filter(isDescriptor).map((v) => v.toObject());
+  return (id) => told.map((row) => {
+    const copy = foundry.utils.deepClone(row);
+    delete copy._id;
+    copy.flags = { ...copy.flags, [MODULE_ID]: { ...copy.flags?.[MODULE_ID], containedIn: id } };
+    return copy;
+  });
+}
+
+/**
+ * What a class kit's page calls this item, or "" where nothing inside it says.
+ * @param {Item} item
+ * @returns {string}
+ */
+export const descriptionOf = (item) => contentsIn(item).filter((v) => isDescriptor(v) && !v.system.hidden).map((v) => v.name).join(", ");
+
+/** What a row is described as: its descriptions' names in order, or null where anything else is stored inside it. */
+const toldOf = (item) => {
+  const inside = contentsIn(item);
+  return inside.every(isDescriptor) ? JSON.stringify(inside.map((v) => v.name).sort()) : null;
+};
+
+/** May two rows of one thing become one: nothing stored inside either but the same printed descriptions? */
+export function sameDescription(a, b) {
+  const told = toldOf(a);
+  return told !== null && told === toldOf(b);
+}
+
+/** Delete a row whose count another row took, with the descriptions inside it. */
+export async function deleteDescribed(item) {
+  const told = contentsIn(item).filter(isDescriptor).map((v) => v.id);
+  if (!told.length) return item.delete();
+  return item.parent.deleteEmbeddedDocuments("Item", [item.id, ...told]);
+}
 
 /**
  * Can this row be divided at all? A holder that can take a new row beside it,
@@ -473,7 +517,7 @@ async function divideNow(item, count, also) {
   foundry.utils.setProperty(copy, q.path, take);
   if (copy.system && "quantitybank" in copy.system) copy.system.quantitybank = 0;
   if (copy.flags?.[MODULE_ID]?.[FLAG_GEAR]?.wornAt) copy.flags[MODULE_ID][FLAG_GEAR].wornAt = "";
-  const made = await createCopyBeside(item, copy, copyIdFor(item, q.value));
+  const made = await createCopyBeside(item, copy, copyIdFor(item, q.value), descriptorsFor(item));
   if (!made) return null;
   // A pending change is the expanded object a hook was handed, so the count
   // joins it as a nested key; with none, the count is the whole write.
@@ -482,11 +526,11 @@ async function divideNow(item, count, also) {
   try {
     reduced = await item.update(write);
   } catch (error) {
-    await made.delete();
+    await deleteDescribed(made);
     throw error;
   }
   if (!reduced) {
-    await made.delete();
+    await deleteDescribed(made);
     return null;
   }
   return made;
@@ -497,8 +541,9 @@ async function divideNow(item, count, also) {
  * `divideStack` undone. Two rows are one thing when they share a stack
  * signature (coin by its kind, anything else by the whole document but its
  * count), an owner and a container; a null signature is no row's twin. Neither
- * row may hold anything: a document stored inside a row would be left pointing
- * at one that is gone or that now holds more than it described. `onto` takes
+ * row may hold anything but the same printed descriptions (`sameDescription`): a
+ * document stored inside a row would be left pointing at one that is gone or
+ * that now holds more than it described. `onto` takes
  * the count before `item` is removed, so a join cut short leaves a duplicate
  * and never a loss. A coin row still carrying a balance in the system's banked
  * field is emptied and kept, as `emptyMoneyDeletes` keeps one. Both rows must
@@ -528,10 +573,10 @@ async function joinNow(item, onto) {
   const signature = stackSignature(from, { byOwner: true });
   if (!q || !target || signature === null || signature !== stackSignature(into, { byOwner: true })) return null;
   if ((containedInOf(from) || null) !== (containedInOf(into) || null)) return null;
-  if (contentsIn(item).length || contentsIn(onto).length) return null;
+  if (!sameDescription(item, onto)) return null;
   await onto.update({ [target.path]: target.value + q.value });
   if (Number(from.system?.quantitybank) > 0) await item.update({ [q.path]: 0 });
-  else await item.delete();
+  else await deleteDescribed(item);
   return onto;
 }
 
@@ -560,7 +605,7 @@ export function joinInTurn(item, onto) {
 /**
  * Fold a row that has just come out of use back into the stack it left: the
  * first resting row on the same holder that is one thing with it (an equal
- * `stackSignature` by owner, the same container, nothing stored inside either)
+ * `stackSignature` by owner, the same container, the same description inside)
  * joins into `item` through `joinStacks`, so the row the user handled keeps its
  * id and the count rises before the other row is removed. A row still in use,
  * thrown away or a container has a null signature and folds nothing. Folds on
@@ -577,7 +622,7 @@ export function foldIntoRest(item) {
     if (items.get && !items.get(item.id)) return null; // folded away by an earlier turn
     const signature = stackSignature(item.toObject(), { byOwner: true });
     if (signature === null) return null;
-    const rest = items.find((i) => i.id !== item.id && stackSignature(i.toObject(), { byOwner: true }) === signature && (stackCountOf(i) ?? 0) > 0);
+    const rest = items.find((i) => i.id !== item.id && stackSignature(i.toObject(), { byOwner: true }) === signature && (stackCountOf(i) ?? 0) > 0 && sameDescription(i, item));
     return rest ? joinStacks(rest, item) : null;
   });
 }

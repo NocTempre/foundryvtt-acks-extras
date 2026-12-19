@@ -47,7 +47,7 @@
  */
 import { isCurrency, isGoods } from "../item-model.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { landCoin, listsGoods, refuseGoods } from "../bundles.mjs";
+import { deliverDrop, describedPart, landCoin, listsGoods, refuseGoods } from "../bundles.mjs";
 import { elementOf } from "../util.mjs";
 import { isRecord } from "../sheet-rows.mjs";
 import { copyVariations } from "../../equipment/variation-items.mjs";
@@ -183,7 +183,8 @@ function guardMoneySelfDrop(app) {
  * goods it carries (`listsGoods`), and is refused with a warning — neither
  * moved nor copied — when it does not (`refuseGoods`). A drop within one
  * actor is the base class's own re-sort, which writes no count. An item copied
- * onto an actor takes the variations it holds with it (`copyVariations`). Wrapped
+ * onto an actor takes the variations it holds with it (`copyVariations`), and a
+ * kit description lands as the item it stands for (`deliverDrop`). Wrapped
  * through libWrapper where it is loaded, so another module's wrapper on the
  * same method composes with this one.
  */
@@ -205,6 +206,11 @@ function guardBaseCoinDrop() {
     if (isCurrency(item) && item.parent?.uuid !== this.actor.uuid) {
       if (listsGoods(this.actor)) await landCoin(this.actor, item);
       else refuseGoods(this.actor);
+      return null;
+    }
+    if (describedPart(item) && item.parent?.documentName !== "Actor") {
+      if (!listsGoods(this.actor)) refuseGoods(this.actor);
+      else if (this.actor.isOwner) await deliverDrop(this.actor, item);
       return null;
     }
     const made = await wrapped(event, item, ...rest);

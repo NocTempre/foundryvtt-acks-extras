@@ -31,7 +31,6 @@ import { FLAG_CLASSES } from "../../classes/constants.mjs";
 import { normalizeHd } from "../../classes/hitpoints.mjs";
 import { rankedCopies } from "../../classes/grants.mjs";
 import { ensureLanguage } from "../../classes/languages.mjs";
-import { buildGearData } from "../../classes/template-packages.mjs";
 import { HAND_PLACES, placeItem } from "../../equipment/placement.mjs";
 import { handsLabel, holdHands, settleHands } from "../../equipment/hands-settle.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
@@ -54,7 +53,7 @@ import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
 import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
-import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon } from "./match.mjs";
+import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 import { storedScoreFor, writeAgeEffect } from "../age-effect.mjs";
 
@@ -236,14 +235,14 @@ function unitFor(actor, item, used, there) {
  * @param {{name: string, qty: number, place: string}[]} gear the sheet's gear lines
  * @param {object} report the import report the checks and notes are appended to
  * @param {object} [deps] stand-ins for the writes (`placeItem`, `storeIn`,
- *   `deliverItems`, `buildGearData`, `wearLocation`, `settle`, `holdHands`,
+ *   `deliverItems`, `typedGear`, `wearLocation`, `settle`, `holdHands`,
  *   `settleHands`, plus `settleHands`'s own `loadoutOf`), for the unit suite
  */
 export async function landGear(actor, gear, report, deps = {}) {
   const place = deps.placeItem ?? placeItem;
   const store = deps.storeIn ?? storeIn;
   const deliver = deps.deliverItems ?? deliverItems;
-  const build = deps.buildGearData ?? buildGearData;
+  const build = deps.typedGear ?? typedGear;
   const wearAt = deps.wearLocation ?? wearLocation;
   const settle = deps.settle ?? ((holder) => oneAtATime(holder, async () => null));
   const used = new Set();
@@ -254,7 +253,7 @@ export async function landGear(actor, gear, report, deps = {}) {
     let { item } = answers[at];
     if (check) report.checks.push(check);
     if (owed > 0) {
-      const { data } = await build({ name: line.name, qty: 1 });
+      const { data } = await build(line.name);
       const { created, updated } = await deliver(actor, goodsForRow(data, owed));
       report.granted.push(owed > 1 ? `${data.name} ×${owed}` : data.name);
       item ??= created[0] ?? updated[0] ?? null;
@@ -319,7 +318,7 @@ async function landWeapons(actor, weapons, report) {
   for (const row of weapons) {
     let item = ownedWeapon(actor, row.name);
     if (!item) {
-      const { data, resolution } = await buildGearData({ name: row.name, qty: 1 });
+      const { data, resolution } = await typedGear(row.name);
       // A weapon nothing in the library answers for takes its numbers from the sheet.
       if (resolution !== "base" && data.type === ITEM_TYPE.weapon) {
         if (row.damage) foundry.utils.setProperty(data, "system.damage.base.formula", row.damage);

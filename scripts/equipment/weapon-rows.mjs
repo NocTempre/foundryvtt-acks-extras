@@ -7,8 +7,9 @@
  */
 import { libraryDocsWhere, cookbookId, itemCite } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
-import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { equipmentSets } from "./rules.mjs";
+import { isLibraryVariation } from "./printed-layers.mjs";
 
 /** The hook fired, debounced, after the rows changed. */
 export const ROWS_CHANGED_HOOK = "acksExtras.weaponRowsChanged";
@@ -21,7 +22,7 @@ const MINTED_PREFIX = "def.weapon.";
 
 /** What the rows need from the library: the minted weapons and every variation (the masterwork figure reads those). */
 export const isRowSource = (row) =>
-  row.type === VARIATION_ITEM_TYPE || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
+  isLibraryVariation(row) || (row.type === ITEM_TYPE.weapon && cookbookId(row).startsWith(MINTED_PREFIX));
 
 /** The sizes the system's weapon schema names; its `na` is no size. */
 const SIZES = Object.freeze(["tiny", "small", "medium", "large"]);

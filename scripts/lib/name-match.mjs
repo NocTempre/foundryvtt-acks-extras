@@ -13,6 +13,20 @@
  */
 export const foldName = (s) => String(s ?? "").toLowerCase().replaceAll(/[^a-z0-9]/gu, "");
 
+/**
+ * Does a printed name say nothing but another's: the folded names are equal, or
+ * the printed one is its plural (`s` / `es`). Compared whole: a slash or comma
+ * variant is not plain, since the folded forms differ.
+ * @param {unknown} printed
+ * @param {unknown} name
+ * @returns {boolean}
+ */
+export function plainNameMatch(printed, name) {
+  const said = foldName(String(printed ?? ""));
+  const base = foldName(String(name ?? ""));
+  return said !== "" && base !== "" && (said === base || said === `${base}s` || said === `${base}es`);
+}
+
 /** English inflectional endings a printed word and a library name may differ by. */
 const INFLECTIONS = new Set(["s", "es", "ed", "er", "ers", "ing", "ings", "ion", "ions", "ation", "ment", "ance", "ence", "ist"]);
 /** The shortest fold the inflection match accepts, so a short word cannot swallow an unrelated name. */

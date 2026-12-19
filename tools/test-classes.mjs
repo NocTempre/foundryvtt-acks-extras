@@ -1223,19 +1223,17 @@ await atest("a tradition's list narrows the spell offer and its grid caps it by 
 /* ---------------------- template packages ------------------------- */
 
 const {
-  bestBaseMatch,
-  parseEmbellishment,
   applyShortfall,
   templateItemName,
   stripRepresented,
   unbindTemplateRow,
-  plainNameMatch,
   isPlainBase,
   sharedPartKey,
-  skinNameKey,
+  describedName,
   planKitEntry,
   buildGearData,
 } = await import("../scripts/classes/template-packages.mjs");
+const { plainNameMatch } = await import("../scripts/lib/name-match.mjs");
 
 const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey }
   = await import("../scripts/classes/paths.mjs");
@@ -1315,95 +1313,40 @@ test("a class stating no paths asks nothing and grants nothing", () => {
   assert.deepEqual(unansweredGroups({}, {}), []);
 });
 
-test("a short base name resolves by exact match", () => {
-  // See docs/classes/DECISIONS.md, "a template is a bundle of repairable
-  // documents, in a table on the class" — exact folded equality wins at any
-  // length.
-  const world = [{ name: "Staff" }, { name: "Quarterstaff" }];
-  assert.equal(bestBaseMatch("staff", world), world[0]);
-});
-
-test("a 4–5 letter base needs a word boundary, never a bare substring", () => {
-  const world = [{ name: "Mace" }];
-  assert.equal(bestBaseMatch("Iron-shod mace", world), world[0]);
-  assert.equal(bestBaseMatch("Grimace mask", world), null);
-});
-
-test("a ≥6 base still resolves by containment, longest match winning", () => {
-  const world = [{ name: "Short Bow" }, { name: "Spellbook (blank)" }];
-  assert.equal(bestBaseMatch("Crudely-crafted shortbow", world), world[0]);
-  // The paren-stripped candidate name is what an embellished instance holds.
-  assert.equal(bestBaseMatch("Iron-shod spellbook with brass clasps", world), world[1]);
-});
-
-test("descriptor within a base descriptor resolves the staff skin", () => {
-  const world = [{ name: "Staff" }];
-  assert.equal(bestBaseMatch("Staff tipped with glass gemstone", world), world[0]);
-});
-
-test("the catalogue's head-first naming meets the cell's English", () => {
-  // See docs/classes/DECISIONS.md, "the catalogue's naming conventions are
-  // read here too".
-  const world = [{ name: "Rations, Iron" }, { name: "Saddle and tack, Riding" }, { name: "Waterskin/Wineskin" }];
-  assert.equal(bestBaseMatch("1 week’s iron rations", world), world[0]);
-  assert.equal(bestBaseMatch("riding saddle and tack", world), world[1]);
-  // A slash names one row by either word.
-  assert.equal(bestBaseMatch("moldy waterskin", world), world[2]);
-  assert.equal(bestBaseMatch("wineskin", world), world[2]);
-});
-
-test("a plural cell names the singular base", () => {
-  // See docs/classes/DECISIONS.md, "a short base name is a whole word, and a
-  // plural is part of it".
-  const world = [{ name: "Torch" }, { name: "Dart" }, { name: "Sword" }];
-  assert.equal(bestBaseMatch("Torches", world), world[0]);
-  assert.equal(bestBaseMatch("Feathered darts", world), world[1]);
-  assert.equal(bestBaseMatch("Pair of gracefully curved swords", world), world[2]);
-  // The whole-word rule still holds either side of the plural.
-  assert.equal(bestBaseMatch("Swordfish steaks", world), null);
-});
-
 test("templateItemName keeps a bracketed price out of nothing it owns", () => {
   // The price rides its own field; the NAME is still what the page printed,
   // brackets and all, because that is what the reader will look for.
   assert.equal(templateItemName({ name: "silver amulet (50gp value)", qty: 1 }), "Silver amulet (50gp value)");
 });
 
-test("the embellishment is the descriptor minus the base", () => {
-  assert.equal(parseEmbellishment("Crudely-crafted shortbow", "Short Bow"), "Crudely-crafted");
-  assert.equal(parseEmbellishment("Staff tipped with glass gemstone", "Staff"), "tipped with glass gemstone");
-});
-
-await (async () => {
-  // A kit copy sheds the importer's stamp; the sizes the import read ride the copy's skin.
-  const baseDoc = (read) => ({
-    name: "Loaf", uuid: "Item.loaf",
-    toObject: () => ({ _id: "x", name: "Loaf", type: "item", system: { quantity: 1 }, flags: { "acks-extras": { cookbook: { id: "def.test", read }, minted: true, gear: {} } } }),
-  });
+await atest("a kit entry is a copy of its base under the base's name, with the printed wording inside", async () => {
   const saved = globalThis.foundry;
-  globalThis.foundry = {
-    utils: {
-      Semaphore,
-      setProperty(obj, path, value) {
-        const keys = path.split(".");
-        const last = keys.pop();
-        const parent = keys.reduce((o, k) => (o[k] ??= {}), obj);
-        parent[last] = value;
-      },
-    },
+  const setProperty = (obj, path, value) => {
+    const keys = path.split(".");
+    const last = keys.pop();
+    keys.reduce((o, k) => (o[k] ??= {}), obj)[last] = value;
+  };
+  globalThis.foundry = { utils: { Semaphore, setProperty } };
+  const stamp = { cookbook: { id: "def.test", read: { days: 3 } } };
+  const base = {
+    name: "Loaf", uuid: "Item.loaf", flags: { "acks-extras": stamp }, system: { cost: 2 },
+    toObject: () => ({ _id: "x", name: "Loaf", type: "item", system: { quantity: 1, cost: 2 }, flags: { "acks-extras": structuredClone(stamp) } }),
   };
   try {
-    const copy = await buildGearData({ name: "Loaf", qty: 1, ref: "def.test" }, { base: baseDoc({ days: 3, holds: { amount: 2, unit: "u" }, daily: 5, capacity: 9 }) });
-    const flags = copy.data.flags["acks-extras"];
-    assert.deepEqual(flags.skin.read, { days: 3, holds: { amount: 2, unit: "u" }, daily: 5 }, "only the three size keys");
-    assert.ok(!flags.cookbook && !flags.minted, "the importer's own stamp is still shed");
-    const none = await buildGearData({ name: "Loaf", qty: 1, ref: "def.test" }, { base: baseDoc({ capacity: 9 }) });
-    assert.ok(!("read" in none.data.flags["acks-extras"].skin), "a base that read no size leaves the skin as it was");
+    const made = await buildGearData({ name: "2 mossy loaves", qty: 2, cost: 5, ref: "def.test" }, { base });
+    assert.equal(made.data.name, "Loaf", "named by what it is");
+    assert.deepEqual([made.data.system.quantity, made.data.system.cost], [2, 5], "the printed count and price");
+    assert.deepEqual(made.data.flags["acks-extras"], stamp, "the base's identity and the sizes its page gave");
+    assert.equal(made.variation.name, "Mossy loaf", "one unit's description");
+    assert.equal(made.variation.system.key, "descriptor.printed");
+    assert.ok(!made.variation.flags["acks-extras"].templatePart, "inside an item it stands for nothing");
+    const priced = await buildGearData({ name: "loaf", qty: 1, cost: 5, ref: "def.test" }, { base });
+    assert.equal(priced.variation, null, "a wording that only repeats the name is left out");
+    assert.equal(priced.data.system.cost, 5);
   } finally {
     globalThis.foundry = saved;
   }
-  passed++;
-})();
+});
 
 test("the Intellect shortfall drops the LAST ability and the SECOND spell", () => {
   // RR Ch. 2 §II.1 names the entries to remove; on a bundle the positions are
@@ -1505,8 +1448,6 @@ test("a package never consumes the imports it points at", () => {
   // Detach deletes only what `mine` (partOf → templatePart) admits.
   assert.match(src, /const mine = \(doc\) => \{\s*const part = partOf\(doc\);/, "detach filters by this module's stamp");
   assert.match(src, /libraryItems\(\)\.filter\(mine\)/, "and never by a bare type or name scan");
-  // Gear is SKINNED FROM a base by copying it — the base is read, never moved.
-  assert.match(src, /const data = stripForCopy\(base\.toObject\(\)\)/, "a base item is copied, not consumed");
 });
 
 test("a plain entry names its base and nothing else", () => {
@@ -1519,7 +1460,6 @@ test("a plain entry names its base and nothing else", () => {
   assert.equal(plainNameMatch("", ""), false);
   assert.equal(isPlainBase({ name: "torches", qty: 1 }, torch), true);
   assert.equal(isPlainBase({ name: "6 torches", qty: 6 }, torch), true, "the count lives on the quantity");
-  assert.equal(isPlainBase({ name: "torch", qty: 1, skinName: "Torch" }, torch), false, "a skin name is a skin");
   assert.equal(isPlainBase({ name: "mossy torch", qty: 1 }, torch), false);
   assert.equal(isPlainBase({ name: "torch", qty: 1, cost: 5 }, torch), false, "a price the base does not carry");
   assert.equal(isPlainBase({ name: "torch", qty: 1, cost: 1 }, torch), true, "the base's own price is no skin");
@@ -1544,38 +1484,30 @@ test("a shared part's key names what it is and no class", () => {
   assert.equal(sharedPartKey({ kind: "spell", source }), sharedPartKey({ kind: "spell", source }));
 });
 
-test("the singular and the plural spelling of one kit item share one skin key", () => {
+test("one unit of a counted entry is named in the singular, and shares the part of the entry that prints one", () => {
   const base = { name: "Kitshare flask/jug", uuid: "Item.flaskBase" };
   const keyOf = (entry) => sharedPartKey({ kind: "gear", entry, base });
-  assert.equal(
-    keyOf({ name: "kitshare flask", qty: 1 }),
-    keyOf({ name: "2 kitshare flasks", qty: 2 }),
-    "a slash-named base makes both spellings skins; they are one skin",
-  );
-  assert.equal(keyOf({ name: "mossy kitshare flask", qty: 1 }), keyOf({ name: "mossy kitshare flasks", qty: 1 }), "an embellished pair");
-  assert.equal(keyOf({ name: "kitshare jugs", qty: 1 }), keyOf({ name: "kitshare jug", qty: 1 }), "either variant of the base");
-  assert.notEqual(keyOf({ name: "kitshare flask", qty: 1 }), keyOf({ name: "mossy kitshare flask", qty: 1 }), "another descriptor still differs");
-  // A name with no plural keeps its plain fold, so a part minted before is still found.
-  assert.equal(skinNameKey("Kitshare flask", "Kitshare flask/jug"), "kitshareflask");
-  assert.equal(skinNameKey("frayed kitshare tunic", "Kitshare tunic"), "frayedkitsharetunic");
-  assert.equal(skinNameKey("mossy kitshare glass", "Kitshare flask/jug"), "mossykitshareglass", "a word the base does not end in");
-  assert.equal(skinNameKey("kitshare flasks", ""), "kitshareflasks", "no base: no reading of the plural");
+  assert.equal(keyOf({ name: "mossy kitshare flask", qty: 1 }), keyOf({ name: "2 mossy kitshare flasks", qty: 2 }));
+  assert.equal(describedName({ name: "2 kitshare jugs", qty: 2 }, base.name), "Kitshare jug", "either variant of the base");
+  assert.equal(describedName({ name: "2 flasks of mossy dew", qty: 2 }, "Mossy dew"), "Flask of mossy dew", "the head noun, not the last word");
+  assert.equal(describedName({ name: "3 hooked knives", qty: 3 }, "Knife"), "Hooked knife", "the form the base's name ends in");
+  assert.equal(describedName({ name: "2 saddlebags, worn", qty: 2 }, "Pouch"), "Saddlebag, worn");
+  assert.equal(describedName({ name: "30 sharp stones", qty: 30 }, "Sling stones"), "Sharp stones", "a base named in the plural keeps the print");
+  assert.equal(describedName({ name: "mossy boots", qty: 1 }, "Boot"), "Mossy boots", "an entry that counts one is as printed");
 });
 
-test("a plural entry is stripped by the singular skin the bundle lists", () => {
+test("a counted entry is stripped by the description the bundle lists", () => {
   const prior = globalThis.fromUuidSync;
   const docs = {
-    "Item.skin": {
-      name: "Kitshare flask",
-      flags: { "acks-extras": { skin: { baseName: "Kitshare flask/jug" }, templatePart: { kind: "gear", key: "k" } } },
-    },
+    "Item.base": { name: "Kitshare flask/jug", uuid: "Item.base" },
+    "Item.told": { name: "Mossy kitshare flask", flags: { "acks-extras": { templatePart: { kind: "gear", key: "k", base: "uuid:Item.base" } } } },
   };
   globalThis.fromUuidSync = (uuid) => docs[uuid] ?? null;
   try {
-    const bundle = { system: { itemList: [{ type: "item", name: "Kitshare flask", uuid: "Item.skin" }] } };
-    const row = { abilities: [], items: [{ name: "2 kitshare flasks", qty: 2 }, { name: "mossy kitshare flask", qty: 1 }], spells: [] };
+    const bundle = { system: { itemList: [{ type: "acks-extras.variation", name: "Mossy kitshare flask", uuid: "Item.told" }] } };
+    const row = { abilities: [], items: [{ name: "2 mossy kitshare flasks", qty: 2 }, { name: "cracked kitshare flask", qty: 1 }], spells: [] };
     assert.equal(stripRepresented(row, bundle), true);
-    assert.deepEqual(row.items.map((i) => i.name), ["mossy kitshare flask"], "the plural spelling is not granted twice");
+    assert.deepEqual(row.items.map((i) => i.name), ["cracked kitshare flask"], "the counted spelling is not granted twice");
   } finally {
     globalThis.fromUuidSync = prior;
   }
@@ -1640,7 +1572,7 @@ await atest("unbinding a row writes the bundle's contents back, so the kit is no
       name: "Mossy blade",
       uuid: "Item.skin",
       system: { cost: 3 },
-      flags: { "acks-extras": { skin: { base: "def.blade", descriptor: "moss-green blade" } } },
+      flags: { "acks-extras": { templatePart: { kind: "gear", key: "k", base: "def.blade", cost: 3 } } },
     },
     "Item.torch": { name: "Torch", uuid: "Item.torch", flags: { "acks-extras": { cookbook: { id: "def.torch" } } } },
     "Item.spell": { name: "Kept Spell", uuid: "Item.spell", flags: {} },
@@ -1654,7 +1586,7 @@ await atest("unbinding a row writes the bundle's contents back, so the kit is no
     assert.equal(row.abilities[1].ref, "def.beta");
     assert.equal(row.abilities[1].selection, "x");
     assert.equal(row.abilities[2].name, "Leftover", "what the row kept follows");
-    assert.deepEqual(row.items[0], { ref: "def.blade", name: "moss-green blade", qty: 1, skinName: "Mossy blade" });
+    assert.deepEqual(row.items[0], { ref: "def.blade", name: "Mossy blade", qty: 1, cost: 3 });
     assert.deepEqual(row.items[1], { ref: "def.torch", name: "Torch", qty: 6 });
     assert.deepEqual(row.spells, [{ uuid: "", name: "Gone Spell" }, { uuid: "Item.spell", name: "Kept Spell" }]);
     // A link that names no bundle is only cleared.
@@ -3578,7 +3510,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
   };
   const world = [];
   const make = (data, uuid) => {
-    const doc = { ...structuredClone(data), id: uuid.split(".", 2)[1], uuid, pack: null, toObject: () => structuredClone({ name: doc.name, type: doc.type, system: doc.system, flags: doc.flags, img: doc.img }) };
+    const doc = { ...structuredClone(data), documentName: "Item", id: uuid.split(".", 2)[1], uuid, pack: null, toObject: () => structuredClone({ name: doc.name, type: doc.type, system: doc.system, flags: doc.flags, img: doc.img }) };
     world.push(doc);
     return doc;
   };
@@ -3597,8 +3529,8 @@ await atest("two classes printing one kit link one shared library: the plain bas
       this.system.templateTable = patch["system.templateTable"];
     },
   });
-  const classA = klass("Kitshare Class A", "kitsharea", [{ name: "kitshare flask", qty: 1 }, { name: "mossy kitshare tunic", qty: 1 }]);
-  const classB = klass("Kitshare Class B", "kitshareb", [{ name: "3 kitshare flasks", qty: 3 }, { name: "mossy kitshare tunic", qty: 1 }]);
+  const classA = klass("Kitshare Class A", "kitsharea", [{ name: "kitshare flask", qty: 1 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
+  const classB = klass("Kitshare Class B", "kitshareb", [{ name: "3 kitshare flasks", qty: 3 }, { ref: "uuid:Item.tunicBase", name: "mossy kitshare tunic", qty: 1 }]);
   globalThis.game = { user: { isGM: true, can: () => true }, items: world };
   globalThis.foundry = {
     ...saved.foundry,
@@ -3629,7 +3561,7 @@ await atest("two classes printing one kit link one shared library: the plain bas
     const [skin] = skins();
     assert.equal(skin.name, "Mossy kitshare tunic");
     assert.equal(skin.folder, "F.shared", "a shared part is filed in the shared folder");
-    assert.deepEqual(Object.keys(skin.flags["acks-extras"].templatePart).sort(), ["key", "kind"], "no class identity on a shared part");
+    assert.deepEqual(Object.keys(skin.flags["acks-extras"].templatePart).sort(), ["base", "key", "kind"], "no class identity on a shared part");
     assert.ok(first.created.includes("Mossy kitshare tunic"));
     assert.ok(!second.created.includes("Mossy kitshare tunic"), "the second class mints nothing it can link");
     const [flaskA, tunicA] = bundleOf(classA).system.itemList;

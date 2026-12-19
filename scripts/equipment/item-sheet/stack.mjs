@@ -28,7 +28,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
-import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime, bundleSizeOf } from "../../lib/item-model.mjs";
+import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, descriptorsFor, sameDescription, deleteDescribed, divideStack, oneAtATime, bundleSizeOf } from "../../lib/item-model.mjs";
 import { quantityOf, isStackable, stackSignature } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
 import { setPath } from "../../lib/dotted-path.mjs";
@@ -200,7 +200,7 @@ async function splitNow(item, slot) {
   // The declared slot travels with the copy, so `setWorn` has a slot to accept.
   data.flags[MODULE_ID].gear = { ...data.flags[MODULE_ID].gear, slots: [slot] };
   const created = item.parent
-    ? await createCopyBeside(item, data, copyIdFor(item, q.value))
+    ? await createCopyBeside(item, data, copyIdFor(item, q.value), descriptorsFor(item))
     : await getDocumentClass("Item").create(data);
   if (!created) return null;
   await item.update({ [q.path]: q.value - taken });
@@ -229,7 +229,7 @@ function matchesStack(split, stack) {
     }
   }
   const signature = stackSignature(resting, { byOwner: true });
-  return signature !== null && signature === stackSignature(stack.toObject(), { byOwner: true });
+  return signature !== null && signature === stackSignature(stack.toObject(), { byOwner: true }) && sameDescription(split, stack);
 }
 
 /**
@@ -255,7 +255,7 @@ export async function restack(split) {
     return false;
   }
   await stack.update({ [into.path]: (stackCountOf(stack) ?? 0) + (stackCountOf(split) ?? 1) });
-  await split.delete();
+  await deleteDescribed(split);
   return true;
 }
 

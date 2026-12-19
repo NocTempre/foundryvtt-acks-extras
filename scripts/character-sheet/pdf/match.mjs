@@ -7,16 +7,62 @@
  * the same way when it writes.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
-import { ITEM_TYPE, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
-import { libraryHeld, libraryDocsWhere } from "../../lib/library.mjs";
+import { ITEM_TYPE, nameVariants, slug, selectionVocabFor, matchSelectionKey, SELECTION_VOCAB_SET } from "../../lib/vocab.mjs";
+import { libraryHeld, libraryDocsWhere, libraryItems } from "../../lib/library.mjs";
 import { classByPrintedName, templatePartOf } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { refOf } from "../../classes/grants.mjs";
+import { buildGearData, resolveBaseDoc, templateItemName } from "../../classes/template-packages.mjs";
 import { resolveLanguage } from "../../classes/languages.mjs";
 import { ownCoin } from "../../lib/money.mjs";
 import { isWorn, stackCountOf } from "../../lib/item-model.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
 import { hirelingRoster } from "../../lib/actor-read.mjs";
+
+/** Is the candidate's name a whole word of the typed one, plural or not, whatever its own gaps? */
+function wordOf(candidate, typed) {
+  const body = candidate.trim().split(/\s+/).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("\\s*");
+  return body !== "" && new RegExp(`(^|[^a-z0-9])${body}(?:e?s)?([^a-z0-9]|$)`, "i").test(typed);
+}
+
+/**
+ * The gear a player's typed name most likely means, or null: an exact folded
+ * name first, else the longest candidate name the typed one contains, a name of
+ * four or five letters only as a whole word. Every way the candidate's name may
+ * be written is tried (`nameVariants`). It reads what a person typed on a form.
+ * @template {{name?: string}} T
+ * @param {string} typed
+ * @param {Iterable<T>} candidates
+ * @returns {T|null}
+ */
+export function typedGearMatch(typed, candidates) {
+  const said = slug(typed);
+  let best = null;
+  let most = 0;
+  for (const candidate of said ? candidates : []) {
+    for (const variant of nameVariants(candidate?.name ?? "")) {
+      const name = slug(variant);
+      const held = name.length >= 6 ? said.includes(name) : name.length >= 4 && wordOf(variant, typed);
+      const score = name && name === said ? name.length + 1000 : held ? name.length : 0;
+      if (score > most) [best, most] = [candidate, score];
+    }
+  }
+  return best;
+}
+
+/**
+ * The item a typed line lands as: a copy of the gear it names under the typed
+ * name, else what `buildGearData` makes of a name nothing answers for.
+ * @param {string} name
+ * @returns {Promise<{data: object, resolution: "base"|"root"|"bare"}>}
+ */
+export async function typedGear(name) {
+  const entry = { name, qty: 1 };
+  const base = (await resolveBaseDoc(entry))
+    ?? typedGearMatch(name, libraryItems().filter((i) => [ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item].includes(i.type) && !templatePartOf(i)));
+  const { data, resolution } = await buildGearData(entry, { base });
+  return { data: { ...data, name: templateItemName(entry) }, resolution };
+}
 
 /**
  * The rows of one stack, among the unclaimed items carried under a gear line's

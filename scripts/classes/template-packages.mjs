@@ -6,16 +6,17 @@
  * Each template row on a class may bind a core `bundle` Item holding uuid links
  * to real documents: the abilities it grants (shared links, or specialized
  * copies), its gear, and its spells. Gear that names its base plainly links the
- * base itself; gear that adds a printed descriptor or price links a skin (the
- * descriptor over the base's mechanics) that is minted once and shared by every
- * class printing it. A template RollTable per class links the bundles as a
+ * base itself; gear that adds a printed descriptor or price links a description
+ * (`descriptorData`: a variation naming the base it stands for) that is minted
+ * once and shared by every class printing it, and arrives as a copy of the base
+ * with that variation inside (`describedGoods`, lib/bundles.mjs). A template RollTable per class links the bundles as a
  * generated view; nothing in code reads it.
  *
  * A package lands beside its class: a class held on one of the library's
  * shelves writes its bundles and table to that line's Item and RollTable
  * shelves, filed `Class Templates / <Class>` (the table under `Class
  * Templates`); a class in the sidebar keeps them in the sidebar, out of Remove
- * Imports' reach. The shared skins and copies are minted on the same side,
+ * Imports' reach. The shared descriptions and copies are minted on the same side,
  * under `Class Templates / Shared`, and reused by any class on that side. See
  * docs/classes/DECISIONS.md, "a package lands beside its class" and "a kit
  * links one shared library, and a skin is minted once".
@@ -32,8 +33,9 @@
  * also carries `flags["acks-extras"].templateRoles` (`[{uuid, role}]`), the
  * bold-cell role of each ability entry it took off the row, which Detach puts
  * back; core's bundle row would drop the key. A shared
- * skin or copy carries `{kind, key}` instead, where the key (`sharedPartKey`)
- * names what it is and no class. Documents this file creates carry an
+ * part carries `{kind, key}` instead, where the key (`sharedPartKey`) names
+ * what it is and no class; a description adds the `base` it stands for and the
+ * `cost` its cell printed. Documents this file creates carry an
  * `asImported` snapshot; a pass that would replace one compares the live
  * document against it first, and an edited document is skipped and reported.
  */
@@ -47,10 +49,13 @@ import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs"
 import { isOffer } from "./pending-choices.mjs";
 import { templateDie } from "./chargen-values.mjs";
 import { classesSets } from "./rules.mjs";
-import { foldName } from "../lib/name-match.mjs";
+import { foldName, plainNameMatch } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { bundleSizeOf } from "../lib/item-model.mjs";
 import { bundleRow } from "../lib/bundles-logic.mjs";
+import { describedCopy } from "../lib/bundles.mjs";
+import { VARIATION_TYPE } from "../lib/constants.mjs";
+import { DESCRIPTOR_KEY } from "../lib/storage-logic.mjs";
 
 const fold = foldName;
 
@@ -66,8 +71,6 @@ const PACKAGE_SHELVES = ["Item", "RollTable"];
 /** The shelves a source or base lookup reads whole: Items only. */
 const SOURCE_SHELVES = ["Item"];
 
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
 /** Flag key (under `flags["acks-extras"]`) naming what a document is a part of; defined in `constants.mjs`. */
 export const TEMPLATE_PART = FLAG_TEMPLATE_PART;
 
@@ -76,75 +79,6 @@ const loc = (key, data) => game.i18n?.format?.(`${LANG_PREFIX}.${key}`, data) ??
 /* ------------------------------------------------------------------ */
 /*  Pure resolution helpers (Foundry-free, tested offline)             */
 /* ------------------------------------------------------------------ */
-
-/**
- * Is the candidate name a whole WORD of the printed descriptor?
- *
- * A trailing plural belongs to the word, and seams inside a multi-word name
- * are `\s*`, because real extraction welds words together. See
- * docs/classes/DECISIONS.md, "a short base name is a whole word, and a plural
- * is part of it".
- */
-function wholeWordIn(candidateName, descriptor) {
-  const body = String(candidateName).trim().split(/\s+/).map(escapeRe).join("\\s*");
-  return !!body && new RegExp(`(^|[^a-z0-9])${body}(?:e?s)?([^a-z0-9]|$)`, "i").test(descriptor);
-}
-
-/**
- * The best base candidate a printed descriptor names, from a candidate list
- * (`{name}` objects). An exact folded match wins at any length; containment
- * requires a folded length of 6, or 4–5 as a whole word of the raw descriptor
- * — never a bare substring, which would find nothing for "mace" and too much
- * for "grimace". Every variant of the candidate's name is
- * tried (`nameVariants`), including its paren-stripped form.
- *
- * It serves a template item whose ref is blank or names no held document: such
- * an item (a class's starting gear states its refs in
- * `importer/transforms/template-gear.mjs`) is matched by its printed name.
- */
-export function bestBaseMatch(name, candidates) {
-  const f = fold(name);
-  if (!f) return null;
-  let best = null;
-  let bestScore = 0;
-  for (const candidate of candidates) {
-    const raw = String(candidate?.name ?? "");
-    for (const variant of nameVariants(raw)) {
-      const nf = fold(variant);
-      if (!nf) continue;
-      let score = 0;
-      if (nf === f) score = nf.length + 1000;
-      else if (f.includes(nf)) {
-        if (nf.length >= 6) score = nf.length;
-        else if (nf.length >= 4 && wholeWordIn(variant, name)) score = nf.length;
-      }
-      if (score > bestScore) {
-        best = candidate;
-        bestScore = score;
-      }
-    }
-  }
-  return best;
-}
-
-/**
- * The embellishment a printed descriptor adds over its base's name: the
- * descriptor with the base name (or its paren-stripped form) excised.
- * Empty when the base's folded name is under 4 characters or never appears.
- */
-export function parseEmbellishment(entryName, baseName) {
-  const words = String(entryName).split(/\s+/);
-  const baseFolds = [fold(baseName), fold(String(baseName).replace(/\([^)]*\)/g, " "))].filter((x) => x.length >= 4);
-  for (let start = 0; start < words.length; start++) {
-    for (let end = words.length; end > start; end--) {
-      const seg = fold(words.slice(start, end).join(""));
-      if (baseFolds.some((b) => seg === b)) {
-        return [...words.slice(0, start), ...words.slice(end)].join(" ").replace(/^[\s,-]+|[\s,-]+$/g, "");
-      }
-    }
-  }
-  return "";
-}
 
 /**
  * Drop what an Intellect shortfall removes from an ORDERED content list
@@ -183,61 +117,43 @@ export function templateItemName(entry) {
     /^\w/,
     (c) => c.toUpperCase(),
   );
-  return entry.skinName || printed;
+  return printed;
 }
 
 /**
- * Does a printed name say nothing but its base's name? The folded names are
- * equal, or the printed one is the base's plural (`s` / `es`). Compared whole:
- * a slash or comma variant of the base's name is not plain, since the folded
- * forms differ.
- */
-export function plainNameMatch(entryName, baseName) {
-  const printed = fold(entryName);
-  const base = fold(baseName);
-  return !!printed && !!base && (printed === base || printed === `${base}s` || printed === `${base}es`);
-}
-
-/**
- * Is a template entry just its base: named plainly, with no skin name of its
- * own and no price other than the base's? Such an entry links the base itself
- * (the quantity rides the bundle row); anything else is a skin.
+ * Is a template entry just its base: named plainly, at no price other than the
+ * base's? Such an entry links the base itself (the quantity rides the bundle
+ * row); anything else is the base under a description.
  */
 export function isPlainBase(entry, base) {
-  if (!entry || !base || entry.skinName) return false;
+  if (!entry || !base) return false;
   if (!plainNameMatch(templateItemName(entry), base.name)) return false;
   return !(entry.cost > 0) || Number(entry.cost) === Number(base.system?.cost);
 }
 
-/**
- * A skin's name with its last word made singular, when that singular ends in
- * one of the base's name variants (`nameVariants`) and the name as written does
- * not; null otherwise. A slash-named base is never plain, so the singular and
- * the plural spelling of one kit item each become a skin, and this is the form
- * they share.
- */
-function singularSkinName(name, baseName) {
-  const tails = baseName ? nameVariants(baseName).map(fold).filter((f) => f.length >= 3) : [];
-  const words = String(name ?? "").trim().split(/\s+/);
-  const last = words.pop() ?? "";
-  if (!tails.length || !last) return null;
-  const endsInBase = (parts) => {
-    const folded = fold(parts.join(" "));
-    return tails.some((t) => folded.endsWith(t));
-  };
-  if (endsInBase([...words, last])) return null;
-  for (const form of singularsOf(last).slice(1)) if (endsInBase([...words, form])) return [...words, form].join(" ");
-  return null;
-}
+/** Where a descriptor's head noun ends: a mark, or the word that opens what qualifies it. */
+const HEAD_END = /\s*[,(]|\s+(?:of|with|in|for|and|from|made)\s/i;
 
 /**
- * The folded name a shared skin is keyed by: `fold(name)`, with the last word
- * made singular when the base's own name variants say that is the item (a
- * name with no such plural keeps its plain fold, so a part minted under it is
- * still found). Two spellings of one kit item share one key.
+ * What one unit of a printed kit entry is called, the name its description
+ * carries. An entry that counts several prints its head noun plural and each
+ * unit takes the singular, the form the base's own name ends in where one does;
+ * a base named in the plural (a week's rations) keeps the print as it stands.
+ * @param {object} entry a template equipment entry
+ * @param {string} [baseName]
+ * @returns {string}
  */
-export function skinNameKey(name, baseName) {
-  return fold(singularSkinName(name, baseName) ?? name);
+export function describedName(entry, baseName = "") {
+  const printed = templateItemName(entry);
+  if (!(entry.qty > 1) || /[^s]s\b/i.test(baseName)) return printed;
+  const end = printed.search(HEAD_END);
+  const head = (end < 0 ? printed : printed.slice(0, end)).split(/\s+/);
+  const word = head.pop() ?? "";
+  const forms = singularsOf(word).slice(1);
+  const tails = nameVariants(baseName).map(fold).filter((f) => f.length >= 3);
+  const one = forms.find((form) => tails.some((t) => fold([...head, form].join(" ")).endsWith(t)))
+    ?? (/(?:[^aeiou]e|[^eius])s$/i.test(word) ? word.slice(0, -1) : word);
+  return [...head, one].join(" ") + (end < 0 ? "" : printed.slice(end));
 }
 
 /**
@@ -245,8 +161,8 @@ export function skinNameKey(name, baseName) {
  * across the library so no class mints a second copy.
  *
  * Gear: where it came from (the base's own ref, else `root:<type>` for an item
- * built from the equipment root's classification), its skin name and the
- * printed price. An ability copy: the definition and the printed selection. A
+ * built from the equipment root's classification), what one unit is called
+ * (`describedName`, so two counts of one item share a part) and the printed price. An ability copy: the definition and the printed selection. A
  * spell copy: the definition it was copied from.
  * @param {object} parts
  * @param {"gear"|"ability"|"spell"} parts.kind
@@ -259,7 +175,7 @@ export function skinNameKey(name, baseName) {
 export function sharedPartKey({ kind, entry = null, base = null, rootType = "", source = null, selection = "" }) {
   if (kind === "gear") {
     const origin = base ? refOf(base) : `root:${rootType}`;
-    return ["gear", origin, skinNameKey(templateItemName(entry), base?.name), entry?.cost > 0 ? String(entry.cost) : ""].join("|");
+    return ["gear", origin, fold(describedName(entry, base?.name)), entry?.cost > 0 ? String(entry.cost) : ""].join("|");
   }
   if (kind === "ability") return ["ability", refOf(source), fold(selection)].join("|");
   if (kind === "spell") return ["spell", refOf(source)].join("|");
@@ -368,7 +284,9 @@ export async function findSource({ ref = "", name = "", types = [] } = {}) {
 }
 
 /**
- * Resolve a template item entry to its BASE world item (null = no base).
+ * Resolve a template item entry to its BASE world item (null = no base): by
+ * the ref it states, else by its whole name. A name is never searched for
+ * another inside it.
  *
  * A base is something the world imported or a Judge made, never a document
  * this feature minted.
@@ -383,13 +301,13 @@ export function resolveBase(entry) {
     const doc = findByRef(entry.ref);
     if (doc) return doc;
   }
-  return bestBaseMatch(entry.name, libraryItems().filter(eligible));
+  return libraryItems().find((i) => eligible(i) && plainNameMatch(templateItemName(entry), i.name)) ?? null;
 }
 
 /**
  * The base a piece of gear is an instance of — the world's own imported gear
- * first, else the imports held in a pack (fuzzy-matched over its index the
- * same way). The system's shipped equipment is never a base; see `importPacks`.
+ * first, else the imports held in a pack, by the same two keys over its
+ * index. The system's shipped equipment is never a base; see `importPacks`.
  */
 export async function resolveBaseDoc(entry) {
   await loadLibrary(SOURCE_SHELVES);
@@ -399,7 +317,7 @@ export async function resolveBaseDoc(entry) {
     // The same exclusion `resolveBase` applies: a part is never a base.
     const imports = rows.filter((r) => !partOf(r));
     let row = entry.ref ? imports.find((r) => cookbookId(r) === entry.ref) : null;
-    if (!row) row = bestBaseMatch(entry.name, imports.filter((r) => GEAR_TYPES.includes(r.type)));
+    if (!row) row = imports.find((r) => GEAR_TYPES.includes(r.type) && plainNameMatch(templateItemName(entry), r.name));
     if (!row) continue;
     const doc = await pack.getDocument(row._id).catch(() => null);
     if (doc) return doc;
@@ -412,61 +330,56 @@ export async function resolveBaseDoc(entry) {
 /* ------------------------------------------------------------------ */
 
 /**
- * Build the item payload for one template equipment entry, skinned with the
- * printed descriptor. Resolution ladder: the entry's ref / a base item from
- * the world or the compendia (a copy inheriting its type and mechanics),
- * else the equipment root's strict name classification (a typed item built
- * from its stats), else a bare named `item`.
+ * The description one kit entry adds to its base: a variation item that moves
+ * no figure, named as one unit is printed. Its part stamp names the base it
+ * stands for and the price the cell printed, which `describedGoods` reads.
+ * @param {object} entry
+ * @param {Item} base
+ * @param {{linkable?: boolean}} [options] false where no library read finds the base by its ref
+ * @returns {{name: string, type: string, img: string, system: object, flags: object}}
+ */
+export function descriptorData(entry, base, { linkable = true } = {}) {
+  return {
+    name: describedName(entry, base.name),
+    type: VARIATION_TYPE,
+    img: base.img,
+    system: { key: DESCRIPTOR_KEY, kind: "appearance" },
+    flags: {
+      [MODULE_ID]: {
+        [TEMPLATE_PART]: {
+          kind: "gear",
+          key: sharedPartKey({ kind: "gear", entry, base }),
+          base: linkable ? refOf(base) : `uuid:${base.uuid}`,
+          ...(entry.cost > 0 ? { cost: entry.cost } : {}),
+        },
+      },
+    },
+  };
+}
+
+/**
+ * Build the payload for one template equipment entry. Resolution ladder: the
+ * entry's ref or whole name finds a base (a copy of it, at the printed price,
+ * with the description that goes inside it), else the equipment root's strict
+ * name classification (a typed item built from its stats), else a bare named
+ * `item`.
  *
  * `options.base` is a base the caller already resolved (null: none answers);
- * left out, it is resolved here.
- * @returns {Promise<{data: object, resolution: "base"|"root"|"bare"}>}
+ * left out, it is resolved here. `variation` is null where the entry prints
+ * nothing but the base's name.
+ * @returns {Promise<{data: object, variation: object|null, resolution: "base"|"root"|"bare"}>}
  */
 export async function buildGearData(entry, { base: given } = {}) {
-  const skinName = templateItemName(entry);
   const base = given !== undefined ? given : await resolveBaseDoc(entry);
   if (base) {
-    const data = stripForCopy(base.toObject());
-    // `toObject` carries the importer stamp, which would make the skin answer
-    // ref lookups meant for the base. Only the importer's keys under
-    // `flags[MODULE_ID]` (`cookbook`, `minted`) are stripped.
-    // The sizes the import read off the page (`read.days`, `read.holds`,
-    // `read.daily`, `read.perDay`) ride the copy under `skin`, which the
-    // provision reader takes where the copy has no stamp of its own.
-    const sizes = {};
-    for (const key of ["days", "holds", "daily", "perDay"]) {
-      const figure = data.flags?.[MODULE_ID]?.cookbook?.read?.[key];
-      if (figure !== undefined) sizes[key] = figure;
-    }
-    if (data.flags?.[MODULE_ID]) {
-      delete data.flags[MODULE_ID].cookbook;
-      delete data.flags[MODULE_ID].minted;
-    }
-    data.name = skinName;
+    const { data, variations } = describedCopy(base, descriptorData(entry, base));
     // The cell counts what it prints (one quiver); a row with a bundle size is
     // counted in its units (`bundleSizeOf`: the quiver's arrows).
     foundry.utils.setProperty(data, "system.quantity", (entry.qty || 1) * bundleSizeOf(data));
-    // A price the template cell prints outranks the base's own. See
-    // docs/classes/DECISIONS.md, "a template item carries the price its page printed for it".
-    if (entry.cost > 0) foundry.utils.setProperty(data, "system.cost", entry.cost);
-    const embellishment = parseEmbellishment(entry.name, base.name);
-    data.flags = {
-      ...(data.flags ?? {}),
-      [MODULE_ID]: {
-        ...(data.flags?.[MODULE_ID] ?? {}),
-        skin: {
-          base: entry.ref || `uuid:${base.uuid}`,
-          baseName: base.name,
-          descriptor: entry.name,
-          ...(embellishment ? { embellishment } : {}),
-          ...(Object.keys(sizes).length ? { read: sizes } : {}),
-        },
-      },
-    };
-    return { data, resolution: "base" };
+    return { data, variation: variations[0] ?? null, resolution: "base" };
   }
-  const klass = equipmentClass(entry.name) ?? equipmentClass(skinName);
-  const skinFlags = { [MODULE_ID]: { skin: { base: null, descriptor: entry.name } } };
+  const name = templateItemName(entry);
+  const klass = equipmentClass(entry.name) ?? equipmentClass(name);
   // The cell's price is kept even when no base answers for the item.
   const priced = entry.cost > 0 ? { cost: entry.cost } : {};
   if (klass) {
@@ -480,15 +393,11 @@ export async function buildGearData(entry, { base: given } = {}) {
             ...priced,
           }
         : { quantity: entry.qty || 1, ...priced };
-    return { data: { name: skinName, type: klass.type, system, flags: skinFlags }, resolution: "root" };
+    return { data: { name, type: klass.type, system }, variation: null, resolution: "root" };
   }
   return {
-    data: {
-      name: skinName,
-      type: ITEM_TYPE.item,
-      system: { quantity: entry.qty || 1, ...priced },
-      flags: skinFlags,
-    },
+    data: { name, type: ITEM_TYPE.item, system: { quantity: entry.qty || 1, ...priced } },
+    variation: null,
     resolution: "bare",
   };
 }
@@ -576,7 +485,7 @@ export function templateContents(template) {
   for (const row of list) {
     if (row.type === ITEM_TYPE.ability) abilities.push({ name: row.name, rank: row.quantity || 1 });
     else if (row.type === ITEM_TYPE.spell) spells.push({ name: row.name });
-    else items.push({ name: row.name, skinName: row.name, qty: row.quantity || 1 });
+    else items.push({ name: row.name, qty: row.quantity || 1 });
   }
   abilities.push(...(template?.abilities ?? []));
   items.push(...(template?.items ?? []));
@@ -626,9 +535,9 @@ export async function expandTemplate(template) {
  * Remove from a template row every printed entry its bundle already
  * represents — matched the way the materializer placed them: an ability by
  * its ref (the linked document's own ref, or the `grantedFrom` a specialized
- * copy carries) or by name, gear by the skinned name or the
- * descriptor on its skin flag, or (a linked document no part stamp marks) the
- * plain name of the linked base, a spell by uuid or folded name.
+ * copy carries) or by name, gear by the name one unit is described by, or (a linked
+ * document no part stamp marks) the plain name of the linked base, a spell by
+ * uuid or folded name.
  *
  * Removal is per-entry and evidence-based: an entry the bundle does not carry
  * stays on the row. Returns whether anything was stripped. Mutates `row`. A
@@ -656,9 +565,8 @@ export function stripRepresented(row, bundle) {
         r.type !== ITEM_TYPE.ability &&
         r.type !== ITEM_TYPE.spell &&
         (fold(r.name) === key ||
-          (!!key && skinNameKey(r.name, doc?.flags?.[MODULE_ID]?.skin?.baseName) === skinNameKey(printed, doc?.flags?.[MODULE_ID]?.skin?.baseName)) ||
-          (entry.name && fold(doc?.flags?.[MODULE_ID]?.skin?.descriptor ?? "") === fold(entry.name)) ||
-          // A plain entry links its base itself, which carries no skin and no part stamp.
+          (partOf(doc)?.base && fold(r.name) === fold(describedName(entry, refName(partOf(doc).base) ?? ""))) ||
+          // A plain entry links its base itself, which carries no part stamp.
           (!partOf(doc) && plainNameMatch(printed, r.name))),
     );
   });
@@ -679,8 +587,8 @@ export function stripRepresented(row, bundle) {
  * cleared, so the row applies from its own entries and none is lost.
  *
  * An ability returns by the ref it was linked or specialized from, with its
- * selection and the quantity as its rank; gear by its skin's base, printed
- * descriptor and skinned name (a plain linked base by its own ref and name);
+ * selection and the quantity as its rank; gear by the base its description
+ * stands for, the printed name and price (a plain linked base by its own ref and name);
  * a spell by uuid and name. A linked document that no longer resolves returns
  * by the name and quantity the bundle listed. Entries the row still holds are
  * disjoint from the bundle's and follow the restored ones. An ability's
@@ -711,13 +619,8 @@ export async function unbindTemplateRow(row) {
     } else if (entry.type === ITEM_TYPE.spell) {
       spells.push({ uuid: doc ? entry.uuid : "", name });
     } else {
-      const skin = doc?.flags?.[MODULE_ID]?.skin;
-      if (skin) {
-        const cost = !skin.base && doc.system?.cost > 0 ? { cost: doc.system.cost } : {};
-        items.push({ ref: skin.base ?? "", name: skin.descriptor || name, qty: quantity, skinName: name, ...cost });
-      } else {
-        items.push({ ref: doc ? refOf(doc) : "", name, qty: quantity });
-      }
+      const { base = "", cost = 0 } = partOf(doc) ?? {};
+      items.push({ ref: base || (doc ? refOf(doc) : ""), name, qty: quantity, ...(cost > 0 ? { cost } : {}) });
     }
   }
   row.abilities = [...abilities, ...(row.abilities ?? [])];
@@ -735,9 +638,9 @@ export async function unbindTemplateRow(row) {
  *
  * `deleteDocuments` removes only documents carrying this class's identity in
  * this module's own `templatePart` stamp (its bundles and table, and the
- * class-stamped skins and copies an earlier build minted); an import a package
- * links or was skinned from is never touched, and neither is a shared skin or
- * copy, which belongs to no one class.
+ * class-stamped copies an earlier build minted); an import a package links or
+ * describes is never touched, and neither is a shared part, which belongs to no
+ * one class.
  */
 export async function detachTemplatePackages(classItem, { deleteDocuments = false } = {}) {
   const removed = [];
@@ -959,7 +862,8 @@ export async function materializeTemplates(
 
   /**
    * The gear document for one entry: its base when the entry names it plainly,
-   * else the shared skin carrying its descriptor, minted on first need.
+   * else the shared description of it, minted on first need; with no base, a
+   * shared item built from the equipment root's classification.
    *
    * An entry nothing can answer for yields no document; the caller keeps it on
    * the row, printed.
@@ -967,21 +871,23 @@ export async function materializeTemplates(
   const planGear = async (entry) => {
     const base = await resolveBaseDoc(entry);
     const linkable = !!base && (!base.pack || isLibraryPack(base.pack));
-    const { data, resolution } = await buildGearData(entry, { base });
-    if (resolution === "bare") {
+    const built = await buildGearData(entry, { base });
+    if (built.resolution === "bare") {
       report.unresolved.push(entry.name);
       return {};
     }
-    const key = sharedPartKey({ kind: "gear", entry, base, rootType: data.type });
+    const data = base ? descriptorData(entry, base, { linkable }) : built.data;
+    const key = sharedPartKey({ kind: "gear", entry, base, rootType: built.data.type });
     const plan = await settle(planKitEntry({ entry, base, linkable, existing: await heldKeys(), key }));
     if (plan.doc) return plan;
     // A weapon that resolved to a document but not to a weapon-table row is
     // reported here, where the descriptor and the base are both in hand.
-    if (isUnidentifiedWeapon(data)) report.unidentified.push(templateItemName(entry));
-    foundry.utils.setProperty(data, "system.quantity", 1);
-    // The key folds both spellings of one item into one; the skin takes the singular's name.
-    data.name = singularSkinName(data.name, base?.name) ?? data.name;
-    stampPart(data, { kind: "gear", key }, stamp);
+    if (isUnidentifiedWeapon(built.data)) report.unidentified.push(templateItemName(entry));
+    if (!base) {
+      data.name = describedName(entry);
+      foundry.utils.setProperty(data, "system.quantity", 1);
+    }
+    stampPart(data, partOf(data) ?? { kind: "gear", key }, stamp);
     return { data, key };
   };
 

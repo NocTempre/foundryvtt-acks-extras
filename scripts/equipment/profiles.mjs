@@ -277,8 +277,7 @@ function refKey(ref) {
 
 /**
  * Which table weapon a document IS, and on whose authority. A declaration
- * outranks an inference, and the name is an inference (a starting template
- * renames its gear to the words its page printed, RR p. 50). See
+ * outranks an inference, and the name is an inference. See
  * docs/equipment/DECISIONS.md, "What a weapon IS is declared, not read off its name (2026-09-07)".
  *
  * The ladder, most authoritative first:
@@ -288,19 +287,14 @@ function refKey(ref) {
  *   decided; either way nothing below is consulted again.
  * - `mint` — `flags.acks-extras.cookbook.id`, on a document the importer built
  *   from the reader's own weapon grid. The document *is* the catalogue row.
- * - `name` — the document's own name, exactly or by alias. Precise by
- *   construction, so it outranks the base a skin was copied from: "Silver
- *   Dagger" says more than the Dagger row it was cut from.
- * - `skin` — `flags.acks-extras.skin`, what a printed descriptor was skinned
- *   over. Its `base` cookbook id is asked before its `baseName`: the id is the
- *   catalogue row, the name only a reading of it.
+ * - `name` — the document's own name, exactly or by alias.
  * - `loose` — the longest catalogue name the document's name contains.
  *
  * `ignoreDeclared` asks what the ladder would say WITHOUT the flag — the reading
  * the sheet's control shows beside "Auto", so a Judge can see what they are
  * overriding before they override it.
  *
- * @returns {{key: string|null, source: "flag"|"mint"|"skin"|"name"|"loose"|""}}
+ * @returns {{key: string|null, source: "flag"|"mint"|"name"|"loose"|""}}
  */
 export function weaponIdentity(item, { ignoreDeclared = false } = {}) {
   if (!item) return { key: null, source: "" };
@@ -313,12 +307,6 @@ export function weaponIdentity(item, { ignoreDeclared = false } = {}) {
 
   const named = namedKey(item.name);
   if (named) return { key: named, source: "name" };
-
-  const skin = mflag(item, "skin");
-  if (skin) {
-    const base = refKey(skin.base) ?? namedKey(skin.baseName) ?? containedKey(skin.baseName);
-    if (base) return { key: base, source: "skin" };
-  }
 
   const loose = containedKey(item.name);
   return loose ? { key: loose, source: "loose" } : { key: null, source: "" };

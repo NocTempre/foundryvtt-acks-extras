@@ -285,8 +285,6 @@
   "ACKS-CLASSES.cattabs.class": "Class",
   "ACKS-CLASSES.cattabs.powers": "Powers",
   "ACKS-CLASSES.cattabs.racial": "Racial",
-  "ACKS-CLASSES.skin.badge": "An instance of {base}.",
-  "ACKS-CLASSES.skin.badgeEmbellished": "“{embellishment}” — an instance of {base}.",
   "ACKS-CLASSES.levelup.title": "Level Up",
   "ACKS-CLASSES.levelup.prompt": "{name} advances to {class} level {level}.",
   "ACKS-CLASSES.levelup.hp": "Hit points",
@@ -4061,7 +4059,6 @@
         "flag": "type set here",
         "mint": "imported weapon row",
         "name": "item name",
-        "skin": "item it was made from",
         "loose": "item name"
       },
       "weaponClass": "Class",

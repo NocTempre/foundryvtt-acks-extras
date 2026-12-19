@@ -388,9 +388,8 @@ ok("an item dropped from a compendium files under the house for the place's owne
   const globals = {
     takeThingDrop: async () => false,
     storage: () => lib,
-    droppedGoods: (i) => [i],
-    variationDataOf: () => [],
-    withVariations: (goods) => goods,
+    arrivingGoods: async (i) => [i],
+    idsOf: () => ({}),
     acksExtras: { lib: { money: { HOUSE_OWNER: "house" } } },
     game: { user: { isGM: false } },
     ui: { notifications: { warn: (m) => warnings.push(m) } },

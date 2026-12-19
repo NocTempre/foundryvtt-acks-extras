@@ -17,6 +17,7 @@
  * Capacity is enforced as a warning on the container, not by altering weight.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
+import { isDescriptor } from "../lib/storage-logic.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { effectLoad6 } from "../lib/capacity.mjs";
 import { isHelmet, isShield } from "./profiles.mjs";
@@ -28,7 +29,7 @@ import { isHelmet, isShield } from "./profiles.mjs";
 // here loses it.
 import { weight6Of, coreWeight6Of, sumWeight6, bundleSizeOf, isCurrency, perStoneOf, isStowable, isWorn, isClothing, isAmmoItem, gearOf, capacityOf, capacityStated, holdsGear, reliefOf, STONE, containedIn, contentsOf, contentsWeight6, isLocked, isContainer } from "../lib/item-model.mjs";
 import { kindsOf, acceptsKinds, cleanAccepts } from "./item-sheet/accept-kinds.mjs";
-import { itemBaseType } from "./variation-items.mjs";
+import { isVariationItem, itemBaseType } from "./variation-items.mjs";
 // Containment READS live in lib now (the capacity primitive needs them, and
 // what a lock shuts in is asked by the coin paths); re-exported here so this
 // feature's importers keep one door.
@@ -323,16 +324,23 @@ export async function takeOut(item) {
   return true;
 }
 
+/** What a container carries: its contents less the variations that say what the container itself is. */
+export const goodsIn = (actor, id) => contentsOf(actor, id).filter((i) => !isVariationItem(i));
+
 /**
  * After a container is deleted, its direct contents move to the container's
- * own holder, or come out loose when it had none. Run by the deleting client.
+ * own holder, or come out loose when it had none; the printed description of a
+ * kit item goes with the item. Run by the deleting client.
  * @param {Item} container the deleted document
  * @returns {Promise<number>} how many items moved
  */
 export async function releaseContents(container) {
   const actor = container?.parent;
   if (actor?.documentName !== "Actor" || !container.id) return 0;
-  const contents = contentsOf(actor, container.id);
+  const held = contentsOf(actor, container.id);
+  const told = held.filter(isDescriptor);
+  if (told.length) await actor.deleteEmbeddedDocuments("Item", told.map((i) => i.id));
+  const contents = held.filter((i) => !isDescriptor(i));
   if (!contents.length) return 0;
   const outer = containedIn(container);
   const path = `flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINED_IN}`;
@@ -348,7 +356,7 @@ export async function releaseContents(container) {
  * deleting them — nothing is destroyed by a UI action.
  */
 export async function emptyContainer(actor, container) {
-  const contents = contentsOf(actor, container.id);
+  const contents = goodsIn(actor, container.id);
   if (!contents.length) return 0;
   await actor.updateEmbeddedDocuments(
     "Item",
@@ -393,7 +401,7 @@ export function containerReport(actor) {
         fragile: isFragile(c),
         visible,
         // Weight is not a secret.
-        contents: visible ? contentsOf(actor, c.id) : [],
+        contents: visible ? goodsIn(actor, c.id) : [],
       };
     });
 }
@@ -450,7 +458,7 @@ export function encumbranceDelta6(actor) {
   //    whose text states no figure stays the plain sum.
   for (const q of actor.items.filter((i) => i.getFlag?.(MODULE_ID, ITEM_FLAGS.BOWQUIVER))) {
     const loaded6 = gearOf(q).loaded6;
-    if (!Number.isFinite(loaded6) || !contentsOf(actor, q.id).length) continue;
+    if (!Number.isFinite(loaded6) || !goodsIn(actor, q.id).length) continue;
     delta += loaded6 - (weight6Of(q) + contentsWeight6(actor, q.id));
   }
 

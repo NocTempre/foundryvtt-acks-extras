@@ -10,9 +10,8 @@
  * (`newDealPot`).
  */
 import { acksExtras } from "../namespace.mjs";
-import { heldCostAdd, heldVariations, masterworkFigure } from "../equipment/printed-layers.mjs";
+import { heldCostAdd, heldVariations, isLibraryVariation, masterworkFigure } from "../equipment/printed-layers.mjs";
 import { keyOfItem, rowsSettled } from "../equipment/weapon-rows.mjs";
-import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { isMagical } from "../lib/item-model.mjs";
 import { isWorldCopy, libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
@@ -221,7 +220,7 @@ export function armsSource() {
  * @returns {Promise<{bases: object[], masterwork: (tier: string) => number|null|undefined}>}
  */
 export async function armsSeam() {
-  const docs = await libraryDocsWhere("Item", (row) => isArmsBaseRow(row) || row.type === VARIATION_TYPE);
+  const docs = await libraryDocsWhere("Item", (row) => isArmsBaseRow(row) || isLibraryVariation(row));
   return { bases: armsBases(docs.filter(isMint), keyOfItem), masterwork: (tier) => masterworkFigure(tier, docs)?.costAdd };
 }
 

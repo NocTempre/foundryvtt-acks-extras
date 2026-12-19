@@ -402,7 +402,7 @@ export async function classForActorAsync(actor) {
  * directly. Null when nothing in this world carries the ref.
  *
  * A class's own copy never answers for the definition it copied: a template
- * package's skinned gear and specialized proficiencies carry the original's
+ * package's specialized proficiencies and copied spells carry the original's
  * stamp, so a part is identified by its own flag (`templatePartOf`), never by
  * name. A `uuid:` ref names one document on purpose and is left alone. See
  * docs/classes/DECISIONS.md, "a ref answers with the definition, never a
@@ -480,7 +480,7 @@ export async function findByRefAsync(ref) {
 /**
  * The stamp naming what a document is a part of, or null for anything else: a
  * class's bundle or table (`{classUuid, classKey, kind, band?}`), or a kit part
- * shared by every class that prints it, a skinned gear item, specialized
+ * shared by every class that prints it, a kit description, specialized
  * proficiency or copied spell (`{kind, key}`, no class). It separates the
  * library's definitions from the copies minted from them; every read that
  * wants definitions, a pick list included, makes that separation.
@@ -490,7 +490,7 @@ export const templatePartOf = (doc) => doc?.flags?.[MODULE_ID]?.[FLAG_TEMPLATE_P
 /**
  * Whether a template part goes when the class it was built for goes. A part
  * names its class by `classUuid`; `classGone(uuid)` says whether that class is
- * being removed. A part with no class (`{kind, key}`, a skinned gear item,
+ * being removed. A part with no class (`{kind, key}`, a kit description,
  * specialized proficiency or copied spell shared by every class that prints
  * it) never leaves with one, and neither does a document that is no part.
  * Whatever else such a part carries, a copied ability's source stamp included,

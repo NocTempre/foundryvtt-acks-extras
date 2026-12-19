@@ -37,7 +37,7 @@ import { lightTypeOf } from "./sheet.mjs";
 import { bearerLights } from "../lib/light.mjs";
 import { canSplit, divertsEquip } from "./item-sheet/stack.mjs";
 import { stoneLabel, gpLabel } from "../lib/figure-text.mjs";
-import { isEquippable, isWorn, weight6Of, isGoods, isBodyWeapon, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../lib/item-model.mjs";
+import { isEquippable, isWorn, weight6Of, isGoods, isBodyWeapon, isClothing, isCurrency, stackCountOf, descriptionOf, slotUse, STONE } from "../lib/item-model.mjs";
 import { offersCount } from "../lib/storage-logic.mjs";
 import { countView } from "../lib/stack-count.mjs";
 import { blindTo, fillOf } from "../lib/stack-fill.mjs";
@@ -394,6 +394,7 @@ function rowOf(actor, item, ctx, depth = 0) {
   const row = /** @type {Record<string, unknown> & {container: object | null}} */ ({
     id: item.id,
     name: item.name,
+    told: descriptionOf(item),
     img: item.img,
     line: [lineOf(item, held), kit ? loc("equipment.kitInHand") : "", away?.note ?? ""].filter(Boolean).join(" · "),
     away: away ? { ...away, canPick: actor.isOwner } : null,

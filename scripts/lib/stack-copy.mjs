@@ -63,23 +63,31 @@ function quietRefusals() {
 
 /**
  * Create `copy` (plain item data) beside `item` under `id` with `keepId`, or
- * under an id of the server's own when `id` is null. Where the holder already
+ * under an id of the server's own when `id` is null. `inside` (an id to the rows
+ * stored inside the copy) is created in the same write. Where the holder already
  * has a row of that id, before the create or by the server's refusal of it, the
  * row is the other seat's copy of the same write: it resolves to null with
  * nothing written and no error notice shown. Any other failure rethrows.
  * @param {{parent: Actor.Implementation}} item the row the copy goes beside, held by an actor
  * @param {Item.CreateData} copy
  * @param {string | null} id
+ * @param {(id: string) => Item.CreateData[]} [inside]
  * @returns {Promise<Item.Stored|null>} the new row, or null when another seat made it
  */
-export async function createCopyBeside(item, copy, id) {
+export async function createCopyBeside(item, copy, id, inside = () => []) {
   const holder = item.parent;
-  if (!id) return (await holder.createEmbeddedDocuments("Item", [copy]))[0] ?? null;
+  if (!id) {
+    const made = (await holder.createEmbeddedDocuments("Item", [copy]))[0] ?? null;
+    const rows = made ? inside(made.id) : [];
+    if (rows.length) await holder.createEmbeddedDocuments("Item", rows);
+    return made;
+  }
   if (holder.items.has(id)) return null;
   quietRefusals();
   inFlight.add(id);
   try {
-    return (await holder.createEmbeddedDocuments("Item", [{ ...copy, _id: id }], { keepId: true }))[0] ?? null;
+    const made = await holder.createEmbeddedDocuments("Item", [{ ...copy, _id: id }, ...inside(id)], { keepId: true });
+    return made.find((row) => row.id === id) ?? made[0] ?? null;
   } catch (error) {
     if (holder.items.has(id)) return null;
     throw error;
