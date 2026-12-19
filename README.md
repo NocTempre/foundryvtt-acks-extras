@@ -479,8 +479,8 @@ has one page per key, generated from the code.
 
 **Code:** © NocTempre — proprietary; all rights reserved except as granted to
 Autarch LLC under the **ACKS II App License**. This module is **not** open source
-or Open Game Content, and no license is granted to copy, redistribute, or reuse
-its code. See [`LICENSE`](LICENSE).
+or Open Game Content: install it, play with it and read its source freely, but
+sharing copies or changed versions needs permission. See [`LICENSE`](LICENSE).
 
 **ACKS II content** is used under the **ACKS II App License**. ACKS, ACKS II, and
 Adventurer Conqueror King System are trademarks of **Autarch LLC**.
