@@ -31,7 +31,7 @@ const coinItem = (ledger, name, quantity) => ledger.create("Item", { name, type:
  * the test's own scene first.
  */
 async function newPot(judge, ledger) {
-  const scene = await ledger.fixture("treasure/pot-scene", "Scene", { name: "Pot scene", width: 1000, height: 1000 });
+  const scene = await ledger.fixture("treasure/pot-scene", "Scene", { name: "Pot scene", width: 1000, height: 1000, tokenVision: false });
   await viewScene(judge, scene.id);
   const directory = await sidebarTab(judge, "items");
   const tool = judge.locator('button[data-tool="acksTreasure"]');
