@@ -4904,6 +4904,15 @@ export async function compileMapPlace(doc, entry) {
 /* -------------------------------------------- */
 
 /**
+ * How far, in points, the top of table row `i` moves off the midpoint between
+ * its band labels, for a row with a line past it.
+ * @param {unknown} table
+ * @param {number} i
+ * @returns {number}
+ */
+const rowShift = (table, i) => /** @type {{ rowShift?: Record<string, number> }} */ (table).rowShift?.[i] ?? 0;
+
+/**
  * kind.class — an RR class spread. The register's `class` block is chef
  * WIRING, not geometry: table TITLES with column keys, award specs whose
  * grant levels are from.pattern locators, a cleave phrase pattern, chassis
@@ -5162,8 +5171,8 @@ async function compileClass(doc, entry, kindRow) {
         hung
           ? { y0: b.y - 5, y1: i === bandLabels.length - 1 ? yEnd : bandLabels[i + 1].y - 5 }
           : {
-              y0: i === 0 ? b.y - firstGap / 2 : mid(bandLabels[i - 1].y, b.y),
-              y1: i === bandLabels.length - 1 ? yEnd : mid(b.y, bandLabels[i + 1].y),
+              y0: i === 0 ? b.y - firstGap / 2 : mid(bandLabels[i - 1].y, b.y) + rowShift(t, i),
+              y1: i === bandLabels.length - 1 ? yEnd : mid(b.y, bandLabels[i + 1].y) + rowShift(t, i + 1),
             },
       );
       // Column spans from the header cells (left-aligned prose columns).
