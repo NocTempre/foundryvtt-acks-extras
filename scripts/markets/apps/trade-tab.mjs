@@ -71,6 +71,7 @@ import { beliefsFor, heldByParty, isAwaiting, dmLabel } from "../rules/reports.m
 import { outcomeLabel, beliefTipText } from "./report-sheet.mjs";
 import { prepareShop, bindShop } from "./shop-browser.mjs";
 import { openShopItem } from "./shop-item.mjs";
+import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
@@ -250,6 +251,7 @@ export async function prepareTradeTab(sheet, context) {
     };
   });
   prepareShop(sheet, context);
+  context.spellDesk = spellDesk(sheet, trader, isGM);
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
@@ -499,6 +501,7 @@ export function bindTradeTab(sheet) {
     });
   }
   bindShop(sheet);
+  bindSpellDesk(sheet, actingTrader(sheet));
   bindVentures(sheet, actingTrader(sheet), gateQuoteHtml);
   for (const input of sheet.element?.querySelectorAll("[data-demand]") ?? []) {
     input.addEventListener("change", (event) => {

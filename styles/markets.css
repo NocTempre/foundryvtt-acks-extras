@@ -83,6 +83,31 @@
 }
 
 /* The shop browser: shelves beside the goods, above them in a narrow window. */
+/* The Spellcasting section: a figure of the grid is the button that hires it. */
+.acks-extras-markets-spell-grid {
+  table-layout: fixed;
+}
+
+.acks-extras-markets-spell-grid :is(td, thead th:not(:first-child)) {
+  padding: 0.125em;
+  text-align: center;
+}
+
+.acks-extras-markets-spell-grid th {
+  text-align: start;
+}
+
+.acks-extras-markets-spell-grid button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  height: auto;
+  min-height: 0;
+  padding: 0.25em 0.125em;
+  line-height: 1.2;
+}
+
 .acks-extras-markets-shop {
   display: grid;
   grid-template-columns: minmax(9em, 13em) minmax(0, 1fr);

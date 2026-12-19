@@ -21,6 +21,8 @@
   <p class="hint">{{localize "ACKS-MARKETS.trade.emptyCatalog"}}</p>
   {{/if}}
 
+  {{> "modules/acks-extras/templates/markets/spell-desk.hbs"}}
+
   {{#if importRows.length}}
   <h3><i class="fas fa-truck"></i> {{localize "ACKS-MARKETS.imports.header"}}</h3>
   <table class="candidates-table acks-extras-markets-table">

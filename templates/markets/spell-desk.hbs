@@ -1,0 +1,59 @@
+{{!-- The Trade tab's Spellcasting section (`apps/spell-desk.mjs`): the castings left today, and the perpetual spells the market sustains. --}}
+{{#with spellDesk}}
+<section class="acks-extras-markets-spells" data-spell-desk>
+  <h3><i class="fas fa-wand-magic-sparkles"></i> {{localize "ACKS-MARKETS.spells.header"}}</h3>
+  <div class="acks-extras-markets-toolbar">
+    <span class="hint">{{localize "ACKS-MARKETS.spells.leftToday"}}</span>
+    {{#if canSell}}
+    <button type="button" class="acks-location-btn" data-spell-sell data-tooltip-text="{{sellTip}}"><i class="fas fa-hand-sparkles"></i> {{localize "ACKS-MARKETS.spells.sell"}}</button>
+    {{/if}}
+    {{#if canRoll}}
+    <button type="button" class="acks-location-btn" data-spell-roll data-tooltip="ACKS-MARKETS.spells.rollHint" {{#if busy}}disabled{{/if}}><i class="fas fa-dice"></i> {{localize "ACKS-MARKETS.spells.roll"}}</button>
+    {{/if}}
+  </div>
+  {{#if rolled}}
+  <table class="acks-extras-markets-table acks-extras-markets-spell-grid">
+    <thead><tr><th scope="col">{{localize "ACKS-MARKETS.spells.level"}}</th>{{#each levels}}<th scope="col">{{this}}</th>{{/each}}</tr></thead>
+    <tbody>
+      {{#each kinds}}
+      <tr>
+        <th scope="row">{{label}}</th>
+        {{#each cells}}
+        <td>{{#if (and none (not @root.isGM))}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-MARKETS.spells.none"}}</span>{{else}}<button type="button" data-spell-hire="{{service}}" aria-label="{{label}}" data-tooltip-text="{{tip}}"><strong class="acks-nums">{{left}}</strong><span class="acks-nums">{{costGp}}gp</span></button>{{/if}}</td>
+        {{/each}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+  {{#each selling}}<p class="hint">{{this}}</p>{{/each}}
+  {{#if perpetual.length}}
+  <h4>{{localize "ACKS-MARKETS.spells.perpetual"}}</h4>
+  <table class="candidates-table acks-extras-markets-table">
+    <thead><tr>
+      <th scope="col">{{localize "ACKS-MARKETS.spells.spell"}}</th>
+      <th scope="col">{{localize "ACKS-MARKETS.spells.for"}}</th>
+      <th scope="col">{{localize "ACKS-MARKETS.spells.monthly"}}</th>
+      <th scope="col">{{localize "ACKS-MARKETS.spells.nextDue"}}</th>
+      <th scope="col">{{localize "ACKS-MARKETS.spells.owed"}}</th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+      {{#each perpetual}}
+      <tr>
+        <td>{{spell}}</td>
+        <td>{{buyerName}}</td>
+        <td class="acks-nums" data-tooltip-text="{{monthlyTip}}">{{monthlyGp}}gp</td>
+        <td>{{localize "ACKS-MARKETS.imports.etaDays" days=dueDays}}</td>
+        <td class="acks-nums">{{#if owedGp}}<strong data-tooltip="ACKS-MARKETS.spells.owedTip">{{owedGp}}gp</strong>{{/if}}</td>
+        <td class="row-actions">
+          {{#if owedGp}}<button type="button" data-spell-pay="{{id}}">{{localize "ACKS-MARKETS.spells.pay"}}</button>{{/if}}
+          <button type="button" data-spell-end="{{id}}" data-tooltip="ACKS-MARKETS.spells.endHint">{{localize "ACKS-MARKETS.spells.end"}}</button>
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+</section>
+{{/with}}

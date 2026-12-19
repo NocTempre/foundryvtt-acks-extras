@@ -113,6 +113,7 @@ Hooks.once("init", () => {
       `${T}/trade-picker.hbs`,
       `${T}/trade-header.hbs`,
       `${T}/trade-history.hbs`,
+      `${T}/spell-desk.hbs`,
       `${T}/catalog-sources.hbs`,
       `${T}/purchase-dialog.hbs`,
       `${T}/sell-dialog.hbs`,
