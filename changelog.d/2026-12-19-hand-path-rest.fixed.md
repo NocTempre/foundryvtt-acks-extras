@@ -1,3 +1,0 @@
-- A mounted troop kit brings its horse when the horse is one variant of an imported family (Actors sidebar tab → open a group → Kits): the first such kit makes the creature from the family's template, and later ones share it.
-- A weapon's class set by hand is stored where an imported weapon holds it, so the two read alike (Items sidebar tab → open a weapon → ACKS Properties → Class). A class set before this still counts.
-- A new land vehicle is stored as pulled, as its sheet shows it, and no longer as blank (Actors sidebar tab → open a vehicle).

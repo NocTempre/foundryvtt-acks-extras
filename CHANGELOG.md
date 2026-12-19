@@ -2,6 +2,47 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.19.1
+
+### Upgrading
+
+- **Rebuild class packages to get the new starting gear.** Kits already built keep working under their old names. To replace them, use **Remove ALL imports** and then **Import everything** (Settings tab → Game Settings → ACKS II — Extras → Manage imports), then press **Build packages** on the **Templates** tab of any class you made by hand. Delete the old **Class Templates / Shared** folder in the Items directory by hand.
+
+### Added
+
+- Fields an import fills can now be set by hand too, for a Judge who makes their own. All are on the item's own sheet (Items sidebar tab → open the item):
+  - a weapon's damage type, and whether its damage is extraordinary; a belt or quiver's carrying device and what it counts as when loaded (Construction);
+  - an ability's effect as a level table, the throw a row acts on, and a throw's key (Mechanics tab → a row's or a throw's own window);
+  - how a spell's save is rolled (Overview tab), and how long a damage effect lasts (its own window);
+  - a class's book, cleaves per round, the level of each listed spell and what a starting package adds in coin; a race's book, languages and place in a class build;
+  - what capabilities an ability provides (Mechanics tab);
+  - how long a spell's modifier or ward lasts and whether it belongs to the reversed form, and the most creatures a summoning calls (the effect's own window);
+  - the alternatives an effect may be used against, any one of which is enough (the effect's own window → Any of);
+  - a kit's mercenary troop types and the units it is never for, the mount that comes with it, whether its armour and a weapon go on when given, its troop type, armour class, damage, movement, morale and note (a bundle → Kit);
+  - the name a template gives what it generates (Actors sidebar tab → open a template → Edit structure);
+  - the crew roles of a land vehicle, as a ship's already were (a vehicle → Aboard);
+  - the ability another ability stands for (Mechanics tab → the effect's own window);
+  - a trap's and a variation's name and picture.
+- What an axis of a template rolls can be set by hand (Actors sidebar tab → open a template → Edit structure): its die, the range each option takes on it, whether its options are add-ons picked by hand, and the word each option gives the generated name.
+- A part of a creature's encounter recipe takes every shape an import writes (Actors sidebar tab → open a monster → Ecology tab → Organisation… → the pencil beside a part): a share or a count for every so many, what it is counted of, how it rounds, and the unit it is thrown per.
+- An ability can be marked as not yet checked, say where its effects were read from, and name the ability whose text it shares (Items sidebar tab → open an ability → Mechanics tab). An effect's key can be typed in its editing window.
+- A weapon's heading in the weapon table, and whether a piece of armour is a helmet or a barding, can be set by hand (Items sidebar tab → open a weapon or an armor → ACKS Properties → Table heading, Piece).
+
+### Changed
+
+- **Gear from a class's starting kit is now your library's own item, with the page's wording as a variation on it, in title case.** A character gets the plain weapon, and the inventory shows what the page calls it in italics after the name. Attack rolls, chat cards and the character sheet's **Rolls** tab add an item's variations to its name in brackets, masterwork and silvered ones included; a variation hidden from the players is left out. A kit that prints a pair of weapons now gives two, in one row.
+
+### Fixed
+
+- **About fifty lines of the classes' starting kits that named no library item now name one:** trade tools, sashes, instruments, oil and cases of bolts among them. Each arrives with that item's description, weight and price. **Remove ALL imports** and then **Import everything** brings it to a world already imported (Settings tab → Game Settings → ACKS II — Extras → Manage imports).
+- **Two pairs of dwarven kits get their own gear back.** A kit of the Dwarven Delver and one of the Dwarven Machinist each lost their first or last items to the kit printed beside them. A pole arm in three Dwarven Excavator kits is now a polearm instead of a wooden pole, and a gray cloak of the Dwarven Delver is a cloak instead of charcoal. The same **Remove ALL imports** and **Import everything** brings these to a world already imported (Settings tab → Game Settings → ACKS II — Extras → Manage imports).
+- **A starting kit's quiver or case holds the arrows or bolts its line prints.** A kit line that says twenty arrows gave four hundred; it now gives twenty, when a kit is applied from the character sheet's **Class** tab or the character is generated.
+- The throw button on an ability's row (character sheet → **Abilities** tab), the level table's number fields (ability sheet → **Rolls** tab → a throw's pencil) and the typed line under **Selections** (ability sheet → **Mechanics** tab) each carry a name a screen reader can say.
+- A race's sheet (Items sidebar tab → open a race) shows its fields again; everything under the header was hidden.
+- A mounted troop kit brings its horse when the horse is one variant of an imported family (Actors sidebar tab → open a group → Kits): the first such kit makes the creature from the family's template, and later ones share it.
+- A weapon's class set by hand is stored where an imported weapon holds it, so the two read alike (Items sidebar tab → open a weapon → ACKS Properties → Class). A class set before this still counts.
+- A new land vehicle is stored as pulled, as its sheet shows it, and no longer as blank (Actors sidebar tab → open a vehicle).
+
 ## 2026.12.19
 
 ### Upgrading

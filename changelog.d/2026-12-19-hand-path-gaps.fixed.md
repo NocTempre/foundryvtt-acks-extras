@@ -1,1 +1,0 @@
-- A race's sheet (Items sidebar tab → open a race) shows its fields again; everything under the header was hidden.

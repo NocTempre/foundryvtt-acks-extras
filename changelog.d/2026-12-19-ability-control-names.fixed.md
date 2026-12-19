@@ -1,1 +1,0 @@
-- The throw button on an ability's row (character sheet → **Abilities** tab), the level table's number fields (ability sheet → **Rolls** tab → a throw's pencil) and the typed line under **Selections** (ability sheet → **Mechanics** tab) each carry a name a screen reader can say.
