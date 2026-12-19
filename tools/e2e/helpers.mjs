@@ -209,13 +209,15 @@ export function statusRegistry(page) {
 }
 
 /** The client point at the centre of a token on the viewed scene, for a real pointer press on it. */
-export function tokenPoint(page, tokenId) {
-  return page.evaluate((id) => {
-    const token = canvas.tokens.get(id);
+export async function tokenPoint(page, tokenId) {
+  const spot = await page.evaluate((id) => {
     const box = (canvas.app.canvas ?? canvas.app.view).getBoundingClientRect();
-    const at = canvas.stage.worldTransform.apply(token.center);
+    const at = canvas.stage.worldTransform.apply(canvas.tokens.get(id).center);
     return { x: box.left + at.x, y: box.top + at.y };
   }, tokenId);
+  await page.mouse.move(spot.x, spot.y);
+  await page.waitForFunction(() => canvas.tokens.hover, null, { timeout: 5000 }).catch(() => null); // a press before the canvas answers the pointer is lost; a seat with no token to see there answers none
+  return spot;
 }
 
 /** What the coin an actor carries is worth, in copper. */

@@ -81,6 +81,7 @@ async function turnAndTake(player, pwin, id, { taker, bystander }) {
   await expect(pick.locator(`select[name="actor"] option[value="${taker.uuid}"]`)).toHaveCount(1);
   await pick.locator('select[name="actor"]').selectOption(taker.uuid);
   await pick.locator('[data-action="ok"]').click();
+  await expect(pick).toHaveCount(0);
   await expect(slot.getByText(T("card.to", { name: taker.actor.name }))).toBeVisible();
 }
 

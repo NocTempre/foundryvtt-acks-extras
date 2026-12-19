@@ -49,6 +49,7 @@ async function legacyWindow(page, actor) {
 
 /** The ledger rows a window shows for a character. */
 const rowsOf = (win, actor) => win.locator("tbody tr").filter({ hasText: actor.name });
+/** @type {(win: unknown, action: string, kind?: string | null) => import("@playwright/test").Locator} */
 const control = (win, action, kind = null) => win.locator(`[data-action="${action}"]${kind ? `[data-kind="${kind}"]` : ""}`);
 
 /**
@@ -83,8 +84,10 @@ test("a player records the reserve fund from a character they own: the coin leav
   await expect(win.locator('select[name="player"] option').first()).toHaveAttribute("value", ids.player);
 
   // The owner names the player from the window: the character's own flag holds it.
+  const drawn = await control(win, "setPlayer").elementHandle();
   await control(win, "setPlayer").click();
   await stored(judge, dead.uuid, "flags.acks-extras.legacyPlayer").toBe(ids.player);
+  await drawn?.waitForElementState("hidden"); // the window draws again, its fields blank
 
   await record(win, dead, "reserve", { pay: true });
   await stored(judge, `User.${ids.player}`, ENTRIES).toEqual(expect.arrayContaining([expect.objectContaining({ kind: "reserve", gp: GP, actorUuid: dead.uuid, actorName: dead.name })]));

@@ -125,12 +125,12 @@ export const test = /** @type {import("@playwright/test").TestType<import("./gui
   judge2: seat("judge2"),
 
   /**
-   * The fixture ledger on the Judge's page (ledger.mjs). What it builds is read
-   * back, and a `system` field stored otherwise than as stated blocks the test.
-   * A marked fixture is kept; one built with no marker goes at the test's end.
+   * The fixture ledger on the Judge's page (ledger.mjs). What it builds is read back, and a `system` field stored otherwise than as stated blocks the test.
+   * A marked fixture is kept; one built with no marker goes at the test's end, once no seat is still drawing a chat card in (core throws on one deleted then).
    */
-  ledger: async ({ judge }, use) => {
-    const ledger = fixtureLedger((expression) => judge.evaluate(expression), { own: machine().own });
+  ledger: async (/** @type {{judge: import("@playwright/test").Page, seats: {open: Map<string, {page: import("@playwright/test").Page}>}}} */ { judge, seats }, use) => {
+    const made = fixtureLedger(judge.evaluate.bind(judge), { own: machine().own });
+    const ledger = { ...made, sweepTracked: (/** @type {object} */ options) => Promise.all([...seats.open.values()].map(({ page }) => page.waitForFunction(() => !document.querySelector("#chat-notifications .chat-log :is(.spacer, .message[hidden])")))).then(() => made.sweepTracked(options)) };
     const readBack = async (doc, data) => {
       const bad = await judge.evaluate(async ([uuid, system]) => {
         const stored = (await fromUuid(uuid))._source.system;

@@ -142,11 +142,14 @@ test("each chassis select names the class that publishes the chassis, and takes 
     let last = "";
     for (const option of options.slice(1)) {
       last = await option.getAttribute("value");
-      const text = ((await option.textContent()) ?? "").trim();
       const publishers = rows.filter((r) => String(r.at["system.key"] ?? "").toLowerCase() === last.toLowerCase()).map((r) => r.name);
       // A held class names its chassis; where none is held the key stands in, and a key no class carries as written reads as an older edition's.
-      if (publishers.length) expect(publishers, `the label of the ${last} chassis`).toContain(text);
-      else expect(text).toMatch(/\S/u);
+      const named = `the label of the ${last} chassis`;
+      await expect(async () => {
+        const text = ((await option.textContent()) ?? "").trim();
+        if (publishers.length) expect(publishers, named).toContain(text);
+        else expect(text).toMatch(/\S/u);
+      }).toPass({ timeout: 15_000 });
     }
     expect(last, "the select offers a chassis").not.toBe("");
     await field(sheet, name).selectOption(last);
