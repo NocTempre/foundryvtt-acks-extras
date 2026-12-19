@@ -233,23 +233,16 @@ Hooks.once("ready", () => {
     }
   });
 
-  // Chat command: /recruit opens the recruitment board for the user's actor.
-  try {
-    game.acks?.commands?.registerCommand?.({
-      path: "/recruit",
-      desc: game.i18n.localize("ACKS-HENCHMEN.command.recruit"),
-      func: () => {
-        const locations = game.actors.filter((/** @type {{type: string, system: {hasMarket?: boolean}}} */ a) => a.type === LOCATION_TYPE && Boolean(a.system.hasMarket));
-        if (!locations.length) {
-          notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.command.noLocations"));
-          return;
-        }
-        void (locations.find((l) => l.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) ?? locations[0])?.sheet?.render({ force: true });
-      },
-    });
-  } catch (error) {
-    console.warn(`${MODULE_ID} | chat command registration failed`, error);
-  }
+  // Chat command: /recruit opens a market's sheet. Answering false keeps Foundry from posting the line.
+  foundry.applications.sidebar.tabs.ChatLog.CHAT_COMMANDS["recruit"] = {
+    rgx: /^\/recruit$/iu,
+    fn: () => {
+      const locations = game.actors.filter((/** @type {{type: string, system: {hasMarket?: boolean}}} */ a) => a.type === LOCATION_TYPE && Boolean(a.system.hasMarket));
+      if (locations.length) void (locations.find((l) => l.permission >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER) ?? locations[0])?.sheet?.render({ force: true });
+      else notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.command.noLocations"));
+      return false;
+    },
+  };
 });
 
 /* Bind event-card buttons (v14 AppV2 convention: HTMLElement hook only —

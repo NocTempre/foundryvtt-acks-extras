@@ -9262,7 +9262,6 @@
   "ACKS-HENCHMEN.influence.noSpeaker": "No character chosen.",
   "ACKS-HENCHMEN.influence.unvaluedNote": "{name}: no value imported. Re-import it from your book, or give it an Active Effect.",
   "ACKS-HENCHMEN.influence.rollNote": "Influence by {name}: {tone} → {band} (attitude {attitude})",
-  "ACKS-HENCHMEN.command.recruit": "Open the recruitment board",
   "ACKS-HENCHMEN.command.noLocations": "No recruitment locations exist yet. Create a Location actor first.",
   "ACKS-HENCHMEN.setting.autoRollCalamity": "Auto-roll loyalty on calamity",
   "ACKS-HENCHMEN.setting.autoRollCalamityHint": "Skip the GM prompt and open the secret loyalty check immediately when a calamity is recorded on a GM's seat. A calamity recorded from a player's seat still sends the Judge the prompt card.",
