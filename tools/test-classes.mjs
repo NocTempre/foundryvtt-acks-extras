@@ -1317,7 +1317,7 @@ test("a class stating no paths asks nothing and grants nothing", () => {
 test("templateItemName keeps a bracketed price out of nothing it owns", () => {
   // The price rides its own field; the NAME is still what the page printed,
   // brackets and all, because that is what the reader will look for.
-  assert.equal(templateItemName({ name: "silver amulet (50gp value)", qty: 1 }), "Silver amulet (50gp value)");
+  assert.equal(templateItemName({ name: "silver amulet (50gp value)", qty: 1 }), "Silver Amulet (50gp Value)");
 });
 
 await atest("a kit entry is a copy of its base under the base's name, with the printed wording inside", async () => {
@@ -1333,7 +1333,7 @@ await atest("a kit entry is a copy of its base under the base's name, with the p
     assert.equal(made.data.name, "Loaf", "named by what it is");
     assert.deepEqual([made.data.system.quantity, made.data.system.cost], [2, 5], "the printed count and price");
     assert.deepEqual(made.data.flags["acks-extras"], stamp, "the base's identity and the sizes its page gave");
-    assert.equal(made.variation.name, "Mossy loaf", "one unit's description");
+    assert.equal(made.variation.name, "Mossy Loaf", "one unit's description");
     assert.equal(made.variation.system.key, "descriptor.printed");
     assert.ok(!made.variation.flags["acks-extras"].templatePart, "inside an item it stands for nothing");
     const priced = await buildGearData({ name: "loaf", qty: 1, cost: 5, ref: "def.test" }, { base });
@@ -1364,7 +1364,7 @@ test("the Intellect shortfall drops the LAST ability and the SECOND spell", () =
 });
 
 test("a printed count lives on quantity, never in the name", () => {
-  assert.equal(templateItemName({ name: "2 flasks of holy water", qty: 2 }), "Flasks of holy water");
+  assert.equal(templateItemName({ name: "2 flasks of holy water", qty: 2 }), "Flasks of Holy Water");
   assert.equal(templateItemName({ name: "staff", qty: 1 }), "Staff");
 });
 
@@ -1484,12 +1484,12 @@ test("one unit of a counted entry is named in the singular, and shares the part 
   const base = { name: "Kitshare flask/jug", uuid: "Item.flaskBase" };
   const keyOf = (entry) => sharedPartKey({ kind: "gear", entry, base });
   assert.equal(keyOf({ name: "mossy kitshare flask", qty: 1 }), keyOf({ name: "2 mossy kitshare flasks", qty: 2 }));
-  assert.equal(describedName({ name: "2 kitshare jugs", qty: 2 }, base.name), "Kitshare jug", "either variant of the base");
-  assert.equal(describedName({ name: "2 flasks of mossy dew", qty: 2 }, "Mossy dew"), "Flask of mossy dew", "the head noun, not the last word");
-  assert.equal(describedName({ name: "3 hooked knives", qty: 3 }, "Knife"), "Hooked knife", "the form the base's name ends in");
-  assert.equal(describedName({ name: "2 saddlebags, worn", qty: 2 }, "Pouch"), "Saddlebag, worn");
-  assert.equal(describedName({ name: "30 sharp stones", qty: 30 }, "Sling stones"), "Sharp stones", "a base named in the plural keeps the print");
-  assert.equal(describedName({ name: "mossy boots", qty: 1 }, "Boot"), "Mossy boots", "an entry that counts one is as printed");
+  assert.equal(describedName({ name: "2 kitshare jugs", qty: 2 }, base.name), "Kitshare Jug", "either variant of the base");
+  assert.equal(describedName({ name: "2 flasks of mossy dew", qty: 2 }, "Mossy dew"), "Flask of Mossy Dew", "the head noun, not the last word");
+  assert.equal(describedName({ name: "3 hooked knives", qty: 3 }, "Knife"), "Hooked Knife", "the form the base's name ends in");
+  assert.equal(describedName({ name: "2 saddlebags, worn", qty: 2 }, "Pouch"), "Saddlebag, Worn");
+  assert.equal(describedName({ name: "30 sharp stones", qty: 30 }, "Sling stones"), "Sharp Stones", "a base named in the plural keeps the print");
+  assert.equal(describedName({ name: "mossy boots", qty: 1 }, "Boot"), "Mossy Boots", "an entry that counts one is as printed");
 });
 
 test("a counted entry is stripped by the description the bundle lists", () => {
@@ -3555,11 +3555,11 @@ await atest("two classes printing one kit link one shared library: the plain bas
     const second = await materializeTemplates(classB, opts("B"));
     assert.equal(skins().length, 1, "one skin for two classes");
     const [skin] = skins();
-    assert.equal(skin.name, "Mossy kitshare tunic");
+    assert.equal(skin.name, "Mossy Kitshare Tunic");
     assert.equal(skin.folder, "F.shared", "a shared part is filed in the shared folder");
     assert.deepEqual(Object.keys(skin.flags["acks-extras"].templatePart).sort(), ["base", "key", "kind"], "no class identity on a shared part");
-    assert.ok(first.created.includes("Mossy kitshare tunic"));
-    assert.ok(!second.created.includes("Mossy kitshare tunic"), "the second class mints nothing it can link");
+    assert.ok(first.created.includes("Mossy Kitshare Tunic"));
+    assert.ok(!second.created.includes("Mossy Kitshare Tunic"), "the second class mints nothing it can link");
     const [flaskA, tunicA] = bundleOf(classA).system.itemList;
     const [flaskB, tunicB] = bundleOf(classB).system.itemList;
     assert.equal(flaskA.uuid, flaskBase.uuid, "a plain entry links the base itself");

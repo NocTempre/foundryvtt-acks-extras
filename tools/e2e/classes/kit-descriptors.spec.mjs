@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * A class kit's gear is the library's own item with the kit's printed wording
- * inside it as a variation, followed from the class sheet's Build packages to
+ * inside it as a variation, in title case, followed from the class sheet's Build packages to
  * the character. The build makes the wording a variation that names its base and
  * makes no second weapon. A character generated from the kit holds one row of
  * the base item for the two the kit prints, the wording inside it, and twenty
@@ -56,8 +56,9 @@ const rowsOf = (page, uuid) => page.evaluate(async (ref) => {
 }, uuid);
 
 test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", async ({ judge, ledger }) => {
-  const tag = tagOf();
-  const [bladeName, quiverName, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}`, `Old notched edge ${tag}`];
+  // Opens with a capital, so the title case a wording takes leaves the tag as it is.
+  const tag = `K${tagOf()}`;
+  const [bladeName, quiverName, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}`, `Old Notched Edge ${tag}`];
   const keep = async () => {
     for (const { uuid, kind } of await written(judge, tag)) await ledger.track(uuid, kind);
   };
@@ -75,7 +76,7 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
       levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
       templates: [{
         name: `Kit ${tag}`, rollMin: 1, rollMax: 18,
-        items: [{ ref: `uuid:${blade.uuid}`, name: worded, qty: 2 }, { ref: `uuid:${quiver.uuid}`, name: quiverName, qty: PIECES }],
+        items: [{ ref: `uuid:${blade.uuid}`, name: `old notched edge ${tag}`, qty: 2 }, { ref: `uuid:${quiver.uuid}`, name: quiverName, qty: PIECES }],
       }],
     },
   });

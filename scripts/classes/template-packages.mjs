@@ -51,6 +51,7 @@ import { templateDie } from "./chargen-values.mjs";
 import { classesSets } from "./rules.mjs";
 import { foldName, plainNameMatch } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
+import { titleCaseHeading } from "../importer/printed-name.mjs";
 import { unitsOfCount } from "../lib/item-model.mjs";
 import { bundleRow } from "../lib/bundles-logic.mjs";
 import { describedCopy } from "../lib/bundles.mjs";
@@ -106,18 +107,15 @@ export function applyShortfall(rows, short = { profs: 0, spells: 0 }) {
 }
 
 /**
- * What one template equipment entry is called.
+ * What one template equipment entry is called, in title case.
  *
  * The count lives on the quantity field, never as a numeral or a "pair of" in
  * the name (RR p. 46). The page that lists a package and the grant that materializes it
  * both read this rule.
  */
 export function templateItemName(entry) {
-  const printed = (entry.qty > 1 ? String(entry.name ?? "").replace(/^(?:\d+|pair of|brace of \d+)\s+/iu, "") : String(entry.name ?? "")).replace(
-    /^\w/,
-    (c) => c.toUpperCase(),
-  );
-  return printed;
+  const printed = String(entry.name ?? "");
+  return titleCaseHeading(entry.qty > 1 ? printed.replace(/^(?:\d+|pair of|brace of \d+)\s+/iu, "") : printed);
 }
 
 /**
