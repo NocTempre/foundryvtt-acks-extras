@@ -266,7 +266,7 @@ async function grantBundleRows(actor, rows, report) {
       await creditCoin(actor, [{ source: data, count: quantity }]);
       report.items.push(cardName(data, [], quantity));
       paidCoin = true;
-    } else if (data.type === ITEM_TYPE.item) {
+    } else if (stackCountOf(data) !== null) {
       const units = unitsOfCount(quantity, data);
       foundry.utils.setProperty(data, "system.quantity", units);
       await actor.createEmbeddedDocuments("Item", withVariations([data], variations), { keepId: true });
