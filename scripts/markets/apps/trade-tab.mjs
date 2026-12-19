@@ -79,6 +79,7 @@ import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
 import { openVentureTradeDialog } from "./venture-dialog.mjs";
+import { prepareVentures } from "./ventures-desk.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
@@ -350,6 +351,7 @@ export async function prepareTradeTab(sheet, context) {
     context.demandRows = demandChips(goods, isGM);
   } else if (who) {
     context.demandRows = beliefsFor(reports, { ...who, marketUuid: location.uuid }).map((b) => ({
+      category: b.category,
       label: goodLabel(b.category),
       modifier: dmLabel(b.dm),
       tip: beliefTipText(b, { outcome: b.outcome, isGM, goods: null, day: dateLabel(b.time), assessor: actorOfUuid(b.assessorUuid)?.name ?? "" }),
@@ -378,20 +380,19 @@ export async function prepareTradeTab(sheet, context) {
   const monthStart = marketMonthStart(t);
   context.venture = trader ? (ventureFor(location, trader, monthStart) ?? null) : null;
   context.ventureApart = context.venture?.entrantUuid ? loc("ventures.apartMarker", { n: context.venture.entrants }) : "";
-  // The merchandise picker is the input of Solicit (shown once entered) and of the
-  // Judge's Set demand; where neither is offered it is not rendered.
-  context.ventureCategoryShown = Boolean(context.venture?.entered) || isGM;
-  // The vehicles the venture entered with, named on its status line, and the stay's daily fee.
+  // The vehicles the venture entered with, named on its panel.
   context.ventureVehicles = ventureVehicles(context.venture).map((v) => v.name).join(", ");
-  context.ventureStay = context.venture?.stayCpPerDay > 0 ? loc("ventures.stayStatus", { gp: context.venture.stayCpPerDay / 100, where: loc(`ventures.stayAt.${context.venture.stayAt}`) }) : "";
   context.ventureActions = (goods.actions ?? [])
     .filter((a) => a.status === "pending" && (isGM || a.partyId === partyId))
     .map((a) => {
       const trader = actorOfUuid(a.actorUuid);
       return {
         id: a.id,
+        kind: String(a.kind),
         kindLabel: game.i18n.localize(`${LANG}.ventures.kind.${a.kind}`),
         category: a.category ? goodLabel(a.category) : "",
+        categoryKey: String(a.category ?? ""),
+        entrantKey: `${a.partyId}|${a.entrantUuid ?? ""}`,
         etaDays: daysUntil(a.resolveTime, t),
         traderName: trader?.name ?? "",
         // A queued day can be withdrawn by the Judge, or by whoever owns the trader who posted it.
@@ -413,6 +414,7 @@ export async function prepareTradeTab(sheet, context) {
   // The catalogue lists a Judge's own goods too. A good that needs a power is offered to a trader
   // who holds it; the Judge is offered every good and may go past the power.
   context.merchOptions = (isGM ? merchandiseCatalog() : goodsFor(trader)).map((row) => ({ key: row.key, label: row.label }));
+  prepareVentures(location, trader, context);
 
   context.partyBlocks = isGM ? partyBlocks(goods, monthStart, reports, gateTollOf(location) === "city") : [];
 }
@@ -436,6 +438,7 @@ function demandChips(goods, isGM) {
     return {
       label: goodLabel(category),
       modifier: signed(demandFor(goods, category)),
+      category: String(category),
       pinned,
       baseNote: pinned && base ? loc("trade.demandBase", { base: signed(Number(base.modifier) || 0) }) : "",
     };
@@ -1068,27 +1071,27 @@ export const TRADE_TAB_ACTIONS = {
     reportResult(this, result, result?.stay ? loc("ventures.leftStay", { gp: result.stay.gp, days: result.stay.days }) : loc("ventures.left"));
   },
 
-  /** Solicit buyers/sellers in the selected merchandise: a dedicated day. */
-  async ventureSolicit() {
-    const category = this.element.querySelector("[data-venture-category]")?.value;
+  /** Solicit buyers/sellers in the card's merchandise: a dedicated day. */
+  async ventureSolicit(_event, target) {
+    const category = target?.dataset?.category;
     if (!category) return;
     await postVenture(this, "solicit", { category });
   },
 
   /** Trade merchandise a solicitation opened. */
-  async ventureTrade() {
+  async ventureTrade(_event, target) {
     const trader = requireTrader(this);
-    if (trader) void openVentureTradeDialog(this.actor, trader);
+    if (trader) void openVentureTradeDialog(this.actor, trader, String(target?.dataset?.category ?? ""));
   },
 
   /**
-   * GM: set, pin or clear the market's demand modifier for the selected
+   * GM: set, pin or clear the market's demand modifier for the card's
    * category. Set and Clear act on the base layer; Pin and Unpin on the
    * override layer, which outranks the base.
    */
-  async setDemand() {
+  async setDemand(_event, target) {
     if (!game.user.isGM) return;
-    const category = this.element.querySelector("[data-venture-category]")?.value;
+    const category = target?.dataset?.category;
     if (!category) return;
     const goods = this.actor.system.market.goods;
     const id = foundry.utils.randomID();

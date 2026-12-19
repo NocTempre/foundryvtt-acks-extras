@@ -24,7 +24,7 @@ function vehicleHoldLabel(vehicle) {
 }
 
 /** What the venture template renders: the solicitation rows open to the trader and the holds the loads can use. */
-function ventureContext(location, trader) {
+export function ventureContext(location, trader) {
   const goods = location.system.market.goods;
   const monthStart = marketMonthStart();
   // The venture the trader acts in: the party's, or their own where they entered separately.
@@ -64,11 +64,12 @@ function ventureContext(location, trader) {
   return { venture, holds, rows, noRows: !rows.length };
 }
 
-/** Ask what `trader` trades at `location` out of the venture's open solicitations, and trade it on the answer. */
-export async function openVentureTradeDialog(location, trader) {
+/** Ask what `trader` trades at `location` out of the venture's open solicitations, with `category` picked, and trade it on the answer. */
+export async function openVentureTradeDialog(location, trader, category = "") {
   // Each row names its good by the catalogue's label, whose table rows load first.
   await marketSets.catalogue.load();
   const context = ventureContext(location, trader);
+  for (const row of /** @type {Array<{category: string, selected?: boolean}>} */ (context.rows)) row.selected = row.category === category;
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.ventures.tradeTitle`, { location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/venture-dialog.hbs`,

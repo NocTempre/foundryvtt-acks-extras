@@ -64,10 +64,14 @@ import "./report-module.mjs";
 import "./gate-toll-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
 import { isTrader } from "./apps/trader-tab.mjs";
+import { installMarketCards } from "./engine/receipt.mjs";
+import { installNewMarket } from "./apps/new-market.mjs";
 import { marketKnownTo, knownSource, knownMarketsOf, setMarketKnown } from "./engine/known-market.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
+  installMarketCards();
+  installNewMarket();
 
   // Uuids carry dots, which expandObject would split; the party-config
   // form encodes them as pipes and decodes on submit.

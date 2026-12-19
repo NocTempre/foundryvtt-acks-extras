@@ -31,7 +31,7 @@ import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
-import { postCard } from "./receipt.mjs";
+import { marketCard, postCard } from "./receipt.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
@@ -183,9 +183,9 @@ async function opposedBargain({ trader, partyRanks, merchantRanks, merchantCha, 
  * carry. Blind from a Player's seat (the trade written there with no GM
  * connected), so the trader reads the receipt and not these lines.
  */
-async function postGmNote({ trader, html }) {
+async function postGmNote({ location, trader, html }) {
   await postToJudges({
-    content: `<div class="acks-extras-markets-receipt">${html}</div>`,
+    content: marketCard(location, html),
     blind: !game.user.isGM,
     speaker: ChatMessage.getSpeaker({ actor: trader }),
   });
@@ -523,10 +523,10 @@ async function writePurchase(location, payload) {
     opposed ? opposed.detail : null,
     `<strong>${game.i18n.format(`${LANG}.trade.totalLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
-  await postCard(buyer, lines.join("<br>"));
+  await postCard(location, buyer, lines.join("<br>"));
   const gridFallback = Boolean(monthState?.gridFallback);
   const gmLines = gmDetailLines({ existRow: monthState?.existRow });
-  if (gmLines.length) await postGmNote({ trader: buyer, html: gmLines.join("<br>") });
+  if (gmLines.length) await postGmNote({ location, trader: buyer, html: gmLines.join("<br>") });
 
   Hooks.callAll(HOOKS.PURCHASED, { location, buyer, itemName: itemData.name, qty, totalGp });
   return { ok: true, qty, unitGp: toGp(priced.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}), ...(capWaived != null ? { capWaived } : {}) };
@@ -890,9 +890,9 @@ async function writeSale(location, payload) {
     opposed ? opposed.detail : null,
     `<strong>${game.i18n.format(`${LANG}.trade.earnedLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
-  await postCard(seller, lines.join("<br>"));
+  await postCard(location, seller, lines.join("<br>"));
   const gmLines = gmDetailLines({ existRow });
-  if (gmLines.length) await postGmNote({ trader: seller, html: gmLines.join("<br>") });
+  if (gmLines.length) await postGmNote({ location, trader: seller, html: gmLines.join("<br>") });
 
   Hooks.callAll(HOOKS.SOLD, { location, seller, itemName: itemData.name, qty, totalGp });
   return { ok: true, qty, unitGp: toGp(plan.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}), ...(capWaived != null ? { capWaived } : {}) };
@@ -969,7 +969,7 @@ export async function resolveSearchDayActions(location, t = now()) {
     log.push({ time: t, type: "extraSearch", note: game.i18n.format(`${LANG}.trade.searchDayLog`, { party: action.partyId, days: partyMonth.searchDays }) });
     const trader = await actorAt(action.actorUuid);
     if (trader) {
-      await postCard(trader, `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>`);
+      await postCard(location, trader, `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>`);
     }
   }
   await location.update({

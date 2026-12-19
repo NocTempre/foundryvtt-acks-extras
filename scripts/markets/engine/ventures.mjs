@@ -244,7 +244,7 @@ async function postSmuggling(location, actor, gate) {
   if (!gate.sneaked && !gate.smuggled.length) return;
   const esc = foundry.utils.escapeHTML;
   const goods = gate.smuggled.map((row) => esc(smuggledText(row))).join(", ") || game.i18n.localize(`${LANG}.ventures.smuggledNothing`);
-  await postCard(actor, game.i18n.format(`${LANG}.ventures.${gate.sneaked ? "sneakedLine" : "smuggledLine"}`, { name: esc(actor.name), location: esc(location.name), goods }));
+  await postCard(location, actor, game.i18n.format(`${LANG}.ventures.${gate.sneaked ? "sneakedLine" : "smuggledLine"}`, { name: esc(actor.name), location: esc(location.name), goods }));
 }
 
 /**
@@ -610,7 +610,7 @@ async function settleEndedStays(location, ventures, log, t, monthStart) {
       gp: -toGp(paidCp),
     });
     const line = game.i18n.format(`${LANG}.ventures.${why ? `stayUnpaid.${why}` : "stayPaid"}`, { name: esc(name), location: esc(location.name), days: owed.days, gp: toGp(owed.cp) });
-    await postCard(payer ?? location, `<strong>${line}</strong>`);
+    await postCard(location, payer ?? location, `<strong>${line}</strong>`);
   }
   return settled;
 }
@@ -741,7 +741,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
           : game.i18n.format(`${LANG}.ventures.${(row.gateToll ?? gateTollOf(location)) === "city" ? "paidLineCity" : "paidLine"}`, { toll: toGp(row.tollCp), tariff: toGp(row.tariffCp) });
       const entered = game.i18n.format(`${LANG}.ventures.${entrants ? "enteredSeparatelyLine" : "enteredLine"}`, { name: actor.name, location: location.name, impact, n: entrants });
       const stay = row.stayCpPerDay > 0 ? `<br>${game.i18n.format(`${LANG}.ventures.stayLine`, { gp: toGp(row.stayCpPerDay), where: game.i18n.localize(`${LANG}.ventures.stayAt.${row.stayAt}`) })}` : "";
-      await postCard(actor, `<strong>${entered}</strong><br>${paid}${stay}`);
+      await postCard(location, actor, `<strong>${entered}</strong><br>${paid}${stay}`);
     }
 
     if (action.kind === "assess") {
@@ -825,6 +825,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         gp: 0,
       });
       await postCard(
+        location,
         actor,
         `<strong>${game.i18n.format(`${LANG}.ventures.assessedLine`, { name: actor.name })}</strong><br>${
         // The FALSE outcome reads as a partial assessment to the party —
@@ -896,6 +897,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
         gp: 0,
       });
       await postCard(
+        location,
         actor,
         `<strong>${game.i18n.format(`${LANG}.ventures.solicitedLine`, { name: actor.name, label: merch.label })}</strong><br>${
           game.i18n.format(`${LANG}.ventures.solicitedDetail`, { stones: Math.floor(srow.stones), price: toGp(price.priceCp) })
@@ -1054,6 +1056,7 @@ async function writeMerchandiseTrade(location, payload) {
     "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
   });
   await postCard(
+    location,
     actor,
     [
       `<strong>${game.i18n.format(`${LANG}.ventures.tradeLine.${direction}`, { name: actor.name, stones, label, location: location.name })}</strong>`,

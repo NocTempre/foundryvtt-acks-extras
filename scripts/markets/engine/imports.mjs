@@ -176,6 +176,7 @@ async function writeImportOrder(location, payload) {
   });
 
   await postCard(
+    location,
     buyer,
     `<strong>${game.i18n.format(`${LANG}.imports.orderedLine`, { buyer: buyer.name, qty, name: itemData.name, location: location.name })}</strong><br>${
       game.i18n.format(`${LANG}.imports.paid`, { total: totalGp })}`,
@@ -237,7 +238,7 @@ async function sweepMarketNow(location) {
       order.status = "lostRevealed";
       log.push({ time: t, type: "importLost", note: `${order.qty}× ${order.itemName}: lost in transit (${order.rollDetail})`, actorUuid: order.buyerUuid ?? "", gp: 0 });
       if (buyer) {
-        await postCard(buyer, `<strong>${game.i18n.format(`${LANG}.imports.lostLine`, { qty: order.qty, name: order.itemName })}</strong>`);
+        await postCard(location, buyer, `<strong>${game.i18n.format(`${LANG}.imports.lostLine`, { qty: order.qty, name: order.itemName })}</strong>`);
       }
     } else {
       const entry = await orderedSource(order);
@@ -252,7 +253,7 @@ async function sweepMarketNow(location) {
       await deliverGoods(buyer, { entry, qty: order.qty });
       order.status = "delivered";
       log.push({ time: t, type: "importArrived", note: `${buyer.name}: ${order.qty}× ${order.itemName} arrived`, actorUuid: buyer.uuid, gp: 0 });
-      await postCard(buyer, `<strong>${game.i18n.format(`${LANG}.imports.arrivedLine`, { buyer: buyer.name, qty: order.qty, name: order.itemName, location: location.name })}</strong>`);
+      await postCard(location, buyer, `<strong>${game.i18n.format(`${LANG}.imports.arrivedLine`, { buyer: buyer.name, qty: order.qty, name: order.itemName, location: location.name })}</strong>`);
     }
     resolved += 1;
     Hooks.callAll(HOOKS.IMPORT_RESOLVED, { location, order });
@@ -273,7 +274,7 @@ async function sweepMarketNow(location) {
     }
     await deliverGoods(buyer, { entry, qty: order.qty });
     log.push({ time: t, type: "commissionDone", note: `${buyer.name}: ${order.qty}× ${order.itemName} finished`, actorUuid: buyer.uuid, gp: 0 });
-    await postCard(buyer, `<strong>${game.i18n.format(`${LANG}.commissions.doneLine`, { buyer: buyer.name, qty: order.qty, name: order.itemName })}</strong>`);
+    await postCard(location, buyer, `<strong>${game.i18n.format(`${LANG}.commissions.doneLine`, { buyer: buyer.name, qty: order.qty, name: order.itemName })}</strong>`);
   }
   if (built.length) updates["system.market.goods.commissions"] = commissions;
 
@@ -385,6 +386,7 @@ async function writeCommission(location, payload) {
     "system.market.marketLog": log.slice(-MARKET_LOG_CAP),
   });
   await postCard(
+    location,
     buyer,
     `<strong>${game.i18n.format(`${LANG}.commissions.placedLine`, { buyer: buyer.name, qty, name: itemData.name, days: plan.days })}</strong><br>${
       game.i18n.format(`${LANG}.imports.paid`, { total: wagesGp })}`,
@@ -496,7 +498,7 @@ async function processSearches(location, goodsWrites, log, t) {
     if (state.room.remaining >= Math.max(1, search.qty)) {
       search.status = "found";
       log.push({ time: t, type: "searchFound", note: `${search.qty}× ${search.itemName}: found for ${buyer.name}`, actorUuid: buyer.uuid, gp: 0 });
-      await postCard(buyer, `<strong>${game.i18n.format(`${LANG}.searches.foundLine`, { qty: search.qty, name: search.itemName, location: location.name })}</strong>`);
+      await postCard(location, buyer, `<strong>${game.i18n.format(`${LANG}.searches.foundLine`, { qty: search.qty, name: search.itemName, location: location.name })}</strong>`);
     }
   }
   return { searches, changed };

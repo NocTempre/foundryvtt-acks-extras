@@ -30,7 +30,8 @@ cost, its availability and its buy and order controls.*
    ([Add a market](location.md#add-a-market)); its market class derives from
    urban families, or set the override on the place sheet's Settings tab. The location
    sheet grows a **Trade** tab for the shop and a **Ventures** tab for
-   mercantile ventures.
+   mercantile ventures. **Actors sidebar → New market** makes a place with a
+   market in one step and opens its Settings tab, its class left for you to set.
 4. Optional: **Settings tab → Game Settings → ACKS II — Extras → Market
    parties → Configure parties** if more than one group trades separately;
    otherwise the whole table is one party.
@@ -186,7 +187,7 @@ them first.
 
 A market's demand modifier per good is three layers: the **base** the
 Demand Generator or a book wrote, a derived layer reserved for trade routes,
-and the Judge's **pins**, which win. *Set demand* on the Ventures tab sets,
+and the Judge's **pins**, which win. *Set demand* on a good's card in the Ventures tab sets,
 pins, clears or unpins one good; **Players see demand** is the Judge switch
 that shows players the true modifiers rather than only what their party
 believes.
@@ -260,7 +261,9 @@ page wrote.
 ## Mercantile ventures
 
 Ventures run from a market's **Ventures** tab, on dedicated days that
-resolve as game time passes:
+resolve as game time passes. The panel at the top shows whether you are in
+the market and what you entered with. Once you are in, each good below it has
+a card with the demand you know of, what is open to trade and what you carry.
 
 1. **Enter the market** — declare what the party brings to the gate.
    - **What you bring.** Declare cargo capacity, vehicles included
@@ -331,9 +334,9 @@ resolve as game time passes:
    the market as the day is posted, whatever the day brings. From a player's
    seat the throw is secret: the card goes to the Judges and the player sees
    `???` in its place.
-3. **Solicit** a merchandise type — opens base stones × impact to trade and
+3. **Solicit** on a good's card — opens base stones × impact to trade and
    reveals the month's price (rolled once per type per month).
-4. **Trade merchandise** — buy or sell stones against your solicitation,
+4. **Trade** on a good you solicited — buy or sell stones against your solicitation,
    into or out of the hold you pick, optionally negotiating the spot price a
    step your way — or into an outraged refusal (RR 376).
 5. **Leave the market** when you are done, or to declare again — you pay

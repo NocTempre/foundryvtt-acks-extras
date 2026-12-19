@@ -664,3 +664,81 @@
   flex: 1 1 10em;
   min-width: 0;
 }
+
+/* The Ventures tab: the venture's panel, then a card for each good. */
+.acks-extras-markets-desk {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  padding: 0.6em;
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-markets-desk-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25em 0.75em;
+}
+
+.acks-extras-markets-desk-head h3 {
+  flex: 0 1 auto;
+  margin: 0;
+  border: 0;
+}
+
+.acks-extras-markets-desk-status {
+  padding: 0.1em 0.5em;
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-markets-desk-status.entered {
+  border-color: var(--acks-spot);
+}
+
+.acks-extras-markets-desk-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr));
+  gap: 0.5em;
+}
+
+.acks-extras-markets-desk-tile {
+  display: flex;
+  flex-direction: column;
+  padding: 0.4em 0.6em;
+  background: var(--acks-tint);
+}
+
+.acks-extras-markets-desk-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(19em, 100%), 1fr));
+  gap: 0.5em;
+}
+
+.acks-extras-markets-desk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3em;
+  padding: 0.5em 0.6em;
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-markets-desk-card.active {
+  border-color: var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-markets-desk-card .acks-extras-markets-toolbar {
+  margin-top: auto;
+}
+
+/* A market's chat card: the market's name above the receipt, the button that opens it below. */
+.acks-extras-markets-receipt-place {
+  border-bottom: 1px solid currentcolor;
+  font-weight: bold;
+}
+
+.acks-extras-markets-new {
+  flex: 0 0 auto;
+}

@@ -6,7 +6,7 @@
     <label>{{localize "ACKS-MARKETS.ventures.category"}}</label>
     <select name="category">
       {{#each rows}}
-      <option value="{{category}}">{{label}} — {{stones}} st @ {{priceGp}}gp/st</option>
+      <option value="{{category}}" {{#if selected}}selected{{/if}}>{{label}} — {{stones}} st @ {{priceGp}}gp/st</option>
       {{/each}}
     </select>
   </div>
