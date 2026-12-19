@@ -75,7 +75,7 @@ import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
-import { ENCHANTING_ACTIONS, enchantingRows, openMagicCommission } from "./magic-commission.mjs";
+import { ENCHANTING_ACTIONS, enchantingRows, openMagicCommission, pickMagicCommission } from "./magic-commission.mjs";
 import { entryPayload } from "./venture-entry.mjs";
 import { bindVentures, prepareVentures } from "./ventures-desk.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -253,6 +253,7 @@ export async function prepareTradeTab(sheet, context) {
   });
   prepareShop(sheet, context);
   context.spellDesk = spellDesk(sheet, trader, isGM);
+  context.picksMagic = goods.magicStock.mode !== "";
   context.enchantingRows = enchantingRows(location, isGM);
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
@@ -673,6 +674,9 @@ function catalogRow(sheet, rowKey) {
  */
 export const TRADE_TAB_ACTIONS = {
   ...ENCHANTING_ACTIONS,
+  marketsPickMagic() {
+    void pickMagicCommission(this, actingTrader(this));
+  },
 
   /** Open a report held at this market. */
   async openReport(_event, target) {

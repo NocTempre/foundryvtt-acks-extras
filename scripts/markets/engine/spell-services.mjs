@@ -69,13 +69,23 @@ const perpetualRows = () => rowsOf("perpetualSpellFees");
 
 /**
  * A caster's printed figures for a day of selling, or null.
- * @returns {{sellsOn: number, dailyMaxFrom: number} | null}
+ * @returns {{sellsOn: number, dailyMaxFrom: number, saleDie: string} | null}
  */
 export function sellingFigures() {
   /** @type {unknown} */
   const read = optTable("availability", "spellSellingProse");
-  const { sellsOn = null, dailyMaxFrom = null } = /** @type {{sellsOn?: number | null, dailyMaxFrom?: number | null}} */ (read ?? {});
-  return sellsOn === null || dailyMaxFrom === null ? null : { sellsOn, dailyMaxFrom };
+  const { sellsOn = null, dailyMaxFrom = null, saleDie = "" } = /** @type {{sellsOn?: number | null, dailyMaxFrom?: number | null, saleDie?: string}} */ (read ?? {});
+  return sellsOn === null || dailyMaxFrom === null || !saleDie ? null : { sellsOn, dailyMaxFrom, saleDie };
+}
+
+/**
+ * How many times the fee a caster of another faith charges, or 1 where it is not imported.
+ * @returns {number}
+ */
+export function otherFaithTimes() {
+  /** @type {unknown} */
+  const read = optTable("availability", "spellSellingProse");
+  return /** @type {{otherFaithTimes?: number} | null} */ (read)?.otherFaithTimes ?? 1;
 }
 
 /**
@@ -159,13 +169,13 @@ async function writeStock(location, { force = false, requestUserId = null }) {
 }
 
 /**
- * A hire's terms as asked: whole castings, and the castings paid for where a caster of another faith doubles the fee.
+ * A hire's terms as asked: whole castings, and the castings paid for where a caster of another faith charges more.
  * @param {HireRequest} request
  * @returns {{spell: string, qty: number, times: number, perpetual: boolean}}
  */
 function hireTerms({ spell = "", qty: asked = 1, doubled = false, perpetual = false }) {
   const qty = Math.max(1, Math.floor(asked) || 1);
-  return { spell: spell.trim(), qty, times: qty * (doubled ? 2 : 1), perpetual };
+  return { spell: spell.trim(), qty, times: qty * (doubled ? otherFaithTimes() : 1), perpetual };
 }
 
 /**
@@ -261,7 +271,7 @@ async function resolveSellingDay(location, { actorUuid, kind }) {
   for (const { level, costGp } of serviceRows().filter((row) => row.kind === kind)) {
     const count = slots[level] ?? 0;
     if (!count) continue;
-    const roll = await new Roll(`${count}d6`).evaluate();
+    const roll = await new Roll(`${count}${figures.saleDie.slice(figures.saleDie.indexOf("d"))}`).evaluate();
     const dice = roll.dice.flatMap((die) => die.results.map(({ result }) => result));
     levels.push({ level, feeGp: costGp, cap: dailySaleCap({ from: figures.dailyMaxFrom, marketClass, level }), dice });
   }

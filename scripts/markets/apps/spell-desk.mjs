@@ -13,7 +13,7 @@ import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
 import { slotsOfSystem } from "../../magic/repertoire.mjs";
 import { refusalText } from "../engine/refusal.mjs";
-import { hirePrice, performSpells, sellingFigures, serviceName, serviceRows, servicesAt, servicesDue } from "../engine/spell-services.mjs";
+import { hirePrice, otherFaithTimes, performSpells, sellingFigures, serviceName, serviceRows, servicesAt, servicesDue } from "../engine/spell-services.mjs";
 import { marketMonthStart } from "../engine/trade.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
@@ -139,7 +139,7 @@ async function hire(sheet, service, trader) {
     await askMarketForm({
       title: loc("spells.hireTitle", { market: sheet.actor.name }),
       template: `modules/${MODULE_ID}/templates/markets/spell-hire.hbs`,
-      context: { name, left: service.left, once, lasting, divine: service.kind === "divine", buyers: buyersFor(trader), feeTip: citeOf("availability", "spellAvailability"), lastingTip: citeOf("availability", "perpetualSpellFees") },
+      context: { name, left: service.left, once, lasting, faith: service.kind === "divine" && otherFaithTimes() > 1 ? loc("spells.otherFaith", { times: otherFaithTimes() }) : "", buyers: buyersFor(trader), feeTip: citeOf("availability", "spellAvailability"), lastingTip: citeOf("availability", "perpetualSpellFees") },
       label: loc("spells.hire"),
       icon: "fas fa-wand-magic-sparkles",
     })

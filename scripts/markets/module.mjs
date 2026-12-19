@@ -145,7 +145,7 @@ Hooks.once("setup", () => {
       "moorageRates",
     ]);
     acksExtras.lib?.tables?.expectTables?.("magicItems", ["transactionsByMarketClass", "priceProse", "identifyProse", "commissionProse"]);
-    acksExtras.lib?.tables?.expectTables?.("construction", ["wageAndConstructionRates", "researchByLevel", "researchThrowProse", "enchanterProse"]);
+    acksExtras.lib?.tables?.expectTables?.("construction", ["wageAndConstructionRates", "researchByLevel", "researchCapProse", "researchThrowProse", "enchanterProse"]);
     acksExtras.lib?.tables?.expectTables?.("demand", ["landRevenueProse", "rangeOfTrade"]);
   } catch (error) {
     console.warn(`${MODULE_ID} | markets expectTables failed`, error);

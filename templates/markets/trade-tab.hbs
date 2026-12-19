@@ -11,6 +11,11 @@
       <i class="fas fa-magnifying-glass-dollar"></i> {{localize "ACKS-MARKETS.trade.searchDay"}}
     </button>
     {{/if}}
+    {{#if picksMagic}}
+    <button type="button" class="acks-location-btn" data-action="marketsPickMagic" data-tooltip="ACKS-MARKETS.enchanting.pickHint">
+      <i class="fas fa-wand-magic-sparkles"></i> {{localize "ACKS-MARKETS.enchanting.pick"}}
+    </button>
+    {{/if}}
   </div>
 
   {{> "modules/acks-extras/templates/markets/trade-header.hbs"}}

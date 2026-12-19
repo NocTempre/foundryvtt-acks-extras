@@ -5,12 +5,15 @@
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
+import { pickOne } from "../../lib/ask.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
-import { enchantersFor, performEnchanting } from "../engine/magic-commission.mjs";
+import { enchantersFor, enchantFigures, performEnchanting } from "../engine/magic-commission.mjs";
 import { refusalText } from "../engine/refusal.mjs";
+import { buildCatalog } from "../engine/trade.mjs";
+import { marketSets } from "../rules.mjs";
 import { enchantPlan } from "../rules/magic-commission.mjs";
 import { askMarketForm } from "./market-form.mjs";
 
@@ -50,15 +53,20 @@ async function act(sheet, write, request, done) {
  * @param {Named | null} trader the acting trader
  */
 export async function openMagicCommission(sheet, item, trader) {
+  await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["commission"]).load();
+  const figures = enchantFigures();
   const casters = enchantersFor(sheet.actor, item, game.user.isGM);
-  if (!casters) return;
+  if (!casters || !figures) {
+    notifyGuidance("warn", loc("enchanting.noFigures"));
+    return;
+  }
   if (!casters.length) {
     notifyGuidance("warn", refusalText("noEnchanter"));
     return;
   }
   const costCp = Math.round(item.costGp * 100);
   const options = casters.flatMap((row) => {
-    const plan = enchantPlan({ costCp, row, harder: 0, ownComponents: false });
+    const plan = enchantPlan({ costCp, row, rateCapGp: figures.rateCapGp, harder: 0, ownComponents: false });
     return plan ? [{ level: row.level, label: loc("enchanting.caster", { level: row.level, days: plan.days, target: plan.target }) }] : [];
   });
   const data = /** @type {{buyerUuid: string, level?: number, harder?: number, ownComponents?: boolean} | null} */ (
@@ -80,6 +88,24 @@ export async function openMagicCommission(sheet, item, trader) {
   if (!data) return;
   const request = { buyerUuid: data.buyerUuid, itemName: item.name, sourceUuid: item.sourceUuid ?? "", level: Number(data.level), harder: Number(data.harder) || 0, ownComponents: Boolean(data.ownComponents), resolutionId: foundry.utils.randomID() };
   await act(sheet, "order", request, ({ days, gp }) => loc("enchanting.placed", { name: item.name, days: String(days), gp: String(gp) }));
+}
+
+/**
+ * Pick a magic item this world knows and commission it, where the shop lists only the items the market holds.
+ * @param {Sheet} sheet
+ * @param {Named | null} trader
+ */
+export async function pickMagicCommission(sheet, trader) {
+  const catalogue = /** @type {Array<GoodRow & {magic: boolean, held?: boolean}>} */ (await buildCatalog(/** @type {never} */ (sheet.actor)));
+  const goods = catalogue.filter(({ magic, held }) => magic && !held);
+  const picked = await pickOne({
+    title: loc("enchanting.pick"),
+    label: loc("trade.item"),
+    options: goods.map(({ name, costGp }, index) => ({ value: String(index), label: `${name} (${costGp}gp)` })),
+    okLabel: loc("enchanting.submit"),
+  });
+  const good = picked === null ? undefined : goods[Number(picked)];
+  if (good) await openMagicCommission(sheet, good, trader);
 }
 
 /**

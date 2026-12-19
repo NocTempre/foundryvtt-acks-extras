@@ -3635,6 +3635,8 @@ const SHARED_TABLE_EXTRACTIONS = {
         values: [
           { key: "sellsOn", find: "On a roll", take: "int", span: 8 },
           { key: "dailyMaxFrom", find: "in a day by a caster is", take: "int", span: 8 },
+          { key: "saleDie", find: "for each spell he can cast in a day", before: true, take: "dice", span: 8 },
+          { key: "otherFaithTimes", find: "opposite alignment, and may charge", take: "times", span: 12 },
         ],
       },
       // What a perpetual spell costs at once and by the month (RR 173).
@@ -3676,6 +3678,14 @@ const SHARED_TABLE_EXTRACTIONS = {
         ],
         rows: Array.from({ length: 15 }, (_, level) => ({ key: String(level), labelRe: `^${level}$`, set: { level } })),
         emit: { container: "rows", keyField: "id" },
+      },
+      // A magic item's research goes no faster than this, whatever the caster's level.
+      researchCapProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 388,
+        locate: "three costs are equal",
+        values: [{ key: "itemRateCapGp", find: "for other projects", before: true, take: "gp", span: 10 }],
       },
       researchThrowProse: {
         shape: "proseValues",

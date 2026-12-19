@@ -32,7 +32,7 @@ import { deliverGoods, unitCostFor } from "./trade.mjs";
  * @typedef {{id: string, buyerUuid: string, itemName: string, sourceUuid: string, level: number, target: number, researchCp: number, completionTime: number, made: boolean}} Enchanting
  * @typedef {{uuid: string, data: object, variations?: object[]}} Source
  * @typedef {import("./caster-market.mjs").Request & {buyerUuid: string, itemName: string, sourceUuid?: string, level?: number, harder?: number, ownComponents?: boolean}} EnchantRequest
- * @typedef {{rows: ResearchRow[], levels: {smallItemLevel: number, itemLevel: number}, failsThrough: number, smallestClass: number}} Figures
+ * @typedef {{rows: ResearchRow[], levels: {smallItemLevel: number, itemLevel: number}, rateCapGp: number, failsThrough: number, smallestClass: number}} Figures
  */
 
 /** @type {(key: string, data?: Record<string, string | number>) => string} */
@@ -45,14 +45,15 @@ const read = (doc, table) => /** @type {Record<string, unknown> | null} */ (/** 
  * Every printed figure a magic commission reads, or null where one is not imported.
  * @returns {Figures | null}
  */
-function enchantFigures() {
+export function enchantFigures() {
   const { rows = [] } = /** @type {{rows?: ResearchRow[]}} */ (read("construction", "researchByLevel"));
   const found = rows.filter((row) => !isMissingRow(/** @type {never} */ (row)));
   const { failsThrough } = read("construction", "researchThrowProse");
+  const { itemRateCapGp: rateCapGp } = read("construction", "researchCapProse");
   const { smallItemLevel, itemLevel } = read("construction", "enchanterProse");
   const { smallestClass } = read("magicItems", "commissionProse");
-  if (!found.length || [failsThrough, smallItemLevel, itemLevel, smallestClass].some((figure) => typeof figure !== "number")) return null;
-  return /** @type {Figures} */ ({ rows: found, levels: { smallItemLevel, itemLevel }, failsThrough, smallestClass });
+  if (!found.length || [rateCapGp, failsThrough, smallItemLevel, itemLevel, smallestClass].some((figure) => typeof figure !== "number")) return null;
+  return /** @type {Figures} */ ({ rows: found, levels: { smallItemLevel, itemLevel }, rateCapGp, failsThrough, smallestClass });
 }
 
 /**
@@ -108,11 +109,12 @@ async function writeOrder(location, request) {
   if (!source.entry) return source.refusal;
   await ensureMarketClass(/** @type {never} */ (location));
   const judge = judgeDeclares(requestUserId);
+  const figures = enchantFigures();
   const casters = enchantersFor(location, source.entry.data, judge);
-  if (!casters) return printedError("researchByLevel");
+  if (!casters || !figures) return printedError("researchByLevel");
   const row = casters.find((caster) => caster.level === level) ?? casters[0];
   if (!row) return err("noEnchanter");
-  const plan = enchantPlan({ costCp: source.costCp, row, harder: Math.max(0, Math.floor(harder) || 0), ownComponents });
+  const plan = enchantPlan({ costCp: source.costCp, row, rateCapGp: figures.rateCapGp, harder: Math.max(0, Math.floor(harder) || 0), ownComponents });
   if (!plan) return printedError("researchByLevel");
   const { name: itemName } = /** @type {{name: string}} */ (source.entry.data);
   const gp = plan.upfrontCp / 100;
