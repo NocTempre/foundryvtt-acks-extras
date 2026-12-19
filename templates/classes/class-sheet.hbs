@@ -50,6 +50,21 @@
         {{#each attackChassisOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
       </select>
     </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-CLASSES.sheet.cleaves.label"}}</label>
+      <select name="system.cleaves.kind" aria-label="{{localize "ACKS-CLASSES.sheet.cleaves.label"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.cleaves.hint"}}">
+        {{#each cleaves.kindOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      {{#if cleaves.byLevel}}
+        <input name="system.cleaves.base" type="number" min="0" step="any" value="{{system.cleaves.base}}" placeholder="{{localize "ACKS-CLASSES.sheet.cleaves.base"}}" aria-label="{{localize "ACKS-CLASSES.sheet.cleaves.base"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.cleaves.base"}}" />
+        <input name="system.cleaves.per" type="number" min="0" step="any" value="{{system.cleaves.per}}" placeholder="{{localize "ACKS-CLASSES.sheet.cleaves.per"}}" aria-label="{{localize "ACKS-CLASSES.sheet.cleaves.per"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.cleaves.per"}}" />
+        <select name="system.cleaves.round" aria-label="{{localize "ACKS-CLASSES.sheet.cleaves.round"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.cleaves.round"}}">
+          {{#each cleaves.roundOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      {{else}}
+        <input name="system.cleaves.flat" type="number" min="0" step="any" value="{{system.cleaves.flat}}" placeholder="{{localize "ACKS-CLASSES.sheet.cleaves.flat"}}" aria-label="{{localize "ACKS-CLASSES.sheet.cleaves.flat"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.cleaves.flat"}}" />
+      {{/if}}
+    </div>
     <fieldset data-class-training>
       <legend>{{localize "ACKS-CLASSES.sheet.training.legend"}}</legend>
       <p class="hint">{{localize "ACKS-CLASSES.sheet.training.hint"}}</p>
@@ -164,11 +179,12 @@
           </div>
           {{#if values.length}}
           <table class="acks-extras-classes-table acks-extras-classes-table--rungs">
-            <tr><th>{{localize "ACKS-CLASSES.sheet.atLevel"}}</th><th>{{localize "ACKS-CLASSES.sheet.value"}}</th><th>{{localize "ACKS-CLASSES.sheet.text"}}</th><th></th></tr>
+            <tr><th>{{localize "ACKS-CLASSES.sheet.atLevel"}}</th><th>{{localize "ACKS-CLASSES.sheet.value"}}</th><th>{{localize "ACKS-CLASSES.sheet.outcome"}}</th><th>{{localize "ACKS-CLASSES.sheet.text"}}</th><th></th></tr>
             {{#each values}}
               <tr>
                 <td><input name="system.ladders.{{../index}}.values.{{index}}.atLevel" type="number" value="{{atLevel}}" aria-label="{{localize "ACKS-CLASSES.sheet.atLevel"}}" /></td>
                 <td><input name="system.ladders.{{../index}}.values.{{index}}.value" type="number" value="{{value}}" aria-label="{{localize "ACKS-CLASSES.sheet.value"}}" /></td>
+                <td><select name="system.ladders.{{../index}}.values.{{index}}.outcome" aria-label="{{localize "ACKS-CLASSES.sheet.outcome"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.outcomeHint"}}">{{#each outcomeOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></td>
                 <td><input name="system.ladders.{{../index}}.values.{{index}}.text" type="text" value="{{text}}" aria-label="{{localize "ACKS-CLASSES.sheet.text"}}" /></td>
                 <td><button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="ladders.{{../index}}.values" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.rung")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.rung")}}"><i class="fa-solid fa-xmark" inert></i></button></td>
               </tr>
@@ -277,7 +293,19 @@
             </select>
             <button type="button" class="acks-extras-classes-ctl acks-extras-classes-ctl--danger" data-action="rowDelete" data-array="casting" data-index="{{index}}" data-confirm="tradition" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}"><i class="fa-solid fa-trash" inert></i></button>
           </div>
-          {{#if spellListCount}}<p class="hint">{{localize "ACKS-CLASSES.sheet.casting.spellList" count=spellListCount}}</p>{{/if}}
+          <details class="acks-extras-classes-spelllist" data-accept-drop data-spell-list="{{index}}">
+            <summary>{{localize "ACKS-CLASSES.sheet.casting.spellList" count=spellListCount}}</summary>
+            <p class="hint">{{localize "ACKS-CLASSES.sheet.casting.spellListDrop"}}</p>
+            {{#each spellRows}}
+              <div class="acks-extras-classes-grid acks-extras-classes-grid--listspell">
+                {{#if name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{name}}</a>{{else}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved">{{ref}}</span>{{/if}}
+                <input class="acks-extras-classes-ref" name="system.casting.{{../index}}.spellList.{{index}}" type="text" value="{{ref}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}" />
+                <input type="number" min="0" step="1" data-list-level="{{ref}}" data-tradition="{{../index}}" value="{{level}}" aria-label="{{localize "ACKS-CLASSES.sheet.casting.listedLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}" />
+                <button type="button" class="acks-extras-classes-ctl" data-action="listSpellDelete" data-tradition="{{../index}}" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-xmark" inert></i></button>
+              </div>
+            {{/each}}
+            <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="casting.{{index}}.spellList" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateSpell")}}"><i class="fa-solid fa-plus" inert></i></button>
+          </details>
           <fieldset>
             <legend>{{localize "ACKS-CLASSES.sheet.casting.slots"}}
               <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="casting.{{index}}.slots" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.slotRow")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.slotRow")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
@@ -355,6 +383,8 @@
                          placeholder="{{localize 'ACKS-CLASSES.sheet.paths.optionLabel'}}" aria-label="{{localize 'ACKS-CLASSES.sheet.paths.optionLabel'}}" />
                   <input type="text" name="system.paths.{{../index}}.options.{{oIndex}}.key" value="{{key}}" class="acks-extras-classes-ref"
                          placeholder="{{localize 'ACKS-CLASSES.sheet.paths.key'}}" aria-label="{{localize 'ACKS-CLASSES.sheet.paths.key'}}" data-tooltip="{{localize 'ACKS-CLASSES.sheet.paths.key'}}" />
+                  <input type="text" name="system.paths.{{../index}}.options.{{oIndex}}.note" value="{{note}}"
+                         placeholder="{{localize 'ACKS-CLASSES.sheet.note'}}" aria-label="{{localize 'ACKS-CLASSES.sheet.note'}}" />
                   <button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="paths.{{../index}}.options" data-index="{{oIndex}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.pathOption")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.pathOption")}}"><i class="fa-solid fa-trash" inert></i></button>
                 </div>
                 <div class="acks-extras-classes-path-training">
@@ -392,12 +422,16 @@
         <p class="hint">{{localize "ACKS-CLASSES.sheet.templates.package.buildHint"}}</p>
       {{/if}}
       <input type="hidden" name="system.templateTable" value="{{system.templateTable}}" />
+      <div class="acks-extras-classes-row">
+        <label>{{localize "ACKS-CLASSES.sheet.templates.assumeInt"}}</label>
+        <input name="system.templatesAssumeIntBonus" type="number" min="0" step="1" value="{{system.templatesAssumeIntBonus}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.assumeInt"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.templates.assumeIntHint"}}" />
+      </div>
       {{#unless templatesEdit.length}}<p class="hint">{{localize "ACKS-CLASSES.sheet.templates.none"}}</p>{{/unless}}
       {{#each templatesEdit}}
         <div class="acks-extras-classes-template-edit" data-accept-drop data-template-row="{{index}}">
           <input type="hidden" name="system.templates.{{index}}.bundle" value="{{bundle}}" />
           <div class="acks-extras-classes-grid acks-extras-classes-grid--tplhead acks-extras-classes-caps" aria-hidden="true">
-            <span>{{localize "ACKS-CLASSES.sheet.templates.band"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.bandTo"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.name"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.annotation"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.caste"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.gp"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.enc"}}</span><span></span>
+            <span>{{localize "ACKS-CLASSES.sheet.templates.band"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.bandTo"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.name"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.annotation"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.caste"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.gp"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.sp"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.enc"}}</span><span></span>
           </div>
           <div class="acks-extras-classes-grid acks-extras-classes-grid--tplhead">
             <input name="system.templates.{{index}}.rollMin" type="number" value="{{rollMin}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.rollMin"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.templates.rollMin"}}" />
@@ -406,6 +440,7 @@
             <input name="system.templates.{{index}}.annotation" type="text" value="{{annotation}}" placeholder="{{localize "ACKS-CLASSES.sheet.templates.annotation"}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.annotation"}}" />
             <input name="system.templates.{{index}}.caste" type="text" value="{{caste}}" placeholder="{{localize "ACKS-CLASSES.sheet.templates.caste"}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.caste"}}" />
             <input name="system.templates.{{index}}.gp" type="number" value="{{gp}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.gp"}}" />
+            <input name="system.templates.{{index}}.sp" type="number" value="{{sp}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.sp"}}" />
             <input name="system.templates.{{index}}.enc" type="text" value="{{enc}}" placeholder="{{localize "ACKS-CLASSES.sheet.templates.enc"}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.enc"}}" />
             <button type="button" class="acks-extras-classes-ctl acks-extras-classes-ctl--danger" data-action="rowDelete" data-array="templates" data-index="{{index}}" data-confirm="template" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.template")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.template")}}"><i class="fa-solid fa-trash" inert></i></button>
           </div>
@@ -457,7 +492,7 @@
               <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="templates.{{index}}.items" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateItem")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.templateItem")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
             {{#if items.length}}
             <div class="acks-extras-classes-grid acks-extras-classes-grid--tplitem acks-extras-classes-caps" aria-hidden="true">
-              <span>{{localize "ACKS-CLASSES.sheet.templates.equipmentName"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.qty"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.baseRef"}}</span><span>{{localize "ACKS-CLASSES.sheet.note"}}</span><span></span>
+              <span>{{localize "ACKS-CLASSES.sheet.templates.equipmentName"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.qty"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.baseRef"}}</span><span>{{localize "ACKS-CLASSES.sheet.templates.cost"}}</span><span>{{localize "ACKS-CLASSES.sheet.note"}}</span><span></span>
             </div>
             {{/if}}
             {{#each items}}
@@ -470,6 +505,7 @@
                   {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{ref}}</span>{{/if}}
                   <input class="acks-extras-classes-ref" name="system.templates.{{../index}}.items.{{index}}.ref" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.templates.baseRefHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.baseRef"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.templates.baseRefHint"}}" />
                 </span>
+                <input name="system.templates.{{../index}}.items.{{index}}.cost" type="number" min="0" step="any" value="{{cost}}" aria-label="{{localize "ACKS-CLASSES.sheet.templates.cost"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.templates.costHint"}}" />
                 <input name="system.templates.{{../index}}.items.{{index}}.note" type="text" value="{{note}}" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}" />
                 <button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="templates.{{../index}}.items" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateItem")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.templateItem")}}"><i class="fa-solid fa-xmark" inert></i></button>
               </div>
@@ -549,7 +585,7 @@
       <fieldset>
         <legend>{{localize "ACKS-CLASSES.sheet.unresolved"}}</legend>
         <p class="hint">{{localize "ACKS-CLASSES.sheet.unresolvedHint"}}</p>
-        <p>{{#each unresolvedProfs}}<span class="acks-extras-classes-chip">{{this}}</span>{{/each}}</p>
+        <p>{{#each unresolvedProfs}}<span class="acks-extras-classes-chip">{{this}}<button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="unresolvedProfs" data-index="{{@index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=this}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=this}}"><i class="fa-solid fa-xmark" inert></i></button></span>{{/each}}</p>
       </fieldset>
     {{/if}}
   </section>

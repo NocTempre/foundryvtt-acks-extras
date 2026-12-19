@@ -35,6 +35,9 @@ const CLASS = "acks-monsters-kit";
 /** The three lists of `suits` the group edits, in the order it draws them. */
 const LISTS = ["variants", "roles", "troops"];
 
+/** The figures of `stat` a kit gives its wearer: a blank box leaves the creature's own standing. */
+const FIGURES = ["ac", "damage", "move", "morale"];
+
 /** Scroll offsets read before a render, put back once the group is in. */
 const pendingScroll = new WeakMap();
 
@@ -89,6 +92,7 @@ function build(doc, item, app) {
   cite.dataset.field = "cite";
   cite.setAttribute("data-tooltip-text", say("kits.suit.citeHint"));
   section.append(labelled(doc, say("kits.suit.cite"), cite));
+  section.append(...statFields(doc, kit.stat, editable));
 
   section.append(make(doc, "div", `${CLASS}__sub`, say("kits.suit.suitsHeading")));
   section.append(make(doc, "p", `${CLASS}__hint`, say("kits.suit.suitsHint")));
@@ -116,6 +120,43 @@ function build(doc, item, app) {
     section.append(box);
   }
   return wire(section, item);
+}
+
+/** The controls of what the kit gives a creature it is put on: its troop type, its figures and a note. */
+function statFields(doc, stat, editable) {
+  const troop = make(doc, "select");
+  troop.dataset.field = "stat.troop";
+  const rows = importedOrganisation().troops.rows.map((r) => ({ value: r.key, label: r.label }));
+  const stored = stat?.troop ?? "";
+  if (stored && !rows.some((r) => r.value === stored)) rows.unshift({ value: stored, label: stat?.label || stored });
+  for (const { value, label } of [{ value: "", label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows]) {
+    const option = make(doc, "option", "", label);
+    option.value = value;
+    option.selected = value === stored;
+    troop.append(option);
+  }
+  troop.disabled = !editable;
+  const fields = [labelled(doc, say("kits.suit.stat.troop"), troop)];
+  for (const key of [...FIGURES, "note"]) {
+    const input = make(doc, "input");
+    input.type = key === "note" ? "text" : "number";
+    input.step = "any";
+    input.value = stat?.[key] ?? "";
+    input.disabled = !editable;
+    input.dataset.field = `stat.${key}`;
+    fields.push(labelled(doc, say(`kits.suit.stat.${key}`), input));
+  }
+  return [make(doc, "div", `${CLASS}__sub`, say("kits.suit.stat.heading")), make(doc, "p", `${CLASS}__hint`, say("kits.suit.stat.hint")), ...fields];
+}
+
+/** Write one control of the kit's stat side; a kit left with none of it stores null, as an offered bundle starts. */
+async function writeStat(item, flag, key, target) {
+  const stat = { ...kitOf(item)?.stat };
+  if (key === "troop") Object.assign(stat, { troop: target.value, label: target.value ? target.selectedOptions[0].textContent : "" });
+  else if (key === "note") stat.note = target.value.trim();
+  else stat[key] = target.value === "" ? null : Number(target.value);
+  const says = stat.troop || stat.note || FIGURES.some((k) => Number.isFinite(stat[k]));
+  await item.update({ [`${flag}.stat`]: says ? { role: STANDARD_ROLE, ...stat } : null });
 }
 
 /**
@@ -220,6 +261,7 @@ async function write(item, field, target) {
   } else if (field === "variantAdd") {
     if (target.value) await addVariant(item, target.value);
   } else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
+  else if (field.startsWith("stat.")) await writeStat(item, flag, field.slice(5), target);
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);
     await item.update({ [`${flag}.${field}`]: ticked });

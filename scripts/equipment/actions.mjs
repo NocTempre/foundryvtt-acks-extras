@@ -491,6 +491,28 @@ export async function setGearRelief(item, value) {
 }
 
 /**
+ * Declare which carrying device a piece of gear is.
+ * @param {Item} item
+ * @param {string} kind `ITEM_FLAGS.HARNESS`, `ITEM_FLAGS.BOWQUIVER`, or blank for neither
+ */
+export async function setCarryingDevice(item, kind) {
+  const flags = [ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER];
+  await item.update(Object.fromEntries(flags.map((flag) => [`flags.${MODULE_ID}.${flag}`, flag === kind])));
+}
+
+/**
+ * Declare what a loaded bowquiver counts as, in items (sixths of a stone). Blank is unstated, and weighs its parts.
+ * @param {Item} item
+ * @param {string} value
+ */
+export async function setGearLoaded(item, value) {
+  const raw = value.trim();
+  const loaded6 = raw === "" ? null : Math.max(0, Number(raw));
+  if (raw !== "" && !Number.isFinite(loaded6)) return;
+  await item.update({ [`flags.${MODULE_ID}.${FLAG_GEAR}.loaded6`]: loaded6 });
+}
+
+/**
  * Wear or remove a piece of gear that core cannot equip.
  *
  * Routed through the lib's `setWorn`, which writes whichever store the item's

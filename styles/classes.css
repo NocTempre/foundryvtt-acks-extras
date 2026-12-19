@@ -215,7 +215,7 @@
    and every caption to its left drifts off the field it names. One control
    is 1.6em, a checkbox with its word 4em, a pair of controls 3.5em. */
 .acks-extras-classes-grid--tplhead {
-  grid-template-columns: 3.5em 3.5em minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 3.5em minmax(0, 1fr) 1.6em;
+  grid-template-columns: 3.5em 3.5em minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 3.5em 3.5em minmax(0, 1fr) 1.6em;
 }
 
 .acks-extras-classes-grid--tplability {
@@ -223,11 +223,15 @@
 }
 
 .acks-extras-classes-grid--tplitem {
-  grid-template-columns: minmax(0, 2fr) 3.5em minmax(0, 1.4fr) minmax(0, 1fr) 1.6em;
+  grid-template-columns: minmax(0, 2fr) 3.5em minmax(0, 1.4fr) 4em minmax(0, 1fr) 1.6em;
 }
 
 .acks-extras-classes-grid--tplspell {
   grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) 4em 1.6em;
+}
+
+.acks-extras-classes-grid--listspell {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 3.5em 1.6em;
 }
 
 .acks-extras-classes-grid--award {

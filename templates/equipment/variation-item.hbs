@@ -1,5 +1,16 @@
 <section class="standard-form acks-extras-variation-body">
 
+  <div class="acks-extras-variation-head">
+    <img class="acks-extras-variation-img" src="{{item.img}}" alt="{{item.name}}" data-edit="img" data-action="editImage"
+         data-tooltip="" aria-label="{{localize 'ACKS-EQUIPMENT.variations.imageHint'}}" />
+    <div class="acks-extras-variation-fields">
+      <div class="form-group">
+        <label>{{localize 'ACKS-EQUIPMENT.variations.field.name'}}</label>
+        <input type="text" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}/>
+      </div>
+    </div>
+  </div>
+
   <fieldset>
     <legend>{{localize 'ACKS-EQUIPMENT.variations.legendWhat'}}</legend>
 

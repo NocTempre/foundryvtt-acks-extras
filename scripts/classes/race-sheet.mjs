@@ -1,6 +1,7 @@
-/* global foundry, fromUuid */
-import { MODULE_ID } from "./constants.mjs";
-import { refName } from "./registry.mjs";
+/* global foundry, fromUuid, game */
+import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS } from "./constants.mjs";
+import { refName, classByKey } from "./registry.mjs";
+import { builderTables } from "./builder.mjs";
 import { refOf } from "./grants.mjs";
 import { sourceOf } from "../lib/source-stamp.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
@@ -14,7 +15,8 @@ const { ItemSheetV2 } = foundry.applications.sheets;
 /**
  * The race constructor sheet, the editable face of `acks-extras.race`: identity,
  * attribute minimums, the racial-value ladder (each rung an XP cost, a level cap
- * and the powers it grants), and always-on traits. Rung power lists and the
+ * and the powers it grants), always-on traits, languages, and what the race
+ * changes in a class build. Rung power lists and the
  * traits list accept ability drops; nothing is offered from a catalogue.
  */
 export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
@@ -78,6 +80,17 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       ref: row.ref,
       refName: refName(row.ref, this),
     }));
+
+    context.languageRows = (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref }));
+    context.magicTypeKeys = Object.keys(builderTables()?.magicTypes ?? {});
+    const everyChassis = game.i18n.localize(`${LANG_PREFIX}.race.everyChassis`);
+    const named = (key) => classByKey(key)?.name ?? key;
+    const chassis = [["", everyChassis], ...CHASSIS_KEYS.map((k) => [k, named(k)]), ["crusaderThief", `${named("crusader")} / ${named("thief")}`]];
+    context.postEight = (sys.postEight ?? []).map((row, index) => ({
+      index,
+      delta: row.delta,
+      chassisOptions: chassis.map(([value, label]) => ({ value, label, selected: value === row.chassis })),
+    }));
     return context;
   }
 
@@ -91,6 +104,8 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     "values": (sys) => ({ value: (sys.values?.at(-1)?.value ?? -1) + 1 }),
     "minimumAttributes": () => ({}),
     "traits": () => ({}),
+    "languages.granted": () => "",
+    "postEight": () => ({}),
     "values.N.powers": () => "",
   };
 

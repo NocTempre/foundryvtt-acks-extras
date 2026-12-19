@@ -38,7 +38,8 @@ import { builderFigures, settledFigures } from "./builder-panel.mjs";
 import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
-import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
+import { ATTRIBUTES, ITEM_TYPE, RUNG_OUTCOMES, VALUE_ROUNDING } from "../lib/vocab.mjs";
+import { listedLevel } from "../magic/spell-logic.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
@@ -107,6 +108,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       templatesDetach: ClassSheet.#onTemplatesDetach,
       templateOpen: ClassSheet.#onTemplateOpen,
       templateUnbind: ClassSheet.#onTemplateUnbind,
+      listSpellDelete: ClassSheet.#onListSpellDelete,
     },
   };
 
@@ -217,6 +219,12 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     const chassis = Object.fromEntries(CHASSIS_KEYS.map((k) => [k, { label: classByKey(k)?.name ?? k }]));
     context.saveChassisOptions = optionsOf(chassis, sys.saveChassis, { blankLabel: chassisBlank });
     context.attackChassisOptions = optionsOf(chassis, sys.attackChassis, { blankLabel: chassisBlank });
+    const cleaveKind = sys.cleaves?.kind ?? "flat";
+    context.cleaves = {
+      kindOptions: ["flat", "perLevel"].map((value) => ({ value, label: game.i18n.localize(`${LANG_PREFIX}.sheet.cleaves.kind.${value}`), selected: value === cleaveKind })),
+      byLevel: cleaveKind === "perLevel",
+      roundOptions: optionsOf(VALUE_ROUNDING, sys.cleaves?.round, { blankLabel: "—" }),
+    };
     context.keyAttributes = Object.entries(ATTRIBUTES).map(([value, def]) => ({
       value,
       label: def.label ?? value,
@@ -260,7 +268,11 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       index,
       key: ladder.key,
       label: ladder.label,
-      values: (ladder.values ?? []).map((rung, rungIndex) => ({ index: rungIndex, ...rung })),
+      values: (ladder.values ?? []).map((rung, rungIndex) => ({
+        index: rungIndex,
+        ...rung,
+        outcomeOptions: optionsOf(RUNG_OUTCOMES, rung.outcome, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.outcomeThrow`) }),
+      })),
     }));
 
     // --- languages (RR §I.10): what the class speaks, and how many it may
@@ -307,9 +319,9 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       levelCapOptions: ladderOptionsOf(sys.ladders, t.levelCap),
       kindOptions: optionsOf(CASTING_KINDS, t.kind),
       repertoireOptions: optionsOf(REPERTOIRE_KINDS, t.repertoire, { blankLabel: "—" }),
-      // The printed list the picker narrows to, by count: the references
-      // themselves are written by the importer and read by the picker.
+      // The list the picker narrows to, and the level the class lists each spell at.
       spellListCount: (t.spellList ?? []).length,
+      spellRows: (t.spellList ?? []).map((ref, rowIndex) => ({ index: rowIndex, ref, name: ref ? refName(ref, this) : null, level: listedLevel(t, ref) })),
       slots: (t.slots ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
       pool: (t.pool ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
     }));
@@ -339,6 +351,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
               oIndex,
               key: o.key,
               label: o.label,
+              note: o.note,
               weapons: (o.training?.weapons ?? []).join(", "),
               styles: (o.training?.styles ?? []).join(", "),
               words: trainingWords(o.training),
@@ -366,6 +379,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
         annotation: t.annotation,
         caste: t.caste,
         gp: t.gp,
+        sp: t.sp,
         enc: t.enc,
         bundle: t.bundle,
         bundleName: bundleDoc?.name ?? null,
@@ -501,6 +515,28 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     await this.item.update({ "system.templates": templates });
   }
 
+  /** Take one spell, and the level it is listed at, off a tradition's list. */
+  static async #onListSpellDelete(event, target) {
+    await this.submit();
+    const casting = this.item.system.toObject().casting ?? [];
+    const tradition = casting[Number(target.dataset.tradition)];
+    if (!tradition) return;
+    const [ref] = tradition.spellList.splice(Number(target.dataset.index), 1);
+    tradition.spellLevels = tradition.spellLevels.filter((row) => row.ref !== ref);
+    await this.item.update({ "system.casting": casting });
+  }
+
+  /** Write the level a tradition lists a spell at; a blank box lists it at the spell's own. */
+  async #writeListedLevel(input) {
+    const { listLevel: ref, tradition: index } = input.dataset;
+    const casting = this.item.system.toObject().casting ?? [];
+    const tradition = casting[Number(index)];
+    if (!tradition || !ref) return;
+    const others = tradition.spellLevels.filter((row) => row.ref !== ref);
+    tradition.spellLevels = input.value === "" ? others : [...others, { ref, level: Number(input.value) }];
+    await this.item.update({ "system.casting": casting });
+  }
+
   /* Row templates a fresh array entry starts from; the schema's own initials
    * fill everything not named here. String lists push "" (a blank ref row).
    * Nested-array paths are keyed with N standing for any index
@@ -523,6 +559,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     "paths": () => ({ key: "", label: "", source: "", options: [] }),
     "paths.N.options": () => ({ key: "", label: "", training: { weapons: [], armour: "", styles: [] } }),
     "casting.N.slots": () => ({ atLevel: 1 }),
+    "casting.N.spellList": () => "",
     "casting.N.pool": () => ({ atLevel: 1 }),
     "templates.N.items": () => ({ qty: 1 }),
     "templates.N.abilities": () => ({ rank: 1 }),
@@ -547,6 +584,12 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     keyboardTabs(this.element);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);
+    for (const input of this.element.querySelectorAll("[data-list-level]")) {
+      input.addEventListener("change", (event) => {
+        event.stopPropagation();
+        void this.#writeListedLevel(input);
+      });
+    }
     new foundry.applications.ux.DragDrop.implementation({
       dropSelector: "[data-accept-drop]",
       callbacks: { drop: this.#onDrop.bind(this) },
@@ -585,9 +628,17 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     if (!dropped) return;
     const templateRow = event.target.closest("[data-template-row]");
     if (templateRow) return this.#dropOnTemplate(event, templateRow, dropped);
-    if (dropped.type !== ITEM_TYPE.ability) return rejectDrop(dropped, "abilityDoc");
     const ref = refOf(dropped);
     const zone = event.target.closest("[data-accept-drop]");
+    if (zone?.dataset.spellList != null) {
+      if (dropped.type !== ITEM_TYPE.spell) return rejectDrop(dropped, "templateSpell");
+      const casting = this.item.system.toObject().casting ?? [];
+      const spells = casting[Number(zone.dataset.spellList)]?.spellList;
+      if (!spells || spells.includes(ref)) return;
+      spells.push(ref);
+      return void (await this.item.update({ "system.casting": casting }));
+    }
+    if (dropped.type !== ITEM_TYPE.ability) return rejectDrop(dropped, "abilityDoc");
     const list = zone?.dataset.list;
     const sys = this.item.system.toObject();
     if (list === "classProfs" || list === "powers") {

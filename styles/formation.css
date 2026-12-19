@@ -4213,6 +4213,7 @@
   font-size: var(--acks-fs-banner);
 }
 
+.acks-extras-trap-sheet .acks-extras-hazard-head,
 .acks-extras-hazard-sheet .acks-extras-hazard-head {
   display: flex;
   gap: 0.75em;
@@ -4220,6 +4221,7 @@
   margin-bottom: 0.4em;
 }
 
+.acks-extras-trap-sheet .acks-extras-hazard-img,
 .acks-extras-hazard-sheet .acks-extras-hazard-img {
   flex: 0 0 auto;
   width: 6em;
@@ -4230,6 +4232,7 @@
   cursor: pointer;
 }
 
+.acks-extras-trap-sheet .acks-extras-hazard-fields,
 .acks-extras-hazard-sheet .acks-extras-hazard-fields {
   flex: 1 1 auto;
   min-width: 0;

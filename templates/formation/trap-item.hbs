@@ -1,5 +1,16 @@
 <section class="standard-form acks-extras-trap-body">
 
+  <div class="acks-extras-hazard-head">
+    <img class="acks-extras-hazard-img" src="{{item.img}}" alt="{{item.name}}" data-edit="img" data-action="editImage"
+         data-tooltip="" aria-label="{{localize 'ACKS-FORMATION.HAZARD.imageHint'}}" />
+    <div class="acks-extras-hazard-fields">
+      <div class="form-group">
+        <label>{{localize 'ACKS-FORMATION.HAZARD.field.name'}}</label>
+        <input type="text" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}/>
+      </div>
+    </div>
+  </div>
+
   <fieldset>
     <legend>{{localize 'ACKS-FORMATION.traps.legendWhat'}}</legend>
 

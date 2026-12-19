@@ -27,7 +27,7 @@ import { shieldVariantKeys, shieldVariantsSource } from "../overlays/shield-vari
 import { gearRulesKnown, shieldFormsTableFigure } from "../gear-rules-figure.mjs";
 import {
   setMasterwork, masterworkTiersFor, scavengeItem, clearScavenged, setScavengedRow, scavengedOptions,
-  setShieldVariant, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
+  setShieldVariant, setGearSlotList, setGearAccess, setGearRelief, setCarryingDevice, setGearLoaded, SLOT_AUTO,
   setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory,
 } from "../actions.mjs";
 import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
@@ -491,6 +491,29 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     if (!source) note(loc("props.slotCapacity", { n: cap, slot }));
     else if (source.state === "override") note(loc("props.slotCapacityRead", { n: cap, slot, source: loc("props.slotCapacityJudge") }));
     else if (source.cite) note(loc("props.slotCapacityRead", { n: cap, slot, source: source.cite }));
+  }
+
+  // A CARRYING DEVICE — a harness relieves its wearer of weight, and a loaded
+  // bowquiver counts as one stated figure. Offered for gear that is worn or
+  // holds things.
+  const device = [ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER].find((flag) => item.getFlag(MODULE_ID, flag)) ?? "";
+  if (item.type === ITEM_TYPE.item && (device || effective.length || isContainer(item))) {
+    row("ACKS-EQUIPMENT.props.device", select(
+      ["", ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER].map((value) => ({ value, label: loc(`props.deviceKind.${value || "none"}`) })),
+      device,
+      (v) => setCarryingDevice(item, v),
+    ));
+  }
+  if (device === ITEM_FLAGS.BOWQUIVER) {
+    const loadedBox = el("input", "acks-input acks-input--line acks-nums acks-extras-item-sheet__prop-input");
+    loadedBox.type = "number";
+    loadedBox.min = "0";
+    loadedBox.step = "1";
+    loadedBox.placeholder = loc("props.reliefNone");
+    loadedBox.disabled = !editing;
+    loadedBox.value = String(gearOf(item).loaded6 ?? "");
+    onChange(loadedBox, () => setGearLoaded(item, loadedBox.value));
+    row("ACKS-EQUIPMENT.props.loaded", loadedBox);
   }
 
   // WHAT A HARNESS SECURES — the book's figure, read from the item's own text
