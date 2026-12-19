@@ -4410,6 +4410,11 @@
         "named": "Named",
         "appearance": "Appearance"
       },
+      "affix": {
+        "auto": "Before if one word, after if more",
+        "prefix": "Before, as in Fine Rope",
+        "suffix": "After a comma, as in Rope, Fine"
+      },
       "legendWhat": "What it is",
       "legendChanges": "What it changes",
       "legendCost": "What it costs",
@@ -4419,6 +4424,7 @@
         "name": "Name",
         "key": "Key",
         "kind": "Kind",
+        "affix": "In the item's name",
         "appliesTo": "Applies to",
         "supersedes": "Supersedes",
         "bonus": "Attack bonus",
@@ -4868,7 +4874,9 @@
         "add": "Add",
         "addHint": "Make a variation by hand — published ones are dragged on.",
         "none": "None applied",
-        "newName": "New variation"
+        "newName": "New variation",
+        "displayName": "Shown as",
+        "displayNameHint": "What this item is called in the inventory, attacks and chat. Leave blank for its own name with its variations."
       },
       "grant": {
         "attackMelee": "melee attack throw",

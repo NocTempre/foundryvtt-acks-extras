@@ -538,6 +538,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // Currency is never appraised, so it is offered no mode to be put in.
       valueModes: coin ? [] : VALUE_MODES.map((k) => ({ key: k, on: (snap.valueMode ?? "priced") === k })),
       variations,
+      displayName: /** @type {unknown} */ (snap.displayName) ?? null,
       // Drawn on every held item the seat owns, the pencil off included, so its presence says nothing of what is concealed.
       examine: editable && snap.examine?.held ? examineView(snap.examine.options) : null,
       holds: Boolean(container?.holds),

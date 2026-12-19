@@ -1,8 +1,8 @@
 // @ts-check
 /**
  * A class kit's gear is the library's own item with the kit's printed wording inside it as a variation, in title case and without the item's own name:
- * from Build packages, through the Scores Generator, to the inventory row, an equip and a put-away, and the attack's dialog
- * and card. A thing bundled in twenties arrives as twenty pieces. Every name is the test's own and carries its tag.
+ * from Build packages, through the Scores Generator, to the inventory row, an equip and a put-away, the attack's dialog
+ * and card, and a name of the player's own. A thing bundled in twenties arrives as twenty pieces. Every name is the test's own and carries its tag.
  */
 // owner-asked: "Live walks are approved"
 import * as fixtures from "../fixtures.mjs";
@@ -46,7 +46,7 @@ const line = (ref, name, qty) => ({ ref, name, qty, note: "", cost: null, choice
 test("a kit's worded gear arrives as the library item with its wording inside, counted as printed, and an attack names both", { annotation: { type: "replaces", description: "classes-kit-descriptors" } }, async ({ judge, ledger }) => {
   // Opens with a capital, so the title case a wording takes leaves the tag as it is.
   const tag = `K${tagOf()}`;
-  const [blade, quiver, printed, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}, ${PIECES} arrows`, `Old Notched Kit Blade X-${tag}`, `Old Notched X-${tag}`];
+  const [blade, quiver, printed, worded] = [`Kit blade ${tag}`, `Kit quiver ${tag}, ${PIECES} arrows`, `Old Notched ${tag}q Kit Blade ${tag}`, `Old Notched ${tag}q`];
   const keep = async () => {
     for (const { uuid, kind } of await tagged(judge, tag)) await ledger.track(uuid, kind);
   };
@@ -58,7 +58,7 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
       key: `kit${tag}`, hitDie: "1d6", levels: [{ level: 1, xp: 0, title: "", hd: "1d6" }],
       templates: [{
         rollMin: 1, rollMax: 18, name: `Kit ${tag}`, annotation: "", caste: "", abilities: [],
-        items: [line(`uuid:${edge.uuid}`, printed.toLowerCase().replace(tag.toLowerCase(), tag), 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
+        items: [line(`uuid:${edge.uuid}`, printed.toLowerCase().replaceAll(tag.toLowerCase(), tag), 2), line(`uuid:${shafts.uuid}`, quiver, PIECES)],
         spells: [], gp: null, sp: null, enc: "", alt: "", bundle: "",
       }],
     },
@@ -119,7 +119,7 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   }
 
   // The attack: its dialog and the one card more that it posts name the item with its wording.
-  const full = `${blade} (${worded})`;
+  const full = `${worded} ${blade}`;
   await card(judge, full);
   const cards = judge.locator("#chat [data-message-id]").filter({ hasText: full });
   const before = await cards.count();
@@ -127,5 +127,18 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   await expect(ask).toContainText(full);
   await ask.locator('button[type="submit"]').click();
   await expect(cards).toHaveCount(before + 1);
+
+  // The player's own name stands in the row's place of both, and a blank one gives them back.
+  const item = await openSheet(judge, `${actor.uuid}.Item.${id}`);
+  await tab(item, "details");
+  await item.locator('[data-action="edit"]').click();
+  const shownAs = item.locator('input[name="flags.acks-extras.displayName"]');
+  await expect(shownAs).toHaveAttribute("placeholder", full);
+  const called = row.locator('[data-action="itemEdit"]').first();
+  for (const [typed, reads] of [[`Named ${tag}`, `Named ${tag}`], ["", full]]) {
+    await shownAs.fill(typed ?? "");
+    await shownAs.press("Tab");
+    await expect(called).toHaveText(reads ?? "");
+  }
   await keep();
 });

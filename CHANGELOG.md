@@ -30,7 +30,8 @@ Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.
 
 ### Changed
 
-- **Gear from a class's starting kit is now your library's own item, with the page's wording as a variation on it, in title case.** A character gets the plain weapon, and the inventory shows in italics after the name what the page adds to it: a page's sturdy leather armor is Leather Armor, *Sturdy*, and a wording that only repeats the name is left out. Attack rolls, chat cards and the character sheet's **Rolls** tab add an item's variations to its name in brackets, masterwork and silvered ones included; a variation hidden from the players is left out. A kit that prints a pair of weapons now gives two, in one row.
+- **A player can set what an item is called.** On the item sheet, the **Shown as** field under Variations on the **Details** tab, once the sheet's pencil is pressed, gives the name the inventory, attacks and chat use. Left blank, the item keeps its own name with its variations. A variation's own sheet says whether it reads before the name or after it (**In the item's name**).
+- **Gear from a class's starting kit is now your library's own item, with the page's wording as a variation on it, in title case.** A character gets the plain weapon, and the inventory shows in italics what the page adds to its name: before it as in *Sturdy* Leather Armor, or after a comma as in Rope, *Frayed at One End*. A wording that only repeats the name is left out. How many a row holds now stands in the corner of its picture instead of after the name, and what is left of a bundle stands at the start of the line under the name. Attack rolls, chat cards and the character sheet's **Rolls** tab add an item's variations to its name the same way, masterwork and silvered ones included; a variation hidden from the players is left out. A kit that prints a pair of weapons now gives two, in one row.
 
 ### Fixed
 

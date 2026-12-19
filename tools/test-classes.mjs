@@ -1233,7 +1233,7 @@ const {
   planKitEntry,
   buildGearData,
 } = await import("../scripts/classes/template-packages.mjs");
-const { plainNameMatch, wordingBeside } = await import("../scripts/lib/name-match.mjs");
+const { plainNameMatch, wordingParts, nameWith } = await import("../scripts/lib/name-match.mjs");
 const { setPath } = await import("../scripts/lib/dotted-path.mjs");
 
 const { pathGroups, pathOptions, chosenOption, pathTrainingChanges, unansweredGroups, templateSelection, templateOptionKey }
@@ -1333,11 +1333,10 @@ await atest("a kit entry is a copy of its base under the base's name, with the p
     assert.equal(made.data.name, "Loaf", "named by what it is");
     assert.deepEqual([made.data.system.quantity, made.data.system.cost], [2, 5], "the printed count and price");
     assert.deepEqual(made.data.flags["acks-extras"], stamp, "the base's identity and the sizes its page gave");
-    assert.equal(made.variation.name, "Mossy", "what one unit's description adds to the name");
-    assert.equal(made.variation.system.key, "descriptor.printed");
-    assert.ok(!made.variation.flags["acks-extras"].templatePart, "inside an item it stands for nothing");
+    assert.deepEqual(made.variations.map((v) => [v.name, v.system.affix, v.system.key]), [["Mossy", "prefix", "descriptor.printed"]], "what one unit's description adds to the name");
+    assert.ok(!made.variations[0].flags["acks-extras"].templatePart, "inside an item it stands for nothing");
     const priced = await buildGearData({ name: "loaf", qty: 1, cost: 5, ref: "def.test" }, { base });
-    assert.equal(priced.variation, null, "a wording that only repeats the name is left out");
+    assert.deepEqual(priced.variations, [], "a wording that only repeats the name is left out");
     assert.equal(priced.data.system.cost, 5);
   } finally {
     globalThis.foundry = saved;
@@ -1448,9 +1447,9 @@ test("a package never consumes the imports it points at", () => {
 
 test("a plain entry names its base and nothing else", () => {
   const torch = { name: "Torch", uuid: "Item.torch", system: { cost: 1 } };
-  assert.equal(wordingBeside("Kit Share Flask Daubed with Moss", "Kitshare flask"), "Daubed with Moss", "a name spelled in two words is still the name");
+  assert.equal(nameWith("Kitshare flask", wordingParts("Round Kit Share Flask Daubed with Moss", "Kitshare flask")), "Round Kitshare flask, Daubed with Moss", "a side each, and a name spelled in two words is still the name");
   assert.equal(plainNameMatch("Torches", "Torch"), true, "the base's plural");
-  assert.deepEqual(["1 Lb Kitshare Moss", "Kitshare Moss (Dried)"].map((w) => wordingBeside(w, "Moss, kitshare")), ["", "Dried"]);
+  assert.deepEqual(["1 Lb Kitshare Moss", "Kitshare Moss (Dried)", "Jar of Kitshare Moss"].map((w) => nameWith("Moss", wordingParts(w, "Moss, kitshare"))), ["Moss", "Moss, Dried", "Moss, Jar"]);
   assert.equal(plainNameMatch("Torch, oiled", "Torch"), false, "an embellished name is a skin");
   assert.equal(plainNameMatch("Waterskin", "Waterskin/Wineskin"), false, "a slash variant is not plain");
   assert.equal(plainNameMatch("", ""), false);

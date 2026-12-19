@@ -41,6 +41,7 @@ import { snapshotItem, SHEET_FLAGS, PER_STONE_PATH } from "./snapshot.mjs";
 import { foldProvisionForm } from "./provision-fields.mjs";
 import { foldChargesForm } from "./charges-fields.mjs";
 import { foldWeatherForm } from "./weather-fields.mjs";
+import { foldDisplayName } from "./display-name.mjs";
 import { buildItemSheetModel, togglePin, KNOW_STEPS, VALUE_MODES } from "./view-model.mjs";
 import { rollById, rollIds } from "./rolls.mjs";
 import { bindScene, unbindScene, updateFromExploration, chartScene } from "./chart.mjs";
@@ -321,6 +322,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     if (cap === "" || cap === null) {
       foundry.utils.setProperty(data, `flags.${MODULE_ID}.gear.capacity`, null);
     }
+    foldDisplayName(/** @type {object} */ (data), /** @type {Item.Stored} */ (this.item));
     // The Provision fields: a blank control clears its key, the last one clears the flag.
     foldProvisionForm(data, this.item.getFlag(MODULE_ID, "provision"));
     // The Charges fields: whole numbers, and a blank control writes nothing.
@@ -939,21 +941,25 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
   static async #onKnowStep(event, target) {
     const step = KNOW_STEPS.find((s) => String(s.n) === target.dataset.step);
     if (!step) return;
+    /** @type {object} */
     const f = this.item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
     await this.item.setFlag(MODULE_ID, MARKETS_FLAG, markIdentified(f, step.key));
   }
 
   static async #onToggleDetected() {
+    /** @type {object} */
     const f = this.item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
     await this.item.setFlag(MODULE_ID, MARKETS_FLAG, toggleDetected(f));
   }
 
   static async #onToggleCursed() {
+    /** @type {object} */
     const f = this.item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
     await this.item.setFlag(MODULE_ID, MARKETS_FLAG, toggleCursed(f));
   }
 
   static async #onToggleCurseKnown() {
+    /** @type {object} */
     const f = this.item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
     await this.item.setFlag(MODULE_ID, MARKETS_FLAG, toggleCurseKnown(f));
   }

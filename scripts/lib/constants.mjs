@@ -113,6 +113,8 @@ export const LAIR_LANG_PREFIX = `${LANG_PREFIX}.lair`;
 export const ORG_LANG_PREFIX = `${LANG_PREFIX}.org`;
 /** The flag key naming what a document is a part of (`classes/registry.mjs` `templatePartOf`). */
 export const FLAG_TEMPLATE_PART = "templatePart";
+/** The flag holding the name an item's owner gave it, shown instead of the one its variations make. */
+export const FLAG_DISPLAY_NAME = "displayName";
 /** The Item sub-type a variation document is — one way an item differs from its plain self. */
 export const VARIATION_TYPE = `${MODULE_ID}.variation`;
 

@@ -31,6 +31,15 @@
     </div>
 
     <div class="form-group">
+      <label>{{localize 'ACKS-EQUIPMENT.variations.field.affix'}}</label>
+      <select name="system.affix" {{#unless editable}}disabled{{/unless}}>
+        {{#each affixChoices}}
+          <option value="{{this.value}}" {{#if (eq this.value ../system.affix)}}selected{{/if}}>{{this.label}}</option>
+        {{/each}}
+      </select>
+    </div>
+
+    <div class="form-group">
       <label>{{localize 'ACKS-EQUIPMENT.variations.field.appliesTo'}}</label>
       <string-tags name="system.appliesTo" value="{{appliesToValue}}" placeholder="{{baseTypeHint}}"
                    {{#unless editable}}disabled{{/unless}}></string-tags>

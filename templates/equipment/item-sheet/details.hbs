@@ -50,6 +50,12 @@
         <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.none'}}</span>
         {{/each}}
       </div>
+      {{#if (and details.displayName (or editing details.displayName.own))}}
+      <label class="acks-extras-item-sheet__field">
+        <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.displayName'}}</span>
+        <input class="acks-input acks-input--line" type="text" name="flags.acks-extras.displayName" value="{{details.displayName.own}}" placeholder="{{details.displayName.made}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.variations.displayNameHint'}}" {{disabled (not editing)}}>
+      </label>
+      {{/if}}
       {{#if details.examine}}
       <div class="acks-row acks-row--wrap acks-extras-item-sheet__examine">
         <label class="acks-extras-item-sheet__field is-grow">

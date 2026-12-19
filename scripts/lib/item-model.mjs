@@ -5,10 +5,11 @@
  * rather than a per-module type list.
  */
 
-import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
+import { MODULE_ID, FLAG_DISPLAY_NAME, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
 import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ACTOR_TYPE, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
 import { containedInOf, isDescriptor, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { getPath, setPath } from "./dotted-path.mjs";
+import { nameSides, nameWith } from "./name-match.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { keyedLanes } from "./lanes.mjs";
@@ -465,20 +466,53 @@ export function descriptorsFor(item) {
 export const descriptionOf = (item) => contentsIn(item).filter((v) => isDescriptor(v) && !Reflect.get(v.system, "hidden")).map((v) => v.name).join(", ");
 
 /**
- * What an item is called where it is referred to: its name, then the variations
- * on it in brackets. Left out are one the players are not shown, whoever asks
- * (a card is read by all), and one the name already says.
+ * The variations an item's name takes in. Left out are one the players are not
+ * shown, whoever asks (a card is read by all), and one the name already says.
+ * @param {Item.Stored} item
+ * @returns {import("./name-match.mjs").NamePart[]}
+ */
+function partsOf(item) {
+  const name = item.name.toLowerCase();
+  return contentsIn(item)
+    .filter((v) => v.type === VARIATION_TYPE && !Reflect.get(v.system, "hidden") && !name.includes(v.name.toLowerCase()))
+    .map((v) => ({ name: v.name, affix: String(Reflect.get(v.system, "affix") ?? "") }));
+}
+
+/**
+ * The name an item's owner gave it, or "".
+ * @param {Item.Stored} item
+ * @returns {string}
+ */
+export function ownNameOf(item) {
+  const own = getPath(item, `flags.${MODULE_ID}.${FLAG_DISPLAY_NAME}`);
+  return typeof own === "string" ? own.trim() : "";
+}
+
+/**
+ * The name an item's variations make of its own.
+ * @param {Item.Stored} item
+ * @returns {string}
+ */
+export const madeName = (item) => nameWith(item.name, partsOf(item));
+
+/**
+ * An item's name in three, for a row that sets the variations' words apart: the owner's name whole, where there is one.
+ * @param {Item.Stored} item
+ * @returns {{before: string, name: string, after: string}}
+ */
+export function shownName(item) {
+  const own = ownNameOf(item);
+  return own ? { before: "", name: own, after: "" } : { name: item.name, ...nameSides(partsOf(item)) };
+}
+
+/**
+ * What an item is called where it is referred to: the name its owner gave it, else the one its variations make.
  * @param {unknown} thing an item, or nothing
  * @returns {string} "" for no item
  */
 export function referredName(thing) {
   const item = /** @type {Item.Stored | null | undefined} */ (thing);
-  if (!item?.name) return "";
-  const name = item.name.toLowerCase();
-  const told = contentsIn(item)
-    .filter((v) => v.type === VARIATION_TYPE && !Reflect.get(v.system, "hidden") && !name.includes(v.name.toLowerCase()))
-    .map((v) => v.name);
-  return told.length ? `${item.name} (${told.join(", ")})` : item.name;
+  return item?.name ? ownNameOf(item) || madeName(item) : "";
 }
 
 /**
@@ -492,14 +526,14 @@ const toldOf = (item) => {
 };
 
 /**
- * May two rows of one thing become one: nothing stored inside either but the same printed descriptions?
+ * May two rows of one thing become one: nothing stored inside either but the same printed descriptions, and one owner's name?
  * @param {Item.Stored} a
  * @param {Item.Stored} b
  * @returns {boolean}
  */
 export function sameDescription(a, b) {
   const told = toldOf(a);
-  return told !== null && told === toldOf(b);
+  return told !== null && told === toldOf(b) && ownNameOf(a) === ownNameOf(b);
 }
 
 /**

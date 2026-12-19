@@ -29,6 +29,9 @@ export default class VariationData extends foundry.abstract.TypeDataModel {
        */
       kind: new fields.StringField({ required: true, blank: true, initial: "" }),
 
+      /** Which side of the item's name this one's is read on: "prefix", "suffix", or blank for the name's length to say (`nameSides`). */
+      affix: new fields.StringField({ required: true, blank: true, initial: "" }),
+
       /** Base types this may go on. Empty means any — most do not care. */
       appliesTo: new fields.ArrayField(new fields.StringField({ blank: false }), { initial: [] }),
 

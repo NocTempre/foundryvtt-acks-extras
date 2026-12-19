@@ -33,7 +33,7 @@ import { isSilvered, platingOf } from "../silver.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import {
   isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
-  isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge, apparentValueOf,
+  isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge, apparentValueOf, ownNameOf, madeName,
 } from "../../lib/item-model.mjs";
 import { coinTotalGC } from "../../lib/money-logic.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
@@ -684,6 +684,7 @@ export function snapshotItem(item, { gm = false, previewAsPlayer = false, descri
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
     price: priceOf(item),
+    displayName: { own: ownNameOf(item), made: madeName(item) },
     variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: Boolean(v.system?.hidden) })),
     examine: examine ?? { held: false, options: [] },
     acceptKinds: [...ACCEPT_KINDS],

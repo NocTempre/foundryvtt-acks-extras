@@ -368,16 +368,16 @@ export function descriptorData(entry, base, { linkable = true } = {}) {
  * `item`.
  *
  * `options.base` is a base the caller already resolved (null: none answers);
- * left out, it is resolved here. `variation` is null where the entry prints
+ * left out, it is resolved here. `variations` is empty where the entry prints
  * nothing but the base's name.
- * @returns {Promise<{data: object, variation: object|null, resolution: "base"|"root"|"bare"}>}
+ * @returns {Promise<{data: object, variations: object[], resolution: "base"|"root"|"bare"}>}
  */
 export async function buildGearData(entry, { base: given } = {}) {
   const base = given !== undefined ? given : await resolveBaseDoc(entry);
   if (base) {
     const { data, variations } = describedCopy(base, descriptorData(entry, base));
     foundry.utils.setProperty(data, "system.quantity", unitsOfCount(entry.qty, data));
-    return { data, variation: variations[0] ?? null, resolution: "base" };
+    return { data, variations, resolution: "base" };
   }
   const name = templateItemName(entry);
   const klass = equipmentClass(entry.name) ?? equipmentClass(name);
@@ -394,11 +394,11 @@ export async function buildGearData(entry, { base: given } = {}) {
             ...priced,
           }
         : { quantity: entry.qty || 1, ...priced };
-    return { data: { name, type: klass.type, system }, variation: null, resolution: "root" };
+    return { data: { name, type: klass.type, system }, variations: [], resolution: "root" };
   }
   return {
     data: { name, type: ITEM_TYPE.item, system: { quantity: entry.qty || 1, ...priced } },
-    variation: null,
+    variations: [],
     resolution: "bare",
   };
 }

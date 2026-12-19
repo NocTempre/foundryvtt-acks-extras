@@ -26,6 +26,7 @@ import { grantLanguages } from "./languages.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, SELECTION_VOCAB_SET, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
 import { bundleSizeOf, unitsOfCount, stackCountOf } from "../lib/item-model.mjs";
+import { nameWith } from "../lib/name-match.mjs";
 import { describedGoods } from "../lib/bundles.mjs";
 import { withVariations } from "../equipment/variation-items.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
@@ -174,11 +175,11 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
   for (const entry of items) built.push(await buildGearData(entry));
   const payloads = built.map((b) => b.data);
   if (payloads.length) {
-    const rows = built.flatMap((b) => withVariations([b.data], b.variation ? [b.variation] : []));
+    const rows = built.flatMap((b) => withVariations([b.data], b.variations));
     await actor.createEmbeddedDocuments("Item", rows, { keepId: true });
     // Named as printed: a quiver of twenty arrows is one quiver on the card.
-    report.items.push(...built.map(({ data, variation }) =>
-      cardName(data, variation ? [variation] : [], Math.ceil((stackCountOf(data) ?? 1) / bundleSizeOf(data)))));
+    report.items.push(...built.map(({ data, variations }) =>
+      cardName(data, variations, Math.ceil((stackCountOf(data) ?? 1) / bundleSizeOf(data)))));
     // A weapon whose table row nothing could name is granted anyway — it rolls
     // and it weighs — but it carries no proficiency category, so the sheet will
     // call this character non-proficient with the weapon its own template gave
@@ -222,14 +223,14 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
 }
 
 /**
- * How the chat card names one thing handed out: its name, what the page calls it, and how many.
+ * How the chat card names one thing handed out: its name with what the page adds, and how many.
  * @param {{name?: unknown}} data
- * @param {{name?: unknown}[]} variations
+ * @param {{name?: unknown, system?: {affix?: string}}[]} variations
  * @param {number} count
  * @returns {string}
  */
 const cardName = (data, variations, count) =>
-  `${String(data.name)}${variations.length ? ` (${variations.map((v) => v.name).join(", ")})` : ""}${count > 1 ? ` ×${count}` : ""}`;
+  `${nameWith(String(data.name), variations.map((v) => ({ name: String(v.name), affix: v.system?.affix ?? "" })))}${count > 1 ? ` ×${count}` : ""}`;
 
 /**
  * Grant a bundle's resolved rows: each linked document cloned onto the actor

@@ -13,7 +13,7 @@ import { LIB_ID, isDescriptor } from "./storage-logic.mjs";
 import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { byCookbookIdAsync, libraryRows } from "./library.mjs";
-import { wordingBeside } from "./name-match.mjs";
+import { wordingParts } from "./name-match.mjs";
 import { stripForCopy } from "./doc-copy.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, journaledCreates, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
@@ -94,8 +94,8 @@ const BY_UUID = "uuid:";
 
 /**
  * A copy of `base` as a kit description has it: at the printed price, and the
- * description to put inside, named by what it adds to the base's name
- * (`wordingBeside`) and left out where it adds nothing.
+ * descriptions to put inside, one for each side of the base's name its wording
+ * adds to (`wordingParts`), none where it adds nothing.
  * @param {Item.Stored} base
  * @param {ItemData} description the variation's plain data
  * @returns {{data: ItemData, variations: ItemData[]}}
@@ -104,11 +104,10 @@ export function describedCopy(base, description) {
   const data = stripForCopy(copyDataOf(base));
   const cost = describedPart(description)?.cost ?? 0;
   if (cost > 0) data.system = { ...data.system, cost };
-  const name = wordingBeside(String(description["name"]), base.name);
-  if (!name) return { data, variations: [] };
-  const inside = { ...stripForCopy(structuredClone(description)), name };
+  const inside = stripForCopy(structuredClone(description));
   const kept = Object.entries(inside.flags?.[LIB_ID] ?? {}).filter(([key]) => !LIBRARY_STAMPS.has(key));
-  return { data, variations: [{ ...inside, flags: { [LIB_ID]: Object.fromEntries(kept) } }] };
+  const flags = { [LIB_ID]: Object.fromEntries(kept) };
+  return { data, variations: wordingParts(String(inside["name"]), base.name).map(({ name, affix }) => ({ ...inside, name, system: { ...inside.system, affix }, flags })) };
 }
 
 /**

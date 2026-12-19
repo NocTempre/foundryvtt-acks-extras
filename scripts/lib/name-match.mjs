@@ -30,7 +30,7 @@ export function plainNameMatch(printed, name) {
 /** Words that only join others, so one left beside a word taken out says nothing. */
 const JOINS = new Set(["with", "of", "and", "for", "in", "on", "to", "a", "an", "the"]);
 /** What opens a wording to count or measure a unit the item's quantity states already. */
-const COUNTS = new Set(["1", "lb", "week"]);
+const COUNTS = new Set(["1", "lb", "st", "week"]);
 /** Leftovers that describe nothing alone. */
 const EMPTY = /^(?:\d*|each|armor)$/iu;
 
@@ -41,32 +41,63 @@ const EMPTY = /^(?:\d*|each|armor)$/iu;
  */
 const foldWord = (word) => foldName((word ?? "").replace(/[’']s?$/u, "")).replace(/(?<=..)(?<!s)s$/u, "");
 
+/** @typedef {{name: string, affix: string}} NamePart a variation as a name reads it; `affix` is "prefix", "suffix" or "" for either */
+
 /**
- * What a printed wording says beside the item it names: the words the item's
- * name does not hold, so neither is read twice where both are shown. A bracket
- * is kept whole. Empty where the wording adds nothing.
+ * What a printed wording says beside the item it names, in parts: the words
+ * before the item's name a prefix, those after it a suffix, none of them the
+ * name's own. A container ("a flask of") and a word built on the name's
+ * ("unholy") are suffixes, since neither reads before the name. A bracket is kept whole.
  * @param {string} printed
  * @param {string} name
- * @returns {string}
+ * @returns {NamePart[]} none where the wording adds nothing
  */
-export function wordingBeside(printed, name) {
-  const named = name.replaceAll(/\([^)]*\)/gu, " ").split(/[\s,/&-]+/u).map(foldWord).filter((w) => w && !JOINS.has(w));
+export function wordingParts(printed, name) {
+  const named = name.split(/[\s,/&()-]+/u).map(foldWord).filter((w) => w && !JOINS.has(w));
   const held = new Set([...named, ...named.slice(1).map((w, i) => `${named[i]}${w}`)]);
   const words = printed.match(/\([^)]*\)|[^\s(]+/gu) ?? [];
   const folds = words.map((w) => (w.startsWith("(") ? "" : foldWord(w)));
   /** @type {(i: number) => boolean} Do this word and the next spell one of the name's between them. */
   const spells = (i) => Boolean(folds[i]) && Boolean(folds[i + 1]) && held.has(`${folds[i]}${folds[i + 1]}`);
-  const out = folds.map((f, i) => held.has(f) || spells(i) || spells(i - 1));
-  /** @type {string[]} */
-  const kept = [];
-  for (const [i, word] of words.entries()) {
-    const fold = folds[i] ?? "";
-    if (out[i] || (JOINS.has(fold) && (out[i + 1] || kept.length === 0)) || (kept.length === 0 && COUNTS.has(fold))) continue;
-    kept.push(fold === "and" && out[i - 1] ? "with" : word);
-  }
-  const text = kept.join(" ").replace(/[,;]+$/u, "");
-  const said = kept.length === 1 ? text.replaceAll(/^\(|\)$/gu, "") : text;
-  return EMPTY.test(said) ? "" : said.charAt(0).toUpperCase() + said.slice(1);
+  const out = folds.map((f, i) => held.has(f) || spells(i) || spells(i - 1) || (f === "" && name.includes(words[i] ?? "")));
+  /** @type {(from: number, to: number) => string} What the words from one index to another say. */
+  const said = (from, to) => {
+    /** @type {string[]} */
+    const kept = [];
+    for (let i = from; i < to; i++) {
+      const fold = folds[i] ?? "";
+      if (out[i] || (JOINS.has(fold) && (out[i + 1] || kept.length === 0)) || (kept.length === 0 && COUNTS.has(fold))) continue;
+      kept.push(words[i] ?? "");
+    }
+    const text = kept.join(" ").replace(/[,;]+$/u, "");
+    const bare = kept.length === 1 ? text.replaceAll(/^\(|\)$/gu, "") : text;
+    return EMPTY.test(bare) ? "" : bare.charAt(0).toUpperCase() + bare.slice(1);
+  };
+  const at = Math.max(0, out.indexOf(true));
+  const leads = folds[at - 1] !== "of" && folds.slice(0, at).every((f) => named.every((n) => !f.endsWith(n)));
+  return [{ name: said(0, at), affix: leads ? "prefix" : "suffix" }, { name: said(at, words.length), affix: "suffix" }].filter((part) => part.name);
+}
+
+/**
+ * The words that go before a name and after it, prefixes spaced and suffixes
+ * after a comma. A part that states no side leads where it is one word.
+ * @param {NamePart[]} parts
+ * @returns {{before: string, after: string}}
+ */
+export function nameSides(parts) {
+  const leads = (/** @type {NamePart} */ p) => (p.affix || (/\s/u.test(p.name) ? "suffix" : "prefix")) === "prefix";
+  return { before: parts.filter(leads).map((p) => p.name).join(" "), after: parts.filter((p) => !leads(p)).map((p) => p.name).join(", ") };
+}
+
+/**
+ * An item's name with its parts on either side.
+ * @param {string} name
+ * @param {NamePart[]} parts
+ * @returns {string}
+ */
+export function nameWith(name, parts) {
+  const { before, after } = nameSides(parts);
+  return `${before ? `${before} ` : ""}${name}${after ? `, ${after}` : ""}`;
 }
 
 /** English inflectional endings a printed word and a library name may differ by. */

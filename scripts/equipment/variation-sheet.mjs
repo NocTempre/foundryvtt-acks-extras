@@ -48,6 +48,7 @@ export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheet
       { value: "", label: label("kindUnset") },
       ...Object.values(VARIATION_KIND).map((value) => ({ value, label: label(`kind.${value}`) })),
     ];
+    context.affixChoices = ["", "prefix", "suffix"].map((value) => ({ value, label: label(`affix.${value || "auto"}`) }));
     // `appliesTo` and `supersedes` are tag chips; a `<string-tags>` element reads
     // its starting tags from a comma-joined `value` attribute and submits an array.
     context.appliesToValue = (this.item.system.appliesTo ?? []).join(",");
