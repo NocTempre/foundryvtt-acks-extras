@@ -516,8 +516,12 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
    * @param {HTMLElement} root the part drawn
    */
   #bindDefaults(root) {
-    const format = root.querySelector("input.acks-lib-template-name-format");
-    if (isInput(format)) format.addEventListener("change", () => void this.#write({ "system.output.nameFormat": format.value.trim() }));
+    const format = root.querySelector("input[data-name-format]");
+    if (isInput(format)) {
+      format.addEventListener("change", () => {
+        this.#write({ "system.output.nameFormat": format.value.trim() }).catch(console.error);
+      });
+    }
     for (const sel of root.querySelectorAll("select.acks-lib-template-default")) {
       if (!isSelect(sel)) continue;
       sel.addEventListener("change", () => {

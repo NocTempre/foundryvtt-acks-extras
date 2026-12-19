@@ -89,7 +89,7 @@
   },
   "templates/classes/class-sheet-head.hbs": {
     "void-style": {
-      "count": 5
+      "count": 4
     },
     "wcag/h37": {
       "count": 1
@@ -108,7 +108,7 @@
   },
   "templates/classes/race-sheet.hbs": {
     "void-style": {
-      "count": 16
+      "count": 15
     },
     "wcag/h37": {
       "count": 1

@@ -311,7 +311,10 @@ function citeOfStore(store) {
 }
 
 /** The scope fields a modifier or a ward row edits, in the order they are shown. */
-/** The clauses a branch of an `anyOf` carries. */
+/**
+ * The clauses a branch of an `anyOf` carries.
+ * @type {("vsKinds" | "vsAlignment" | "vsAlignmentOf" | "vsAlignmentMode" | "vsEnemy")[]}
+ */
 const BRANCH_FIELDS = ["vsKinds", "vsAlignment", "vsAlignmentOf", "vsAlignmentMode", "vsEnemy"];
 const SCOPE_FIELDS = [...BRANCH_FIELDS, "anyOf"];
 
@@ -366,9 +369,17 @@ const TYPE_FIELDS = {
   light: [...DEFAULT_FIELDS, ...LIGHT_BAND_FIELDS, "lasts"],
 };
 const TAIL_FIELDS = ["condition", "note"];
+/**
+ * A step of a level table, and a figure as a row stores it.
+ * @typedef {{atLevel?: number | null, value?: number | null}} Rung
+ * @typedef {{kind?: string, breakpoints?: Rung[]}} LevelValue
+ */
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
 const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories"]);
-/** A level table's accessible name for one control of rung `i`. */
+/**
+ * A level table's accessible name for one control of rung `i`.
+ * @type {(what: string, i: number) => string}
+ */
 const rungLoc = (what, i) => game.i18n.format(`${LANG_PREFIX}.rungEditor.rung.${what}`, { n: i + 1 });
 /** The fields edited as a level value, which a merge lays over the stored one rather than replacing. */
 const LEVEL_VALUE_FIELDS = new Set(["value", "max"]);
@@ -420,22 +431,99 @@ export const fieldsForType = (type, domain = "spell") => [
 /**
  * A level table's typed rungs as the stored array, each laid over the rung at its place
  * so what the window does not show (an outcome, a printed cell) is kept.
+ * @param {LevelValue | undefined} stored
+ * @param {LevelValue & {breakpoints?: Rung[] | Record<string, Rung>}} fragment
+ * @returns {LevelValue}
  */
 function withRungs(stored, fragment) {
-  if (!fragment.breakpoints || Array.isArray(fragment.breakpoints)) return fragment;
+  const { breakpoints, ...rest } = fragment;
+  if (!breakpoints) return rest;
   const had = stored?.breakpoints ?? [];
-  return { ...fragment, breakpoints: Object.entries(fragment.breakpoints).map(([i, rung]) => ({ ...had[i], ...rung })) };
+  /** @type {Rung[]} */
+  const typed = Object.values(breakpoints);
+  return { ...rest, breakpoints: typed.map((rung, i) => ({ ...had[i], ...rung })) };
 }
 
 /**
+ * The window's store and edit test, as its table and branch actions use them.
+ * @typedef {{index: number, store: {read: () => Record<string, unknown>[], write: (rows: object[]) => Promise<unknown>}, rungs: {editable: () => boolean, discard: (fields: string[]) => void}, render: () => unknown}} RowWindow
+ */
+
+/**
+ * A level table with a rung added a step past its last, or the one at `index` taken out.
+ * @param {LevelValue} value
+ * @param {string | undefined} index
+ * @returns {LevelValue}
+ */
+function stepRungs(value, index) {
+  const rungs = [...(value.breakpoints ?? [])];
+  const last = rungs.at(-1);
+  if (index === undefined) rungs.push({ atLevel: (last?.atLevel ?? 0) + 1, value: last?.value ?? null });
+  else rungs.splice(Number(index), 1);
+  return { ...value, breakpoints: rungs };
+}
+
+/**
+ * The change a level table's Add or Remove makes to the open row: the typed table, stepped.
+ * @param {unknown} editor
+ * @param {unknown} form the form's values
+ * @param {string} field
+ * @param {string | undefined} index
+ * @returns {Record<string, LevelValue>}
+ */
+function steppedTable(editor, form, field, index) {
+  const { store, index: place } = /** @type {RowWindow} */ (editor);
+  const typed = /** @type {Record<string, unknown> | null} */ (form);
+  return { [field]: stepRungs(mergeLevelValue(store.read()[place]?.[field], typed?.[field] ?? {}), index) };
+}
+
+/**
+ * Write the open row of `win` with the form's values, and a branch of its `anyOf` added, or the one at `index` taken out.
+ * @param {unknown} editor
+ * @param {unknown} form
+ * @param {string | undefined} index
+ */
+async function writeBranches(editor, form, index) {
+  const win = /** @type {RowWindow} */ (editor);
+  const rows = win.store.read();
+  const current = rows[win.index];
+  if (!current || !win.rungs.editable()) return;
+  /** @type {{anyOf?: Branch[]}} */
+  const next = mergeRowEdit(current, form ?? {});
+  const branches = [...(next.anyOf ?? [])];
+  if (index === undefined) branches.push({});
+  else branches.splice(Number(index), 1);
+  rows[win.index] = { ...next, anyOf: branches };
+  await win.store.write(rows);
+  win.render();
+}
+
+/**
+ * One branch of an `anyOf`: the target-side clauses, all of which hold where it applies.
+ * @typedef {{vsKinds?: string[], vsAlignment?: string, vsAlignmentOf?: string, vsAlignmentMode?: string, vsEnemy?: boolean}} Branch
+ */
+
+/**
  * The stored branches of an `anyOf` with what the form holds laid over each; a list, which no control submits, is ignored.
- * @param {object[]} stored
- * @param {Record<string, object> | undefined} fragment the form's branches, keyed by place
- * @returns {object[]}
+ * @param {unknown} stored
+ * @param {unknown} fragment the form's branches, keyed by place
+ * @returns {Branch[]}
  */
 function withBranches(stored, fragment) {
-  if (!fragment || Array.isArray(fragment)) return stored;
-  return stored.map((branch, i) => ({ ...branch, ...fragment[i] }));
+  const had = /** @type {Branch[]} */ (stored);
+  const typed = /** @type {Record<string, Branch> | undefined} */ (Array.isArray(fragment) ? undefined : fragment);
+  return had.map((branch, i) => ({ ...branch, ...typed?.[i] }));
+}
+
+/**
+ * A stored level value with the fragment its controls hold laid over it.
+ * @param {unknown} stored
+ * @param {unknown} fragment
+ * @returns {object}
+ */
+function mergeLevelValue(stored, fragment) {
+  const had = /** @type {LevelValue | undefined} */ (stored);
+  return { ...had, ...withKindChoice(had, withRungs(had, /** @type {LevelValue} */ (fragment))) };
 }
 
 /**
@@ -459,7 +547,7 @@ export function mergeRowEdit(current, form) {
   // so a ladder the controls do not show keeps its rungs. The kind switch's invocation
   // choice becomes the conditional on that scale (`withKindChoice`).
   for (const name of LEVEL_VALUE_FIELDS) {
-    if (form[name] && typeof form[name] === "object") next[name] = { ...current[name], ...withKindChoice(current[name], withRungs(current[name], form[name])) };
+    if (form[name] && typeof form[name] === "object") next[name] = mergeLevelValue(current[name], form[name]);
   }
   // The radii arrive as a fragment and merge member by member into the stored ones, so a radius the controls do not carry keeps its figure.
   if (form.lightBands && typeof form.lightBands === "object") next.lightBands = { ...current.lightBands, ...form.lightBands };
@@ -573,6 +661,46 @@ function writableOnly(store) {
   });
 }
 
+/**
+ * A level table's rungs as the template draws them.
+ * @param {unknown} value the level value
+ */
+const tableRows = (value) => (/** @type {LevelValue} */ (value).breakpoints ?? []).map((rung, i) => ({ ...rung, atLabel: rungLoc("at", i), valueLabel: rungLoc("value", i), removeLabel: rungLoc("remove", i) }));
+
+/**
+ * Whether the editor shows `row`'s `anyOf`: always where its controls write, else where it holds a branch.
+ * @param {{anyOf?: Branch[]}} row
+ * @param {unknown} editor
+ */
+const showsBranches = (row, editor) => /** @type {RowWindow} */ (editor).rungs.editable() || Boolean(row.anyOf?.length);
+
+/**
+ * The branches of a row's `anyOf` as the template draws them, each with a control for every clause.
+ * @param {unknown} branches
+ * @param {{domain: string, row: object}} of the vocabulary and the row the choices are read for
+ */
+const branchRows = (branches, { domain, row }) =>
+  [.../** @type {Iterable<Branch>} */ (branches ?? [])].map((branch, i) => ({
+    label: loc("branch.title", { n: i + 1 }),
+    removeLabel: loc("branch.remove", { n: i + 1 }),
+    fields: BRANCH_FIELDS.map((name) => {
+      /** @type {{kind: string, choices?: (domain: string, row: object) => Record<string, string>}} */
+      const { kind, choices } = FIELD_SPECS[name];
+      const value = branch[name];
+      return { name: `anyOf.${i}.${name}`, kind, label: loc(`field.${name}`), checked: value === true, choices: choices?.(domain, row), value: Array.isArray(value) ? value.join(", ") : (value ?? "") };
+    }),
+  }));
+
+/**
+ * The kinds a form's branches hold as typed text, split into lists in place.
+ * @param {unknown} branches keyed by place
+ */
+function splitBranchKinds(branches) {
+  for (const branch of Object.values(/** @type {Record<string, {vsKinds?: string | string[]}>} */ (branches ?? {}))) {
+    if (typeof branch.vsKinds === "string") branch.vsKinds = branch.vsKinds.split(",").map((s) => s.trim()).filter(Boolean);
+  }
+}
+
 /** One row of one list, in a window of its own. */
 export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -664,14 +792,14 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const cite = citeOfStore(this.store);
     // The row's ladders, in the order shown: one Save row writes every changed one.
     const ladders = domain === "spell" ? names.filter((name) => FIELD_SPECS[name]?.kind === "levelValue" && isInvocationLadder(foundry.utils.getProperty(row, name))) : [];
-    context.fields = names.filter((name) => name !== "anyOf" || row.anyOf?.length || this.rungs.editable()).map((name) => {
+    context.fields = names.filter((name) => name !== "anyOf" || showsBranches(row, this)).map((name) => {
       if (listed && name === "ref") return { name, kind: "creatures", label: loc("creatures"), lines: this.#creatureLines(cite) };
       if (name === REACH_GROUP) return this.#reachGroup(row);
       const spec = FIELD_SPECS[name] ?? { kind: "text" };
       const value = foundry.utils.getProperty(row, name);
       const field = { name, kind: spec.kind, label: loc(`field.${name}`) };
       if (spec.kind === "branches") {
-        if (this.rungs.editable()) field.branches = (value ?? []).map((branch, i) => this.#branchView(branch, i, domain, row));
+        if (this.rungs.editable()) field.branches = branchRows(value, { domain, row });
         else Object.assign(field, { kind: "readonly", text: anyOfText(value, loc) });
       } else if (spec.kind === "readonly") {
         field.text = String(value ?? "");
@@ -693,7 +821,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         field.isFlat = kind === "flat";
         field.isPerLevel = kind === "perLevel";
         field.isTable = kind === TABLE_KIND;
-        if (field.isTable) field.rungs = (v.breakpoints ?? []).map((rung, i) => ({ ...rung, atLabel: rungLoc("at", i), valueLabel: rungLoc("value", i), removeLabel: rungLoc("remove", i) }));
+        if (field.isTable) field.rungs = tableRows(v);
         field.kindGroup = kindContext(name, field.label, v, { invocation: domain === "spell", table: domain === "ability" || field.isTable, field: name, editable: this.rungs.editable() });
         field.rounds = V.choicesOf(V.VALUE_ROUNDING);
         if (field.isInvocation) field.ladder = ladderContext(this.rungs, name, { group: "row", keys: ladders, cite, idBase: this.id });
@@ -736,26 +864,6 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     context.fields = context.fields.filter((field) => !(FIELD_SPECS[field.name]?.hideEmpty && !field.options?.length));
     context.footer = { show: ladders.length > 0 && this.rungs.editable(), ...actionsContext(this.rungs, { group: "row", keys: ladders, idBase: this.id, saveLabel: "saveRow" }) };
     return context;
-  }
-
-  /**
-   * One branch of the open row's `anyOf`, as the template draws it.
-   * @param {object} branch
-   * @param {number} i
-   * @param {string} domain
-   * @param {object} row
-   */
-  #branchView(branch, i, domain, row) {
-    const n = i + 1;
-    const fields = BRANCH_FIELDS.map((name) => {
-      const { kind, choices } = FIELD_SPECS[name];
-      const value = branch[name];
-      const shown = { name: `anyOf.${i}.${name}`, kind, label: loc(`field.${name}`) };
-      if (kind === "boolean") return { ...shown, checked: value === true };
-      if (kind === "select") return { ...shown, choices: choices(domain, row), value: value ?? "" };
-      return { ...shown, value: [...(value ?? [])].join(", ") };
-    });
-    return { label: loc("branch.title", { n }), removeLabel: loc("branch.remove", { n }), fields };
   }
 
   /**
@@ -1030,9 +1138,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
           .filter(Boolean);
       }
     }
-    for (const branch of Object.values(data.anyOf ?? {})) {
-      if (typeof branch.vsKinds === "string") branch.vsKinds = branch.vsKinds.split(",").map((s) => s.trim()).filter(Boolean);
-    }
+    splitBranchKinds(data.anyOf);
     // The reach group's two kind picks are sets one level down.
     for (const name of ["kinds", "exceptKinds"]) {
       const v = data.reach?.[name];
@@ -1107,36 +1213,30 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const field = target.dataset.field;
     const kind = target.dataset.kind;
     if (!LEVEL_VALUE_FIELDS.has(field) || !kind) return;
-    if (!kindAllowed(this.store.read()[this.index]?.[field], kind, this.rungs.editable())) return;
-    const form = this.#fromForm() ?? {};
-    this.rungs.discard([field]);
+    const { store, index, rungs } = /** @type {RowWindow} */ (/** @type {unknown} */ (this));
+    if (!kindAllowed(store.read()[index]?.[field], kind, rungs.editable())) return;
+    const form = /** @type {Record<string, object>} */ (this.#fromForm() ?? {});
+    rungs.discard([field]);
     await this.#apply({ [field]: { ...form[field], kind } });
   }
 
-  /** Add a rung to a level table, a step past its last, or remove the one pressed; the fields on screen are written with it. */
+  /**
+   * Add a rung to a level table, a step past its last, or remove the one pressed; the fields on screen are written with it.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
   static async #onTableRung(_event, target) {
-    const { field, index } = target.dataset;
-    if (!LEVEL_VALUE_FIELDS.has(field)) return;
-    const stored = this.store.read()[this.index]?.[field];
-    const value = withRungs(stored, { ...this.#fromForm()?.[field] });
-    const rungs = [...(value.breakpoints ?? stored?.breakpoints ?? [])];
-    if (index === undefined) rungs.push({ atLevel: rungs.length ? Number(rungs.at(-1).atLevel ?? 0) + 1 : 1, value: rungs.at(-1)?.value ?? null });
-    else rungs.splice(Number(index), 1);
-    await this.#apply({ [field]: { ...value, breakpoints: rungs } });
+    const { field = "", index } = target.dataset;
+    if (LEVEL_VALUE_FIELDS.has(field)) await this.#apply(steppedTable(this, this.#fromForm(), field, index));
   }
 
-  /** Add a blank branch to the row's `anyOf`, or remove the one pressed; the fields on screen are written with it. */
+  /**
+   * Add a blank branch to the row's `anyOf`, or remove the one pressed; the fields on screen are written with it.
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
   static async #onBranch(_event, target) {
-    const rows = this.store.read();
-    const current = rows[this.index];
-    if (!current || !this.rungs.editable()) return;
-    const next = mergeRowEdit(current, this.#fromForm() ?? {});
-    const branches = [...(next.anyOf ?? [])];
-    if (target.dataset.index === undefined) branches.push({});
-    else branches.splice(Number(target.dataset.index), 1);
-    rows[this.index] = { ...next, anyOf: branches };
-    await this.store.write(rows);
-    this.render();
+    await writeBranches(this, this.#fromForm(), target.dataset.index);
   }
 
   /** The page the store cites for the row, for a rung's tooltip. */

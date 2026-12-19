@@ -15,6 +15,13 @@ import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import { num, str, bool, choice, refList, effectsField, defensesField, rollsField } from "../lib/fields.mjs";
 import { ABILITY_CATEGORIES, CONVERSION_STATUS, namedPicks } from "../lib/vocab.mjs";
 
+/**
+ * Typed capabilities as tokens: a token stands, and a plain name becomes its keyword.
+ * @param {string} typed names or tokens, separated by commas
+ * @returns {string[]}
+ */
+const capabilityTokens = (typed) => typed.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (/^[a-z]+[:.]/u.test(s) ? s : `kw:${s.toLowerCase().replaceAll(/[^a-z0-9]/gu, "")}`));
+
 /** The data model for the extras stored on an ability item's `acks-extras` flag. */
 export default class AbilityExtras extends foundry.abstract.DataModel {
   static defineSchema() {
@@ -103,6 +110,7 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
    * through it (defaults + coercion, null-safe).
    */
   static normalize(raw) {
+    /** @type {Record<string, unknown>} */
     const data = foundry.utils.deepClone(raw ?? {});
     // The sheet edits selections as one comma-separated line.
     if (typeof data.selections === "string") {
@@ -110,7 +118,7 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
     }
     // A capability typed as a name is stored as its token.
     if (typeof data.provides === "string") {
-      data.provides = data.provides.split(",").map((s) => s.trim()).filter(Boolean).map((s) => (/^[a-z]+[:.]/.test(s) ? s : `kw:${s.toLowerCase().replaceAll(/[^a-z0-9]/g, "")}`));
+      data.provides = capabilityTokens(data.provides);
     }
     return AbilityExtras.fromSource(data, { strict: false }).toObject();
   }

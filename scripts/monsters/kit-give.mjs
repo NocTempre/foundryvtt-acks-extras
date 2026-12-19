@@ -108,11 +108,11 @@ async function stampedGoods(bundle, scope) {
 /**
  * The mount a kit names by creature register id, as a stack records it (`gen.mount`): the library's creature
  * of that cookbook id or uuid, one to each body, or null where the kit names none or the library holds none.
+ * @param {string | undefined} id
  */
 export async function mountOf(id) {
   if (!id) return null;
-  const named = (await byCookbookIdAsync("Actor", id)) ?? (await fromUuid(id).catch(() => null));
-  const creature = named?.documentName === "Actor" ? named : null;
+  const creature = (await byCookbookIdAsync("Actor", id)) ?? (id.includes("Actor.") ? await fromUuid(id).catch(() => null) : null);
   return creature?.uuid ? { uuid: creature.uuid, label: creature.name ?? "", perBody: 1 } : null;
 }
 

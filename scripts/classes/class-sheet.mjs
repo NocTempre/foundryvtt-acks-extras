@@ -93,6 +93,38 @@ const trainingWords = (training) => {
  * @typedef {foundry.applications.api.ApplicationV2.RenderContext & Partial<import("./builder-panel.mjs").BuilderFigures> & {builderSummary?: unknown, builderIssues?: string[]}} PartContext
  */
 
+/**
+ * A spellcasting tradition as the class stores it, in the fields the spell list's controls write.
+ * @typedef {{spellList: string[], spellLevels: {ref: string, level: number}[], slots?: object[], pool?: object[]}} Tradition
+ */
+
+/**
+ * Change a class's traditions, as stored, and write them; a `change` that returns false writes nothing.
+ * @param {unknown} doc the class item
+ * @param {number} index
+ * @param {(tradition: Tradition) => boolean | void} change
+ */
+async function updateTradition(doc, index, change) {
+  const item = /** @type {{system: {toObject: () => {casting?: Tradition[]}}, update: (changes: object) => Promise<unknown>}} */ (doc);
+  const casting = item.system.toObject().casting ?? [];
+  const tradition = casting[index];
+  if (tradition && change(tradition) !== false) await item.update({ "system.casting": casting });
+}
+
+/**
+ * A ladder's rungs as the sheet draws them, each with its choice of result.
+ * @param {unknown} rungs
+ */
+const ladderRungs = (rungs) =>
+  /** @type {{outcome?: string}[]} */ (rungs).map((rung, index) => ({ index, ...rung, outcomeOptions: optionsOf(RUNG_OUTCOMES, rung.outcome, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.outcomeThrow`) }) }));
+
+/**
+ * The spells a tradition lists, each with the level the class lists it at.
+ * @param {Tradition} tradition
+ * @param {object} sheet the sheet a late name redraws
+ */
+const spellRows = (tradition, sheet) => [...tradition.spellList].map((ref, index) => ({ index, ref, name: ref ? refName(ref, sheet) : null, level: listedLevel(tradition, ref) }));
+
 /** The class constructor sheet. */
 export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
   static DEFAULT_OPTIONS = {
@@ -219,11 +251,13 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     const chassis = Object.fromEntries(CHASSIS_KEYS.map((k) => [k, { label: classByKey(k)?.name ?? k }]));
     context.saveChassisOptions = optionsOf(chassis, sys.saveChassis, { blankLabel: chassisBlank });
     context.attackChassisOptions = optionsOf(chassis, sys.attackChassis, { blankLabel: chassisBlank });
-    const cleaveKind = sys.cleaves?.kind ?? "flat";
+    /** @type {{kind?: string, round?: string}} */
+    const cleaves = sys.cleaves ?? {};
+    const cleaveKind = cleaves.kind ?? "flat";
     context.cleaves = {
       kindOptions: ["flat", "perLevel"].map((value) => ({ value, label: game.i18n.localize(`${LANG_PREFIX}.sheet.cleaves.kind.${value}`), selected: value === cleaveKind })),
       byLevel: cleaveKind === "perLevel",
-      roundOptions: optionsOf(VALUE_ROUNDING, sys.cleaves?.round, { blankLabel: "—" }),
+      roundOptions: optionsOf(VALUE_ROUNDING, cleaves.round, { blankLabel: "—" }),
     };
     context.keyAttributes = Object.entries(ATTRIBUTES).map(([value, def]) => ({
       value,
@@ -268,11 +302,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       index,
       key: ladder.key,
       label: ladder.label,
-      values: (ladder.values ?? []).map((rung, rungIndex) => ({
-        index: rungIndex,
-        ...rung,
-        outcomeOptions: optionsOf(RUNG_OUTCOMES, rung.outcome, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.outcomeThrow`) }),
-      })),
+      values: ladderRungs(ladder.values ?? []),
     }));
 
     // --- languages (RR §I.10): what the class speaks, and how many it may
@@ -321,7 +351,7 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
       repertoireOptions: optionsOf(REPERTOIRE_KINDS, t.repertoire, { blankLabel: "—" }),
       // The list the picker narrows to, and the level the class lists each spell at.
       spellListCount: (t.spellList ?? []).length,
-      spellRows: (t.spellList ?? []).map((ref, rowIndex) => ({ index: rowIndex, ref, name: ref ? refName(ref, this) : null, level: listedLevel(t, ref) })),
+      spellRows: spellRows(t, this),
       slots: (t.slots ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
       pool: (t.pool ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
     }));
@@ -515,26 +545,29 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     await this.item.update({ "system.templates": templates });
   }
 
-  /** Take one spell, and the level it is listed at, off a tradition's list. */
+  /**
+   * Take one spell, and the level it is listed at, off a tradition's list.
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
   static async #onListSpellDelete(event, target) {
     await this.submit();
-    const casting = this.item.system.toObject().casting ?? [];
-    const tradition = casting[Number(target.dataset.tradition)];
-    if (!tradition) return;
-    const [ref] = tradition.spellList.splice(Number(target.dataset.index), 1);
-    tradition.spellLevels = tradition.spellLevels.filter((row) => row.ref !== ref);
-    await this.item.update({ "system.casting": casting });
+    await updateTradition(this.item, Number(target.dataset.tradition), (tradition) => {
+      const [ref] = tradition.spellList.splice(Number(target.dataset.index), 1);
+      tradition.spellLevels = tradition.spellLevels.filter((row) => row.ref !== ref);
+    });
   }
 
-  /** Write the level a tradition lists a spell at; a blank box lists it at the spell's own. */
+  /**
+   * Write the level a tradition lists a spell at; a blank box lists it at the spell's own.
+   * @param {HTMLInputElement} input
+   */
   async #writeListedLevel(input) {
-    const { listLevel: ref, tradition: index } = input.dataset;
-    const casting = this.item.system.toObject().casting ?? [];
-    const tradition = casting[Number(index)];
-    if (!tradition || !ref) return;
-    const others = tradition.spellLevels.filter((row) => row.ref !== ref);
-    tradition.spellLevels = input.value === "" ? others : [...others, { ref, level: Number(input.value) }];
-    await this.item.update({ "system.casting": casting });
+    const { listLevel: ref = "", tradition: index } = input.dataset;
+    await updateTradition(this.item, Number(index), (tradition) => {
+      const others = tradition.spellLevels.filter((row) => row.ref !== ref);
+      tradition.spellLevels = input.value === "" ? others : [...others, { ref, level: Number(input.value) }];
+    });
   }
 
   /* Row templates a fresh array entry starts from; the schema's own initials
@@ -584,10 +617,10 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     keyboardTabs(this.element);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);
-    for (const input of this.element.querySelectorAll("[data-list-level]")) {
+    for (const input of /** @type {HTMLElement} */ (this.element).querySelectorAll("input[data-list-level]")) {
       input.addEventListener("change", (event) => {
         event.stopPropagation();
-        void this.#writeListedLevel(input);
+        this.#writeListedLevel(/** @type {HTMLInputElement} */ (input)).catch(console.error);
       });
     }
     new foundry.applications.ux.DragDrop.implementation({
@@ -612,6 +645,21 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
   }
 
   /**
+   * Add a dropped spell to the list of the tradition at `index`; another kind of item is refused.
+   * @param {unknown} spell
+   * @param {number} index
+   */
+  async #dropOnSpellList(spell, index) {
+    const dropped = /** @type {Item} */ (spell);
+    if (dropped.type !== ITEM_TYPE.spell) {
+      rejectDrop(dropped, "templateSpell");
+      return;
+    }
+    const ref = refOf(dropped);
+    await updateTradition(this.item, index, ({ spellList }) => !spellList.includes(ref) && spellList.push(ref) > 0);
+  }
+
+  /**
    * What lands where. On a template: a bundle binds the package, an ability,
    * a piece of equipment or a spell fills the row of its kind under the cursor
    * or adds one. Elsewhere only an ability is taken: into the list, into the
@@ -628,17 +676,19 @@ export default class ClassSheet extends RulesMixin(HandlebarsApplicationMixin(It
     if (!dropped) return;
     const templateRow = event.target.closest("[data-template-row]");
     if (templateRow) return this.#dropOnTemplate(event, templateRow, dropped);
-    const ref = refOf(dropped);
-    const zone = event.target.closest("[data-accept-drop]");
-    if (zone?.dataset.spellList != null) {
-      if (dropped.type !== ITEM_TYPE.spell) return rejectDrop(dropped, "templateSpell");
-      const casting = this.item.system.toObject().casting ?? [];
-      const spells = casting[Number(zone.dataset.spellList)]?.spellList;
-      if (!spells || spells.includes(ref)) return;
-      spells.push(ref);
-      return void (await this.item.update({ "system.casting": casting }));
+    const spells = event.target.closest("[data-spell-list]")?.dataset.spellList;
+    if (spells !== undefined) {
+      await this.#dropOnSpellList(dropped, Number(spells));
+      return;
     }
     if (dropped.type !== ITEM_TYPE.ability) return rejectDrop(dropped, "abilityDoc");
+    const ref = refOf(dropped);
+    const zone = event.target.closest("[data-accept-drop]");
+    await this.#dropAbility(dropped, ref, zone);
+  }
+
+  /** The ability half of a drop: the list or the award row it landed on takes `ref`. */
+  async #dropAbility(dropped, ref, zone) {
     const list = zone?.dataset.list;
     const sys = this.item.system.toObject();
     if (list === "classProfs" || list === "powers") {

@@ -54,6 +54,16 @@ const CORE_EFFECTS_PARTIAL = "systems/acks/templates/items/v2/common/item-active
 const LANGUAGE_GRANT_FLAG = "languageGrant";
 
 /**
+ * What an ability provides, as the text its box holds and as named marks.
+ * @param {unknown} provides the tokens it stores
+ * @param {object} sheet the sheet a late name redraws
+ */
+function providedContext(provides, sheet) {
+  const tokens = /** @type {string[]} */ (provides ?? []);
+  return { providesCSV: tokens.join(", "), provides: tokens.map((token) => ({ token, label: capabilityLabel(token, sheet) })) };
+}
+
+/**
  * Settle the language-grant input in a submitted update. A whole number of one
  * or more is stored; a blank or non-positive entry removes the flag, so no 0
  * is stored for a blank field. A form that did not render the input leaves the
@@ -631,8 +641,7 @@ export function createAbilitySheet(Base) {
       context.aliasOf = extras.aliasOf ? refName(extras.aliasOf, this) : null;
       // Capabilities read better as the thing they stand for than as raw
       // tokens: "kw:sensingevil" is the Sensing Evil capability.
-      context.providesCSV = (extras.provides ?? []).join(", ");
-      context.provides = (extras.provides ?? []).map((token) => ({ token, label: capabilityLabel(token, this) }));
+      Object.assign(context, providedContext(extras.provides, this));
       return context;
     }
 

@@ -13,6 +13,33 @@ const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
 /**
+ * What the sheet draws for the race's languages and for its place in a class build.
+ * @param {{languages?: {granted?: string[]}, postEight?: {delta?: number, chassis?: string}[]}} sys
+ */
+function buildContext(sys) {
+  /** @type {{magicTypes?: object} | null} */
+  const tables = builderTables();
+  /** @type {(key: string) => string} */
+  const named = (key) => /** @type {{name?: string} | null} */ (classByKey(key))?.name ?? key;
+  /** @type {string[]} */
+  const keys = CHASSIS_KEYS;
+  const chassis = [
+    { value: "", label: game.i18n.localize(`${LANG_PREFIX}.race.everyChassis`) },
+    ...keys.map((value) => ({ value, label: named(value) })),
+    { value: "crusaderThief", label: `${named("crusader")} / ${named("thief")}` },
+  ];
+  return {
+    languageRows: (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref })),
+    magicTypeKeys: Object.keys(tables?.magicTypes ?? {}),
+    postEight: (sys.postEight ?? []).map((row, index) => ({
+      index,
+      delta: row.delta,
+      chassisOptions: chassis.map((option) => ({ ...option, selected: option.value === row.chassis })),
+    })),
+  };
+}
+
+/**
  * The race constructor sheet, the editable face of `acks-extras.race`: identity,
  * attribute minimums, the racial-value ladder (each rung an XP cost, a level cap
  * and the powers it grants), always-on traits, languages, and what the race
@@ -81,17 +108,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
       refName: refName(row.ref, this),
     }));
 
-    context.languageRows = (sys.languages?.granted ?? []).map((ref, index) => ({ index, ref }));
-    context.magicTypeKeys = Object.keys(builderTables()?.magicTypes ?? {});
-    const everyChassis = game.i18n.localize(`${LANG_PREFIX}.race.everyChassis`);
-    const named = (key) => classByKey(key)?.name ?? key;
-    const chassis = [["", everyChassis], ...CHASSIS_KEYS.map((k) => [k, named(k)]), ["crusaderThief", `${named("crusader")} / ${named("thief")}`]];
-    context.postEight = (sys.postEight ?? []).map((row, index) => ({
-      index,
-      delta: row.delta,
-      chassisOptions: chassis.map(([value, label]) => ({ value, label, selected: value === row.chassis })),
-    }));
-    return context;
+    return Object.assign(context, buildContext(sys));
   }
 
   /** @override — a row's fields the form does not render keep their stored values. */

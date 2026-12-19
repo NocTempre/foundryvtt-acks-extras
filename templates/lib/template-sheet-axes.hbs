@@ -58,7 +58,7 @@
     <section class="acks-lib-template-editor">
       <label class="editor-default" data-tooltip="{{localize 'ACKS-LIB.template.nameFormatHint'}}">
         <span>{{localize "ACKS-LIB.template.nameFormat"}}</span>
-        <input type="text" class="acks-lib-template-name-format" value="{{system.output.nameFormat}}">
+        <input type="text" data-name-format value="{{system.output.nameFormat}}">
       </label>
       {{#each axes}}
         <div class="editor-axis" data-axis-key="{{key}}">

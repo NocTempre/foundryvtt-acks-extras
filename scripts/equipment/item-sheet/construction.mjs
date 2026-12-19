@@ -94,14 +94,64 @@ async function postScavengeCard(item, { rolls, cond }) {
 }
 
 /**
+ * What `buildConstructionPanel` hands a group of rows built apart from it.
+ * @typedef {object} PanelTools
+ * @property {(labelKey: string, control: HTMLElement) => HTMLElement} row
+ * @property {(options: {value: string, label: string}[], current: string, onPick: (value: string) => unknown) => HTMLSelectElement} select
+ * @property {(spec: {label: string, state: string, tooltip?: string, handler: () => unknown}) => HTMLElement} chip
+ * @property {(node: HTMLElement, handler: () => unknown) => void} onChange
+ * @property {boolean} editing
+ */
+
+/**
+ * A weapon's damage type, and whether its damage is extraordinary.
+ * @param {Item} item
+ * @param {Pick<PanelTools, "row" | "select" | "chip">} tools
+ */
+function damageRows(item, { row, select, chip }) {
+  const types = Object.keys(DAMAGE_TYPES).filter((value) => coreDamageKey(value)).map((value) => ({ value, label: damageTypeLabel(value) }));
+  row("ACKS-EQUIPMENT.props.damageType", select([{ value: "", label: loc("props.damageTypeNone") }, ...types], ownDamageType(item) ?? "", (value) => item.update(damageTypeUpdate(value))));
+  const extraordinary = extraordinaryOf(item);
+  row("ACKS-EQUIPMENT.props.damageKind", chip({
+    label: loc("props.extraordinary"), state: extraordinary ? CHIP.ON : CHIP.OFF, tooltip: loc("props.extraordinaryHint"),
+    handler: () => item.update({ "system.damage.base.extraordinary": !extraordinary }),
+  }));
+}
+
+/**
+ * Which carrying device a piece of gear is, and what a loaded bowquiver counts as.
+ * @param {Item} item
+ * @param {boolean} carries the gear is worn or holds things, so the choice is offered
+ * @param {Pick<PanelTools, "row" | "select" | "onChange" | "editing">} tools
+ */
+function deviceRows(item, carries, { row, select, onChange, editing }) {
+  /** @type {string[]} */
+  const kinds = [ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER];
+  const device = kinds.find((kind) => item.getFlag(MODULE_ID, kind)) ?? "";
+  if (item.type !== ITEM_TYPE.item || (!device && !carries)) return;
+  const options = ["", ...kinds].map((value) => ({ value, label: loc(`props.deviceKind.${value || "none"}`) }));
+  row("ACKS-EQUIPMENT.props.device", select(options, device, (value) => setCarryingDevice(item, value)));
+  if (device !== ITEM_FLAGS.BOWQUIVER) return;
+  const box = document.createElement("input");
+  box.className = "acks-input acks-input--line acks-nums acks-extras-item-sheet__prop-input";
+  const { loaded6 } = /** @type {{loaded6?: number | null}} */ (gearOf(item));
+  Object.assign(box, { type: "number", min: "0", step: "1", placeholder: loc("props.reliefNone"), disabled: !editing, value: String(loaded6 ?? "") });
+  onChange(box, () => setGearLoaded(item, box.value));
+  row("ACKS-EQUIPMENT.props.loaded", box);
+}
+
+/**
  * Build the panel. `editing` is the sheet's armed state: every control is
  * rendered either way, so the reading stays on screen, and is disabled until
  * the sheet is armed. `redraw` is the sheet, re-rendered when the library's
  * variations load, which is what says whether a masterwork tier or the silver
  * plating can be put on.
+ * @param {Item} item
+ * @param {{editing?: boolean, redraw?: object | null}} [options]
  */
 export function buildConstructionPanel(item, { editing = false, redraw = null } = {}) {
   const section = el("section", "acks-extras-item-sheet__props");
+  /** @param {() => unknown} fn */
   const guard = (fn) => Promise.resolve(fn()).catch((error) => console.error(`${MODULE_ID} | item property`, error));
 
   const row = (labelKey, control) => {
@@ -115,6 +165,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     section.append(g);
     return g;
   };
+  /** @param {string} text */
   const note = (text) => row("", el("span", "acks-extras-item-sheet__prop-note", text)).classList.add("is-note");
 
   // OUR CONTROLS LIVE INSIDE THE SHEET'S <form>, and it submits on change: an
@@ -122,19 +173,32 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // sheet from ITS form data — throwing away the write we were in the middle
   // of making. So every control's change is stopped here before it reaches
   // the form.
-  const onChange = (node, handler) =>
+  /**
+   * @param {HTMLElement} node
+   * @param {() => unknown} handler
+   */
+  const onChange = (node, handler) => {
     node.addEventListener("change", (ev) => {
       ev.stopPropagation();
       void guard(handler);
     });
-  const onClick = (node, handler) =>
+  };
+  /**
+   * @param {HTMLElement} node
+   * @param {() => unknown} handler
+   */
+  const onClick = (node, handler) => {
     node.addEventListener("click", (ev) => {
       ev.preventDefault();
       ev.stopPropagation();
       void guard(handler);
     });
+  };
 
-  /** A dropdown — the control for "which ONE of these is it?". An option may be `disabled`. */
+  /**
+   * A dropdown — the control for "which ONE of these is it?". An option may be `disabled`.
+   * @type {(options: {value: string, label: string, disabled?: boolean}[], current: string, onPick: (value: string) => unknown) => HTMLSelectElement}
+   */
   const select = (options, current, onPick) => {
     const s = el("select", "acks-input acks-input--line acks-extras-item-sheet__prop-input");
     s.innerHTML = options.map((o) => `<option value="${escape(o.value)}"${o.disabled ? " disabled" : ""}>${escape(o.label)}</option>`).join("");
@@ -249,16 +313,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       (v) => setWeaponSize(item, v),
     )), "size", sizeDeclared, "ACKS-EQUIPMENT.props.weaponSize");
 
-    row("ACKS-EQUIPMENT.props.damageType", select(
-      [{ value: "", label: loc("props.damageTypeNone") }, ...Object.keys(DAMAGE_TYPES).filter((k) => coreDamageKey(k)).map((k) => ({ value: k, label: damageTypeLabel(k) }))],
-      ownDamageType(item) ?? "",
-      (v) => item.update(damageTypeUpdate(v)),
-    ));
-    const extraordinary = extraordinaryOf(item);
-    row("ACKS-EQUIPMENT.props.damageKind", chip({
-      label: loc("props.extraordinary"), state: extraordinary ? CHIP.ON : CHIP.OFF, tooltip: loc("props.extraordinaryHint"),
-      handler: () => item.update({ "system.damage.base.extraordinary": !extraordinary }),
-    }));
+    damageRows(item, { row, select, chip });
 
     // GRIPS — the hands the weapon may be held in, as two chips because that
     // is what the answer is: one of them, or both (versatile). The size table's
@@ -281,7 +336,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // QUALITIES — the weapon's two uses and the system's special properties,
     // every one offered; a chip writes the field the attack reads.
     const registry = qualityRegistry(item);
-    const stored = item.system?.customTags ?? [];
+    const stored = item.system.customTags ?? [];
     const qualities = el("div", "acks-tag-group acks-extras-item-sheet__prop-strip");
     // A plating sets the Silver quality for as long as it is held, so its chip is not offered.
     const plating = platingOf(item);
@@ -428,7 +483,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // The words to pick from are the imported table's; a material already chosen
   // stays selectable whether or not that table is imported.
   const lossTable = itemLossMaterials();
-  const chosen = String(item.getFlag(MODULE_ID, ITEM_FLAGS.MATERIAL) ?? "auto").toLowerCase();
+  const chosen = (/** @type {string | undefined} */ (item.getFlag(MODULE_ID, ITEM_FLAGS.MATERIAL)) ?? "auto").toLowerCase();
   const words = [...new Set([...materialVocabulary(lossTable), ...(chosen === "auto" ? [] : [chosen])])].sort();
   row("ACKS-EQUIPMENT.props.material", select(
     [{ value: "auto", label: loc("props.materialAuto", { guess: materialOf(item) }) }, ...words.map((m) => ({ value: m, label: m }))],
@@ -442,7 +497,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   const harms = lossTable ? Object.keys(lossTable).filter((dt) => isVulnerable(mat, dt, lossTable)) : null;
   if (lossTable) note(harms.length ? loc("props.materialNote", { types: harms.join(", ") }) : loc("props.materialNoneNote"));
 
-  if (item.type === ITEM_TYPE.armor && item.system?.type === "shield") {
+  if (item.type === ITEM_TYPE.armor && item.system.type === "shield") {
     // The forms are the imported table's rows; a form the item holds that the
     // table lacks stays listed so the control shows what is set. With nothing
     // imported only the plain shield is offered, and one line names the source.
@@ -507,25 +562,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // A CARRYING DEVICE — a harness relieves its wearer of weight, and a loaded
   // bowquiver counts as one stated figure. Offered for gear that is worn or
   // holds things.
-  const device = [ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER].find((flag) => item.getFlag(MODULE_ID, flag)) ?? "";
-  if (item.type === ITEM_TYPE.item && (device || effective.length || isContainer(item))) {
-    row("ACKS-EQUIPMENT.props.device", select(
-      ["", ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER].map((value) => ({ value, label: loc(`props.deviceKind.${value || "none"}`) })),
-      device,
-      (v) => setCarryingDevice(item, v),
-    ));
-  }
-  if (device === ITEM_FLAGS.BOWQUIVER) {
-    const loadedBox = el("input", "acks-input acks-input--line acks-nums acks-extras-item-sheet__prop-input");
-    loadedBox.type = "number";
-    loadedBox.min = "0";
-    loadedBox.step = "1";
-    loadedBox.placeholder = loc("props.reliefNone");
-    loadedBox.disabled = !editing;
-    loadedBox.value = String(gearOf(item).loaded6 ?? "");
-    onChange(loadedBox, () => setGearLoaded(item, loadedBox.value));
-    row("ACKS-EQUIPMENT.props.loaded", loadedBox);
-  }
+  deviceRows(item, effective.length > 0 || isContainer(item), { row, select, onChange, editing });
 
   // WHAT A HARNESS SECURES — the book's figure, read from the item's own text
   // by the annotate pass or typed here. Unstated secures nothing.

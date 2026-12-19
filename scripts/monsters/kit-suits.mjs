@@ -41,11 +41,32 @@ const HAND_ROW = "hand";
 /** The three lists of `suits` the group edits, in the order it draws them. */
 const LISTS = ["variants", "roles", "troops"];
 
+/** What opens the `data-field` of a stat control. */
+const STAT_FIELD = "stat.";
+
 /** The figures of `stat` a kit gives its wearer: a blank box leaves the creature's own standing. */
 const FIGURES = ["ac", "damage", "move", "morale"];
 
 /** Scroll offsets read before a render, put back once the group is in. */
 const pendingScroll = new WeakMap();
+
+/**
+ * @typedef {{troop?: string, label?: string, ac?: number | null, damage?: number | null, move?: number | null, morale?: number | null, note?: string}} KitStat
+ * @typedef {{variants?: string[], roles?: string[], troops?: string[], notUnits?: string[]}} KitSuits
+ * @typedef {{stat?: KitStat | null, suits?: KitSuits, cite?: string, mount?: string, row?: string}} Kit
+ */
+
+/**
+ * One box of a group: the value it writes, its words, and whether the kit lists it.
+ * @type {(options: unknown, stored: string[] | undefined) => {value: string, label: string, checked: boolean}[]}
+ */
+const boxesOf = suitBoxes;
+
+/**
+ * The kit a bundle carries, or null.
+ * @type {(item: unknown) => Kit | null}
+ */
+const kitIn = kitOf;
 
 /** The sheet's item when it is a bundle, else null. */
 function bundleOf(app) {
@@ -56,7 +77,15 @@ function bundleOf(app) {
 /** Whether this seat may write the item: Foundry's own test, and a pack that is not locked. */
 const canWrite = (item) => !item.collection?.locked && Boolean(item.canUserModify?.(game.user, "update") ?? item.isOwner);
 
-/** One element made in the sheet's own document, so a sheet in a window of its own builds it right. */
+/**
+ * One element made in the sheet's own document, so a sheet in a window of its own builds it right.
+ * @template {keyof HTMLElementTagNameMap} T
+ * @param {Document} doc
+ * @param {T} tag
+ * @param {string} [className]
+ * @param {string} [text]
+ * @returns {HTMLElementTagNameMap[T]}
+ */
 function make(doc, tag, className, text = "") {
   const el = doc.createElement(tag);
   if (className) el.className = className;
@@ -64,16 +93,29 @@ function make(doc, tag, className, text = "") {
   return el;
 }
 
-/** A label that wraps its control, so each window's copy names its own. */
+/**
+ * A label that wraps its control, so each window's copy names its own.
+ * @param {Document} doc
+ * @param {string} caption
+ * @param {HTMLElement} control
+ * @param {string} [className]
+ */
 function labelled(doc, caption, control, className = `${CLASS}__field`) {
   const label = make(doc, "label", className);
   label.append(make(doc, "span", `${CLASS}__label`, caption), control);
   return label;
 }
 
-/** Build the group for a bundle, with its controls wired to write `item`; `app` is the sheet a late read redraws, `mountName` the creature the kit's mount names. */
+/**
+ * Build the group for a bundle, with its controls wired to write `item`; `app` is the sheet a late read redraws, `mountName` the creature the kit's mount names.
+ * @param {Document} doc
+ * @param {Item} item
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {string} mountName
+ * @returns {HTMLElement}
+ */
 function build(doc, item, app, mountName) {
-  const kit = kitOf(item);
+  const kit = kitIn(item);
   const editable = canWrite(item);
   const section = make(doc, "div", CLASS);
   section.setAttribute("role", "group");
@@ -107,7 +149,7 @@ function build(doc, item, app, mountName) {
     const box = make(doc, "fieldset", `${CLASS}__box`);
     box.append(make(doc, "legend", `${CLASS}__label`, say(`kits.suit.${key}`)));
     const row = make(doc, "div", `${CLASS}__checks`);
-    for (const { value, label, checked } of suitBoxes(listed(key, app), kit.suits?.[key])) {
+    for (const { value, label, checked } of boxesOf(listed(key, app), kit.suits?.[key])) {
       const tick = make(doc, "input");
       tick.type = "checkbox";
       tick.checked = checked;
@@ -142,19 +184,31 @@ const kitTroops = () => troopRows([...Object.entries(TROOP_LABELS), ...hiredTroo
 /** The mercenary types, as `[key, label]` pairs. */
 const hiredTroops = () => Object.entries(foundry.utils.getProperty(game.i18n.translations, TROOP_PREFIX) ?? {});
 
-/** Pairs as a select's or a box group's rows, the first of a label kept. */
+/**
+ * Pairs as a select's or a box group's rows, the first of a label kept.
+ * @param {[string, unknown][]} pairs
+ * @returns {{value: string, label: string}[]}
+ */
 function troopRows(pairs) {
-  const seen = new Set();
-  return pairs.flatMap(([value, label]) => (typeof label !== "string" || seen.has(label) ? [] : (seen.add(label), [{ value, label }])));
+  /** @type {Map<string, string>} */
+  const byLabel = new Map();
+  for (const [value, label] of pairs) if (typeof label === "string" && !byLabel.has(label)) byLabel.set(label, value);
+  return [...byLabel].map(([label, value]) => ({ value, label }));
 }
 
-/** The controls of what the kit gives a creature it is put on: its troop type, its figures and a note. */
+/**
+ * The controls of what the kit gives a creature it is put on: its troop type, its figures and a note.
+ * @param {Document} doc
+ * @param {KitStat | null | undefined} stat
+ * @param {boolean} editable
+ * @returns {HTMLElement[]}
+ */
 function statFields(doc, stat, editable) {
   const troop = make(doc, "select");
   troop.dataset.field = "stat.troop";
   const rows = kitTroops();
   const stored = stat?.troop ?? "";
-  if (stored && !rows.some((r) => r.value === stored)) rows.unshift({ value: stored, label: stat?.label || stored });
+  if (stored && rows.every((r) => r.value !== stored)) rows.unshift({ value: stored, label: stat?.label ?? stored });
   for (const { value, label } of [{ value: "", label: game.i18n.localize("ACKS-IMPORTER.organisation.noTroop") }, ...rows]) {
     const option = make(doc, "option", "", label);
     option.value = value;
@@ -179,7 +233,7 @@ function statFields(doc, stat, editable) {
  * The controls of how the kit is given: the creature that comes with it as a mount, typed or dropped, and whether its armour and one weapon go on at once.
  * @param {Document} doc
  * @param {Item} item
- * @param {{mount?: string, row?: string}} kit
+ * @param {Kit} kit
  * @param {boolean} editable
  * @param {string} mountName
  * @returns {HTMLElement[]}
@@ -192,8 +246,14 @@ function givenFields(doc, item, kit, editable, mountName) {
   mount.dataset.field = "mount";
   mount.setAttribute("data-tooltip-text", say("kits.suit.mountHint"));
   const box = labelled(doc, say("kits.suit.mount"), mount);
-  box.addEventListener("dragover", (event) => event.preventDefault());
-  box.addEventListener("drop", (event) => void dropMount(event, item).catch((error) => console.error(`${MODULE_ID} | kit mount drop failed`, error)));
+  box.addEventListener("dragover", (event) => {
+    event.preventDefault();
+  });
+  box.addEventListener("drop", (event) => {
+    dropMount(event, item).catch((/** @type {unknown} */ error) => {
+      console.error(`${MODULE_ID} | kit mount drop failed`, error);
+    });
+  });
   const worn = make(doc, "input");
   worn.type = "checkbox";
   worn.checked = Boolean(kit.row);
@@ -211,23 +271,33 @@ function givenFields(doc, item, kit, editable, mountName) {
  * @param {Item} item
  */
 async function dropMount(event, item) {
+  /** @type {{type?: string, uuid?: string}} */
   const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-  if (data?.type !== "Actor" || !data.uuid) return;
+  if (data.type !== "Actor" || !data.uuid) return;
   event.preventDefault();
   event.stopPropagation();
-  if (!canWrite(item)) return void notifyGuidance("warn", say("kits.suit.dropHeld"));
-  const actor = await fromUuid(data.uuid);
-  if (!actor) return void notifyGuidance("warn", say("kits.suit.dropGone"));
+  const actor = canWrite(item) ? await fromUuid(data.uuid) : null;
+  if (!actor) {
+    notifyGuidance("warn", say(canWrite(item) ? "kits.suit.dropGone" : "kits.suit.dropHeld"));
+    return;
+  }
   await item.update({ [`flags.${MODULE_ID}.${KIT_FLAG}.mount`]: cookbookId(actor) || actor.uuid });
 }
 
-/** Write one control of the kit's stat side; a kit left with none of it stores null, as an offered bundle starts. */
+/**
+ * Write one control of the kit's stat side; a kit left with none of it stores null, as an offered bundle starts.
+ * @param {Item} item
+ * @param {string} flag
+ * @param {string} key
+ * @param {HTMLInputElement | HTMLSelectElement} target
+ */
 async function writeStat(item, flag, key, target) {
-  const stat = { ...kitOf(item)?.stat };
-  if (key === "troop") Object.assign(stat, { troop: target.value, label: target.value ? target.selectedOptions[0].textContent : "" });
+  /** @type {KitStat & Record<string, unknown>} */
+  const stat = { ...kitIn(item)?.stat };
+  if (key === "troop") Object.assign(stat, { troop: target.value, label: "selectedOptions" in target && target.value ? target.selectedOptions[0]?.textContent : "" });
   else if (key === "note") stat.note = target.value.trim();
   else stat[key] = target.value === "" ? null : Number(target.value);
-  const says = stat.troop || stat.note || FIGURES.some((k) => Number.isFinite(stat[k]));
+  const says = [stat.troop, stat.note].some(Boolean) || FIGURES.some((k) => Number.isFinite(stat[k]));
   await item.update({ [`${flag}.stat`]: says ? { role: STANDARD_ROLE, ...stat } : null });
 }
 
@@ -264,6 +334,7 @@ function listed(key, app) {
 
 /** The variant options the world's family templates carry, `{key: label}`, the first label a key is given. */
 function variantLabels() {
+  /** @type {Map<string, string>} */
   const labels = new Map();
   for (const actor of game.actors ?? []) {
     if (actor.type !== TEMPLATE_TYPE) continue;
@@ -272,17 +343,22 @@ function variantLabels() {
   return labels;
 }
 
-/** The select beside the Variants box: the templates' variants the kit does not list, for a keyboard. */
+/**
+ * The select beside the Variants box: the templates' variants the kit does not list, for a keyboard.
+ * @param {Document} doc
+ * @param {string[] | undefined} stored
+ * @param {boolean} editable
+ */
 function variantPick(doc, stored, editable) {
-  const have = new Set((stored ?? []).map((v) => String(v).trim().toLowerCase()));
+  const have = new Set((stored ?? []).map((v) => v.trim().toLowerCase()));
   const select = make(doc, "select");
   select.dataset.field = "variantAdd";
   select.disabled = !editable;
   const blank = make(doc, "option", "", say("kits.suit.addBlank"));
   blank.value = "";
   select.append(blank);
-  for (const [key, label] of [...variantLabels()].sort((a, b) => String(a[1]).localeCompare(String(b[1])))) {
-    if (have.has(String(key).trim().toLowerCase())) continue;
+  for (const [key, label] of [...variantLabels()].sort((a, b) => a[1].localeCompare(b[1]))) {
+    if (have.has(key.trim().toLowerCase())) continue;
     const option = make(doc, "option", "", label || key);
     option.value = key;
     select.append(option);
@@ -313,7 +389,7 @@ function bindDrop(zone, item) {
       if (!canWrite(item)) return void notifyGuidance("warn", say("kits.suit.dropHeld"));
       const actor = await fromUuid(data.uuid);
       if (!actor) return void notifyGuidance("warn", say("kits.suit.dropGone"));
-      const out = variantDrop(kitOf(item)?.suits?.variants, actor.flags?.[MODULE_ID]?.generated);
+      const out = variantDrop(kitIn(item)?.suits?.variants, actor.flags?.[MODULE_ID]?.generated);
       if (out.kind === "none") notifyGuidance("warn", say("kits.suit.dropNone", { name: actor.name }));
       else if (out.kind === "have") ui.notifications.info(say("kits.suit.dropHave", { variant: out.variant }));
       else await addVariant(item, out.variant);
@@ -323,7 +399,12 @@ function bindDrop(zone, item) {
   });
 }
 
-/** Write one control's value onto the kit flag. */
+/**
+ * Write one control's value onto the kit flag.
+ * @param {Item} item
+ * @param {string} field
+ * @param {HTMLInputElement} target
+ */
 async function write(item, field, target) {
   const flag = `flags.${MODULE_ID}.${KIT_FLAG}`;
   if (field === "offer") {
@@ -335,19 +416,23 @@ async function write(item, field, target) {
   else if (field === "mount") await item.update({ [`${flag}.mount`]: target.value.trim() || unset() });
   else if (field === "row") await item.update({ [`${flag}.row`]: target.checked ? HAND_ROW : unset() });
   else if (field === "cite") await item.update({ [`${flag}.cite`]: target.value.trim() });
-  else if (field.startsWith("stat.")) await writeStat(item, flag, field.slice(5), target);
+  else if (field.startsWith(STAT_FIELD)) await writeStat(item, flag, field.slice(STAT_FIELD.length), target);
   else if (field.startsWith("suits.")) {
     const ticked = [...target.closest("fieldset").querySelectorAll(`input[data-field="${field}"]`)].filter((box) => box.checked).map((box) => box.value);
     await item.update({ [`${flag}.${field}`]: ticked });
   }
 }
 
-/** Wire the group's controls: each change is the group's own write and does not reach the sheet's form. */
+/**
+ * Wire the group's controls: each change is the group's own write and does not reach the sheet's form.
+ * @param {HTMLElement} section
+ * @param {Item} item
+ */
 function wire(section, item) {
-  for (const el of section.querySelectorAll("[data-field]")) {
+  for (const el of /** @type {NodeListOf<HTMLInputElement>} */ (section.querySelectorAll("[data-field]"))) {
     el.addEventListener("change", (event) => {
       event.stopPropagation();
-      write(item, el.dataset.field, el).catch((error) => console.error(`${MODULE_ID} | kit suits write failed`, error));
+      write(item, el.dataset.field ?? "", el).catch((error) => console.error(`${MODULE_ID} | kit suits write failed`, error));
     });
   }
   return section;
@@ -383,11 +468,12 @@ export function registerKitSuits() {
  */
 async function injectSuits(app, element) {
   try {
+    /** @type {Item | null} */
     const item = bundleOf(app);
     const root = item ? elementOf(element) : null;
     if (!root) return;
     await monsterSets.generate.load();
-    const mount = await mountOf(kitOf(item)?.mount);
+    const mount = await mountOf(kitIn(item)?.mount);
     root.querySelector(`.${CLASS}`)?.remove();
     const host = findItemSheetHost(root);
     if (!host) return;
