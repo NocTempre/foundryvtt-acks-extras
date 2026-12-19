@@ -74,6 +74,7 @@ import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, regi
 import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-routes.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
 import { battlemapSets } from "./rules.mjs";
+import { sceneIdRow } from "./scene-id.mjs";
 
 /** `footprintFeet` for a caller of the namespace: a figure that reads the size tables answers after the `sizing` set loads; an override reads none and answers without it. */
 const sizedFeet = battlemapSets.sizing.command(footprintFeet, { refuse: () => null });
@@ -457,7 +458,7 @@ function installSceneConfigRow() {
         </label>` : ""}
       </div>
       <p class="hint">${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${city ? "blockHint" : "hint"}`)}</p>`;
-    anchor.after(group);
+    anchor.after(sceneIdRow(scene), group);
 
     group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => {
       void openAssistant(scene);
