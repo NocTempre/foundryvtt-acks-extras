@@ -15,11 +15,11 @@
  * `availability` document too and has its own entries. `rules.mjs` builds the sets.
  */
 export default {
-  trade: { docs: ["availability", "mercantile", "magicItems", "voyages", "construction"] },
+  trade: { docs: ["availability", "mercantile", "magicItems", "voyages", "magicResearch"] },
   venture: { docs: ["availability", "mercantile", "magicItems", "voyages"] },
   gate: { docs: ["mercantile", "voyages"] },
   catalogue: { docs: ["mercantile"] },
-  commission: { docs: ["construction", "magicItems"] },
+  commission: { docs: ["construction", "magicItems", "magicResearch"] },
   rangeOfTrade: { docs: ["demand"] },
   identify: { docs: ["magicItems"] },
   generator: { docs: ["mercantile", "demand"] },

@@ -10,7 +10,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { citeOf } from "../../lib/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { daysUntil } from "../../lib/world-time.mjs";
-import { enchantersFor, enchantFigures, performEnchanting } from "../engine/magic-commission.mjs";
+import { enchantersFor, performEnchanting } from "../engine/magic-commission.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { buildCatalog } from "../engine/trade.mjs";
 import { marketSets } from "../rules.mjs";
@@ -54,9 +54,8 @@ async function act(sheet, write, request, done) {
  */
 export async function openMagicCommission(sheet, item, trader) {
   await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["commission"]).load();
-  const figures = enchantFigures();
   const casters = enchantersFor(sheet.actor, item, game.user.isGM);
-  if (!casters || !figures) {
+  if (!casters) {
     notifyGuidance("warn", loc("enchanting.noFigures"));
     return;
   }
@@ -66,7 +65,7 @@ export async function openMagicCommission(sheet, item, trader) {
   }
   const costCp = Math.round(item.costGp * 100);
   const options = casters.flatMap((row) => {
-    const plan = enchantPlan({ costCp, row, rateCapGp: figures.rateCapGp, harder: 0, ownComponents: false });
+    const plan = enchantPlan({ costCp, row, harder: 0, ownComponents: false });
     return plan ? [{ level: row.level, label: loc("enchanting.caster", { level: row.level, days: plan.days, target: plan.target }) }] : [];
   });
   const data = /** @type {{buyerUuid: string, level?: number, harder?: number, ownComponents?: boolean} | null} */ (
@@ -77,7 +76,7 @@ export async function openMagicCommission(sheet, item, trader) {
         item,
         buyers: /** @type {Named[]} */ (actingActors()).map(({ uuid, name }) => ({ id: uuid, name, selected: uuid === trader?.uuid })),
         options,
-        casterTip: citeOf("construction", "researchByLevel"),
+        casterTip: citeOf("magicResearch", "researchLadder"),
         costTip: citeOf("magicItems", "commissionProse"),
       },
       label: loc("enchanting.submit"),

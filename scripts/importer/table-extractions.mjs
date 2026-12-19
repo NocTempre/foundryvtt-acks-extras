@@ -51,10 +51,6 @@ const MERC_ROWS = [
 // Equipment Availability by Market Class (RR): six price-band rows, each a
 // cost band label (parsed to {minCost,maxCost} by the costBand labelPattern)
 // and six market-class cells kept raw.
-/** The spell-service grid's rows (RR 172): a kind of magic and a spell level, each a label the page prints. */
-const SPELL_LEVELS = Array.from("123456", Number);
-const SPELL_SERVICE_ROWS = ["divine", "arcane"].flatMap((kind) => SPELL_LEVELS.map((level) => ({ key: `${kind}-${level}`, labelRe: `^${kind}\\s*-\\s*${level}`, set: { kind, level } })));
-
 const EQUIP_AVAIL_ROWS = [
   { key: "le1", labelRe: "gp or less", labelPattern: "costBand" },
   { key: "2to10", labelRe: "^2\\s*[–-]\\s*10gp", labelPattern: "costBand" },
@@ -3494,7 +3490,7 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
   "availability": {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 107, 124, 162-165, 172-173" },
+    source: { book: "ACKS II Revised Rulebook", pages: "RR 107, 124, 162-165, 172" },
     tables: {
       // The market's own arithmetic around the availability grid (RR 124):
       // the crowd that shops at a multiple, the all-parties ceiling, the hub
@@ -3612,48 +3608,6 @@ const SHARED_TABLE_EXTRACTIONS = {
         rows: MERC_ROWS,
         emit: { container: "rows", keyField: "type" },
       },
-      // The castings a market's spellcasters have for sale a day, and the fee of each (RR 172).
-      spellAvailability: {
-        shape: "gridRows",
-        book: "rr",
-        printedPage: 172,
-        locate: "Spell Availability by",
-        column: { xMin: 40, xMax: 560, yMin: 570 },
-        labelMaxX: 170,
-        leading: [{ key: "costGp", pattern: "int" }],
-        marketCells: 6,
-        cellPattern: "raw",
-        rows: SPELL_SERVICE_ROWS,
-        emit: { container: "rows", keyField: "service" },
-      },
-      // A caster's day of selling spells: the face that sells one, and the figure the class and level are taken from (RR 172).
-      spellSellingProse: {
-        shape: "proseValues",
-        book: "rr",
-        printedPage: 172,
-        locate: "Selling Spellcasting",
-        values: [
-          { key: "sellsOn", find: "On a roll", take: "int", span: 8 },
-          { key: "dailyMaxFrom", find: "in a day by a caster is", take: "int", span: 8 },
-          { key: "saleDie", find: "for each spell he can cast in a day", before: true, take: "dice", span: 8 },
-          { key: "otherFaithTimes", find: "opposite alignment, and may charge", take: "times", span: 12 },
-        ],
-      },
-      // What a perpetual spell costs at once and by the month (RR 173).
-      perpetualSpellFees: {
-        shape: "gridRows",
-        book: "rr",
-        printedPage: 173,
-        locate: "Perpetual Spellcasting",
-        column: { xMin: 72, xMax: 290, yMin: 296, yMax: 385 },
-        labelMaxX: 160,
-        cellColumns: [
-          { key: "upfrontGp", x: 170, w: 40, row: true, pattern: "int" },
-          { key: "monthlyGp", x: 252, w: 35, row: true, pattern: "int" },
-        ],
-        rows: SPELL_LEVELS.map((level) => ({ key: String(level), labelRe: `^${level}`, set: { level } })),
-        emit: { container: "rows", keyField: "id" },
-      },
     },
   },
   // Construction projects (RR §IV.11): worker construction and wage rates, what
@@ -3661,49 +3615,8 @@ const SHARED_TABLE_EXTRACTIONS = {
   // consumer parses the primary variant. The small-caps face fuses label words,
   // so labels match with optional whitespace.
   "construction": {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 174, 388-391" },
+    source: { book: "ACKS II Revised Rulebook", pages: "RR 174" },
     tables: {
-      // A spellcaster's research: the rate a day and the throw by level, the
-      // roll that always fails, and the levels that may make a magic item.
-      researchByLevel: {
-        shape: "gridRows",
-        book: "rr",
-        printedPage: 388,
-        locate: "three costs are equal",
-        column: { xMin: 318, xMax: 540, yMin: 265, yMax: 445 },
-        labelMaxX: 350,
-        cellColumns: [
-          { key: "ratePerDay", x: 384, w: 60, row: true, pattern: "raw" },
-          { key: "throw", x: 480, w: 30, row: true, pattern: "int" },
-        ],
-        rows: Array.from({ length: 15 }, (_, level) => ({ key: String(level), labelRe: `^${level}$`, set: { level } })),
-        emit: { container: "rows", keyField: "id" },
-      },
-      // A magic item's research goes no faster than this, whatever the caster's level.
-      researchCapProse: {
-        shape: "proseValues",
-        book: "rr",
-        printedPage: 388,
-        locate: "three costs are equal",
-        values: [{ key: "itemRateCapGp", find: "for other projects", before: true, take: "gp", span: 10 }],
-      },
-      researchThrowProse: {
-        shape: "proseValues",
-        book: "rr",
-        printedPage: 389,
-        locate: "always a failure when conducting magical research",
-        values: [{ key: "failsThrough", find: "An unmodified die roll of 1", take: "int", span: 8 }],
-      },
-      enchanterProse: {
-        shape: "proseValues",
-        book: "rr",
-        printedPage: 391,
-        locate: "spellcasters may scribe scrolls and brew potions",
-        values: [
-          { key: "smallItemLevel", find: "level, spellcasters may scribe", before: true, take: "int", span: 8 },
-          { key: "itemLevel", find: "scribe scrolls and brew potions. At", take: "int", span: 8 },
-        ],
-      },
       wageAndConstructionRates: {
         shape: "gridRows",
         book: "rr",
@@ -3746,14 +3659,6 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "selfMadeTimes", find: "sell magic items they created to the", take: "times", span: 70 },
           { key: "buyPct", find: "buy pre-existing magic items from the", take: "pct", span: 80 },
         ],
-      },
-      // The smallest market a spellcaster who makes magic items is found in (JJ 131).
-      commissionProse: {
-        shape: "proseValues",
-        book: "jj",
-        printedPage: 131,
-        locate: "Commissioning Magic Items",
-        values: [{ key: "smallestClass", find: "can generally only be found in Class I and", take: "roman", span: 16 }],
       },
       // The identification ladder's printed thresholds (JJ 130): who may
       // research, which tiers the engineering proficiency reaches, and the

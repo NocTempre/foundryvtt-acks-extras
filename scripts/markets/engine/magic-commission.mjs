@@ -11,12 +11,13 @@ import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { magicKindOf } from "../../lib/item-model.mjs";
 import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
-import { isMissingRow, optTable } from "../../lib/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { actorAt, isPrimaryGM } from "../../lib/util.mjs";
 import { secondsPerDay } from "../../lib/world-time.mjs";
+import { footnoteNames, isAutoFail, readLadder, readResearchProse, RESEARCH_DOC_ID, researchRateAt } from "../../magic/research-tables.mjs";
 import { marketSets, refuseQuiet } from "../rules.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
-import { enchantPlan, enchantSucceeds, levelFor } from "../rules/magic-commission.mjs";
+import { enchantPlan, levelFor } from "../rules/magic-commission.mjs";
 import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { printedError } from "./printed.mjs";
@@ -32,28 +33,28 @@ import { deliverGoods, unitCostFor } from "./trade.mjs";
  * @typedef {{id: string, buyerUuid: string, itemName: string, sourceUuid: string, level: number, target: number, researchCp: number, completionTime: number, made: boolean}} Enchanting
  * @typedef {{uuid: string, data: object, variations?: object[]}} Source
  * @typedef {import("./caster-market.mjs").Request & {buyerUuid: string, itemName: string, sourceUuid?: string, level?: number, harder?: number, ownComponents?: boolean}} EnchantRequest
- * @typedef {{rows: ResearchRow[], levels: {smallItemLevel: number, itemLevel: number}, rateCapGp: number, failsThrough: number, smallestClass: number}} Figures
+ * @typedef {{rows: ResearchRow[], levels: {smallItemLevel: number, itemLevel: number}, prose: object, smallestClass: number}} Figures
  */
 
 /** @type {(key: string, data?: Record<string, string | number>) => string} */
 const say = (key, data = {}) => game.i18n.format(`${LANG}.enchanting.${key}`, /** @type {Record<string, string>} */ (data));
 
-/** @type {(doc: string, table: string) => Record<string, unknown>} */
-const read = (doc, table) => /** @type {Record<string, unknown> | null} */ (/** @type {unknown} */ (optTable(doc, table))) ?? {};
-
 /**
  * Every printed figure a magic commission reads, or null where one is not imported.
  * @returns {Figures | null}
  */
-export function enchantFigures() {
-  const { rows = [] } = /** @type {{rows?: ResearchRow[]}} */ (read("construction", "researchByLevel"));
-  const found = rows.filter((row) => !isMissingRow(/** @type {never} */ (row)));
-  const { failsThrough } = read("construction", "researchThrowProse");
-  const { itemRateCapGp: rateCapGp } = read("construction", "researchCapProse");
-  const { smallItemLevel, itemLevel } = read("construction", "enchanterProse");
-  const { smallestClass } = read("magicItems", "commissionProse");
-  if (!found.length || [rateCapGp, failsThrough, smallItemLevel, itemLevel, smallestClass].some((figure) => typeof figure !== "number")) return null;
-  return /** @type {Figures} */ ({ rows: found, levels: { smallItemLevel, itemLevel }, rateCapGp, failsThrough, smallestClass });
+function enchantFigures() {
+  const ladder = /** @type {{rungs: {level: number}[]}} */ (readLadder());
+  const named = footnoteNames(/** @type {never} */ (ladder), "item");
+  const rows = ladder.rungs.flatMap(({ level }) => {
+    const at = /** @type {ResearchRow | null} */ (researchRateAt(ladder, level, /** @type {never} */ ({ named })));
+    return typeof at?.throw === "number" ? [{ level, rate: at.rate, throw: at.throw }] : [];
+  });
+  const prose = readResearchProse();
+  const levels = /** @type {{smallItemLevel?: number, itemLevel?: number} | null} */ (/** @type {unknown} */ (optTable(RESEARCH_DOC_ID, "enchanterProse")));
+  const market = /** @type {{smallestClass?: number} | null} */ (/** @type {unknown} */ (optTable("magicItems", "commissionProse")));
+  if (!rows.length || !prose.autoFail || !levels?.smallItemLevel || !levels.itemLevel || !market?.smallestClass) return null;
+  return { rows, levels: { smallItemLevel: levels.smallItemLevel, itemLevel: levels.itemLevel }, prose, smallestClass: market.smallestClass };
 }
 
 /**
@@ -109,13 +110,12 @@ async function writeOrder(location, request) {
   if (!source.entry) return source.refusal;
   await ensureMarketClass(/** @type {never} */ (location));
   const judge = judgeDeclares(requestUserId);
-  const figures = enchantFigures();
   const casters = enchantersFor(location, source.entry.data, judge);
-  if (!casters || !figures) return printedError("researchByLevel");
+  if (!casters) return printedError("researchLadder");
   const row = casters.find((caster) => caster.level === level) ?? casters[0];
   if (!row) return err("noEnchanter");
-  const plan = enchantPlan({ costCp: source.costCp, row, rateCapGp: figures.rateCapGp, harder: Math.max(0, Math.floor(harder) || 0), ownComponents });
-  if (!plan) return printedError("researchByLevel");
+  const plan = enchantPlan({ costCp: source.costCp, row, harder: Math.max(0, Math.floor(harder) || 0), ownComponents });
+  if (!plan) return err("untradeable");
   const { name: itemName } = /** @type {{name: string}} */ (source.entry.data);
   const gp = plan.upfrontCp / 100;
   const paid = await adapter.spendGold(/** @type {never} */ (buyer), gp, say("payReason", { name: itemName }), /** @type {never} */ ({ to: location, at: location, within: location, judge }));
@@ -189,13 +189,13 @@ async function writeDrop(location, { id, requestUserId = null }) {
  * End the commission whose days have passed: the throw is made, and the item handed over, held for its price, or lost.
  * @param {Market} location
  * @param {Enchanting} order marked `made` where the item waits for its price
- * @param {number} failsThrough
+ * @param {object} prose the printed failures of the unmodified die
  * @returns {Promise<LogRow>}
  */
-async function finish(location, order, failsThrough) {
+async function finish(location, order, prose) {
   const { itemName, target, researchCp, buyerUuid } = order;
   const roll = await new Roll("1d20").evaluate();
-  const made = enchantSucceeds(roll.total, { target, failsThrough });
+  const made = !isAutoFail(/** @type {never} */ (prose), roll.total) && roll.total >= target;
   const esc = foundry.utils.escapeHTML;
   const buyer = /** @type {Person | null} */ (await actorAt(buyerUuid));
   /** @type {(text: string) => Promise<unknown>} */
@@ -225,7 +225,7 @@ export const resolveEnchanting = /** @type {never} */ (/** @type {import("../../
     if (!due.length || !figures || !isPrimaryGM()) return 0;
     /** @type {LogRow[]} */
     const rows = [];
-    for (const order of due) rows.push(await finish(location, order, figures.failsThrough));
+    for (const order of due) rows.push(await finish(location, order, figures.prose));
     await save(location, orders.filter((order) => order.made || !due.includes(order)), rows);
     return due.length;
   }),

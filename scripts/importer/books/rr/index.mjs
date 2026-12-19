@@ -17,6 +17,7 @@ import { generationExtractions } from "./table-extractions-generation.mjs";
 import { influenceExtractions } from "./table-extractions-influence.mjs";
 import { woundsExtractions } from "./table-extractions-wounds.mjs";
 import { disguiseExtractions } from "./table-extractions-disguise.mjs";
+import { castersExtractions } from "./table-extractions-casters.mjs";
 
-/** The formation, magic research, throws, equipment, conditions, wages, ability vocabulary, followers, survival, attribute generation, hit-point, influence, wounds and disguise documents' extractions, each under its own document id. */
-export const tableExtractions = { ...formationExtractions, ...researchExtractions, ...throwsExtractions, ...equipmentExtractions, ...conditionsExtractions, ...henchmenExtractions, ...abilitiesExtractions, ...followersExtractions, ...survivalExtractions, ...generationExtractions, ...influenceExtractions, ...woundsExtractions, ...disguiseExtractions };
+/** The formation, magic research, throws, equipment, conditions, wages, ability vocabulary, followers, survival, attribute generation, hit-point, influence, wounds, disguise and spellcasting-services documents' extractions, each under its own document id. */
+export const tableExtractions = { ...formationExtractions, ...researchExtractions, ...throwsExtractions, ...equipmentExtractions, ...conditionsExtractions, ...henchmenExtractions, ...abilitiesExtractions, ...followersExtractions, ...survivalExtractions, ...generationExtractions, ...influenceExtractions, ...woundsExtractions, ...disguiseExtractions, ...castersExtractions };

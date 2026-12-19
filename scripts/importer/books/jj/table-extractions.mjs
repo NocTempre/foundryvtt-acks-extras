@@ -28,6 +28,18 @@ const VARIANT_POOLS = Object.freeze({
 
 /** The Judges Journal's contribution for the documents, `{docId: {pages?, tables}}`. */
 export const tableExtractions = {
+  "magicItems": {
+    pages: "JJ 131",
+    tables: {
+      // The smallest market a spellcaster who makes magic items is found in.
+      commissionProse: {
+        shape: "proseValues",
+        printedPage: 131,
+        locate: "Commissioning Magic Items",
+        values: [{ key: "smallestClass", find: "can generally only be found in Class I and", take: "roman", span: 16 }],
+      },
+    },
+  },
   "formation": {
     pages: "JJ 238",
     tables: {

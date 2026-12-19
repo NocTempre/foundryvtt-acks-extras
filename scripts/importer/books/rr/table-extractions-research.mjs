@@ -132,6 +132,17 @@ export const researchExtractions = {
           { key: "share", find: "researches a spell,", take: "pct", span: 10 },
         ],
       },
+      // The caster levels that may make a scroll or potion, and any other magic item (RR 391).
+      enchanterProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 391,
+        locate: "spellcasters may scribe scrolls and brew potions",
+        values: [
+          { key: "smallItemLevel", find: "level, spellcasters may scribe", before: true, take: "int", span: 8 },
+          { key: "itemLevel", find: "scribe scrolls and brew potions. At", take: "int", span: 8 },
+        ],
+      },
       // The sample's bonus on a magic item's research throw (RR 392).
       sampleProse: {
         shape: "proseValues",
