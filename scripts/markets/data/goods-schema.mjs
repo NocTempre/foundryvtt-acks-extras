@@ -18,6 +18,7 @@
 import { num, str, int } from "../../lib/fields.mjs";
 import { DEMAND_WATER, DEMAND_BIOMES, DEMAND_ELEVATIONS } from "../rules/demand.mjs";
 import { NETWORK_MODES } from "../rules/arbitrage.mjs";
+import { HAGGLE_STATES } from "../rules/haggle.mjs";
 import { STAY_AT } from "../rules/stay.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
 
@@ -295,6 +296,19 @@ export function goodsSchema() {
         category: str(),
         monthStartTime: int(),
         stones: num({ min: 0 }),
+      }),
+    ),
+    // What a character's haggling over a good left standing this month
+    // (rules/haggle.mjs): `steps` is the price steps it moves, `extraRank`
+    // whether the merchant they met knows the trade better than most.
+    haggles: new f.ArrayField(
+      new f.SchemaField({
+        actorUuid: str(),
+        category: str(),
+        monthStartTime: int(),
+        state: new f.StringField({ required: true, initial: "continue", choices: [...HAGGLE_STATES] }),
+        steps: int(0),
+        extraRank: new f.BooleanField({ initial: false }),
       }),
     ),
     // The world time of the last due-work sweep that wrote this market; no reader

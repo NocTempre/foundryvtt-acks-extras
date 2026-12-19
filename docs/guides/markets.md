@@ -5,13 +5,6 @@ availability and prices — with merchant imports, commissions, directed
 searches, the magic-item market, mercantile ventures, market research, and
 the goods and demand a settlement trades in.
 
-![](../releases/v11.12.0/markets.png)
-
-*A market's Trade tab: who the Judge is acting as, the coin, search-day and
-process controls, the Judge's contact switch, the market class, and the
-catalog with what the class makes available this month, each row carrying its
-cost, its availability and its buy and order controls.*
-
 ## Setup
 
 1. Import the rules tables from your books via **the importer** (Settings tab →
@@ -261,14 +254,17 @@ page wrote.
 ## Mercantile ventures
 
 Ventures run from a market's **Ventures** tab, on dedicated days that
-resolve as game time passes. The panel at the top shows whether you are in
-the market and what you entered with. Once you are in, each good below it has
-a card with the demand you know of, what is open to trade and what you carry.
+resolve as game time passes. The top of the tab shows how your venture stands:
+the entry form until you are in, then what you entered with and paid. Below it
+are two views. **Arbitrage** has a row for each good with its base price, the
+demand you know of, what is open to trade and what you carry. **Demand** lists
+what you know of each good and the reports held here; the Judge types, steps or
+pins a figure there.
 
 1. **Enter the market** — declare what the party brings to the gate.
    - **What you bring.** Declare cargo capacity, vehicles included
      ([Taking it to market](vehicles.md#taking-it-to-market)). Under
-     **Goods at the gate** the dialog lists every merchandise load in the
+     **Goods at the gate** the form lists every merchandise load in the
      packs of your party's members at the market and aboard each vehicle
      you tick. It also lists the treasure or gear they carry that has a
      merchandise type: tick **Brought to sell** on what you mean to sell.
@@ -278,7 +274,7 @@ a card with the demand you know of, what is open to trade and what you carry.
      (RR 371). The tariff (RR 372) falls on every load listed and on each
      good brought to sell. It is charged at the rate your book prints for
      the market's class on each good's base price; a good marked exempt on
-     its merchandise sheet pays nothing. The Enter dialog shows every
+     its merchandise sheet pays nothing. The entry form shows every
      charge, good by good, before you confirm. The trader pays it all, in
      one payment; who in the party chips in is yours to settle. A market
      set to charge its city's own toll and duty (Actors sidebar →
@@ -286,7 +282,7 @@ a card with the demand you know of, what is open to trade and what you carry.
      a hand-made market and the Judge's on an imported one) takes those instead
      of the class's toll and tariff: a toll on the merchandise aboard and a
      duty on its value, each thrown once at the gate from the tables your
-     import holds, shown in the dialog as the span the throw can come to,
+     import holds, shown on the form as the span the throw can come to,
      and paid in the same one payment.
    - **No charge.** If a member at the market rules the domain the market
      lies in, the gate takes neither charge. A good you tick **Smuggled**
@@ -294,10 +290,10 @@ a card with the demand you know of, what is open to trade and what you carry.
      toll either, and everything you bring is smuggled. Either way the
      Judge is told what came in and resolves the attempt.
    - **As the party or separately** (RR ch. 8, Entering the Market,
-     Parties). A party of more than one chooses at the top of the dialog.
+     Parties). A party of more than one chooses in the form's first step.
      Entering separately, each character posts an entry of their own, with
      their own vehicles, goods and toll, and trades in a venture of their
-     own; the dialog shows the maximum market impact each then gets. Once
+     own; the form shows the maximum market impact each then gets. Once
      one of you enters separately, the rest of the party can only enter
      separately that month, until everyone has left. A vehicle goes through
      the gate once a month, so each brings their own. Only the character
@@ -306,7 +302,7 @@ a card with the demand you know of, what is open to trade and what you carry.
      berth and your animals the stables, or you anchor and pasture outside;
      one choice covers the whole entry. Each wagon or cart you bring asks
      how it is **Stabled as**, and remembers your answer for next time.
-     Count your loose animals by kind; the dialog shows the day's fee. You
+     Count your loose animals by kind; the form shows the day's fee. You
      pay it when you leave, for every day you stayed, the day you arrived
      and the day you leave both included. A stay still running when the
      month ends is charged then, to the day the month ends. Sneaking in does
@@ -315,17 +311,12 @@ a card with the demand you know of, what is open to trade and what you carry.
      with anything to stable is refused.
    - **Judge's options.** The Judge may have the tariff thrown at each entry
      (Settings tab → Game Settings → ACKS II — Extras → **Randomize the market
-     tariff**); the dialog then shows the span it can come to. The dice arrive
+     tariff**); the form then shows the span it can come to. The dice arrive
      with the Rules tables. The module charges nothing the book does not. A
      Judge who wants more, such as a bribe at the gate or a guild fee, adds
      it with a world script on the `acksExtras.marketGateQuote` hook (see
      below).
 
-   ![](../releases/v2026.11.14/markets-gate-enter.png)
-
-   *The goods at the gate: each member's merchandise with whose packs or
-   vehicle carries it, a Smuggled tick on every row, and Brought to sell on
-   what the trader means to sell.*
 2. **Assess supply & demand** — opens the influence page against the
    market: your Charisma, a tone proficiency, a bribe (RR 287) and your
    reaction effects set the Judge's throw against the imported bands, which
@@ -334,11 +325,16 @@ a card with the demand you know of, what is open to trade and what you carry.
    the market as the day is posted, whatever the day brings. From a player's
    seat the throw is secret: the card goes to the Judges and the player sees
    `???` in its place.
-3. **Solicit** on a good's card — opens base stones × impact to trade and
-   reveals the month's price (rolled once per type per month).
-4. **Trade** on a good you solicited — buy or sell stones against your solicitation,
-   into or out of the hold you pick, optionally negotiating the spot price a
-   step your way — or into an outraged refusal (RR 376).
+3. **Solicit** on a good's row in the **Arbitrage** view: opens base stones ×
+   impact to trade and reveals the month's price (rolled once per type per
+   month).
+4. **Trade** on a good you solicited, from its row: pick buy or sell, the
+   stones and the hold they go into or come out of. **Haggle** first if you
+   want a better price (RR 376). What comes of it stands for that character
+   and that good until the month turns, whichever way you trade: a step on
+   the price, a step in return for a concession you accept or decline, more
+   talk, no more talk, or a merchant who will not deal. The Judge can add an
+   adjustment to the roll, and clear what stands with the x beside it.
 5. **Leave the market** when you are done, or to declare again — you pay
    your stay, the toll and tariff stay with the gate, what you solicited
    closes, and any of your party's days still queued are withdrawn. Leaving
@@ -349,9 +345,9 @@ a card with the demand you know of, what is open to trade and what you carry.
 nothing else. A house rule goes in a world script, which must run on every
 client: a module of your own, or a script macro run at startup. It listens on
 `acksExtras.marketGateQuote`, which runs whenever the gate quotes: in the
-Enter dialog's preview and again at payment. A handler reads the quote and
+entry form's preview and again at payment. A handler reads the quote and
 pushes charges onto `quote.extra`, in copper, and the trader pays them with
-the rest. The Enter dialog lists each added charge and the ledger records
+the rest. The entry form lists each added charge and the ledger records
 it. A handler must give the same answer every time, or the preview
 and the payment disagree.
 
@@ -373,13 +369,11 @@ The same functions are on `acksExtras.markets.gate`, and the stay's on
 **A mercantile network counts in a market its holder has visited before.** On
 a venture each solicitation reads the goods of a market class larger or with
 more market impact; the module picks whichever opens more, good by good, and
-the Enter dialog lets the trader choose one for the visit. Tolls and the
+the entry form lets the trader choose one for the visit. Tolls and the
 month's prices never move (RR ch. 8, Entering the Market). A market is known
 only from an earlier visit: the days of one stay are one visit, and an entry,
 a hire or a purchase counts. The Judge's switch on the market's Trade tab
 marks it known as well.
-
-![](../releases/v11.6.0/markets-network-enter.png)
 
 The queue under the buttons lists your party's days still to resolve. The
 same trader cannot queue the same day twice; a queued day has a withdraw

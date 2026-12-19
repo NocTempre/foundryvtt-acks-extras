@@ -1,1 +1,0 @@
-- A market's Ventures tab (Actors sidebar → a market place → Ventures) shows the venture as a panel and each good as a card with the demand the trader knows, what is open to trade and what they carry, with Solicit, Trade and the Judge's Set demand on the card.

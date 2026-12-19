@@ -47,8 +47,8 @@ import {
   ventureOf,
   ventureFor,
 } from "./engine/ventures.mjs";
+import { performHaggle } from "./engine/haggling.mjs";
 import { manifestOf, removeLoads, manifestRows, manifestTotals } from "./engine/manifest.mjs";
-import { openVentureTradeDialog } from "./apps/venture-dialog.mjs";
 import { PartyConfigApp } from "./apps/party-config.mjs";
 import { CatalogSourcesApp } from "./apps/catalog-sources.mjs";
 import { openCommissionDialog } from "./apps/commission-dialog.mjs";
@@ -114,7 +114,7 @@ Hooks.once("init", () => {
       `${T}/purchase-dialog.hbs`,
       `${T}/sell-dialog.hbs`,
       `${T}/commission-dialog.hbs`,
-      `${T}/venture-dialog.hbs`,
+      `${T}/venture-entry.hbs`,
       `${T}/party-config.hbs`,
       `${T}/demand-generator.hbs`,
       `${T}/trader-tab.hbs`,
@@ -182,6 +182,7 @@ Hooks.once("setup", () => {
     performVentureLeave,
     tradeMerchandise,
     performVentureTrade,
+    performHaggle,
     ventureOf,
     // the venture a character acts in: their party's, or their own where they entered separately
     ventureFor,
@@ -208,7 +209,6 @@ Hooks.once("setup", () => {
     openPurchaseDialog,
     openSellDialog,
     openCommissionDialog,
-    openVentureTradeDialog,
     buildMagicPanel,
     // the merchandise catalogue
     ...marketSets.catalogue.api({ merchandiseCatalog, merchandiseFor }),

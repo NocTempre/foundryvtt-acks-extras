@@ -134,8 +134,9 @@ export function negotiation() {
   const bands = bandsOf(table);
   if (!n || !bands) return null;
   return {
-    common: { cha: n.commonCha, ranks: n.commonRanks },
-    precious: { cha: n.preciousCha, ranks: n.preciousRanks },
+    common: { cha: n.commonCha, wil: 0, ranks: n.commonRanks },
+    // An import made before this figure was read leaves it null, and talks that need it refuse.
+    precious: { cha: n.preciousCha, wil: numOrNull(table.preciousWil), ranks: n.preciousRanks },
     extraRanks: n.extraRanks,
     rankStep: n.rankStep,
     priceSteps: n.priceSteps,

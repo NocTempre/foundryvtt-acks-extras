@@ -42,3 +42,9 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   homeland's included (`classes/languages.mjs`, `settleHomelandLanguage`). The
   hire would take its class's and race's tongues and, for a human, the people it
   rolled (`lib/vitals.mjs`, `homelandOf`).
+- **Hired mercenaries as army units** (RR ch. 10-11). A mercenary hire stays
+  a group on the payroll; nothing turns it into a unit with a unit scale,
+  troop type and battle rating. The unit would be built from the group actor,
+  with the printed figures imported, and exported to the official battles tool:
+  resolving the battle here is out of scope
+  ([DECISIONS](../DECISIONS-through-v11.14.5.md), §15).

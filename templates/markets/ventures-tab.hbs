@@ -22,116 +22,173 @@
     {{/if}}
   </div>
 
-  {{> "modules/acks-extras/templates/markets/trade-header.hbs" demandRows=desk.otherDemand}}
-
-  {{!-- ------------------------- Ventures (RR §VIII.6) ------------------------- --}}
-  <section class="acks-extras-markets-desk">
-    <header class="acks-extras-markets-desk-head">
+  <div data-venture-desk>
+  <header class="acks-extras-markets-desk-head acks-extras-markets-desk-title">
+    <div>
       <h3><i class="fas fa-scale-balanced" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.header"}}</h3>
-      <span class="acks-extras-markets-desk-status {{#if desk.entered}}entered{{/if}}">{{desk.status}}{{#if ventureApart}}, {{ventureApart}}{{/if}}</span>
-    </header>
-    {{#if desk.entered}}
-    <div class="acks-extras-markets-desk-tiles">
-      {{#each desk.tiles}}
-      <div class="acks-extras-markets-desk-tile" data-tooltip-text="{{tip}}"><span>{{label}}</span><strong class="acks-nums">{{value}}</strong></div>
-      {{/each}}
+      {{#if desk.intro}}<p class="hint">{{desk.intro}}</p>{{/if}}
     </div>
-    {{#if ventureVehicles}}<p class="hint">{{localize "ACKS-MARKETS.ventures.desk.vehicles"}}: {{ventureVehicles}}</p>{{/if}}
-    <div class="acks-extras-markets-toolbar">
-      <button type="button" class="acks-location-btn" data-action="ventureAssess" data-tooltip="{{localize 'ACKS-MARKETS.ventures.assessHint'}}">
-        <i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.assess"}}
-      </button>
-      <button type="button" class="acks-location-btn" data-action="ventureLeave" data-tooltip="{{localize 'ACKS-MARKETS.ventures.leaveHint'}}">
-        <i class="fas fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.leave"}}
-      </button>
-    </div>
-    {{else}}
-    <p class="hint">{{localize "ACKS-MARKETS.ventures.notEnteredHint"}}</p>
-    <div class="acks-extras-markets-toolbar">
-      <button type="button" class="acks-location-btn" data-action="ventureEnter">
-        <i class="fas fa-door-open" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.enter"}}
-      </button>
-    </div>
-    {{/if}}
-    {{#if ventureActions.length}}
+    <span class="acks-extras-markets-desk-status {{desk.status}}">{{desk.statusLabel}}{{#if ventureApart}}, {{ventureApart}}{{/if}}</span>
+  </header>
+  {{> "modules/acks-extras/templates/markets/trade-header.hbs" demandRows=false}}
+
+  {{#if ventureActions.length}}
+  <section class="acks-extras-markets-days">
+    <strong><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.desk.days"}}</strong>
     <ul class="acks-extras-markets-queue">
       {{#each ventureActions}}
-      <li>{{kindLabel}}{{#if category}}: {{category}}{{/if}} · {{localize "ACKS-MARKETS.imports.etaDays" days=etaDays}}{{#if @root.isGM}}{{#if traderName}} · {{traderName}}{{/if}}{{/if}}
+      <li><span>{{kindLabel}}{{#if category}}: {{category}}{{/if}} · {{localize "ACKS-MARKETS.imports.etaDays" days=etaDays}}{{#if @root.isGM}}{{#if traderName}} · {{traderName}}{{/if}}{{/if}}</span>
         {{#if canCancel}}
-        <button type="button" class="acks-extras-markets-queue-cancel" data-action="ventureCancel" data-action-id="{{id}}"
-                data-tooltip="{{localize 'ACKS-MARKETS.ventures.cancel'}}" aria-label="{{localize 'ACKS-MARKETS.ventures.cancel'}}"><i class="fas fa-xmark" inert></i></button>
+        <button type="button" class="acks-extras-markets-queue-cancel" data-ask data-tooltip="ACKS-MARKETS.ventures.cancel" aria-label="{{localize 'ACKS-MARKETS.ventures.cancel'}}"><i class="fas fa-xmark" inert></i></button>
+        <span class="acks-extras-markets-ask" hidden>{{localize "ACKS-MARKETS.ventures.cancelBody"}}
+          <button type="button" class="acks-location-btn" data-action="ventureCancel" data-action-id="{{id}}">{{localize "ACKS-MARKETS.ventures.cancel"}}</button>
+          <button type="button" class="acks-location-btn" data-ask-no>{{localize "ACKS-MARKETS.ventures.desk.no"}}</button>
+        </span>
         {{/if}}
       </li>
       {{/each}}
     </ul>
-    {{/if}}
   </section>
-
-  {{#if reportRows.length}}
-  <div class="acks-extras-markets-reports">
-    <strong>{{localize "ACKS-MARKETS.report.heldHere"}}:</strong>
-    <ul class="acks-extras-markets-queue">
-      {{#each reportRows}}
-      <li>
-        <a data-action="openReport" data-uuid="{{uuid}}">{{when}}{{#if assessorName}} · {{assessorName}}{{/if}}</a>
-        · {{outcomeLabel}} · {{localize "ACKS-MARKETS.report.goodsCount" n=count}}{{#if @root.isGM}}{{#if ownerName}} · {{ownerName}}{{/if}}{{/if}}{{#if awaitingLabel}} · {{awaitingLabel}}{{/if}}
-      </li>
-      {{/each}}
-    </ul>
-  </div>
   {{/if}}
 
-  {{#if desk.cards.length}}
+  {{#if desk.entry}}
+  <section class="acks-extras-markets-desk" data-venture-entry>
+    {{> "modules/acks-extras/templates/markets/venture-entry.hbs" entry=desk.entry}}
+  </section>
+  {{/if}}
+
+  {{#if desk.entered}}
   <section class="acks-extras-markets-desk">
-    <header class="acks-extras-markets-desk-head">
-      <h3><i class="fas fa-boxes-stacked" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.category"}}</h3>
-      {{#if isGM}}
-      <button type="button" class="acks-location-btn" data-action="openDemandGenerator" data-tooltip="{{localize 'ACKS-MARKETS.demand.openHint'}}">
-        <i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETS.demand.open"}}
-      </button>
-      {{/if}}
-    </header>
-    {{#if desk.entered}}<p class="hint">{{localize "ACKS-MARKETS.ventures.desk.cardsHint"}}</p>{{/if}}
-    <div class="acks-extras-markets-desk-cards">
-      {{#each desk.cards}}
-      <article class="acks-extras-markets-desk-card {{#if active}}active{{/if}}" data-good="{{key}}">
-        <div class="acks-extras-markets-desk-head">
-          <strong>{{label}}</strong>
-          <span data-tooltip-text="{{demandTip}}">{{localize "ACKS-MARKETS.ventures.desk.demand"}} <span class="acks-nums">{{demand}}</span>{{#if pinned}} <i class="fas fa-thumbtack" aria-hidden="true"></i> {{localize "ACKS-MARKETS.trade.pinned"}}{{#if baseNote}} ({{baseNote}}){{/if}}{{/if}}</span>
+    <div class="acks-extras-markets-step">
+      <span class="acks-extras-markets-step-number" aria-hidden="true"><i class="fas fa-check"></i></span>
+      <div class="acks-extras-markets-step-body">
+        <h4>{{localize "ACKS-MARKETS.ventures.entered"}}</h4>
+        {{#if ventureVehicles}}<p class="hint">{{localize "ACKS-MARKETS.ventures.desk.vehicles"}}: {{ventureVehicles}}</p>{{/if}}
+        <div class="acks-extras-markets-desk-tiles">
+          {{#each desk.tiles}}<div class="acks-extras-markets-desk-tile" data-tooltip-text="{{tip}}"><span>{{label}}</span><strong class="acks-nums">{{value}}</strong></div>{{/each}}
         </div>
-        {{#if openLabel}}<div data-tooltip="ACKS-MARKETS.ventures.desk.openTip">{{openLabel}}</div>{{/if}}
-        {{#if heldLabel}}<div data-tooltip="ACKS-MARKETS.ventures.desk.heldTip">{{heldLabel}}</div>{{/if}}
-        {{#if queuedLabel}}<div>{{queuedLabel}}</div>{{/if}}
         <div class="acks-extras-markets-toolbar">
-          {{#if canSolicit}}
-          <button type="button" class="acks-location-btn" data-action="ventureSolicit" data-category="{{key}}" aria-label="{{solicitAria}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint">
-            <i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.solicit"}}
+          <button type="button" class="acks-location-btn" data-action="ventureAssess" data-tooltip="ACKS-MARKETS.ventures.assessHint">
+            <i class="fas fa-magnifying-glass-chart" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.assess"}}
           </button>
-          {{/if}}
-          {{#if canTrade}}
-          <button type="button" class="acks-location-btn" data-action="ventureTrade" data-category="{{key}}" aria-label="{{tradeAria}}">
-            <i class="fas fa-scale-balanced" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.tradeSubmit"}}
+          <button type="button" class="acks-location-btn" data-ask data-tooltip="ACKS-MARKETS.ventures.leaveHint">
+            <i class="fas fa-door-closed" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.leave"}}
           </button>
-          {{/if}}
-          {{#if @root.isGM}}
-          <button type="button" class="acks-location-btn" data-action="setDemand" data-category="{{key}}" aria-label="{{demandAria}}" data-tooltip="ACKS-MARKETS.ventures.setDemandHint">
-            <i class="fas fa-sliders" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.setDemand"}}
-          </button>
-          {{/if}}
+          <span class="acks-extras-markets-ask" hidden>{{localize "ACKS-MARKETS.ventures.leaveBody"}} {{desk.leaveStay}}
+            <button type="button" class="acks-location-btn" data-action="ventureLeave">{{localize "ACKS-MARKETS.ventures.leave"}}</button>
+            <button type="button" class="acks-location-btn" data-ask-no>{{localize "ACKS-MARKETS.ventures.desk.no"}}</button>
+          </span>
         </div>
-      </article>
-      {{/each}}
+      </div>
     </div>
   </section>
-  {{else}}
-  {{#if isGM}}
-  <div class="acks-extras-markets-toolbar">
-    <button type="button" class="acks-location-btn" data-action="openDemandGenerator" data-tooltip="{{localize 'ACKS-MARKETS.demand.openHint'}}">
-      <i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETS.demand.open"}}
-    </button>
+  {{/if}}
+
+  <section class="acks-extras-markets-desk">
+    <div class="acks-extras-markets-views" role="group" aria-label="{{localize 'ACKS-MARKETS.ventures.desk.views'}}">
+      {{#each desk.views}}<button type="button" class="acks-location-btn" data-venture-view="{{view}}" aria-pressed="false">{{label}}</button>{{/each}}
+    </div>
+
+    <div data-venture-panel="arbitrage" hidden>
+      <p class="hint">{{#if desk.entered}}{{localize "ACKS-MARKETS.ventures.desk.cardsHint"}}{{else}}{{localize "ACKS-MARKETS.ventures.desk.locked"}}{{/if}}</p>
+      {{#each desk.goods}}
+      <article class="acks-extras-markets-offer {{#if active}}active{{/if}}" data-good="{{key}}">
+        <div class="acks-extras-markets-offer-main">
+          <div><strong>{{label}}</strong>{{#if tier}} <span class="acks-extras-markets-offer-tag">{{tier}}</span>{{/if}}{{#if container}} <span class="hint">{{container}}</span>{{/if}}</div>
+          <div class="acks-extras-markets-offer-facts">
+            <span{{#if baseTip}} data-tooltip-text="{{baseTip}}"{{/if}}>{{localize "ACKS-MARKETS.ventures.desk.base"}} <span class="acks-nums">{{base}}</span></span>
+            {{#if price}}<span data-tooltip="ACKS-MARKETS.ventures.desk.priceTip">{{localize "ACKS-MARKETS.ventures.desk.price"}} <strong class="acks-nums">{{price}}</strong></span>{{/if}}
+            <span data-tooltip-text="{{demandTip}}">{{localize "ACKS-MARKETS.ventures.desk.demand"}} <span class="acks-nums">{{demand}}</span></span>
+            {{#if heldLabel}}<span data-tooltip="ACKS-MARKETS.ventures.desk.heldTip">{{heldLabel}}</span>{{/if}}
+            {{#if openLabel}}<strong data-tooltip="ACKS-MARKETS.ventures.desk.openTip">{{openLabel}}</strong>{{/if}}
+            {{#if queuedLabel}}<span><i class="fas fa-hourglass-half" aria-hidden="true"></i> {{queuedLabel}}</span>{{/if}}
+            {{#if haggle.label}}
+            <span class="acks-extras-markets-offer-haggle {{#if haggle.good}}good{{/if}} {{#if haggle.bad}}bad{{/if}}"><i class="fas fa-handshake" aria-hidden="true"></i> {{haggle.label}}{{#if haggle.canClear}}
+              <button type="button" class="acks-extras-markets-queue-cancel" data-action="ventureHaggle" data-answer="clear" data-tooltip="ACKS-MARKETS.ventures.haggle.clear" aria-label="{{localize 'ACKS-MARKETS.ventures.haggle.clear'}}"><i class="fas fa-xmark" inert></i></button>{{/if}}</span>
+            {{/if}}
+          </div>
+        </div>
+        {{#if canTrade}}
+        <div class="acks-extras-markets-offer-controls">
+          <label><span>{{localize "ACKS-MARKETS.ventures.direction"}}</span>
+            <select data-pick="direction|{{key}}" data-offer="direction">
+              <option value="buy">{{localize "ACKS-MARKETS.ventures.buy"}}</option>
+              <option value="sell" {{#if selling}}selected{{/if}}>{{localize "ACKS-MARKETS.ventures.sellLoads"}}</option>
+            </select>
+          </label>
+          <label><span>{{localize "ACKS-MARKETS.ventures.stones"}}</span><input type="number" data-pick="stones|{{key}}" data-offer="stones" value="1" min="1" max="{{open}}" step="1"></label>
+          <label><span>{{localize "ACKS-MARKETS.ventures.hold"}}</span>
+            <select data-pick="hold|{{key}}" data-offer="hold">{{#each holds}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+          </label>
+          {{#if haggle.canRoll}}
+          {{#if @root.isGM}}<label><span data-tooltip="ACKS-MARKETS.ventures.haggle.modifierHint">{{localize "ACKS-MARKETS.ventures.haggle.modifier"}}</span><input type="number" data-pick="modifier|{{key}}" data-offer="modifier" value="0" step="1"></label>{{/if}}
+          <button type="button" class="acks-location-btn" data-action="ventureHaggle" data-tooltip="ACKS-MARKETS.ventures.haggle.hint"><i class="fas fa-handshake" aria-hidden="true"></i> {{#if haggle.again}}{{localize "ACKS-MARKETS.ventures.haggle.again"}}{{else}}{{localize "ACKS-MARKETS.ventures.haggle.start"}}{{/if}}</button>
+          {{/if}}
+          {{#if haggle.asked}}
+          <span class="acks-extras-markets-ask">{{localize "ACKS-MARKETS.ventures.haggle.ask"}}
+            <button type="button" class="acks-location-btn" data-action="ventureHaggle" data-answer="accept">{{localize "ACKS-MARKETS.ventures.haggle.accept"}}</button>
+            <button type="button" class="acks-location-btn" data-action="ventureHaggle" data-answer="decline">{{localize "ACKS-MARKETS.ventures.haggle.decline"}}</button>
+          </span>
+          {{/if}}
+          {{#unless blocked}}<button type="button" class="acks-location-btn acks-extras-markets-primary" data-action="ventureTrade"><i class="fas fa-scale-balanced" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.tradeSubmit"}}</button>{{/unless}}
+          {{#if canSolicitMore}}<button type="button" class="acks-location-btn" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.solicit"}}</button>{{/if}}
+        </div>
+        {{else if canSolicit}}
+        <div class="acks-extras-markets-offer-controls">
+          <button type="button" class="acks-location-btn" data-action="ventureSolicit" data-category="{{key}}" data-tooltip="ACKS-MARKETS.ventures.solicitHint"><i class="fas fa-bullhorn" aria-hidden="true"></i> {{localize "ACKS-MARKETS.ventures.solicit"}}</button>
+        </div>
+        {{/if}}
+      </article>
+      {{else}}
+      <p class="hint">{{localize "ACKS-MARKETS.ventures.desk.noGoods"}}</p>
+      {{/each}}
+    </div>
+
+    <div data-venture-panel="demand" hidden>
+      {{#if isGM}}
+      <div class="acks-extras-markets-toolbar">
+        <button type="button" class="acks-location-btn" data-action="openDemandGenerator" data-tooltip="{{localize 'ACKS-MARKETS.demand.openHint'}}"><i class="fas fa-dice" aria-hidden="true"></i> {{localize "ACKS-MARKETS.demand.open"}}</button>
+        <span class="hint">{{localize "ACKS-MARKETS.ventures.desk.demandHint"}}</span>
+      </div>
+      {{/if}}
+      <table class="acks-extras-markets-entry-goods">
+        <thead><tr><th scope="col">{{localize "ACKS-MARKETS.ventures.category"}}</th><th scope="col">{{localize "ACKS-MARKETS.ventures.desk.demand"}}</th></tr></thead>
+        <tbody>
+          {{#each desk.demand}}
+          <tr>
+            <td>{{label}}</td>
+            {{#if @root.isGM}}
+            <td class="acks-extras-markets-demand-set">
+              <button type="button" class="acks-location-btn" data-action="stepDemand" data-category="{{key}}" data-delta="-1" aria-label="{{lowerAria}}"><i class="fas fa-minus" inert></i></button>
+              <input type="number" data-demand="{{key}}" value="{{value}}" step="1" placeholder="—" aria-label="{{inputAria}}" data-tooltip-text="{{tip}}">
+              <button type="button" class="acks-location-btn" data-action="stepDemand" data-category="{{key}}" data-delta="1" aria-label="{{raiseAria}}"><i class="fas fa-plus" inert></i></button>
+              <button type="button" class="acks-location-btn" data-action="pinDemand" data-category="{{key}}" aria-pressed="{{pinned}}" aria-label="{{pinAria}}" data-tooltip-text="{{pinAria}}"><i class="fas fa-thumbtack" inert></i></button>
+              {{#if baseNote}}<span class="hint">{{baseNote}}</span>{{/if}}
+            </td>
+            {{else}}
+            <td class="acks-nums" data-tooltip-text="{{tip}}">{{modifier}}</td>
+            {{/if}}
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+
+      {{#if reportRows.length}}
+      <div class="acks-extras-markets-reports">
+        <strong>{{localize "ACKS-MARKETS.report.heldHere"}}:</strong>
+        <ul class="acks-extras-markets-queue">
+          {{#each reportRows}}
+          <li>
+            <a data-action="openReport" data-uuid="{{uuid}}">{{when}}{{#if assessorName}} · {{assessorName}}{{/if}}</a>
+            · {{outcomeLabel}} · {{localize "ACKS-MARKETS.report.goodsCount" n=count}}{{#if @root.isGM}}{{#if ownerName}} · {{ownerName}}{{/if}}{{/if}}{{#if awaitingLabel}} · {{awaitingLabel}}{{/if}}
+          </li>
+          {{/each}}
+        </ul>
+      </div>
+      {{/if}}
+    </div>
+  </section>
   </div>
-  {{/if}}
-  {{/if}}
 
   {{#if isGM}}{{#if partyBlocks.length}}
   <details class="acks-extras-markets-parties">

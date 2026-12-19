@@ -50,23 +50,18 @@ import {
   marketMonthStart,
 } from "../engine/trade.mjs";
 import { processImports, performItemSearch, performSearchCancel } from "../engine/imports.mjs";
-import { performVentureAction, performVentureCancel, performVentureLeave, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
-import { entryQuote, enteringMembers, gateTollOf, gateTollSwitchOpenTo, goodKey, saleCandidates, stabledAsOf } from "../engine/gate.mjs";
-import { stayOwed, STAY_AT, STABLED_AS, STAY_ANIMALS } from "../rules/stay.mjs";
-import { manifestOf } from "../engine/manifest.mjs";
-import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
-import { holdOf } from "../../vehicles/hold.mjs";
-import { carrierChain } from "../../lib/attachment.mjs";
+import { performVentureAction, performVentureCancel, performVentureLeave, performVentureTrade, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
+import { entryQuote, gateTollOf, gateTollSwitchOpenTo } from "../engine/gate.mjs";
+import { performHaggle } from "../engine/haggling.mjs";
 import { marketKnownTo, knownMarketsOf, setMarketKnown } from "../engine/known-market.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
-import { networkSteps } from "../engine/network.mjs";
-import { dateLabel, dayOfWorldTime, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
-import { assessmentBands, impactLimits, printedError } from "../engine/printed.mjs";
+import { dateLabel, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
+import { assessmentBands, printedError } from "../engine/printed.mjs";
 import { cityGateTolls } from "../engine/gate-toll-figure.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
-import { assessmentPageBands, entryConflict, vehiclesEntered, ventureKey, VENTURE_MODES } from "../rules/arbitrage.mjs";
+import { assessmentPageBands } from "../rules/arbitrage.mjs";
 import { historyRows } from "../rules/ledger.mjs";
 import { historyContext } from "./trader-tab.mjs";
 import { partyOf, partiesConfig, partyMembers, DEFAULT_PARTY_ID } from "../engine/parties.mjs";
@@ -78,8 +73,8 @@ import { openShopItem } from "./shop-item.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
-import { openVentureTradeDialog } from "./venture-dialog.mjs";
-import { prepareVentures } from "./ventures-desk.mjs";
+import { entryPayload } from "./venture-entry.mjs";
+import { bindVentures, prepareVentures } from "./ventures-desk.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
@@ -169,7 +164,7 @@ function requireTrader(sheet) {
  * is the only success (the caller's toast, then a re-render). No result means
  * the call was relayed to a GM without an answer: the socket layer already
  * warned when no GM is online, and when one is, the viewer is told it was sent.
- * @param {Application} sheet
+ * @param {{render: () => unknown}} sheet
  * @param {object|undefined} result
  * @param {string} [successMessage]  Localized toast for an accepted call; none when omitted.
  * @returns {boolean} whether the call was accepted
@@ -414,7 +409,7 @@ export async function prepareTradeTab(sheet, context) {
   // The catalogue lists a Judge's own goods too. A good that needs a power is offered to a trader
   // who holds it; the Judge is offered every good and may go past the power.
   context.merchOptions = (isGM ? merchandiseCatalog() : goodsFor(trader)).map((row) => ({ key: row.key, label: row.label }));
-  prepareVentures(location, trader, context);
+  prepareVentures(sheet, trader, context, gateQuoteHtml);
 
   context.partyBlocks = isGM ? partyBlocks(goods, monthStart, reports, gateTollOf(location) === "city") : [];
 }
@@ -512,6 +507,13 @@ export function bindTradeTab(sheet) {
     });
   }
   bindShop(sheet);
+  bindVentures(sheet, actingTrader(sheet), gateQuoteHtml);
+  for (const input of sheet.element?.querySelectorAll("[data-demand]") ?? []) {
+    input.addEventListener("change", (event) => {
+      event.stopPropagation();
+      void layDemand(sheet, input.dataset.demand, input.value === "" ? null : Number(input.value));
+    });
+  }
 }
 
 /* --------------------------------- prompts -------------------------------- */
@@ -529,7 +531,7 @@ const citedTip = (text, cite) => (cite ? `${text} (${cite})` : text);
 const tipAttr = (text) => `data-tooltip-text="${foundry.utils.escapeHTML(text)}"`;
 
 /**
- * The Enter dialog's lines for a city gate's charges (`entryQuote` with a
+ * The entry form's lines for a city gate's charges (`entryQuote` with a
  * `toll`): the toll as the gp it can come to, or none where no unit of
  * merchandise stones is owed, and the duty as its percent span and, where
  * every good has a price this month, the gp that comes to, with a line per
@@ -572,7 +574,7 @@ function cityQuoteHtml(quote, gp, location) {
 }
 
 /**
- * What the gate will charge on a declaration, as the Enter dialog shows it.
+ * What the gate will charge on a declaration, as the entry form shows it.
  * That is the toll, the tariff with a line per good assessed (or the span a
  * thrown tariff can come to), nothing under the Ruler's Privilege or where
  * the party sneaks in, any charge a Judge's hook added, and what is smuggled
@@ -627,246 +629,32 @@ export function gateQuoteHtml(location, trader, declaration) {
   return out.join("");
 }
 
-/**
- * The Enter dialog's goods block. It lists every merchandise load the party
- * brings: those in the packs of the members entering (`enteringMembers`) and
- * those in the holds of `vehicles`, each hold's rows shown only while its
- * vehicle is ticked, and another member's packs only while the trader enters
- * as the party (`gateHolders`). Each load can be marked smuggled. It also
- * lists, in a closed group of their own, the items those members carry that
- * can be brought to sell (`saleCandidates`), each declared for sale or
- * smuggled in to sell. One tick
- * sneaks the whole party in.
- */
-function goodsFieldset(location, trader, vehicles, aboard, separately) {
-  const esc = foundry.utils.escapeHTML;
-  const members = enteringMembers(location, trader);
-  const vehicleUuids = new Set(vehicles.map((v) => v.uuid));
-  const smuggle = (key, label) => `<label class="checkbox"><input type="checkbox" name="smuggle" value="${key}" aria-label="${esc(loc("ventures.goods.smuggleLabel", { label }))}"> ${loc("ventures.goods.smuggle")}</label>`;
-  const row = (inner, holder) => {
-    const where = vehicleUuids.has(holder)
-      ? ` data-good-vehicle="${holder}"${aboard.has(holder) ? "" : " hidden"}`
-      : holder !== trader.uuid
-        ? ` data-good-member="${holder}"${separately ? " hidden" : ""}`
-        : "";
-    return `<div class="acks-extras-markets-good"${where}>${inner}</div>`;
-  };
-  const rows = [];
-  const gear = [];
-  for (const r of manifestOf([...members, ...vehicles], { traderUuid: members.map((a) => a.uuid) }).rows) {
-    const key = goodKey(r.holderUuid, r.itemId);
-    rows.push(row(`<span>${esc(r.label)}, ${Math.round(r.stones * 100) / 100} st <span class="hint">${esc(r.holderName)}</span></span>${smuggle(key, r.label)}`, r.holderUuid));
-  }
-  for (const member of members) {
-    for (const c of saleCandidates(member)) {
-      const key = goodKey(member.uuid, c.itemId);
-      const sale = `<label class="checkbox"><input type="checkbox" name="forSale" value="${key}" aria-label="${esc(loc("ventures.goods.forSaleLabel", { label: c.name }))}"> ${loc("ventures.goods.forSale")}</label>`;
-      gear.push(row(`<span>${esc(c.name)}${c.quantity > 1 ? ` ×${c.quantity}` : ""} <span class="hint">${esc(member.name)}</span></span>${sale}${smuggle(key, c.name)}`, member.uuid));
-    }
-  }
-  // Carried gear sits in its own closed group, so the block reads as trade goods first.
-  const gearGroup = gear.length
-    ? `<details class="acks-extras-markets-gear"><summary>${loc("ventures.goods.gearLegend")}</summary><p class="hint">${loc("ventures.goods.gearHint")}</p>${gear.join("")}</details>`
-    : "";
-  return `<fieldset class="acks-extras-markets-goods"><legend>${loc("ventures.goods.legend")}</legend>
-    <p class="hint">${loc("ventures.goods.hint")}</p>${rows.join("") || `<p class="hint">${loc("ventures.goods.none")}</p>`}${gearGroup}
-    <label class="checkbox"><input type="checkbox" name="sneak"> ${loc("ventures.goods.sneak")}</label></fieldset>`;
-}
-
-/**
- * The Enter dialog's moorage and stabling block: where the party's ships and
- * animals wait, how each land vehicle is stabled (starting at `stabledAsOf`,
- * each row shown only while its vehicle is ticked), and the head of each
- * kind of animal brought besides the vehicles' teams.
- */
-function stayFieldset(vehicles, ticks) {
-  const esc = foundry.utils.escapeHTML;
-  const field = (label, control) => {
-    const id = foundry.utils.randomID();
-    return `<label for="${id}">${label}</label>${control(id)}`;
-  };
-  const at = field(loc("ventures.stay.at"), (id) => `<select id="${id}" name="stayAt">${STAY_AT.map((s) => `<option value="${s}">${loc(`ventures.stay.atOption.${s}`)}</option>`).join("")}</select>`);
-  const stabling = vehicles
-    .filter((v) => v.system?.kind !== "sea")
-    .map((v) => {
-      const as = stabledAsOf(v);
-      const row = field(loc("ventures.stay.stabledAs", { name: esc(v.name) }), (id) =>
-        `<select id="${id}" name="stabled" data-vehicle="${v.uuid}">${STABLED_AS.map((s) => `<option value="${s}"${s === as ? " selected" : ""}>${loc(`ventures.stay.as.${s}`)}</option>`).join("")}</select>`,
-      );
-      return `<div class="form-group" data-stay-vehicle="${v.uuid}"${ticks.has(v.uuid) ? "" : " hidden"}>${row}</div>`;
-    })
-    .join("");
-  const animals = Object.keys(STAY_ANIMALS)
-    .map((unit) => `<div class="form-group">${field(loc(`ventures.stay.animal.${unit}`), (id) => `<input id="${id}" type="number" name="animal" data-unit="${unit}" value="0" min="0" step="1">`)}</div>`)
-    .join("");
-  return `<fieldset class="acks-extras-markets-stay"><legend>${loc("ventures.stay.legend")}</legend>
-    <div class="form-group">${at}</div>${stabling}<p class="hint">${loc("ventures.stay.animalsHint")}</p>${animals}</fieldset>`;
-}
-
-/** What the Enter dialog declares, read off its form: what `entryQuote` and the entry take. */
-function readDeclaration(root) {
-  const vehicleUuids = [...root.querySelectorAll('input[name="vehicle"]:checked')].map((el) => el.value);
-  const values = (name) => [...root.querySelectorAll(`input[name="${name}"]:checked`)].map((el) => el.value);
-  return {
-    vehicleUuids,
-    vehicles: vehicleUuids.map((uuid) => fromUuidSync(uuid)).filter(Boolean),
-    otherSt: Math.max(0, Number(root.querySelector('input[name="other"]')?.value) || 0),
-    forSale: values("forSale"),
-    smuggled: values("smuggle"),
-    sneak: Boolean(root.querySelector('input[name="sneak"]')?.checked),
-    separately: root.querySelector('input[name="mode"]:checked')?.value === "separately",
-    stayAt: root.querySelector('select[name="stayAt"]')?.value ?? "berth",
-    stabled: Object.fromEntries([...root.querySelectorAll('select[name="stabled"]')].map((el) => [el.dataset.vehicle, el.value])),
-    animals: Object.fromEntries([...root.querySelectorAll('input[name="animal"]')].map((el) => [el.dataset.unit, Math.max(0, Math.floor(Number(el.value) || 0))])),
-  };
-}
-
-/**
- * Ask what the trader brings to the gate: the vehicles entering, each at the
- * cargo capacity its hold states (vehicles/hold.mjs), any other capacity
- * (porters, pack animals) as a number, the goods brought to sell and
- * smuggled (`goodsFieldset`), or whether the party sneaks in, and where its
- * ships and animals wait, how each land vehicle is stabled and what animals
- * come besides the teams (`stayFieldset`). What the gate will charge is
- * shown beneath and follows the declaration as it changes.
- *
- * A party of more than one character also says whether the trader enters as
- * the party or separately (RR ch. 8, Entering the Market, step 2, Parties),
- * with the maximum impact each separate entrant gets; while any of them
- * stands entered separately this month, the choice is fixed to that. Every
- * vehicle a member rides, drives or is harnessed to starts ticked entering as
- * the party, and only the trader's own entering separately, where another
- * member's packs leave the goods list and the network block is the trader's
- * alone. A vehicle already through the gate this month cannot be ticked.
- * Null when dismissed.
- */
-async function promptEntry(trader, location) {
-  await Promise.all([ensureMarketClass(location), marketSets.gate.load()]);
-  const esc = foundry.utils.escapeHTML;
-  const party = partyOf(trader);
-  const members = [...new Set([trader, ...partyMembers(party.id)])];
-  const goods = location.system.market.goods;
-  const monthStart = marketMonthStart();
-  const state = { ventures: goods.ventures ?? [], actions: goods.actions ?? [] };
-  const locked = Boolean(ventureKey(state, { partyId: party.id, actorUuid: trader.uuid, monthStart }).entrantUuid);
-  const share = entryConflict(state, { partyId: party.id, actorUuid: trader.uuid, monthStart, mode: "separately", characters: members.length });
-  const n = share.entrants || members.length;
-  const limits = impactLimits();
-  const aboardOf = (actors) => new Set(actors.flatMap((a) => carrierChain(a).map((c) => c?.uuid)));
-  const aboard = { party: aboardOf(members), separately: aboardOf([trader]) };
-  const through = vehiclesEntered(state, monthStart);
-  const ticks = new Set([...aboard[locked ? "separately" : "party"]].filter((uuid) => !through.has(uuid)));
-  const vehicles = game.actors.filter((a) => a.type === VEHICLE_TYPE && a.isOwner).sort((a, b) => a.name.localeCompare(b.name));
-  const rows = vehicles
-    .map((v) => {
-      const stone = Math.round(holdOf(v)?.capacity ?? 0);
-      const gone = through.has(v.uuid);
-      // A vehicle through the gate is never ticked, so its hold's goods start hidden with it.
-      const attr = gone ? " disabled" : ticks.has(v.uuid) ? " checked" : "";
-      return `<label class="checkbox"><input type="checkbox" name="vehicle" value="${v.uuid}"${attr}> ${esc(v.name)} <span class="hint">${loc("ventures.vehicleCapacity", { stone })}${gone ? ` ${loc("ventures.vehicleThrough")}` : ""}</span></label>`;
-    })
-    .join("");
-  const modes
-    = locked || members.length > 1
-      ? `<fieldset class="acks-extras-markets-mode"><legend>${loc("ventures.mode.legend")}</legend>${VENTURE_MODES.map(
-        (m) => `<label class="checkbox"><input type="radio" name="mode" value="${m}"${(m === "separately") === locked ? " checked" : ""}${locked ? " disabled" : ""}> ${loc(`ventures.mode.${m}`)}</label>`,
-      ).join("")}<p class="hint">${loc(locked ? "ventures.mode.locked" : "ventures.mode.hint")}</p><p class="hint">${
-        limits ? loc("ventures.mode.share", { max: Math.floor(limits.impactCap / n), n }) : ""
-      }</p></fieldset>`
-      : "";
-  const otherId = foundry.utils.randomID();
-  const gate = gateQuoteHtml(location, trader, { vehicles: vehicles.filter((v) => ticks.has(v.uuid)), otherSt: 0, separately: locked });
-  const content = [
-    modes,
-    vehicles.length
-      ? `<fieldset><legend>${loc("ventures.vehiclesLegend")}</legend>${rows}</fieldset>`
-      : `<p class="hint">${loc("ventures.noVehicles")}</p>`,
-    `<div class="form-group"><label for="${otherId}">${loc("ventures.otherCargo")}</label><input id="${otherId}" type="number" name="other" value="0" min="0" step="1"></div>`,
-    `<p class="hint">${loc("ventures.enterHint")}</p>`,
-    goodsFieldset(location, trader, vehicles, ticks, locked),
-    stayFieldset(vehicles, ticks),
-    `<fieldset class="acks-extras-markets-gate"><legend>${loc("ventures.quote.legend")}</legend><div data-gate-quote aria-live="polite">${gate}</div></fieldset>`,
-    `<div data-entry-network>${networkFieldset(locked ? [trader] : members, location)}</div>`,
-  ].join("");
-  return foundry.applications.api.DialogV2.prompt({
-    classes: DIALOG_CLASSES,
-    window: { title: loc("ventures.enter") },
-    content,
-    render: (_event, dialog) => {
-      // The quote follows the declaration: the mode chosen, a vehicle ticked
-      // (its hold's goods and its stabling shown with it), the other capacity
-      // typed, a good declared for sale or smuggled, the party sneaking in,
-      // where it waits, how a vehicle is stabled, or an animal counted.
-      const root = dialog?.element;
-      const refresh = (event) => {
-        if (!event.target?.matches?.('input[name="vehicle"], input[name="other"], input[name="forSale"], input[name="smuggle"], input[name="sneak"], input[name="mode"], select[name="stayAt"], select[name="stabled"], input[name="animal"]')) return;
-        if (event.type === "change" && event.target.name === "mode") {
-          // A mode starts from its own vehicles and its own network holders.
-          const apart = event.target.value === "separately";
-          const start = aboard[apart ? "separately" : "party"];
-          for (const el of root.querySelectorAll('input[name="vehicle"]:not(:disabled)')) el.checked = start.has(el.value);
-          const net = root.querySelector("[data-entry-network]");
-          if (net) net.innerHTML = networkFieldset(apart ? [trader] : members, location);
-        }
-        const declaration = readDeclaration(root);
-        for (const el of root.querySelectorAll("[data-good-vehicle]")) el.hidden = !declaration.vehicleUuids.includes(el.dataset.goodVehicle);
-        for (const el of root.querySelectorAll("[data-stay-vehicle]")) el.hidden = !declaration.vehicleUuids.includes(el.dataset.stayVehicle);
-        for (const el of root.querySelectorAll("[data-good-member]")) el.hidden = declaration.separately;
-        const box = root.querySelector("[data-gate-quote]");
-        if (box) box.innerHTML = gateQuoteHtml(location, trader, declaration);
-      };
-      root?.addEventListener("change", refresh);
-      root?.addEventListener("input", refresh);
-    },
-    ok: {
-      label: loc("ventures.enterSubmit"),
-      callback: (_ev, button) => {
-        const { vehicleUuids, otherSt, forSale, smuggled, sneak, separately, stayAt, stabled, animals } = readDeclaration(button.form);
-        return { vehicleUuids, cargoSt: otherSt, forSale, smuggled, sneak, mode: separately ? "separately" : "party", networkMode: button.form.elements.networkMode?.value ?? "auto", stayAt, stabled, animals };
-      },
-    },
-  });
-}
-
-/**
- * The Enter dialog's network block: the mode the party's solicitations use
- * this visit, offered only where a member holds a network with a value, and
- * one line per network holder saying whether it counts on the visit this entry
- * opens. Empty where no member holds one.
- */
-function networkFieldset(members, location) {
-  const holders = members.filter((a) => hasEffectFlag(a, "marketClass") || networkSteps(a).impactStep > 0);
-  if (!holders.length) return "";
-  const today = dayOfWorldTime(game.time.worldTime);
-  const steps = holders.map((a) => networkSteps(a));
-  const modes = ["auto", ...(steps.some((s) => s.classStep > 0) ? ["class"] : []), ...(steps.some((s) => s.impactStep > 0) ? ["impact"] : [])];
-  const lines = holders.map((a, i) => {
-    const name = foundry.utils.escapeHTML(a.name);
-    const known = marketKnownTo(location, a, { visitStartDay: today });
-    return `<p class="hint">${loc(known ? "ventures.network.counted" : "ventures.network.notCounted", { name })}</p>`;
-  });
-  const select
-    = modes.length > 1
-      ? `<label class="form-group">${loc("ventures.network.legend")}<select name="networkMode">${modes
-        .map((m) => `<option value="${m}">${loc(`ventures.network.mode.${m}`)}</option>`)
-        .join("")}</select></label><p class="hint">${loc("ventures.network.hint")}</p>`
-      : "";
-  return `<fieldset><legend>${loc("ventures.network.legend")}</legend>${select}${lines.join("")}</fieldset>`;
-}
-
 /* --------------------------------- handlers ------------------------------- */
 
-/** A dedicated-day venture action, posted as the acting trader. */
+/** What a good's row under Arbitrage states: the good, the way, the stones, the hold and the Judge's adjustment. */
+function offerOf(target) {
+  const row = target.closest("[data-good]");
+  const value = (name) => row?.querySelector(`[data-offer="${name}"]`)?.value;
+  return { category: row?.dataset.good ?? "", direction: value("direction") ?? "buy", stones: Number(value("stones")) || 1, hold: value("hold") ?? "", modifier: Number(value("modifier")) || 0 };
+}
+
+/** Write a demand modifier the Judge set by hand to the layer in force: the pin where the good is pinned, else the base. */
+async function layDemand(sheet, category, modifier) {
+  const layer = demandSource(sheet.actor.system.market.goods, category) === "override" ? "override" : "base";
+  reportResult(sheet, await writeDemand(sheet.actor, { layer, category, modifier }));
+}
+
+/** A dedicated-day venture action, posted as the acting trader; whether it was accepted. */
 async function postVenture(sheet, kind, extra = {}) {
   const trader = requireTrader(sheet);
-  if (!trader) return;
+  if (!trader) return false;
   const result = await performVentureAction(sheet.actor, {
     kind,
     actorUuid: trader.uuid,
     resolutionId: foundry.utils.randomID(),
     ...extra,
   });
-  reportResult(sheet, result, loc("ventures.posted"));
+  return reportResult(sheet, result, loc("ventures.posted"));
 }
 
 /**
@@ -989,16 +777,11 @@ export const TRADE_TAB_ACTIONS = {
     reportResult(this, result);
   },
 
-  /**
-   * Enter the market: a dedicated day, the toll paid at the gate on the cargo
-   * capacity declared — the vehicles brought, and anything else stated.
-   */
+  /** Enter the market as the form declares (`venture-entry.mjs`): a dedicated day, what the gate charges paid now. */
   async ventureEnter() {
     const trader = requireTrader(this);
     if (!trader) return;
-    const entry = await promptEntry(trader, this.actor);
-    if (!entry) return;
-    await postVenture(this, "enter", entry);
+    if (await postVenture(this, "enter", entryPayload(this, trader))) this._ventureDrafts?.delete(trader.uuid);
   },
 
   /**
@@ -1037,36 +820,16 @@ export const TRADE_TAB_ACTIONS = {
     });
   },
 
-  /** Withdraw a queued day. Nothing paid for it comes back. */
+  /** Withdraw a queued day, once the row has asked. Nothing paid for it comes back. */
   async ventureCancel(_event, target) {
     const actionId = target?.dataset?.actionId;
-    if (!actionId) return;
-    const sure = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("ventures.cancelTitle") },
-      content: `<p>${loc("ventures.cancelBody")}</p>`,
-    });
-    if (!sure) return;
-    reportResult(this, await performVentureCancel(this.actor, { actionId }), loc("ventures.cancelled"));
+    if (actionId) reportResult(this, await performVentureCancel(this.actor, { actionId }), loc("ventures.cancelled"));
   },
 
-  /** Leave the market as the acting trader's party. The toll stays spent; waiting days are withdrawn. */
+  /** Leave the market as the acting trader's party, once the panel has asked. The toll stays spent; waiting days are withdrawn. */
   async ventureLeave() {
     const trader = requireTrader(this);
     if (!trader) return;
-    // The stay is settled on leaving: say what it comes to today, and who pays it.
-    const venture = ventureFor(this.actor, trader);
-    const owed
-      = venture?.stayCpPerDay > 0 && !venture.staySettled
-        ? stayOwed({ cpPerDay: venture.stayCpPerDay, arrivalDay: dayOfWorldTime(venture.enteredTime), departureDay: dayOfWorldTime(now()) })
-        : null;
-    const stay = owed ? `<p>${loc("ventures.leaveStay", { gp: owed.cp / 100, days: owed.days, name: foundry.utils.escapeHTML(trader.name) })}</p>` : "";
-    const sure = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("ventures.leaveTitle") },
-      content: `<p>${loc("ventures.leaveBody")}</p>${stay}`,
-    });
-    if (!sure) return;
     const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid });
     reportResult(this, result, result?.stay ? loc("ventures.leftStay", { gp: result.stay.gp, days: result.stay.days }) : loc("ventures.left"));
   },
@@ -1078,38 +841,35 @@ export const TRADE_TAB_ACTIONS = {
     await postVenture(this, "solicit", { category });
   },
 
-  /** Trade merchandise a solicitation opened. */
+  /** Trade what the good's row states out of what a solicitation opened. */
   async ventureTrade(_event, target) {
     const trader = requireTrader(this);
-    if (trader) void openVentureTradeDialog(this.actor, trader, String(target?.dataset?.category ?? ""));
+    if (!trader) return;
+    const { category, stones, direction, hold } = offerOf(target);
+    const result = await performVentureTrade(this.actor, {
+      actorUuid: trader.uuid, category, direction, stones, holdUuid: hold, resolutionId: foundry.utils.randomID(),
+    });
+    reportResult(this, result, result?.ok ? loc("ventures.traded", { stones: result.stones, total: result.totalGp }) : "");
   },
 
-  /**
-   * GM: set, pin or clear the market's demand modifier for the card's
-   * category. Set and Clear act on the base layer; Pin and Unpin on the
-   * override layer, which outranks the base.
-   */
-  async setDemand(_event, target) {
-    if (!game.user.isGM) return;
-    const category = target?.dataset?.category;
-    if (!category) return;
+  /** Haggle over the row's good, answer the merchant's concession, or (the Judge) clear what stands. */
+  async ventureHaggle(_event, target) {
+    const trader = requireTrader(this);
+    if (!trader) return;
+    const { category, direction, modifier } = offerOf(target);
+    reportResult(this, await performHaggle(this.actor, { actorUuid: trader.uuid, category, direction, modifier, answer: target.dataset.answer ?? "" }));
+  },
+
+  /** GM: move a good's demand modifier by one price step. */
+  async stepDemand(_event, { dataset: { category, delta } }) {
+    await layDemand(this, category, demandFor(this.actor.system.market.goods, category) + Number(delta));
+  },
+
+  /** GM: pin a good's demand as it reads now, over whatever the generator writes, or take the pin off. */
+  async pinDemand(_event, { dataset: { category } }) {
     const goods = this.actor.system.market.goods;
-    const id = foundry.utils.randomID();
-    const content = `<p class="hint">${loc("ventures.demandLayers")}</p><div class="form-group"><label for="${id}">${loc("ventures.dmValue")}</label><input id="${id}" type="number" name="modifier" value="${demandFor(goods, category)}" min="-12" max="12" step="1"></div>`;
-    const value = (_ev, button) => Number(button.form.elements.modifier?.value) || 0;
-    const choice = await foundry.applications.api.DialogV2.wait({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("ventures.setDemand") },
-      content,
-      buttons: [
-        { action: "set", label: loc("ventures.demandSet"), icon: "fas fa-check", default: true, callback: (ev, button) => ({ layer: "base", modifier: value(ev, button) }) },
-        { action: "pin", label: loc("ventures.demandPin"), icon: "fas fa-thumbtack", callback: (ev, button) => ({ layer: "override", modifier: value(ev, button) }) },
-        { action: "clear", label: loc("ventures.demandClear"), icon: "fas fa-eraser", callback: () => ({ layer: "base", modifier: null }) },
-        { action: "unpin", label: loc("ventures.demandUnpin"), icon: "fas fa-link-slash", callback: () => ({ layer: "override", modifier: null }) },
-      ],
-    });
-    if (!choice || typeof choice !== "object") return;
-    reportResult(this, await writeDemand(this.actor, { category, ...choice }));
+    const modifier = demandSource(goods, category) === "override" ? null : demandFor(goods, category);
+    reportResult(this, await writeDemand(this.actor, { layer: "override", category, modifier }));
   },
 
   /** GM: open the Demand Generator for this market. */

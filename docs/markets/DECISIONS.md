@@ -473,3 +473,13 @@ Supersedes in part "2026-12-11 — The markets tables are rules tables, and ever
 ## 2026-12-15 — A report's belief stores its good's label, and the gate's toll is a stored world figure (R5b)
 
 Supersedes in part "2026-12-12 — A market update loads its rule set at the command" in what a report sheet and the demand generator load, and in `venture` and `gate` naming `cityTravel`. The new evidence is this slice's stored label and stored toll, and the census of every read of `mercantile`, `demand` and `construction`. The ruling is `docs/lib/DECISIONS.md`, "2026-12-15 — R5b".
+
+## 2026-12-19 — A negotiation's result stands for the character, the good and the month
+
+The owner, on the Ventures tab: "revise the frontend to match as much as possible while keeping the backend RAW and without the one-party assumptions prebaked". The earlier trade dialog rolled a negotiation inside each trade, so a refused one could be rolled again by trading one stone at a time.
+
+**Ruled** (the session's reading of RR 376, for the owner to overturn). A row in `market.goods.haggles` keys a result by character, good and month. An agreed step moves the price of buying and of selling that good alike. After talks that go on, the next throw adds the trader's Will modifier beside Charisma. The Judge may clear a row, and an outraged merchant stops a player and warns a Judge.
+
+**Rejected.** A row per direction: the page settles a price with the merchants of a good, and a second throw for the other way would be a second chance.
+
+**Cost.** A world imported before this holds no Will figure for a precious merchant, so haggling over precious goods refuses until the Rules tables are imported again.

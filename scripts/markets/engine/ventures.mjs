@@ -4,8 +4,8 @@
  * assessing supply and demand, and soliciting buyers or sellers are each a
  * DEDICATED DAY — posted now, resolved by the due-work sweep once their day
  * has passed. Trading merchandise spends what a resolved solicitation
- * opened, at the month's rolled market price, with the optional spot-price
- * negotiation. A mercantile network in a known market reads each
+ * opened, at the month's rolled market price, or the one the trader haggled it to
+ * (`engine/haggling.mjs`). A mercantile network in a known market reads each
  * solicitation one class larger or at more impact (`engine/network.mjs`);
  * steady trade routes are future work (ROADMAP).
  */
@@ -16,7 +16,6 @@ import {
   marketImpact,
   assessmentOutcome,
   merchMarketPriceCp,
-  negotiationOutcome,
   solicitedStones,
   pendingDuplicate,
   cancelVerdict,
@@ -30,6 +29,7 @@ import {
   entryConflict,
   vehiclesEntered,
 } from "../rules/arbitrage.mjs";
+import { haggledCp, haggleOf } from "../rules/haggle.mjs";
 import { stayOwed, STABLED_AS } from "../rules/stay.mjs";
 import { networkSteps } from "./network.mjs";
 import { marketKnownTo } from "./known-market.mjs";
@@ -49,8 +49,8 @@ import { marketSets, refuseAnswer, refuseQuiet } from "../rules.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
-import { abilityRank, rankOf } from "../../lib/capabilities.mjs";
-import { impactLimits, assessmentBands, priceShifts, negotiation, printedError } from "./printed.mjs";
+import { rankOf } from "../../lib/capabilities.mjs";
+import { impactLimits, assessmentBands, priceShifts, printedError } from "./printed.mjs";
 import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
 import { writeReport } from "./trade-objects.mjs";
@@ -911,8 +911,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
 
 /**
  * Trade merchandise against a solicitation: buy loads in, or sell loads out,
- * at the month's market price — one optional negotiation swings the spot
- * price a step (or slams the door). The loads go into, or come out of, the
+ * at the month's market price, or the one the trader haggled it to. The loads go into, or come out of, the
  * trader's own packs or one of the vehicles the party entered with
  * (`holdUuid`): a buyer loads into their own transport (RR §VIII.6). A
  * vehicle's hold refuses a purchase it has no room for, at the same line its
@@ -925,7 +924,7 @@ export const tradeMerchandise = marketSets.trade.command((location, payload) => 
 /** `tradeMerchandise` run inside the market's write chain. */
 async function writeMerchandiseTrade(location, payload) {
   await ensureMarketClass(location);
-  const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
+  const { actorUuid, category, stones: rawStones, direction, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
@@ -954,8 +953,6 @@ async function writeMerchandiseTrade(location, payload) {
     if (!senderOwns(requestUserId, hold)) return err("notYourHold", { hold: hold.name });
   }
   const inVehicle = hold !== actor;
-  // Refused before any negotiation is rolled: a trade that cannot land is not
-  // worth a merchant's patience.
   const stacks = loadStacks(hold, category, actor.uuid);
   const draw = direction === "buy" ? null : planLoadDraw(stacks.map((i) => ({ id: i.id, qty: stackCountOf(i) })), stones);
   if (draw?.short) return err("noLoads", { remaining: draw.held });
@@ -974,29 +971,11 @@ async function writeMerchandiseTrade(location, payload) {
   if (barred) return barred;
   const stepCp = Math.max(1, Math.round((Number(merch.priceStepGp) || 0) * 100));
 
-  // Spot-price negotiation (RR §VIII.6 step 5): the merchant profile is the
-  // book's typical trader for the tier, sharpened on a 1d6 over the class.
-  const printed = negotiate ? negotiation() : null;
-  if (negotiate && !printed) return printedError("negotiationProse");
-  let unitCp = price.priceCp;
-  let negotiationLine = null;
-  // The merchant's side of a haggle is read against the market's class.
-  if (negotiate && location.system.marketClass == null) return err("noCharacteristics");
-  if (negotiate) {
-    const typical = merch.tier === "precious" ? printed.precious : printed.common;
-    const merchantCha = typical.cha;
-    let merchantRanks = typical.ranks;
-    if ((await new Roll("1d6").evaluate()).total > Number(location.system.marketClass)) merchantRanks += printed.extraRanks;
-    const roll = await new Roll("2d6").evaluate();
-    const total = roll.total + adapter.getChaMod(actor) + printed.rankStep * abilityRank(actor, "Bargaining") - merchantCha - printed.rankStep * merchantRanks;
-    const outcome = negotiationOutcome(total, roll.total, printed.bands);
-    negotiationLine = game.i18n.format(`${LANG}.ventures.negotiation.${outcome}`, { total, steps: printed.priceSteps });
-    if (outcome === "outrage") return err("negotiationOutrage");
-    if (outcome === "grudging" || outcome === "agreement") {
-      const moved = printed.priceSteps * stepCp;
-      unitCp = Math.max(stepCp, unitCp + (direction === "sell" ? moved : -moved));
-    }
-  }
+  // What the trader's haggling left standing this month (engine/haggling.mjs).
+  const haggled = haggleOf(goods.haggles, { actorUuid: String(actor.uuid), category: String(category), monthStart });
+  if (haggled?.state === "outraged" && !judgeDeclares(requestUserId)) return err("negotiationOutrage");
+  const unitCp = haggledCp({ priceCp: price.priceCp, stepCp, row: haggled });
+  const negotiationLine = haggled?.state === "agreed" ? game.i18n.localize(`${LANG}.ventures.haggle.state.agreed`) : null;
 
   const totalGp = toGp(unitCp * stones);
   const label = merch.label;
@@ -1091,7 +1070,7 @@ registerHandler("marketsVentureTrade", async ({ locationUuid, ...payload }) => {
  * there. The handler it relays to runs the same function through the
  * market's chain.
  */
-async function dispatch(handler, fn, location, payload) {
+export async function dispatchVenture(handler, fn, location, payload) {
   if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
   const target = payload.actorUuid ? await fromUuid(payload.actorUuid).catch(() => null) : null;
   // A trade that loads a vehicle writes to it too, so its hold must be this
@@ -1105,7 +1084,7 @@ async function dispatch(handler, fn, location, payload) {
 
 /** Local-first dispatch for posting a venture action. */
 export async function performVentureAction(location, payload) {
-  return dispatch("marketsVentureAction", postVentureAction, location, payload);
+  return dispatchVenture("marketsVentureAction", postVentureAction, location, payload);
 }
 
 registerHandler("marketsVentureCancel", async ({ locationUuid, ...payload }) => {
@@ -1116,7 +1095,7 @@ registerHandler("marketsVentureCancel", async ({ locationUuid, ...payload }) => 
 
 /** Local-first dispatch for withdrawing a queued day (the Judge, or the trader's owner through the relay). */
 export async function performVentureCancel(location, payload) {
-  return dispatch("marketsVentureCancel", cancelVentureAction, location, payload);
+  return dispatchVenture("marketsVentureCancel", cancelVentureAction, location, payload);
 }
 
 registerHandler("marketsVentureLeave", async ({ locationUuid, ...payload }) => {
@@ -1127,10 +1106,10 @@ registerHandler("marketsVentureLeave", async ({ locationUuid, ...payload }) => {
 
 /** Local-first dispatch for leaving the market as the acting trader's party. */
 export async function performVentureLeave(location, payload) {
-  return dispatch("marketsVentureLeave", leaveVentureMarket, location, payload);
+  return dispatchVenture("marketsVentureLeave", leaveVentureMarket, location, payload);
 }
 
 /** Local-first dispatch for a merchandise trade. */
 export async function performVentureTrade(location, payload) {
-  return dispatch("marketsVentureTrade", tradeMerchandise, location, payload);
+  return dispatchVenture("marketsVentureTrade", tradeMerchandise, location, payload);
 }

@@ -3746,6 +3746,7 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "commonCha", find: "selling common merchandise has a", take: "signedInt", span: 8 },
           { key: "commonRanks", find: "cha bonus and", take: "wordInt", span: 8 },
           { key: "preciousCha", find: "selling precious merchandise has a", take: "signedInt", span: 8 },
+          { key: "preciousWil", find: "cha bonus, a", take: "signedInt", span: 8 },
           { key: "preciousRanks", find: "wil bonus, and", take: "wordInt", span: 8 },
           { key: "extraRanks", find: "arbitrager is facing has", take: "wordInt", span: 8 },
           { key: "rankStep", find: "the arbitrager adds a", take: "signedInt", span: 8 },

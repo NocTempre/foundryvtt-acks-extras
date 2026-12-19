@@ -1,0 +1,121 @@
+{{!-- The Ventures tab's entry form (`apps/venture-entry.mjs`). Each control names the field of the declaration it holds in `data-entry`; a typed number redraws the `data-entry-live` parts alone. --}}
+{{#with entry}}
+<div class="acks-extras-markets-step">
+  <span class="acks-extras-markets-step-number acks-nums" aria-hidden="true">1</span>
+  <div class="acks-extras-markets-step-body">
+    <h4>{{localize "ACKS-MARKETS.ventures.entry.step1"}}</h4>
+    <div class="acks-extras-markets-entry-fields">
+      {{#if modes}}
+      <label><span data-tooltip-text="{{modeHint}}">{{localize "ACKS-MARKETS.ventures.entry.mode"}}</span>
+        <select data-entry="mode" {{#if locked}}disabled{{/if}}>{{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/if}}
+      <label><span data-tooltip="ACKS-MARKETS.ventures.enterHint">{{localize "ACKS-MARKETS.ventures.otherCargo"}}</span>
+        <input type="number" data-entry="otherSt" value="{{otherSt}}" min="0" step="1">
+      </label>
+      {{#if network.options}}
+      <label><span data-tooltip="ACKS-MARKETS.ventures.network.hint">{{localize "ACKS-MARKETS.ventures.network.legend"}}</span>
+        <select data-entry="networkMode">{{#each network.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/if}}
+    </div>
+    {{#each network.lines}}<p class="hint">{{this}}</p>{{/each}}
+    {{#if vehicles.length}}
+    <div class="acks-extras-markets-entry-vehicles" role="group" aria-label="{{localize 'ACKS-MARKETS.ventures.vehiclesLegend'}}">
+      {{#each vehicles}}
+      <label class="acks-extras-markets-entry-vehicle {{#if checked}}active{{/if}}">
+        <input type="checkbox" data-entry="vehicle" value="{{uuid}}" {{#if checked}}checked{{/if}} {{#if through}}disabled{{/if}}>
+        <span><strong>{{name}}</strong> <span class="hint">{{note}}</span></span>
+      </label>
+      {{/each}}
+    </div>
+    {{else}}
+    <p class="hint">{{localize "ACKS-MARKETS.ventures.entry.noVehicles"}}</p>
+    {{/if}}
+  </div>
+</div>
+
+<div class="acks-extras-markets-step">
+  <span class="acks-extras-markets-step-number acks-nums" aria-hidden="true">2</span>
+  <div class="acks-extras-markets-step-body">
+    <h4>{{localize "ACKS-MARKETS.ventures.goods.legend"}}</h4>
+    {{#if goods.length}}
+    <table class="acks-extras-markets-entry-goods">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-MARKETS.ventures.category"}}</th>
+        <th scope="col">{{localize "ACKS-MARKETS.ventures.entry.carrier"}}</th>
+        <th scope="col">{{localize "ACKS-MARKETS.ventures.stones"}}</th>
+        <th scope="col">{{localize "ACKS-MARKETS.ventures.entry.value"}}</th>
+        <th scope="col">{{localize "ACKS-MARKETS.ventures.goods.smuggle"}}</th>
+      </tr></thead>
+      <tbody>
+        {{#each goods}}
+        <tr>
+          <td>{{label}}</td>
+          <td>{{holder}}</td>
+          <td class="acks-nums">{{stones}}</td>
+          <td class="acks-nums" data-tooltip-text="{{valueTip}}">{{value}}</td>
+          <td><input type="checkbox" data-entry="smuggle" value="{{key}}" aria-label="{{smuggleAria}}" {{#if smuggled}}checked{{/if}} {{#if ../sneak}}disabled{{/if}}></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="hint">{{localize "ACKS-MARKETS.ventures.goods.none"}}</p>
+    {{/if}}
+    {{#if gear.length}}
+    <details data-entry-fold="gear">
+      <summary>{{localize "ACKS-MARKETS.ventures.goods.gearLegend"}} ({{gear.length}})</summary>
+      <p class="hint">{{localize "ACKS-MARKETS.ventures.goods.gearHint"}}</p>
+      {{#each gear}}
+      <div class="acks-extras-markets-good">
+        <span>{{label}} <span class="hint">{{holder}}</span></span>
+        <label class="checkbox"><input type="checkbox" data-entry="forSale" value="{{key}}" aria-label="{{saleAria}}" {{#if forSale}}checked{{/if}}> {{localize "ACKS-MARKETS.ventures.goods.forSale"}}</label>
+        <label class="checkbox"><input type="checkbox" data-entry="smuggle" value="{{key}}" aria-label="{{smuggleAria}}" {{#if smuggled}}checked{{/if}} {{#if ../sneak}}disabled{{/if}}> {{localize "ACKS-MARKETS.ventures.goods.smuggle"}}</label>
+      </div>
+      {{/each}}
+    </details>
+    {{/if}}
+    <details data-entry-fold="stay">
+      <summary>{{localize "ACKS-MARKETS.ventures.stay.legend"}}</summary>
+      <div class="acks-extras-markets-entry-fields">
+        <label><span>{{localize "ACKS-MARKETS.ventures.stay.at"}}</span>
+          <select data-entry="stayAt">{{#each stay.at}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        {{#each stay.stabling}}
+        <label><span>{{label}}</span>
+          <select data-entry="stabled" data-entry-key="{{uuid}}">{{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+        </label>
+        {{/each}}
+        {{#each stay.animals}}
+        <label><span data-tooltip="ACKS-MARKETS.ventures.stay.animalsHint">{{label}}</span>
+          <input type="number" data-entry="animal" data-entry-key="{{unit}}" value="{{count}}" min="0" step="1">
+        </label>
+        {{/each}}
+      </div>
+    </details>
+    <div data-entry-live="quote" aria-live="polite">
+      {{#if tiles.length}}
+      <div class="acks-extras-markets-desk-tiles">
+        {{#each tiles}}<div class="acks-extras-markets-desk-tile" data-tooltip-text="{{tip}}"><span>{{label}}</span><strong class="acks-nums">{{value}}</strong></div>{{/each}}
+      </div>
+      {{/if}}
+      <div>{{{quoteHtml}}}</div>
+    </div>
+  </div>
+</div>
+
+<div class="acks-extras-markets-step">
+  <span class="acks-extras-markets-step-number acks-nums" aria-hidden="true">3</span>
+  <div class="acks-extras-markets-step-body">
+    <h4>{{localize "ACKS-MARKETS.ventures.enter"}}</h4>
+    <label class="checkbox"><input type="checkbox" data-entry="sneak" {{#if sneak}}checked{{/if}}> {{localize "ACKS-MARKETS.ventures.goods.sneak"}}</label>
+    <div class="acks-extras-markets-toolbar" data-entry-live="pay">
+      <button type="button" class="acks-location-btn acks-extras-markets-primary" data-action="ventureEnter" {{#if refused}}disabled{{/if}}>
+        <i class="fas {{#if sneak}}fa-user-secret{{else}}fa-door-open{{/if}}" aria-hidden="true"></i> {{payLabel}}
+      </button>
+      <span class="hint">{{localize "ACKS-MARKETS.ventures.entry.dayHint"}}</span>
+    </div>
+  </div>
+</div>
+{{/with}}

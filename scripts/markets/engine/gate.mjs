@@ -9,7 +9,7 @@
  * and a duty on what comes in (`gateTollOf`, AX3 p. 56). A good the party
  * smuggles is not assessed, and a party that
  * sneaks in pays neither toll nor tariff; its stay is still charged. The
- * attempt is the Judge's to resolve. One quote serves the Enter dialog's
+ * attempt is the Judge's to resolve. One quote serves the entry form's
  * preview and the entry that pays it. The entry quotes again on the seat
  * that writes, which can see every load the previewing seat may not. A
  * Judge's own rules join through the `acksExtras.marketGateQuote` hook

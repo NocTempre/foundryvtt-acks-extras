@@ -665,72 +665,234 @@
   min-width: 0;
 }
 
-/* The Ventures tab: the venture's panel, then a card for each good. */
+/* The Ventures tab: a title with the visit's standing, the entry's numbered steps or the visit's figures, and the work in two views. */
 .acks-extras-markets-desk {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  padding: 0.6em;
+  gap: 0.75em;
+  margin-top: 0.75em;
+  padding: 0.75em;
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
 .acks-extras-markets-desk-head {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 0.25em 0.75em;
 }
 
+.acks-extras-markets-desk-title {
+  margin-top: 0.75em;
+}
+
+.acks-extras-markets-desk-head > div {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
 .acks-extras-markets-desk-head h3 {
-  flex: 0 1 auto;
   margin: 0;
   border: 0;
 }
 
 .acks-extras-markets-desk-status {
-  padding: 0.1em 0.5em;
+  padding: 0.15em 0.75em;
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  border-radius: 1em;
 }
 
 .acks-extras-markets-desk-status.entered {
   border-color: var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-markets-desk-status.entering,
+.acks-extras-markets-days {
+  border: var(--acks-rule-hair) dashed var(--acks-spot);
+}
+
+.acks-extras-markets-days {
+  margin-top: 0.75em;
+  padding: 0.5em 0.75em;
+}
+
+.acks-extras-markets-ask {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25em 0.5em;
+}
+
+.acks-extras-markets-ask[hidden],
+.acks-extras-markets-queue-cancel[hidden] {
+  display: none;
+}
+
+.acks-extras-markets-step {
+  display: grid;
+  grid-template-columns: 2em minmax(0, 1fr);
+  gap: 0.75em;
+}
+
+.acks-extras-markets-step-number {
+  display: grid;
+  width: 2em;
+  height: 2em;
+  place-items: center;
+  border: var(--acks-rule-hair) solid var(--acks-spot);
+  border-radius: 50%;
+  font-weight: bold;
+}
+
+.acks-extras-markets-step-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  min-width: 0;
+}
+
+.acks-extras-markets-step-body h4 {
+  margin: 0.3em 0 0;
+}
+
+.acks-extras-markets-entry-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(13em, 100%), 1fr));
+  gap: 0.5em 0.75em;
+}
+
+.acks-extras-markets-entry-fields > label,
+.acks-extras-markets-offer-controls > label {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 0.15em;
+  min-width: 0;
+}
+
+.acks-extras-markets-entry-vehicles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5em;
+}
+
+.acks-extras-markets-entry-vehicle {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 0.6em;
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-markets-entry-vehicle.active {
+  border-color: var(--acks-spot);
+  background: var(--acks-tint);
+}
+
+.acks-extras-markets-entry-goods :is(th, td) {
+  padding: 0.2em 0.4em;
+  overflow-wrap: anywhere;
+  text-align: start;
 }
 
 .acks-extras-markets-desk-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(9em, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));
   gap: 0.5em;
 }
 
 .acks-extras-markets-desk-tile {
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   padding: 0.4em 0.6em;
   background: var(--acks-tint);
 }
 
-.acks-extras-markets-desk-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(19em, 100%), 1fr));
-  gap: 0.5em;
+.acks-extras-markets-views {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
 }
 
-.acks-extras-markets-desk-card {
+.acks-extras-markets-views > [aria-pressed="true"],
+.acks-extras-markets-demand-set > [aria-pressed="true"],
+.acks-extras-markets-primary:not(:disabled) {
+  border-color: var(--acks-spot);
+  background: var(--acks-tint);
+  font-weight: bold;
+}
+
+.acks-extras-markets-offer {
   display: flex;
-  flex-direction: column;
-  gap: 0.3em;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1em;
+  margin-top: 0.5em;
   padding: 0.5em 0.6em;
   border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
-.acks-extras-markets-desk-card.active {
+.acks-extras-markets-offer.active {
   border-color: var(--acks-spot);
+}
+
+.acks-extras-markets-offer-main {
+  flex: 1 1 16em;
+  min-width: 0;
+}
+
+.acks-extras-markets-offer-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15em 0.9em;
+}
+
+.acks-extras-markets-offer-tag {
+  padding: 0 0.4em;
   background: var(--acks-tint);
 }
 
-.acks-extras-markets-desk-card .acks-extras-markets-toolbar {
-  margin-top: auto;
+.acks-extras-markets-offer-haggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
+}
+
+.acks-extras-markets-offer-haggle.bad {
+  text-decoration: underline;
+}
+
+.acks-extras-markets-offer-haggle.good {
+  font-weight: bold;
+}
+
+.acks-extras-markets-offer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.4em 0.5em;
+}
+
+.acks-extras-markets-offer-controls input[type="number"],
+.acks-extras-markets-demand-set input[type="number"] {
+  width: 5.5em;
+}
+
+.acks-extras-markets-offer-controls .acks-location-btn,
+.acks-extras-markets-demand-set .acks-location-btn {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.acks-extras-markets-demand-set {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35em;
 }
 
 /* A market's chat card: the market's name above the receipt, the button that opens it below. */
