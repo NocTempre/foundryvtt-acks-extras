@@ -979,7 +979,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // the price page, and a later import of the entry takes that item over
   // (`claimPriceRow`).
   const rowKeys = rows.map((r) => priceKey(r.name));
-  /** Each claimed row key with the item that claims it, null where its entry has made none yet. @type {Map<string, Item.Implementation | null>} */
+  /** @type {Map<string, Item.Implementation | null>} Each claimed row key with the item that claims it, null where its entry has made none yet. */
   const claimed = new Map();
   for (const id of cookbookEquipmentIds()) {
     const found = cookbookEntry(id);
