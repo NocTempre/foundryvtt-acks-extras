@@ -314,7 +314,7 @@
             { "name": [114, 126], "ref": "def.priced.belt-sash-leather" },
             { "name": [128, 138], "ref": "def.equip.dwarvenBoots" },
             { "name": [140, 148], "ref": "def.equip.backpack" },
-            { "name": [150, 167] },
+            { "name": [150, 167], "ref": "def.equip.rope50" },
             { "name": [169, 176], "ref": "def.equip.crowbar" },
             { "name": [178, 186], "ref": "def.equip.dwarvenManacles" },
             { "name": [188, 200], "ref": "def.equip.hammerSmall" },
@@ -340,7 +340,7 @@
             { "name": [177, 191], "ref": "def.equip.grapplingHook" },
             { "name": [193, 205], "ref": "def.equip.hammerSmall" },
             { "name": [207, 221], "ref": "def.equip.ironSpikes", "qty": [207, 209] },
-            { "name": [223, 242] },
+            { "name": [223, 242], "ref": "def.equip.stakesAndMallet" },
             { "name": [244, 257], "ref": "def.equip.sackSmall", "qty": [244, 245] },
             { "name": [259, 280], "ref": "def.equip.rationsIron", "qty": [259, 260] },
             { "name": [282, 291], "ref": "def.equip.waterskinWineskin" }
@@ -383,7 +383,7 @@
             { "name": [137, 147], "ref": "def.equip.dwarvenBoots" },
             { "name": [149, 157], "ref": "def.equip.backpack" },
             { "name": [159, 175], "ref": "def.equip.delversHarness" },
-            { "name": [177, 194], "qty": [177, 178] },
+            { "name": [177, 194], "ref": "def.equip.sackSmall", "qty": [177, 178] },
             { "name": [196, 204], "ref": "def.equip.rope50" },
             { "name": [206, 218], "ref": "def.equip.hammerSmall" },
             { "name": [220, 234], "ref": "def.equip.ironSpikes", "qty": [220, 222] },
@@ -410,7 +410,7 @@
             { "name": [163, 173], "ref": "def.equip.dwarvenBoots" },
             { "name": [175, 183], "ref": "def.equip.backpack" },
             { "name": [185, 201], "ref": "def.equip.delversHarness" },
-            { "name": [203, 225], "qty": [203, 204] },
+            { "name": [203, 225], "ref": "def.equip.sackSmall", "qty": [203, 204] },
             { "name": [227, 271], "cost": [260, 262] },
             { "name": [273, 281], "ref": "def.equip.rope50" },
             { "name": [283, 297], "ref": "def.equip.grapplingHook" },
@@ -843,7 +843,7 @@
             { "name": [81, 91], "ref": "def.equip.dwarvenBoots" },
             { "name": [93, 105], "ref": "def.priced.belt-sash-leather" },
             { "name": [107, 115], "ref": "def.equip.backpack" },
-            { "name": [117, 137] },
+            { "name": [117, 137], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [139, 149], "ref": "def.equip.tinderbox" },
             { "name": [151, 161], "ref": "def.equip.torch", "qty": [151, 153] },
             { "name": [163, 184], "ref": "def.equip.rationsIron", "qty": [163, 164] },
@@ -862,7 +862,7 @@
             { "name": [132, 140], "ref": "def.equip.backpack" },
             { "name": [142, 150], "ref": "def.equip.rope50" },
             { "name": [152, 159], "ref": "def.equip.lantern" },
-            { "name": [161, 176], "qty": [161, 162] },
+            { "name": [161, 176], "ref": "def.equip.commonOil", "qty": [161, 162] },
             { "name": [178, 187], "ref": "def.equip.waterskinWineskin" },
             { "name": [189, 210], "ref": "def.equip.rationsIron", "qty": [189, 190] }
           ],
@@ -879,7 +879,7 @@
             { "name": [133, 141], "ref": "def.equip.backpack" },
             { "name": [143, 151], "ref": "def.equip.rope50" },
             { "name": [153, 160], "ref": "def.equip.lantern" },
-            { "name": [162, 177], "qty": [162, 163] },
+            { "name": [162, 177], "ref": "def.equip.commonOil", "qty": [162, 163] },
             { "name": [179, 188], "ref": "def.equip.waterskinWineskin" },
             { "name": [190, 211], "ref": "def.equip.rationsIron", "qty": [190, 191] }
           ],
@@ -921,7 +921,7 @@
             { "name": [115, 136], "ref": "def.priced.belt-sash-embossed-leather" },
             { "name": [138, 146], "ref": "def.equip.backpack" },
             { "name": [148, 155], "ref": "def.equip.lantern" },
-            { "name": [157, 172], "qty": [157, 158] },
+            { "name": [157, 172], "ref": "def.equip.commonOil", "qty": [157, 158] },
             { "name": [174, 204], "cost": [192, 194] },
             { "name": [206, 240], "ref": "def.equip.rationsIron", "qty": [206, 207] },
             { "name": [242, 250], "ref": "def.equip.waterskinWineskin" }
@@ -1675,7 +1675,7 @@
             { "name": [121, 131], "ref": "def.equip.dwarvenBoots" },
             { "name": [133, 145], "ref": "def.priced.belt-sash-leather" },
             { "name": [147, 155], "ref": "def.equip.backpack" },
-            { "name": [157, 175] },
+            { "name": [157, 175], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [177, 186], "ref": "def.equip.tinderbox" },
             { "name": [188, 198], "ref": "def.equip.torch", "qty": [188, 190] },
             { "name": [200, 221], "ref": "def.equip.rationsIron", "qty": [200, 201] },
@@ -1696,7 +1696,7 @@
             { "name": [129, 139], "ref": "def.equip.dwarvenBoots" },
             { "name": [141, 153], "ref": "def.priced.belt-sash-leather" },
             { "name": [155, 163], "ref": "def.equip.backpack" },
-            { "name": [165, 184] },
+            { "name": [165, 184], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [186, 195], "ref": "def.equip.tinderbox" },
             { "name": [197, 207], "ref": "def.equip.torch", "qty": [197, 199] },
             { "name": [209, 233], "ref": "def.weapon.militaryOil", "qty": [209, 210] },
@@ -1719,7 +1719,7 @@
             { "name": [133, 145], "ref": "def.priced.belt-sash-leather" },
             { "name": [147, 155], "ref": "def.equip.backpack" },
             { "name": [157, 176], "ref": "def.equip.holyWater" },
-            { "name": [178, 198] },
+            { "name": [178, 198], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [200, 210], "ref": "def.equip.tinderbox" },
             { "name": [212, 222], "ref": "def.equip.torch", "qty": [212, 214] },
             { "name": [224, 248], "ref": "def.weapon.militaryOil", "qty": [224, 225] },
@@ -1743,7 +1743,7 @@
             { "name": [141, 153], "ref": "def.priced.belt-sash-leather" },
             { "name": [155, 163], "ref": "def.equip.backpack" },
             { "name": [165, 187], "ref": "def.equip.holyWater", "qty": [165, 166] },
-            { "name": [189, 209] },
+            { "name": [189, 209], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [211, 220], "ref": "def.equip.tinderbox" },
             { "name": [222, 232], "ref": "def.equip.torch", "qty": [222, 224] },
             { "name": [234, 258], "ref": "def.weapon.militaryOil", "qty": [234, 235] },
@@ -1765,7 +1765,7 @@
             { "name": [140, 152], "ref": "def.priced.belt-sash-leather" },
             { "name": [154, 162], "ref": "def.equip.backpack" },
             { "name": [164, 185], "ref": "def.equip.holyWater", "qty": [164, 165] },
-            { "name": [187, 204] },
+            { "name": [187, 204], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [206, 216], "ref": "def.equip.tinderbox" },
             { "name": [218, 228], "ref": "def.equip.torch", "qty": [218, 220] },
             { "name": [230, 254], "ref": "def.weapon.militaryOil", "qty": [230, 231] },
@@ -2105,7 +2105,7 @@
           "items": [
             { "name": [0, 10], "ref": "def.weapon.warhammer" },
             { "name": [12, 43], "ref": "def.armor.shield" },
-            { "name": [45, 76], "cost": [65, 67] },
+            { "name": [45, 76], "ref": "def.equip.musicalInstrument", "cost": [65, 67] },
             { "name": [78, 103], "ref": "def.equip.tunicAndPants" },
             { "name": [105, 117], "ref": "def.priced.belt-sash-leather" },
             { "name": [119, 129], "ref": "def.equip.dwarvenBoots" },
@@ -2471,7 +2471,7 @@
             { "name": [116, 128], "ref": "def.priced.belt-sash-leather" },
             { "name": [130, 140], "ref": "def.equip.dwarvenBoots" },
             { "name": [142, 152], "ref": "def.equip.sackSmall" },
-            { "name": [154, 181] },
+            { "name": [154, 181], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [183, 192], "ref": "def.equip.tinderbox" },
             { "name": [194, 203], "ref": "def.equip.torch", "qty": [194, 195] },
             { "name": [205, 225], "ref": "def.equip.rationsIron", "qty": [205, 206] },
@@ -2489,7 +2489,7 @@
             { "name": [137, 149], "ref": "def.priced.belt-sash-leather" },
             { "name": [151, 161], "ref": "def.equip.dwarvenBoots" },
             { "name": [163, 171], "ref": "def.equip.backpack" },
-            { "name": [173, 190] },
+            { "name": [173, 190], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [192, 201], "ref": "def.equip.tinderbox" },
             { "name": [203, 213], "ref": "def.equip.torch", "qty": [203, 205] },
             { "name": [215, 239], "ref": "def.weapon.militaryOil", "qty": [215, 216] },
@@ -2514,7 +2514,7 @@
             { "name": [173, 180], "ref": "def.equip.crowbar" },
             { "name": [182, 194], "ref": "def.equip.hammerSmall" },
             { "name": [196, 210], "ref": "def.equip.ironSpikes", "qty": [196, 198] },
-            { "name": [212, 229] },
+            { "name": [212, 229], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [231, 240], "ref": "def.equip.tinderbox" },
             { "name": [242, 252], "ref": "def.equip.torch", "qty": [242, 244] },
             { "name": [254, 275], "ref": "def.equip.rationsIron", "qty": [254, 255] }
@@ -2534,8 +2534,8 @@
             { "name": [160, 170], "ref": "def.equip.dwarvenBoots" },
             { "name": [172, 180], "ref": "def.equip.backpack" },
             { "name": [182, 190], "ref": "def.equip.rope50" },
-            { "name": [192, 210] },
-            { "name": [212, 229] },
+            { "name": [192, 210], "ref": "def.priced.craftsman-s-tools-any" },
+            { "name": [212, 229], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [231, 240], "ref": "def.equip.tinderbox" },
             { "name": [242, 252], "ref": "def.equip.torch", "qty": [242, 244] },
             { "name": [254, 275], "ref": "def.equip.rationsIron", "qty": [254, 255] },
@@ -2555,8 +2555,8 @@
             { "name": [130, 152], "ref": "def.equip.gloves" },
             { "name": [154, 164], "ref": "def.equip.dwarvenBoots" },
             { "name": [166, 174], "ref": "def.equip.backpack" },
-            { "name": [176, 194] },
-            { "name": [196, 213] },
+            { "name": [176, 194], "ref": "def.priced.craftsman-s-tools-any" },
+            { "name": [196, 213], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [215, 240], "cost": [230, 231] },
             { "name": [242, 251], "ref": "def.equip.tinderbox" },
             { "name": [253, 263], "ref": "def.equip.torch", "qty": [253, 255] },
@@ -2570,8 +2570,7 @@
             { "name": [36, 62], "ref": "def.equip.refinedOil", "qty": [36, 37] },
             { "name": [64, 81], "qty": [64, 66] },
             { "name": [83, 91], "ref": "def.weapon.crossbow" },
-            { "name": [93, 100], "qty": [93, 94] },
-            { "name": [106, 119], "qty": [106, 108], "carriedIn": true },
+            { "name": [93, 119], "ref": "def.weapon.case20Bolts", "qty": [93, 94] },
             { "name": [121, 131], "ref": "def.weapon.warhammer" },
             { "name": [133, 146], "ref": "def.armor.leatherArmor" },
             { "name": [148, 162], "ref": "def.equip.dwarvenCloak" },
@@ -2579,15 +2578,15 @@
             { "name": [191, 203], "ref": "def.priced.belt-sash-leather" },
             { "name": [205, 215], "ref": "def.equip.dwarvenBoots" },
             { "name": [217, 225], "ref": "def.equip.backpack" },
-            { "name": [227, 244] },
-            { "name": [246, 265] },
+            { "name": [227, 244], "ref": "def.priced.craftsman-s-tools-any" },
+            { "name": [246, 265], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [267, 276], "ref": "def.equip.tinderbox" },
             { "name": [278, 288], "ref": "def.equip.torch", "qty": [278, 280] },
             { "name": [290, 314], "ref": "def.weapon.militaryOil", "qty": [290, 291] },
             { "name": [316, 337], "ref": "def.equip.rationsIron", "qty": [316, 317] },
             { "name": [339, 348], "ref": "def.equip.waterskinWineskin" }
           ],
-          "skip": [[101, 105]]
+          "skip": []
         },
         {
           "items": [
@@ -2597,22 +2596,22 @@
             { "name": [51, 69], "ref": "def.weapon.case20Bolts", "qty": [61, 63] },
             { "name": [71, 81], "ref": "def.weapon.warhammer" },
             { "name": [83, 95], "ref": "def.armor.shield" },
-            { "name": [97, 124] },
+            { "name": [97, 124], "ref": "def.armor.chainMailArmor" },
             { "name": [126, 140], "ref": "def.equip.dwarvenCloak" },
             { "name": [142, 167], "ref": "def.equip.tunicAndPants" },
             { "name": [169, 181], "ref": "def.priced.belt-sash-leather" },
             { "name": [183, 193], "ref": "def.equip.dwarvenBoots" },
             { "name": [195, 203], "ref": "def.equip.backpack" },
-            { "name": [205, 220] },
+            { "name": [205, 220], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [222, 229], "ref": "def.equip.crowbar" },
-            { "name": [231, 248] },
+            { "name": [231, 248], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [250, 262], "ref": "def.equip.hammerSmall" },
             { "name": [264, 278], "ref": "def.equip.ironSpikes", "qty": [264, 266] },
             { "name": [280, 289], "ref": "def.equip.tinderbox" },
             { "name": [291, 301], "ref": "def.equip.torch", "qty": [291, 293] },
             { "name": [303, 327], "ref": "def.weapon.militaryOil", "qty": [303, 304] },
-            { "name": [329, 346] },
-            { "name": [348, 361], "qty": [348, 349] }
+            { "name": [329, 346], "ref": "def.priced.craftsman-s-tools-any" },
+            { "name": [348, 361], "ref": "def.equip.rationsIron", "qty": [348, 349] }
           ]
         },
         {
@@ -2626,8 +2625,8 @@
             { "name": [113, 127], "ref": "def.equip.gloves" },
             { "name": [129, 139], "ref": "def.equip.dwarvenBoots" },
             { "name": [141, 149], "ref": "def.equip.backpack" },
-            { "name": [151, 166] },
-            { "name": [168, 185] },
+            { "name": [151, 166], "ref": "def.priced.craftsman-s-tools-any" },
+            { "name": [168, 185], "ref": "def.priced.craftsman-s-tools-any" },
             { "name": [187, 208], "ref": "def.equip.rationsIron", "qty": [187, 188] },
             { "name": [210, 219], "ref": "def.equip.waterskinWineskin" }
           ]
@@ -3447,7 +3446,7 @@
             { "name": [182, 203], "ref": "def.equip.rationsIron", "qty": [182, 183] },
             { "name": [205, 216], "ref": "def.equip.waterskinWineskin", "qty": [205, 206] },
             { "name": [218, 222], "ref": "def.equip.mule" },
-            { "name": [224, 237] },
+            { "name": [224, 237], "ref": "def.priced.saddle-and-tack-riding" },
             { "name": [239, 252], "ref": "def.equip.saddleTack" }
           ],
           "coin": { "gp": [254, 255] }
@@ -3732,8 +3731,7 @@
         {
           "items": [
             { "name": [0, 8], "ref": "def.weapon.crossbow" },
-            { "name": [10, 14] },
-            { "name": [20, 27], "ref": "def.weapon.case20Bolts", "qty": [20, 22], "carriedIn": true },
+            { "name": [10, 27], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
             { "name": [29, 37], "ref": "def.weapon.handAxe" },
             { "name": [39, 57], "ref": "def.equip.dwarvenCloak" },
             { "name": [59, 84], "ref": "def.equip.tunicAndPants" },
@@ -3742,19 +3740,18 @@
             { "name": [112, 120], "ref": "def.equip.backpack" },
             { "name": [122, 131], "ref": "def.equip.tinderbox" },
             { "name": [133, 143], "ref": "def.equip.torch", "qty": [133, 135] },
-            { "name": [145, 160], "qty": [145, 146] },
+            { "name": [145, 160], "ref": "def.equip.commonOil", "qty": [145, 146] },
             { "name": [162, 183], "ref": "def.equip.rationsIron", "qty": [162, 163] },
             { "name": [185, 194], "ref": "def.equip.waterskinWineskin" },
             { "name": [196, 212], "qty": [196, 197] }
           ],
           "coin": { "gp": [214, 215] },
-          "skip": [[15, 19]]
+          "skip": []
         },
         {
           "items": [
             { "name": [0, 8], "ref": "def.weapon.crossbow" },
-            { "name": [10, 14] },
-            { "name": [20, 27], "ref": "def.weapon.case20Bolts", "qty": [20, 22], "carriedIn": true },
+            { "name": [10, 27], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
             { "name": [29, 37], "ref": "def.weapon.handAxe" },
             { "name": [39, 57], "ref": "def.equip.dwarvenCloak" },
             { "name": [59, 84], "ref": "def.equip.tunicAndPants" },
@@ -3770,7 +3767,7 @@
             { "name": [205, 221], "qty": [205, 206] }
           ],
           "coin": { "gp": [223, 224] },
-          "skip": [[15, 19]]
+          "skip": []
         },
         {
           "items": [

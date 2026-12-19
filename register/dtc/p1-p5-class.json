@@ -233,7 +233,7 @@
             { "name": [10, 35], "ref": "def.equip.tunicAndPants" },
             { "name": [37, 67], "ref": "def.equip.dwarvenBoots" },
             { "name": [69, 81], "ref": "def.equip.disguiseKit" },
-            { "name": [83, 123] },
+            { "name": [83, 123], "ref": "def.equip.belt" },
             { "name": [125, 157] },
             { "name": [159, 174], "ref": "def.equip.pouchPurse" },
             { "name": [176, 189], "ref": "def.priced.quill-writing" },
@@ -273,7 +273,7 @@
             { "name": [106, 118], "ref": "def.priced.belt-sash-leather" },
             { "name": [120, 128], "ref": "def.equip.rucksack" },
             { "name": [130, 139] },
-            { "name": [141, 175], "qty": [141, 142] },
+            { "name": [141, 175], "ref": "def.equip.rationsStandard", "qty": [141, 142] },
             { "name": [177, 190], "ref": "def.equip.pouchPurse" }
           ],
           "coin": { "gp": [192, 194] },
@@ -294,7 +294,7 @@
             { "name": [119, 122], "ref": "def.equip.ink" },
             { "name": [124, 136], "ref": "def.equip.mirror" },
             { "name": [138, 145], "ref": "def.equip.lantern" },
-            { "name": [147, 158] },
+            { "name": [147, 158], "ref": "def.equip.oil" },
             { "name": [160, 169], "ref": "def.equip.tinderbox" },
             { "name": [171, 192], "ref": "def.equip.rationsIron", "qty": [171, 172] },
             { "name": [194, 206] }
@@ -305,7 +305,7 @@
         {
           "items": [
             { "name": [0, 8], "ref": "def.weapon.crossbow" },
-            { "name": [10, 26] },
+            { "name": [10, 26], "ref": "def.weapon.case20Bolts", "qty": [18, 20] },
             { "name": [28, 38], "ref": "def.weapon.battleAxe" },
             { "name": [40, 53], "ref": "def.armor.leatherArmor" },
             { "name": [55, 61], "ref": "def.armor.shield" },
@@ -322,7 +322,7 @@
         {
           "items": [
             { "name": [0, 8], "ref": "def.weapon.arbalest" },
-            { "name": [10, 26] },
+            { "name": [10, 26], "ref": "def.weapon.case20Bolts", "qty": [18, 20] },
             { "name": [28, 37], "ref": "def.weapon.warhammer" },
             { "name": [39, 54], "ref": "def.armor.chainMailArmor" },
             { "name": [56, 81], "ref": "def.equip.tunicAndPants" },
@@ -344,7 +344,7 @@
         {
           "items": [
             { "name": [0, 8], "ref": "def.weapon.crossbow" },
-            { "name": [10, 26] },
+            { "name": [10, 26], "ref": "def.weapon.case20Bolts", "qty": [18, 20] },
             { "name": [28, 37], "ref": "def.weapon.warhammer" },
             { "name": [39, 54], "ref": "def.armor.chainMailArmor" },
             { "name": [56, 62], "ref": "def.armor.shield" },
