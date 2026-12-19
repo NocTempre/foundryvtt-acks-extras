@@ -42,7 +42,6 @@ export const STORES = Object.freeze({
   le: product("197368/lairs-encounters"),
   axc: product("299276/axioms-compendium-1-8"),
   axc2: product("422743/axioms-compendium-volume-2-9-16"),
-  cat: SHELF,
   pc: product("108830/acks-players-companion"),
   hfh: product("233226/heroic-fantasy-handbook"),
 });
@@ -66,7 +65,7 @@ export const COMING = Object.freeze([
   coming("lairsDesolation", "Book of Lairs 6: Desolation", "theskyfullofdust", SHELF),
   coming("lairsAbandoned", "Book of Lairs: Abandoned Places", "theskyfullofdust", product("244968/book-of-lairs-abandoned-places")),
   coming("lairsDungeons", "Book of Lairs: Dungeons", "theskyfullofdust", product("294850/book-of-lairs-dungeons")),
-  coming("lairsPeople", "Book of Lairs: People & Places", "theskyfullofdust", SHELF),
+  coming("lairsPeople", "Book of Lairs: People & Places", "theskyfullofdust"),
   coming("lairsUrban", "The Book of Lairs: Urban Encounters", "theskyfullofdust", product("192504/the-book-of-lairs-urban-encounters")),
   coming("burnAndPillage", "Burn and Pillage", "Bustenskiold Games"),
   coming("chippedSaucer", "Chipped Saucer", "Daniel Hicks", product("558966/chipped-saucer")),
