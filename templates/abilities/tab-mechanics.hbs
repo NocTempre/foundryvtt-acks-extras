@@ -118,6 +118,29 @@
         <input type="checkbox" name="{{x}}.deprecated" {{checked extras.deprecated}}>
       </div>
     </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.aliasOf"}}</label>
+      <div class="form-fields">
+        <input type="text" name="{{x}}.aliasOf" value="{{aliasOf}}" placeholder="—"
+               aria-label="{{localize 'ACKS-ABILITIES.mech.aliasOf'}}" data-tooltip="{{localize 'ACKS-ABILITIES.mech.aliasOfHint'}}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.unaudited"}}</label>
+      <div class="form-fields">
+        <input type="checkbox" name="{{x}}.unaudited" {{checked extras.unaudited}}
+               aria-label="{{localize 'ACKS-ABILITIES.mech.unaudited'}}" data-tooltip="{{localize 'ACKS-ABILITIES.mech.unauditedHint'}}">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>{{localize "ACKS-ABILITIES.mech.effectsFrom"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.effectsFrom" aria-label="{{localize 'ACKS-ABILITIES.mech.effectsFrom'}}" data-tooltip="{{localize 'ACKS-ABILITIES.mech.effectsFromHint'}}">{{selectOptions choices.effectsFrom selected=extras.effectsFrom blank=(localize "ACKS-ABILITIES.mech.effectsFromHand")}}</select>
+      </div>
+    </div>
   </fieldset>
 
     <fieldset>

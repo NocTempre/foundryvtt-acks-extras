@@ -113,22 +113,10 @@ if (stoneRow) {
     Math.abs(stack.system.quantity * (stack.system.weight6 ?? 0) - bindWeaponRow(stoneRow, "x", "y").system.weight6) < 1e-9);
 }
 
-// Multiple roll types — the capture the compendium lacked.
-const modesOf = (n) => bindWeaponRow(byName[n], "x", "y").flags["acks-extras"].weapon.modes;
-// Battle Axe: versatile melee → one-handed AND two-handed damage modes.
-const axeModes = modesOf("battle axe");
-check("versatile weapon captures both grip modes",
-  axeModes.some((m) => m.grip === "one-handed") && axeModes.some((m) => m.grip === "two-handed"));
-check("the two grips carry different dice",
-  new Set(axeModes.filter((m) => m.attack === "melee").map((m) => m.damage)).size === 2);
-// Hand Axe: melee AND missile (thrown) → an attack mode of each.
-const handModes = modesOf("hand axe");
-check("thrown weapon captures melee + missile modes",
-  handModes.some((m) => m.attack === "melee") && handModes.some((m) => m.attack === "missile"));
-// A plain weapon has exactly one mode.
-check("a single-die melee weapon has one mode", modesOf("club").length === 1);
-// A missile mode never carries the two-handed melee die.
-check("missile modes are never two-handed", handModes.every((m) => !(m.attack === "missile" && m.grip === "two-handed")));
+// Two dice in one cell — the second is the two-handed one.
+const diceOf = (name) => JSON.stringify(bindWeaponRow(byName[name], "x", "y")).match(/(?<="formula":")[^"]*/gu);
+check("a versatile weapon carries a die for each grip", new Set(diceOf("battle axe").filter(Boolean)).size === 2);
+check("a single-die weapon carries no second", diceOf("club").filter(Boolean).length === 1);
 
 // The sub-headers the grid files its rows under: every row, ammunition included,
 // sits under one, and the bound document records it beside the figures it read.

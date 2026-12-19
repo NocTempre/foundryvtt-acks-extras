@@ -179,9 +179,8 @@ export const isArmsBaseRow = (row) => {
  * by their import stamps, never by name: a minted weapon (type `weapon` under
  * `def.weapon.*`) and a minted armour or shield (type `armor` under
  * `def.armor.*`), kind `weapon`, `armor` or `shield`. Barding and helmets are
- * not bases, and ammunition, which prints its figure per projectile, is
- * refused by its stamp wherever it is filed. A weapon carries `key`, the key
- * the weapon seam files it under (`keyOf`).
+ * not bases, nor is ammunition, which is minted as plain gear. A weapon
+ * carries `key`, the key the weapon seam files it under (`keyOf`).
  *
  * @param {object[]} items library items, each reduced to a mint (no world copies)
  * @param {(item: object) => string} keyOf the weapon seam's key of a minted weapon item
@@ -192,10 +191,9 @@ export function armsBases(items, keyOf) {
   for (const item of items ?? []) {
     const stamp = item?.flags?.[MODULE_ID];
     const id = String(stamp?.cookbook?.id ?? "");
-    if (stamp?.ammunition === true) continue;
     const base = { uuid: item.uuid ?? null, name: String(item.name ?? ""), costGp: Number(item.system?.cost) };
     if (item.type === "weapon" && id.startsWith(WEAPON_STAMP)) out.push({ ...base, kind: "weapon", key: keyOf(item) });
-    else if (item.type === "armor" && id.startsWith(ARMOR_STAMP) && !stamp?.armor?.helmet && !stamp?.armor?.barding) out.push({ ...base, kind: item.system?.type === "shield" ? "shield" : "armor" });
+    else if (item.type === "armor" && id.startsWith(ARMOR_STAMP) && !stamp?.armor?.piece && !stamp?.armor?.helmet && !stamp?.armor?.barding) out.push({ ...base, kind: item.system?.type === "shield" ? "shield" : "armor" });
   }
   return out;
 }

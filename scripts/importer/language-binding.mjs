@@ -58,9 +58,8 @@ export function languageId(name) {
 /**
  * Turn extracted rows into language items.
  *
- * Descent is kept as the parent's id, since an index is meaningful only inside
- * one extraction. It rides in flags: the system's language type declares no
- * field for it and drops one it does not declare.
+ * A tongue's place in the printed tree is not stored: nothing reads it, and a
+ * language sheet has no field for it.
  *
  * @param {{rows: object[]}} table the extracted taxonomy
  * @returns {object[]} item data, ready to create
@@ -72,19 +71,12 @@ export function languageItems(table) {
     .map((row, i) => {
       const id = ids[i];
       if (!id) return null;
-      const parentId = row.parent != null ? ids[row.parent] : null;
       return {
         name: row.name,
         type: LANGUAGE_TYPE,
         flags: {
           [MODULE_ID]: {
             cookbook: sourceStamp({ id }, { require: ["id"] }),
-            language: {
-              // What the book prints beside it, and where it sits in the tree.
-              counterpart: row.counterpart ?? "",
-              depth: row.depth,
-              parent: parentId,
-            },
           },
         },
       };

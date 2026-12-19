@@ -189,6 +189,13 @@ export function damageModes(row) {
 }
 
 /**
+ * The flag that holds the sub-header the grid files a row under; nothing for a row under none.
+ * @param {{name: unknown, block?: string | null}} row
+ * @returns {{weapon?: {block: string}}}
+ */
+const headingFlag = ({ block }) => (block ? { weapon: { block } } : {});
+
+/**
  * Build a core `weapon` item from a row `weaponRows` named, linking its
  * citation to the page the row was read from. Missing cells stay at core's
  * defaults, so a sparse row is still a valid item. See
@@ -232,8 +239,7 @@ export function bindWeaponRow(row, id, cite) {
   if (category) system.category = category;
   if (count > 1) system.quantity = count;
   // The PRIMARY die is the base damage and a versatile row's second die the
-  // system's ALTERNATE, so both grips roll in the base system; the full set of
-  // modes lives in the module flag below. A row that prints no die writes both
+  // system's ALTERNATE, so both grips roll in the base system. A row that prints no die writes both
   // blank, since the system's default formula is a die.
   // Core reads the damage types off the base damage alone; they hold for both grips.
   system.damage = primary?.damage
@@ -264,8 +270,7 @@ export function bindWeaponRow(row, id, cite) {
     type: "weapon",
     img: DEFAULT_IMG.WEAPON,
     system,
-    // All attack/damage modes on ONE item, and the sub-header the grid files the row under.
-    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite, read }, { run: false, require: ["id", "cite"] }), minted: true, weapon: { modes, block: row.block ?? null } } },
+    flags: { [MODULE_ID]: { cookbook: sourceStamp({ id, cite, read }, { run: false, require: ["id", "cite"] }), minted: true, ...headingFlag(row) } },
   };
 }
 
@@ -332,7 +337,6 @@ export function bindAmmoRow(row, id, cite, { device = false } = {}) {
       [MODULE_ID]: {
         cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }),
         minted: true,
-        ammunition: true,
       },
     },
   };

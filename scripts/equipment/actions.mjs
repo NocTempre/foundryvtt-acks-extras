@@ -11,7 +11,7 @@ import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
 import { naturalTypeOf } from "../monsters/natural-weapons.mjs";
-import { MASTERWORK } from "./config.mjs";
+import { MASTERWORK, SYSTEM_WEAPON_CATEGORY, WEAPON_CATEGORY } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag, CORE_SIZE_UNSTATED } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
@@ -410,12 +410,86 @@ export async function setWeaponGrips(item, grips) {
  * Declare which proficiency class a weapon belongs to — a `WEAPON_CATEGORY`
  * value — or `auto` to take the table row's own. The class is what a class
  * training grant is matched against, so this is the declaration that lets a
- * weapon no row identifies count as trained.
+ * weapon no row identifies count as trained. It is stored in the system's own
+ * `category`, as the import stores it; only a declared `other` is the module's
+ * flag, since the system's `other` is what an item nobody classed holds.
+ * @param {Item | null} item
+ * @param {string} category
+ * @returns {Promise<boolean>}
  */
 export async function setWeaponCategory(item, category) {
   if (!item) return false;
-  if (category === SLOT_AUTO || !WEAPON_CATEGORY_VALUES.has(category)) await item.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.CATEGORY}`]: unset() });
-  else await item.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.CATEGORY}`]: category });
+  const system = Object.keys(SYSTEM_WEAPON_CATEGORY).find((key) => SYSTEM_WEAPON_CATEGORY[key] === category);
+  await item.update({
+    "system.category": system ?? "other",
+    [`flags.${MODULE_ID}.${ITEM_FLAGS.CATEGORY}`]: category === WEAPON_CATEGORY.OTHER ? category : unset(),
+  });
+  return true;
+}
+
+/**
+ * State the heading of the weapon table the item is listed under, which places
+ * it among the kinds a class or a fighting style names; blank removes it.
+ * @param {Item | null} item
+ * @param {string} heading
+ * @returns {Promise<boolean>}
+ */
+export async function setWeaponHeading(item, heading) {
+  if (!item) return false;
+  const block = heading.trim();
+  await item.update({ [`flags.${MODULE_ID}.weapon`]: block ? { block } : unset() });
+  return true;
+}
+
+/** What an armour document is when it is no suit and no shield; such a piece is never the base a magic armour is dealt on. */
+export const ARMOR_PIECES = Object.freeze(["helmet", "barding"]);
+
+/**
+ * The class a weapon states for itself, off the module's flag or the system's own field; null where neither says.
+ * @param {{getFlag(scope: string, key: string): unknown, system: {category?: string}}} item
+ * @returns {string | null}
+ */
+export function declaredWeaponClass(item) {
+  const flag = /** @type {string | undefined} */ (item.getFlag(MODULE_ID, ITEM_FLAGS.CATEGORY));
+  if (flag && WEAPON_CATEGORY_VALUES.has(flag)) return flag;
+  return Object.entries(SYSTEM_WEAPON_CATEGORY).find(([key]) => key === item.system.category)?.[1] ?? null;
+}
+
+/**
+ * The text box that shows a weapon's heading.
+ * @param {{getFlag(scope: string, key: string): unknown}} item
+ * @param {boolean} editing
+ * @returns {HTMLInputElement}
+ */
+export function weaponHeadingField(item, editing) {
+  const flag = /** @type {{block?: string} | undefined} */ (item.getFlag(MODULE_ID, "weapon"));
+  const box = document.createElement("input");
+  box.className = "acks-input acks-input--line acks-extras-item-sheet__prop-input";
+  box.type = "text";
+  box.disabled = !editing;
+  box.value = flag?.block ?? "";
+  return box;
+}
+
+/**
+ * The piece an armour document states, as this import or an older one stored it; null for a suit or a shield.
+ * @param {{getFlag(scope: string, key: string): unknown}} item
+ * @returns {string | null}
+ */
+export function armorPieceOf(item) {
+  const flag = /** @type {Record<string, unknown> | undefined} */ (item.getFlag(MODULE_ID, "armor"));
+  return ARMOR_PIECES.find((k) => flag?.["piece"] === k || flag?.[k] === true) ?? null;
+}
+
+/**
+ * State which piece of armour the item is, one of `ARMOR_PIECES`; anything else is a suit, which states nothing.
+ * @param {Item | null} item
+ * @param {string} piece
+ * @returns {Promise<boolean>}
+ */
+export async function setArmorPiece(item, piece) {
+  if (!item) return false;
+  await item.update({ [`flags.${MODULE_ID}.armor`]: ARMOR_PIECES.includes(piece) ? { piece } : unset() });
   return true;
 }
 
@@ -497,7 +571,7 @@ export async function setGearRelief(item, value) {
  */
 export async function setCarryingDevice(item, kind) {
   const flags = [ITEM_FLAGS.HARNESS, ITEM_FLAGS.BOWQUIVER];
-  await item.update(Object.fromEntries(flags.map((flag) => [`flags.${MODULE_ID}.${flag}`, flag === kind])));
+  await item.update(Object.fromEntries(flags.map((flag) => [`flags.${MODULE_ID}.${flag}`, flag === kind ? true : unset()])));
 }
 
 /**

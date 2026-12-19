@@ -65,7 +65,7 @@
  * (`lightBands`), and a blank one under a store that names a page carries that
  * page alone as its tooltip. `extraordinary` is nullable, since a capture that read none is
  * not a "no": its select offers unset, yes and no, and unset stores null. A
- * row's `key` is shown and never edited.
+ * row's `key` is a text box; a spell's or an item's row, found by its key, keeps the one it has when the box is emptied.
  *
  * An ability's row and a carried item's row end with the reach group
  * (`reach-edit.mjs`; a spell's row has none): how the item is used (the item's
@@ -169,7 +169,7 @@ const FIELD_SPECS = {
   "vsAlignmentMode": { kind: "select", choices: () => V.choicesOf(V.SCOPE_ALIGNMENT_MODES) },
   "vsEnemy": { kind: "boolean" },
   "anyOf": { kind: "branches" },
-  "key": { kind: "readonly" },
+  "key": { kind: "text" },
   "saveEffect": { kind: "select", choices: () => vocabChoices("saveEffect") },
   "delivery": { kind: "select", choices: () => vocabChoices("effectDelivery") },
   "extraordinary": { kind: "select", choices: () => ({ true: loc("field.extraordinaryYes"), false: loc("field.extraordinaryNo") }) },
@@ -540,8 +540,13 @@ export function mergeRowEdit(current, form) {
   if (current.origin) next.origin = "";
   if (current.anyOf === undefined) delete next.anyOf;
   else next.anyOf = withBranches(current.anyOf, form.anyOf);
-  // The row's key names it for a repair and is never an edit; an unset mark is null, not a "no".
-  if (current.key !== undefined) next.key = current.key;
+  // A row found by its key never loses it, and a row that names none gains no blank one; an unset mark is null, not a "no".
+  if ("key" in form) {
+    const key = typeof form.key === "string" ? form.key.trim() : "";
+    if (key) next.key = key;
+    else if (current.key === undefined) delete next.key;
+    else next.key = current.key;
+  }
   if ("extraordinary" in form) next.extraordinary = form.extraordinary === true || form.extraordinary === "true" ? true : form.extraordinary === false || form.extraordinary === "false" ? false : null;
   // A level value arrives as the fragment its controls hold, merged into the stored one
   // so a ladder the controls do not show keeps its rungs. The kind switch's invocation
@@ -788,7 +793,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     context.none = loc("none");
     // A spell's summon row lists its creatures in one block where `ref` stood, and its number rides on each line.
     const listed = domain === "spell" && row.type === "summon";
-    const names = [...(row.key ? ["key"] : []), ...fieldsForType(row.type, domain)].filter((name) => !(listed && name === "amount"));
+    const names = ["key", ...fieldsForType(row.type, domain)].filter((name) => !(listed && name === "amount"));
     const cite = citeOfStore(this.store);
     // The row's ladders, in the order shown: one Save row writes every changed one.
     const ladders = domain === "spell" ? names.filter((name) => FIELD_SPECS[name]?.kind === "levelValue" && isInvocationLadder(foundry.utils.getProperty(row, name))) : [];

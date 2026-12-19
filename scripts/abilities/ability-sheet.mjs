@@ -113,6 +113,21 @@ export function capabilityLabel(token, redraw = null) {
 }
 
 /**
+ * Turn the ability name typed for the entry this one shares its text with into that entry's definition id, in place: a
+ * blank or a typed id stands, and a name the library lacks keeps what was stored.
+ * @param {{aliasOf?: string}} raw
+ * @param {{aliasOf?: string}} stored
+ */
+function settleAlias(raw, stored) {
+  const typed = raw.aliasOf?.trim();
+  if (!typed || typed.startsWith("def.")) return;
+  const held = stored.aliasOf ?? "";
+  /** @type {(Parameters<typeof definitionId>[0] & {type?: string, name?: string})[]} */
+  const named = libraryRows("Item", (row) => row.type === "ability" && row.name === typed);
+  raw.aliasOf = typed === refName(held) ? held : named.map((row) => definitionId(row)).find(Boolean) ?? held;
+}
+
+/**
  * A definition id ("def.power.longeval") shown as the ability's own name when
  * that ability is in the world. Display only: the data keeps the id, and the id
  * is returned whenever the referenced ability cannot be found. `redraw` is
@@ -475,6 +490,7 @@ export function createAbilitySheet(Base) {
       context.weaponPicks = extras.category === "weaponProficiency" && context.selectionOptions.length > 0;
       context.choices = {
         category: V.choicesOf?.(V.ABILITY_CATEGORIES ?? {}) ?? {},
+        effectsFrom: Object.fromEntries(["recipe", "scan"].map((k) => [k, game.i18n.localize(`ACKS-ABILITIES.mech.effectsFromKind.${k}`)])),
       };
       // A modifier row says what the sheet does with it (applied, applied
       // behind a gate, left to the roll, situational, read by another
@@ -727,6 +743,8 @@ export function createAbilitySheet(Base) {
           const folded = rollsOf(this.item);
           if (folded.length) stored.rolls = foundry.utils.deepClone(folded);
         }
+        // The entry whose text this one shares is typed by its name and stored as its id; a name the library lacks leaves what was stored.
+        settleAlias(raw, stored);
         // Ticked selection boxes carry no name (so they cannot collide with the
         // array path); folded into the free-text line here, boxes first in
         // vocabulary order, then the fallback line. A typed phrase the

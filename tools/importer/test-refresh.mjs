@@ -378,8 +378,6 @@ check("a weapon row takes the build's figures and keeps what is equipped", weapo
 check("a weapon row takes the build's structured mode", weaponPlan.update.flags[M].weapon.mode === "b");
 const pricedPlan = refreshPlan({ type: "equipment", system: { quantity: 4, cost: 1 } }, { type: "equipment", system: { quantity: 1, cost: 2 } }, REPAIR.priced);
 check("a priced row takes its cost and keeps its quantity", pricedPlan.update.system.cost === 2 && !("quantity" in pricedPlan.update.system));
-const languagePlan = refreshPlan({ type: "acks-extras.language", flags: { [M]: { language: { family: "a" } } } }, { type: "acks-extras.language", flags: { [M]: { language: { family: "b" } } } }, REPAIR.language);
-check("a language takes its taxonomy flag", languagePlan.update.flags[M].language.family === "b");
 
 const actorBuilt = {
   type: "monster",

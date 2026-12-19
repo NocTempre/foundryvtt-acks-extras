@@ -34,7 +34,7 @@ check("the size is the system's", dagger.system.size === "tiny");
 check("thrown is the system's special property", dagger.system.special.thrown === true);
 check("no legacy tags are written", dagger.system.tags === undefined);
 check("melee and missile are the system's booleans", dagger.system.melee === true && dagger.system.missile === true);
-check("the range lands", dagger.system.range.short === 12 && dagger.system.range.long === 36);
+check("the range lands", JSON.stringify(dagger.system.range) === '{"short":12,"medium":24,"long":36}');
 
 const sword = bindWeaponRow(row("Sword", { melee: true, size: "medium", damage: "1d5/1d9" }), "x", "y");
 check("a versatile row writes the base and the alternate die", sword.system.damage.base.formula === "1d5" && sword.system.damage.alternate.formula === "1d9");
@@ -46,7 +46,6 @@ check("a row that prints no size leaves the system's default", unsized.system.si
 const net = bindWeaponRow(row("Net", { melee: true, missile: true, size: "medium", damage: "—", special: "Entangling, Thrown" }), "x", "y");
 check("a row that prints no die writes a blank formula, not the system's default die", net.system.damage.base.formula === "" && net.system.damage.alternate.formula === "");
 check("and still lights its qualities", net.system.special.entangling === true && net.system.special.thrown === true);
-check("and keeps its modes without a die", net.flags["acks-extras"].weapon.modes.every((m) => m.damage === null));
 
 // --- the sub-header a row sits under, and what the import stamps it read
 {
@@ -79,10 +78,10 @@ check("and keeps its modes without a die", net.flags["acks-extras"].weapon.modes
 
   const filed = bindWeaponRow({ ...row("Zork", { missile: true, damage: "1d3" }), block: "Alpha/beta" }, "x", "y");
   check("the bound document records the block", filed.flags["acks-extras"].weapon.block === "Alpha/beta");
-  check("and a row with none writes null, so a repair clears a stale one", bindWeaponRow(row("Zork", { missile: true, damage: "1d3" }), "x", "y").flags["acks-extras"].weapon.block === null);
+  check("and a row with none writes none", !JSON.stringify(bindWeaponRow(row("Zork", { missile: true, damage: "1d3" }), "x", "y")).includes('"block"'));
   const read = bindWeaponRow(row("Quux", { melee: true, size: "large", damage: "1d9/1d11", special: "Handy, Cleave 4 + STR mod", enc: "1", cost: "7gp" }), "x", "y").flags["acks-extras"].cookbook.read;
   check("the stamp holds the figures read", read.size === "large" && read.melee === true && read.missile === false && read.damage === "1d9" && read.alternate === "1d11" && read.weight6 === 6 && read.cost === 7);
-  check("and the qualities and the cleave limit", read.special.join() === "cleave,handy" && read.cleaveLimit.numeric === 4 && read.cleaveLimit.addStrMod === true && read.range === null);
+  check("and the qualities and the cleave limit", JSON.stringify([read.special, read.cleaveLimit]) === '[["cleave","handy"],{"numeric":4,"addStrMod":true}]' && read.range === null);
   check("and a printed range", bindWeaponRow(row("Zork", { missile: true, damage: "1d3", short: "10'", med: "20'", long: "30'" }), "x", "y").flags["acks-extras"].cookbook.read.range.long === 30);
 }
 

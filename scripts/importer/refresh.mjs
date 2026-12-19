@@ -244,16 +244,15 @@ export const REPAIR = Object.freeze({
     readStamped: [{ path: "spell", stamp: "read.spell" }],
   },
   // The rows a printed table builds: its figures, its page reference and the
-  // structured modes the module reads are rewritten; what is worn, carried or
+  // heading it sits under are rewritten; what is worn, carried or
   // spent is play's.
   weapon: { keep: ["equipped", "quantity"], prose: ["description"], flags: ["weapon"] },
   armor: { keep: ["equipped"], prose: ["description"], flags: ["armor"] },
   // The equipment annotation layer settles an ammunition stack's subtype.
-  ammunition: { keep: ["quantity", "subtype"], prose: ["description"], flags: ["ammunition"] },
+  ammunition: { keep: ["quantity", "subtype"], prose: ["description"] },
   priced: { keep: ["quantity"], flags: ["gear"] },
-  // A language's place in the taxonomy; its description is the library's or the
-  // Judge's, since the import writes none.
-  language: { flags: ["language"] },
+  // A language's description is the library's or the Judge's, since the import writes none.
+  language: {},
 });
 
 /** The `mergeByOrigin` entry for the encounter recipe each variant option of a template carries, rows paired by `key` at every level. */

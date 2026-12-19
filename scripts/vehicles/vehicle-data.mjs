@@ -136,8 +136,8 @@ export default class VehicleData extends TypeDataModel {
       _schemaVersion: int(0, { min: 0 }),
 
       kind: choice(VEHICLE_KINDS, { initial: "land" }),
-      // How a land vehicle is carried; the vehicle-combat card reads it.
-      carriage: choice(CARRIAGE),
+      // How a land vehicle is carried, drawn unless it says otherwise; the vehicle-combat card reads it.
+      carriage: choice(CARRIAGE, { initial: "pulled" }),
       description: html(),
 
       /**

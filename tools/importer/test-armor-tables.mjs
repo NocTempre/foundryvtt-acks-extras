@@ -35,17 +35,16 @@ check("Shield type is shield", shield?.system.type === "shield");
 check("Shield reads a positive AC", Number.isInteger(shield?.system.ac.value) && shield.system.ac.value > 0);
 
 const helm = byName["helmet, heavy"] && bindArmorRow(byName["helmet, heavy"], "x", "y");
-check("Heavy Helmet flagged as helmet", helm?.flags["acks-extras"].armor.helmet === true);
+check("Heavy Helmet flagged as helmet", helm?.flags["acks-extras"].armor.piece === "helmet");
 check("Heavy Helmet reads an AC cell", Number.isInteger(helm?.system.ac.value));
 
 const barding = byName["barding, plate"] && bindArmorRow(byName["barding, plate"], "x", "y");
-check("Plate Barding flagged as barding", barding?.flags["acks-extras"].armor.barding === true);
+check("Plate Barding flagged as barding", barding?.flags["acks-extras"].armor.piece === "barding");
 check("Plate Barding maps to a heavy type", barding?.system.type === "heavy");
-check("Plate Barding models size scaling, not a fake number", barding?.flags["acks-extras"].armor.sizeScales === true && barding?.system.cost === undefined);
-check("Plate Barding names its material", barding?.flags["acks-extras"].armor.material === "plate");
+check("Plate Barding states no price, since its mount sets it", barding !== undefined && barding.system.cost === undefined);
 check("Plate Barding's description is the stamped block alone", (barding?.system.description ?? "").includes("data-acks-entry") && !(barding?.system.description ?? "").includes("<em>"));
 const spiked = byName["barding, spiked"] && bindArmorRow(byName["barding, spiked"], "x", "y");
-check("Spiked Barding is a modifier, not a base suit", spiked?.flags["acks-extras"].armor.modifier === true && !("costMultiplier" in spiked.flags["acks-extras"].armor));
+check("Spiked Barding is barding, not a base suit", spiked?.flags["acks-extras"].armor.piece === "barding");
 
 // Every bound item is the core armour shape.
 for (const r of rows) {

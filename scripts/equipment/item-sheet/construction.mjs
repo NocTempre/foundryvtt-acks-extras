@@ -28,13 +28,13 @@ import { gearRulesKnown, shieldFormsTableFigure } from "../gear-rules-figure.mjs
 import {
   setMasterwork, masterworkTiersFor, scavengeItem, clearScavenged, setScavengedRow, scavengedOptions,
   setShieldVariant, setGearSlotList, setGearAccess, setGearRelief, setCarryingDevice, setGearLoaded, SLOT_AUTO,
-  setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory,
+  setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, declaredWeaponClass, setWeaponHeading, weaponHeadingField, setArmorPiece, armorPieceOf, ARMOR_PIECES,
 } from "../actions.mjs";
 import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
 import { canBeSilvered, isSilvered, setSilvered, platingOf } from "../silver.mjs";
 import { heldVariations, libraryVariation } from "../printed-layers.mjs";
 import { coreDamageKey, damageTypeLabel, damageTypeUpdate, extraordinaryOf, ownDamageType, silverOf } from "../../lib/damage-type.mjs";
-import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES, statedSizeOf } from "../profiles.mjs";
+import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, statedSizeOf } from "../profiles.mjs";
 import { weaponName, CATEGORY_TOKENS } from "../training-view.mjs";
 import { weaponKeys, weaponRow, hasWeaponRows } from "../../lib/weapons.mjs";
 import { figureState, figureTip } from "../weapon-figures.mjs";
@@ -250,6 +250,15 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     (v) => setBaseType(item, v || null),
   ));
 
+  // PIECE — a helmet and a horse's barding are armour documents that no magic suit is dealt on.
+  if (item.type === ITEM_TYPE.armor) {
+    row("ACKS-EQUIPMENT.props.armorPiece", select(
+      [{ value: SLOT_AUTO, label: loc("props.armorPieceKind.suit") }, ...ARMOR_PIECES.map((k) => ({ value: k, label: loc(`props.armorPieceKind.${k}`) }))],
+      armorPieceOf(item) ?? SLOT_AUTO,
+      (v) => setArmorPiece(item, v),
+    ));
+  }
+
   // WHAT THE WEAPON IS — the declarations that outrank the name inference
   // (see docs/equipment/DECISIONS.md, "What a weapon IS is declared, not
   // read off its name (2026-09-07)").
@@ -296,14 +305,18 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // CLASS — the six the character sheet's training lists, in its order
     // and its words. The table row's class is the "Auto" answer; declaring
     // one is what makes a weapon no row identifies count as trained.
-    const declaredClass = item.getFlag(MODULE_ID, ITEM_FLAGS.CATEGORY);
-    const classDeclared = WEAPON_CATEGORY_VALUES.has(declaredClass) ? declaredClass : null;
+    const classDeclared = declaredWeaponClass(item);
     withTip(row("ACKS-EQUIPMENT.props.weaponClass", select(
       [{ value: SLOT_AUTO, label: autoLabel("props.weaponClassAuto", classLabel(figures.cat)) },
         ...CATEGORY_TOKENS.map((c) => ({ value: c.cat, label: game.i18n.localize(c.label) }))],
       classDeclared ?? SLOT_AUTO,
       (v) => setWeaponCategory(item, v),
     )), "cat", classDeclared, "ACKS-EQUIPMENT.props.weaponClass");
+
+    // HEADING — where the weapon table lists it, the second way a weapon is placed among the kinds a class names.
+    const heading = weaponHeadingField(item, editing);
+    onChange(heading, () => setWeaponHeading(item, heading.value));
+    row("ACKS-EQUIPMENT.props.weaponHeading", heading).dataset.tooltipText = loc("props.weaponHeadingHint");
 
     const sizeDeclared = statedSizeOf(item);
     withTip(row("ACKS-EQUIPMENT.props.weaponSize", select(

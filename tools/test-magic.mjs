@@ -1488,10 +1488,12 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
     assert.equal(mergeRowEdit(row, { extraordinary: true }).extraordinary, true, "a real boolean passes");
   });
 
-  t("a row's key is never an edit, and an edit still hands a register row to the Judge", () => {
+  t("a row's key is typed and never emptied, and an edit still hands a register row to the Judge", () => {
     const row = { type: "damage", key: "scorch", origin: "register", pick: "a" };
     const next = mergeRowEdit(row, { key: "other", pick: "b", reversed: true, saveEffect: "half" });
-    assert.equal(next.key, "scorch", "a key in the form changes nothing");
+    assert.equal(next.key, "other", "a typed key is stored");
+    assert.equal(mergeRowEdit(row, { key: "" }).key, "scorch", "an emptied box keeps the key");
+    assert.equal("key" in mergeRowEdit({ type: "damage" }, { key: "" }), false, "an empty box adds none");
     assert.deepEqual([next.pick, next.reversed, next.saveEffect, next.origin], ["b", true, "half", ""]);
     assert.equal("key" in mergeRowEdit({ type: "damage" }, { pick: "a" }), false, "a row with no key gains none");
   });

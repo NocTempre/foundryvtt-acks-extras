@@ -73,13 +73,8 @@ export function bindArmorRow(row, id, cite) {
   if (weight6 != null) system.weight6 = weight6;
   if (cost != null) system.cost = cost;
 
-  const armorFlag = { helmet: Boolean(piece.helmet), barding: Boolean(piece.barding), category: row.category };
-  if (piece.barding) {
-    // Cost and encumbrance come from the mount, so the flag says so and no figure is stored.
-    armorFlag.sizeScales = Boolean(piece.sizeScales);
-    armorFlag.material = piece.material ?? null;
-    if (piece.modifier) armorFlag.modifier = true; // a rider on other barding, not a base suit
-  }
+  // A barding's cost and encumbrance come from the mount, so no figure is stored.
+  const kind = ["barding", "helmet"].find((k) => piece[k]);
 
   return {
     name: row.name,
@@ -87,7 +82,7 @@ export function bindArmorRow(row, id, cite) {
     img: row.type === "shield" ? DEFAULT_IMG.SHIELD : DEFAULT_IMG.ARMOR,
     system,
     flags: {
-      [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }), minted: true, armor: armorFlag },
+      [MODULE_ID]: { cookbook: sourceStamp({ id, cite }, { run: false, require: ["id", "cite"] }), minted: true, ...(kind ? { armor: { piece: kind } } : {}) },
     },
   };
 }

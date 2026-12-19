@@ -181,14 +181,16 @@ function strandedCoin(src) {
 }
 
 /**
- * The two-handed die a weapon's imported row names, read off the modes the
- * importer stamped on the item from the Judge's own page: the die of the mode
- * held two-handed, `""` when the row names none, and null when the item
- * carries no imported row at all.
+ * The two-handed die a weapon's imported row names, read off the figures the
+ * importer stamped from the Judge's own page, or the modes an older import
+ * stored: `""` when the row names none, and null when the item carries no
+ * imported row at all.
  * @param {{flags?: unknown}} item
  * @returns {string | null}
  */
 function rowTwoHandedDie(item) {
+  const read = getPath(item, `flags.${MODULE_ID}.cookbook.read.alternate`);
+  if (typeof read === "string") return read;
   const modes = getPath(item, `flags.${MODULE_ID}.weapon.modes`);
   if (!Array.isArray(modes) || !modes.length) return null;
   /** @type {unknown[]} */

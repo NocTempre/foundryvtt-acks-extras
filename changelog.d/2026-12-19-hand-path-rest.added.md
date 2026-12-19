@@ -1,2 +1,4 @@
 - What an axis of a template rolls can be set by hand (Actors sidebar tab → open a template → Edit structure): its die, the range each option takes on it, whether its options are add-ons picked by hand, and the word each option gives the generated name.
 - A part of a creature's encounter recipe takes every shape an import writes (Actors sidebar tab → open a monster → Ecology tab → Organisation… → the pencil beside a part): a share or a count for every so many, what it is counted of, how it rounds, and the unit it is thrown per.
+- An ability can be marked as not yet checked, say where its effects were read from, and name the ability whose text it shares (Items sidebar tab → open an ability → Mechanics tab). An effect's key can be typed in its editing window.
+- A weapon's heading in the weapon table, and whether a piece of armour is a helmet or a barding, can be set by hand (Items sidebar tab → open a weapon or an armor → ACKS Properties → Table heading, Piece).
