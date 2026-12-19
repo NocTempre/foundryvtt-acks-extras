@@ -1,16 +1,8 @@
 // @ts-check
 /**
- * A class kit's gear is the library's own item with the kit's printed wording
- * inside it as a variation, in title case, followed from the class sheet's
- * Build packages to the character. The build makes the wording a variation and
- * no second weapon. A character generated from the kit holds one row of the base
- * item for the two the kit prints, the wording inside it, and twenty pieces of a
- * thing the library bundles in twenties, not twenty bundles. The inventory row
- * shows the wording after the name, a weapon taken from the stack and put back
- * keeps it, and the attack's dialog and card name the item with it.
- *
- * Every name and figure is the test's own. What the build and the generator
- * write carries the test's tag, is tracked by its uuid and swept at its end.
+ * A class kit's gear is the library's own item with the kit's printed wording inside it as a variation, in title case:
+ * from Build packages, through the Scores Generator, to the inventory row, an equip and a put-away, and the attack's dialog
+ * and card. A thing bundled in twenties arrives as twenty pieces. Every name is the test's own and carries its tag.
  */
 // owner-asked: "Live walks are approved"
 import * as fixtures from "../fixtures.mjs";
@@ -38,8 +30,8 @@ const { live, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagg
 
 live(import.meta.url);
 
-const VARIATION = "acks-extras.variation";
 const SCOPE = "acks-extras";
+const VARIATION = `${SCOPE}.variation`;
 const PIECES = 20;
 
 /** @type {(want: Record<string, unknown>) => unknown} A stored row that holds at least `want`. */
@@ -121,12 +113,10 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   const stack = [goods(blade, 2, id), wording(worded, id)];
   const parted = [goods(blade, 1, id), wording(worded, id), having({ name: blade, _id: expect.not.stringMatching(id), system: having({ quantity: 1 }) }), having({ name: worded, flags: having({ [SCOPE]: having({ containedIn: expect.not.stringMatching(id) }) }) })];
   await holds(...stack);
-  await equip.click();
-  await holds(...parted);
-  await equip.click();
-  await holds(...stack);
-  await equip.click();
-  await holds(...parted);
+  for (const want of [parted, stack, parted]) {
+    await equip.click();
+    await holds(...want);
+  }
 
   // The attack: its dialog and the one card more that it posts name the item with its wording.
   const full = `${blade} (${worded})`;

@@ -186,12 +186,7 @@ export function actorRows(page, type, fields = []) {
 
 /** @typedef {{ uuid: string, documentName: string, name?: string, content?: string }} Named a world document, as `tagged` reads one */
 
-/**
- * Every world document whose name or chat text carries `tag`: what a feature wrote for one test, and nobody else's.
- * @param {import("@playwright/test").Page} page
- * @param {string} tag
- * @returns {Promise<{ uuid: string, kind: string }[]>}
- */
+/** @type {(page: import("@playwright/test").Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} Every world document whose name or chat text carries `tag`. */
 export function tagged(page, tag) {
   return page.evaluate((own) => {
     const { game } = /** @type {{ game: Record<"items" | "folders" | "tables" | "messages", Named[]> }} */ (/** @type {unknown} */ (globalThis));
