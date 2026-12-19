@@ -19,6 +19,7 @@ import { num, str, int } from "../../lib/fields.mjs";
 import { DEMAND_WATER, DEMAND_BIOMES, DEMAND_ELEVATIONS } from "../rules/demand.mjs";
 import { NETWORK_MODES } from "../rules/arbitrage.mjs";
 import { HAGGLE_STATES } from "../rules/haggle.mjs";
+import { MAGIC_STOCK_MODES } from "../rules/magic-stock.mjs";
 import { STAY_AT } from "../rules/stay.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
 
@@ -311,6 +312,15 @@ export function goodsSchema() {
         extraRank: new f.BooleanField({ initial: false }),
       }),
     ),
+    // The magic items rolled for sale: how the place stocks them, the month last
+    // rolled, the place's items they became, and the rolls that named none.
+    magicStock: new f.SchemaField({
+      mode: str({ choices: [...MAGIC_STOCK_MODES] }),
+      divisor: num({ integer: true, min: 1 }),
+      month: num(),
+      listed: new f.ArrayField(new f.SchemaField({ type: str(), itemId: str() })),
+      unlisted: new f.ArrayField(new f.SchemaField({ type: str(), name: str(), qty: int(1) })),
+    }),
     // The world time of the last due-work sweep that wrote this market; no reader
     // gates on it, so a sweep that resolved nothing leaves it behind.
     lastProcessedTime: int(0),

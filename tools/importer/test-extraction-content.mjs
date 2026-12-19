@@ -56,7 +56,7 @@ const TABLES = {
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
   "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"], "chargen": ["startingAge"],
-  "magicItems": ["transactionsByMarketClass", "priceProse", "identifyProse"],
+  "magicItems": ["transactionsByMarketClass", "availabilityByType", "priceProse", "identifyProse"],
   "mercantile": [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
     "assessmentProse", "priceShiftProse", "negotiationProse", "tariffProse",
@@ -285,6 +285,15 @@ const VERIFY = {
     const rows = declaredRows(out, extraction, fail);
     for (const r of rows) classCells(r, extraction, r.band, fail, (c, w) => availabilityCell(c, w, fail));
     costLadder(rows, fail);
+  },
+  "magicItems.availabilityByType": (out, extraction, fail) => {
+    /** @type {unknown} */
+    const read = declaredRows(out, extraction, fail);
+    const rows = /** @type {{type: string}[]} */ (read);
+    const checkCell = (/** @type {string} */ cell, /** @type {string} */ where) => {
+      availabilityCell(cell, where, fail);
+    };
+    for (const r of rows) classCells(r, extraction, r.type, fail, checkCell);
   },
   "mercantile.marketCharacteristics": (out, extraction, fail) => {
     for (const r of declaredRows(out, extraction, fail)) {

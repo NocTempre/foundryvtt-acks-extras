@@ -163,6 +163,14 @@
   gap: 0.25em;
 }
 
+.acks-extras-markets-shop-bar input[type="number"] {
+  width: 4em;
+}
+
+.acks-extras-markets-shop-bar button {
+  width: auto;
+}
+
 .acks-extras-markets-shop-purse {
   margin-inline-start: auto;
 }

@@ -10,7 +10,11 @@ import { citeOf } from "../../lib/tables.mjs";
 import { gpLabel } from "../../lib/figure-text.mjs";
 import { spendableGp } from "../../lib/money.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
+import { refusalText } from "../engine/refusal.mjs";
+import { performAskScarce } from "../engine/scarce-goods.mjs";
 import { buyQuote } from "../engine/trade.mjs";
+import { bindStockBar, stockBar } from "./magic-stock-bar.mjs";
 import { refreshShopItems } from "./shop-item.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { SHELVES, MAGIC_SHELF, groupsOf, outOfStock, shelfOf } from "../rules/shelves.mjs";
@@ -24,9 +28,9 @@ const loc = makeLoc(LANG);
  *   availability?: {status: string, band?: string}, availabilityLabel: string, canBuy: boolean,
  * }} TradeRow
  * @typedef {{shelf: string, group: string, query: string, sort: string, showOut: boolean}} ShopView
- * @typedef {import("./shop-item.mjs").ItemSheetHost & {element: HTMLElement, _shopView?: ShopView}} ShopSheet
+ * @typedef {import("./shop-item.mjs").ItemSheetHost & {element: HTMLElement, _shopView?: ShopView, _shopBuyer?: string, _askingScarce?: boolean, actor: {uuid: string}, render: () => unknown}} ShopSheet
  * @typedef {Parameters<typeof spendableGp>[0]} Holder
- * @typedef {{tradeRows: TradeRow[], tradeActor: {name: string} | null, tradeClass?: {effectiveLabel: string}, shop?: object, tradePurse?: object | null}} TradeContext
+ * @typedef {{tradeRows: TradeRow[], tradeActor: {name: string, uuid: string} | null, tradeClass?: {effectiveLabel: string}, shop?: object, magicStock?: object | null, tradePurse?: object | null}} TradeContext
  */
 
 /** How the goods may be ordered. */
@@ -111,6 +115,7 @@ export function prepareShop(sheet, context) {
   sheet._tradeRows = /** @type {import("./shop-item.mjs").ShopRow[]} */ (rows);
   sheet._shopView ??= { shelf: "", group: "", query: "", sort: "name", showOut: false };
   const view = sheet._shopView;
+  sheet._shopBuyer = buyer?.uuid ?? "";
   context.tradePurse = buyer && {
     name: buyer.name,
     label: gpLabel(spendableGp(/** @type {Holder} */ (/** @type {unknown} */ (buyer)), { within: /** @type {Holder} */ (/** @type {unknown} */ (place)) })),
@@ -118,6 +123,8 @@ export function prepareShop(sheet, context) {
   };
   /** @type {Set<string>} */
   const held = new Set();
+  context.magicStock = stockBar(/** @type {import("./magic-stock-bar.mjs").StockSheet} */ (/** @type {unknown} */ (sheet)));
+  if (context.magicStock) held.add(MAGIC_SHELF);
   const shown = rows.map((row, index) => {
     const { shelf, group } = shelfOf(row);
     held.add(shelf).add(`${shelf}.${group}`);
@@ -134,6 +141,8 @@ export function prepareShop(sheet, context) {
   if (view.group && !held.has(`${view.shelf}.${view.group}`)) view.group = "";
   context.shop = {
     rows: shown,
+    scarce: buyer ? unaskedCount(rows) : 0,
+    asking: Boolean(sheet._askingScarce),
     view,
     shelves: SHELVES.filter((shelf) => held.has(shelf)).map((shelf) => ({
       shelf,
@@ -142,6 +151,33 @@ export function prepareShop(sheet, context) {
     })),
     sorts: SORTS.map((value) => ({ value, label: loc(`shop.sort.${value}`), selected: value === view.sort })),
   };
+}
+
+/**
+ * How many mundane goods the buyer has yet to ask this market for.
+ * @param {TradeRow[]} rows
+ * @returns {number}
+ */
+const unaskedCount = (rows) => rows.filter((row) => row.availability?.status === "pending" && !row.magic).length;
+
+/**
+ * Ask the market for every scarce good, and say what turned up.
+ * @param {ShopSheet} sheet
+ */
+async function askAll(sheet) {
+  const buyer = sheet._shopBuyer;
+  if (!buyer || sheet._askingScarce) return;
+  sheet._askingScarce = true;
+  sheet.render();
+  try {
+    const place = /** @type {Parameters<typeof performAskScarce>[0]} */ (/** @type {unknown} */ (sheet.actor));
+    const answer = await performAskScarce(place, { actorUuid: buyer });
+    if (answer && "error" in answer) notifyGuidance("warn", refusalText(answer.error, answer));
+    else if (answer) notifyGuidance("info", loc("shop.askedScarce", { found: answer.found, asked: answer.asked }));
+  } finally {
+    sheet._askingScarce = false;
+    sheet.render();
+  }
 }
 
 /**
@@ -203,6 +239,7 @@ function applyView(shop, view) {
   for (const list of shop.querySelectorAll("[data-shop-groups]")) list.toggleAttribute("hidden", list.getAttribute("data-shop-groups") !== view.shelf);
   shop.querySelector("[data-shop-out-count]")?.replaceChildren(String(out));
   shop.querySelector("[data-shop-table]")?.toggleAttribute("hidden", !visible);
+  shop.querySelector("[data-magic-stock]")?.toggleAttribute("hidden", view.shelf !== MAGIC_SHELF);
   shop.querySelector("[data-shop-empty]")?.toggleAttribute("hidden", visible > 0);
 }
 
@@ -214,6 +251,7 @@ function applyView(shop, view) {
  */
 export function bindShop(sheet) {
   refreshShopItems(sheet);
+  bindStockBar(/** @type {import("./magic-stock-bar.mjs").StockSheet} */ (/** @type {unknown} */ (sheet)));
   const shop = /** @type {HTMLElement | null} */ (sheet.element.querySelector("[data-shop]"));
   const view = sheet._shopView;
   if (!shop || !view) return;
@@ -232,6 +270,11 @@ export function bindShop(sheet) {
   on("[data-shop-search]", "change", (el) => ({ query: el.value }));
   on("[data-shop-sort]", "change", (el) => ({ sort: el.value }));
   on("[data-shop-out]", "change", (el) => ({ showOut: el.checked }));
+  shop.querySelector("[data-shop-ask]")?.addEventListener("click", () => {
+    askAll(sheet).catch((/** @type {unknown} */ error) => {
+      console.error("acks-extras | the market's scarce goods could not be rolled", error);
+    });
+  });
   // Enter in a form's field submits the form.
   shop.querySelector("[data-shop-search]")?.addEventListener("keydown", (event) => {
     if (/** @type {KeyboardEvent} */ (event).key === "Enter") event.preventDefault();

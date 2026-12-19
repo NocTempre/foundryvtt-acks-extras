@@ -48,6 +48,8 @@ import {
   ventureFor,
 } from "./engine/ventures.mjs";
 import { performHaggle } from "./engine/haggling.mjs";
+import { performStockMagic } from "./engine/magic-stock.mjs";
+import { performAskScarce } from "./engine/scarce-goods.mjs";
 import { manifestOf, removeLoads, manifestRows, manifestTotals } from "./engine/manifest.mjs";
 import { PartyConfigApp } from "./apps/party-config.mjs";
 import { CatalogSourcesApp } from "./apps/catalog-sources.mjs";
@@ -183,6 +185,8 @@ Hooks.once("setup", () => {
     tradeMerchandise,
     performVentureTrade,
     performHaggle,
+    performStockMagic,
+    performAskScarce,
     ventureOf,
     // the venture a character acts in: their party's, or their own where they entered separately
     ventureFor,

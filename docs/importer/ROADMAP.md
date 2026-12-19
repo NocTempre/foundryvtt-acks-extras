@@ -906,12 +906,7 @@ declarations that carry a book's print facts without one are listed here:
   result): waits on `/design`.
 - The report of table rows with no entry (a reviewer adds an `alsoKey` or records
   that the row prints none), per list.
-- A magic item's rarity waits on the markets ruling; the cursed mark and the card
-  link wait on their designs. The owner's question is open: with the Tome
-  open, do markets price and stock magic items from its rarity- and
-  type-keyed market tables? The recommendation was yes, as a later markets
-  slice. The counter, rated moderate: a world's prices shift the moment a
-  book is connected.
+- A magic item's rarity; the cursed mark and the card link wait on their designs.
 - **A "+N" reaching a roll through core's fields.** The import would write
   `system.bonus.attack`, the damage formula and `system.ac.value` from a
   per-entry located value over the base row a register `base` key names. A

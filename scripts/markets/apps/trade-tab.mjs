@@ -53,6 +53,7 @@ import { processImports, performItemSearch, performSearchCancel } from "../engin
 import { performVentureAction, performVentureCancel, performVentureLeave, performVentureTrade, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
 import { entryQuote, gateTollOf, gateTollSwitchOpenTo } from "../engine/gate.mjs";
 import { performHaggle } from "../engine/haggling.mjs";
+import { onlyHeldMagic } from "../engine/magic-stock.mjs";
 import { marketKnownTo, knownMarketsOf, setMarketKnown } from "../engine/known-market.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
@@ -198,7 +199,7 @@ export async function prepareTradeTab(sheet, context) {
   await Promise.all([ensureMarketClass(location), marketSets.venture.load()]);
   const goods = location.system.market.goods;
   const isGM = game.user.isGM;
-  sheet._tradeCatalog ??= await buildCatalog(location);
+  sheet._tradeCatalog ??= onlyHeldMagic(location, await buildCatalog(location));
 
   const trader = actingTrader(sheet);
   const candidates = actingActors();

@@ -1,5 +1,6 @@
 /**
- * The Treasure Tome's table extraction map for the `magicItemTables` document: the
+ * The Treasure Tome's table extraction map: a market's monthly magic items by
+ * type (TT 27), and for the `magicItemTables` document the
  * Classic and Heroic or Gritty item-generation chains (TT folios 30 to 50) and
  * the scroll sub-tables its scroll entries print (folios 94 to 98). Geometry
  * and anchors only; every band edge, caption and name is read from the Judge's
@@ -127,6 +128,33 @@ const spellLevel = ({ xMin, xMax, labelMaxX }) => {
  * assembles into.
  */
 export const tableExtractions = {
+  magicItems: {
+    pages: "TT 27",
+    tables: {
+      // How many items of each type a market has for sale in a month (TT 27).
+      availabilityByType: {
+        shape: "gridRows",
+        optional: true,
+        printedPage: 27,
+        locate: "Availability by",
+        column: { xMin: 40, xMax: 592, yMin: 635, yMax: 745 },
+        labelMaxX: 180,
+        marketCells: 6,
+        cellPattern: "raw",
+        rows: [
+          { key: "potion", labelRe: "^potion" },
+          { key: "ring", labelRe: "^r\\s*ing" },
+          { key: "scroll", labelRe: "^scroll" },
+          { key: "implement", labelRe: "^implement" },
+          { key: "miscWeapon", labelRe: "^miscellaneous w" },
+          { key: "sword", labelRe: "^sword" },
+          { key: "misc", labelRe: "^miscellaneous i" },
+          { key: "armor", labelRe: "^armor" },
+        ],
+        emit: { container: "rows", keyField: "type" },
+      },
+    },
+  },
   magicItemTables: {
     pages: "TT 30-51, 94-98",
     tables: {

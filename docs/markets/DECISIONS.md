@@ -483,3 +483,11 @@ The owner, on the Ventures tab: "revise the frontend to match as much as possibl
 **Rejected.** A row per direction: the page settles a price with the merchants of a good, and a second throw for the other way would be a second chance.
 
 **Cost.** A world imported before this holds no Will figure for a precious merchant, so haggling over precious goods refuses until the Rules tables are imported again.
+
+## 2026-12-19 — A market may roll its magic items each month and sell only those
+
+The owner: "rolling the magic items each month and only showing the found results for example, that is a better way to do it and still RAW". It answers the importer roadmap's question of whether markets stock from the Tome's table by type: yes, where a market is set to.
+
+**Ruled** (the session's reading of TT 27, for the owner to overturn). Each type's count is rolled at the market's class, and each item on its own classic list. The place holds the items, so a buy moves one, and a month is rolled once, when the shop is first opened in it. `market.goods.magicStock.mode` is blank until the owner of the place picks one, since turning it on changes what a market sells. Selling keeps the price grid's limits.
+
+**Rejected.** A world setting, which would fill every market at once; and an invented item for a roll that names no priced document, which is listed by name instead.

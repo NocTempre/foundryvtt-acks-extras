@@ -158,6 +158,13 @@ and buys for is the book's (JJ 131). Availability and the purchase preview band
 a magic item on the magic grid, never the equipment one. A magic item sold to a market stays on its shelf — a **held** row on
 the Trade tab — and can be bought back.
 
+A market can roll what it has for sale: on its sheet, Trade → the Magic items
+shelf → **Magic items**, pick whether unsold items stay or go when the month
+turns. The shop then lists only what was rolled (TT 27) and what was sold to it.
+
+Other goods with only a chance of being in town (RR 124) are rolled one by one as
+they are bought, or all at once with **Ask for scarce goods** above the list.
+
 ## Merchandise
 
 ![](../releases/v9.2.0/markets-merchandise.png)

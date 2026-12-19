@@ -32,12 +32,37 @@
         <input type="checkbox" data-shop-out {{#if shop.view.showOut}}checked{{/if}}>
         {{localize "ACKS-MARKETS.shop.showOut"}} (<span data-shop-out-count></span>)
       </label>
+      {{#if shop.scarce}}
+      <button type="button" data-shop-ask data-tooltip="ACKS-MARKETS.shop.askScarceTip" {{#if shop.asking}}disabled{{/if}}><i class="fas {{#if shop.asking}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.shop.askScarce" count=shop.scarce}}</button>
+      {{/if}}
       {{#if tradePurse}}
       <span class="acks-extras-markets-shop-purse" data-tooltip-text="{{tradePurse.tip}}">
         <i class="fas fa-coins" aria-hidden="true"></i> {{tradePurse.name}}: <strong class="acks-nums">{{tradePurse.label}}</strong>
       </span>
       {{/if}}
     </div>
+
+    {{#with magicStock}}
+    <div class="acks-extras-markets-shop-bar" data-magic-stock hidden>
+      <label data-tooltip-text="{{cite}}">{{localize "ACKS-MARKETS.magicStock.modeLabel"}}
+        <select data-stock-mode {{#if busy}}disabled{{/if}}>
+          {{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{#if on}}
+      <label data-tooltip-text="{{localize 'ACKS-MARKETS.magicStock.divisorTip' cite=cite}}">{{localize "ACKS-MARKETS.magicStock.divisor"}}
+        <input type="number" data-stock-divisor min="1" step="1" value="{{divisor}}" placeholder="1">
+      </label>
+      <button type="button" data-stock-roll data-tooltip="ACKS-MARKETS.magicStock.rollTip" {{#if busy}}disabled{{/if}}><i class="fas {{#if busy}}fa-spinner fa-spin{{else}}fa-dice{{/if}}" aria-hidden="true"></i> {{localize "ACKS-MARKETS.magicStock.roll"}}</button>
+      {{#if unlisted.length}}
+      <details>
+        <summary data-tooltip="ACKS-MARKETS.magicStock.unlistedTip">{{localize "ACKS-MARKETS.magicStock.unlisted" count=unlisted.length}}</summary>
+        <ul>{{#each unlisted}}<li>{{this}}</li>{{/each}}</ul>
+      </details>
+      {{/if}}
+      {{/if}}
+    </div>
+    {{/with}}
 
     <table class="candidates-table acks-extras-markets-table" data-shop-table>
       <thead>
