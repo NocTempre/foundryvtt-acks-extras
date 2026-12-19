@@ -51,6 +51,9 @@ const MERC_ROWS = [
 // Equipment Availability by Market Class (RR): six price-band rows, each a
 // cost band label (parsed to {minCost,maxCost} by the costBand labelPattern)
 // and six market-class cells kept raw.
+/** The spell-service grid's rows (RR 172): a kind of magic and a spell level, each a label the page prints. */
+const SPELL_SERVICE_ROWS = ["divine", "arcane"].flatMap((kind) => [1, 2, 3, 4, 5, 6].map((level) => ({ key: `${kind}-${level}`, labelRe: `^${kind}\\s*-\\s*${level}`, set: { kind, level } })));
+
 const EQUIP_AVAIL_ROWS = [
   { key: "le1", labelRe: "gp or less", labelPattern: "costBand" },
   { key: "2to10", labelRe: "^2\\s*[–-]\\s*10gp", labelPattern: "costBand" },
@@ -3490,7 +3493,7 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
   "availability": {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 107, 124, 162-165, 172" },
+    source: { book: "ACKS II Revised Rulebook", pages: "RR 107, 124, 162-165, 172-173" },
     tables: {
       // The market's own arithmetic around the availability grid (RR 124):
       // the crowd that shops at a multiple, the all-parties ceiling, the hub
@@ -3607,6 +3610,46 @@ const SHARED_TABLE_EXTRACTIONS = {
         cellPattern: "raw",
         rows: MERC_ROWS,
         emit: { container: "rows", keyField: "type" },
+      },
+      // The castings a market's spellcasters have for sale a day, and the fee of each (RR 172).
+      spellAvailability: {
+        shape: "gridRows",
+        book: "rr",
+        printedPage: 172,
+        locate: "Spell Availability by",
+        column: { xMin: 40, xMax: 560, yMin: 570 },
+        labelMaxX: 170,
+        leading: [{ key: "costGp", pattern: "int" }],
+        marketCells: 6,
+        cellPattern: "raw",
+        rows: SPELL_SERVICE_ROWS,
+        emit: { container: "rows", keyField: "service" },
+      },
+      // A caster's day of selling spells: the face that sells one, and the figure the class and level are taken from (RR 172).
+      spellSellingProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 172,
+        locate: "Selling Spellcasting",
+        values: [
+          { key: "sellsOn", find: "On a roll", take: "int", span: 8 },
+          { key: "dailyMaxFrom", find: "in a day by a caster is", take: "int", span: 8 },
+        ],
+      },
+      // What a perpetual spell costs at once and by the month (RR 173).
+      perpetualSpellFees: {
+        shape: "gridRows",
+        book: "rr",
+        printedPage: 173,
+        locate: "Perpetual Spellcasting",
+        column: { xMin: 72, xMax: 290, yMin: 296, yMax: 385 },
+        labelMaxX: 160,
+        cellColumns: [
+          { key: "upfrontGp", x: 170, w: 40, row: true, pattern: "int" },
+          { key: "monthlyGp", x: 252, w: 35, row: true, pattern: "int" },
+        ],
+        rows: [1, 2, 3, 4, 5, 6].map((level) => ({ key: String(level), labelRe: `^${level}`, set: { level } })),
+        emit: { container: "rows", keyField: "id" },
       },
     },
   },

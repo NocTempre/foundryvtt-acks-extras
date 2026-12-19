@@ -132,7 +132,7 @@ Hooks.once("setup", () => {
   // henchmen entry point for the layering); declaring them here lets the
   // materialize flow generate fillable placeholders for missing ones.
   try {
-    acksExtras.lib?.tables?.expectTables?.("availability", ["equipmentAvailability", "marketRulesProse", "bargainingProse"]);
+    acksExtras.lib?.tables?.expectTables?.("availability", ["equipmentAvailability", "marketRulesProse", "bargainingProse", "spellAvailability", "spellSellingProse", "perpetualSpellFees"]);
     acksExtras.lib?.tables?.expectTables?.("mercantile", [
       "merchandiseTypes",
       "marketCharacteristics",

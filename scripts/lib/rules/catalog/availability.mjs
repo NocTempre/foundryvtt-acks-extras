@@ -14,6 +14,9 @@ const catalog = {
     specialistAvailability: { shape: "gridRows", keyField: "type", columns: ["type:string", "byMarketClass:json", "wage:number", "wageUnit:string"], nullKeys: ["wage"] },
     henchmanAvailability: { shape: "gridRows", keyField: "level", columns: ["level:number", "byMarketClass:json", "wage:number"], nullKeys: ["wage"] },
     mercenaryAvailability: { shape: "gridRows", keyField: "type", columns: ["type:string", "byMarketClass:json", "eitherOr:boolean", "desert:boolean"] },
+    spellAvailability: { shape: "gridRows", keyField: "service", columns: ["service:string", "kind:string", "level:number", "costGp:number", "byMarketClass:json"] },
+    spellSellingProse: { shape: "record", columns: ["sellsOn:number", "dailyMaxFrom:number"] },
+    perpetualSpellFees: { shape: "gridRows", keyField: "id", columns: ["id:string", "level:number", "upfrontGp:number", "monthlyGp:number"] },
   },
 };
 
