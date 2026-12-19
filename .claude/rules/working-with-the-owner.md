@@ -36,6 +36,9 @@ are the owner's; the rest is how a session applies them.
 - **Only quoted words are the owner's ruling.** What a team built around them is
   the team's, and a report that reverses it says whose it was. A plain typo in a
   quote is corrected.
+- **A check the owner asked for excuses nothing.** The owner: "Differences are not
+  accepted, that's the whole point". It holds no list of known or accepted failures, no
+  filter and no skip. What cannot pass stays red and goes to the owner as a question.
 - **Show the owner the whole picture.** A map or page crop shown to them is wide
   and beside its full page; the IP margin is about tracked files. A boundary
   that resists a first pass is handed to the owner to trace.
