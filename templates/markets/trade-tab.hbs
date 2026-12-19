@@ -49,6 +49,39 @@
   </table>
   {{/if}}
 
+  {{#if enchantingRows.length}}
+  <h3><i class="fas fa-wand-magic-sparkles"></i> {{localize "ACKS-MARKETS.enchanting.header"}}</h3>
+  <table class="candidates-table acks-extras-markets-table">
+    <thead>
+      <tr>
+        <th>{{localize "ACKS-MARKETS.trade.item"}}</th>
+        <th>{{localize "ACKS-MARKETS.purchase.buyer"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.casterLabel"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.throw"}}</th>
+        <th>{{localize "ACKS-MARKETS.enchanting.stillToPay"}}</th>
+        <th>{{localize "ACKS-MARKETS.imports.eta"}}</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each enchantingRows}}
+      <tr>
+        <td>{{itemName}}</td>
+        <td>{{buyerName}}</td>
+        <td>{{level}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.throwTip">{{target}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-MARKETS.enchanting.stillToPayTip">{{owedGp}}gp</td>
+        <td>{{status}}</td>
+        <td class="row-actions">
+          {{#if made}}<button type="button" data-action="marketsCollectMagic" data-id="{{id}}">{{localize "ACKS-MARKETS.enchanting.collect"}}</button>{{/if}}
+          <button type="button" data-action="marketsDropMagic" data-id="{{id}}" data-tooltip="ACKS-MARKETS.enchanting.dropHint">{{localize "ACKS-MARKETS.enchanting.drop"}}</button>
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  {{/if}}
+
   {{#if searchRows.length}}
   <h3><i class="fas fa-binoculars"></i> {{localize "ACKS-MARKETS.searches.header"}}</h3>
   <table class="candidates-table acks-extras-markets-table">

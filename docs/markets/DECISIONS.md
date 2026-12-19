@@ -491,3 +491,11 @@ The owner: "rolling the magic items each month and only showing the found result
 **Ruled** (the session's reading of TT 27, for the owner to overturn). Each type's count is rolled at the market's class, and each item on its own classic list. The place holds the items, so a buy moves one, and a month is rolled once, when the shop is first opened in it. `market.goods.magicStock.mode` is blank until the owner of the place picks one, since turning it on changes what a market sells. Selling keeps the price grid's limits.
 
 **Rejected.** A world setting, which would fill every market at once; and an invented item for a roll that names no priced document, which is listed by name instead.
+
+## 2026-12-19 — A market's spellcasters hire out, and make magic items to order
+
+The owner accepted the place audit's recommendations, these two among them. Castings are RR 172-173; commissions are JJ 131, figured by the research rules of RR 388-391.
+
+**Ruled** (the session's reading, for the owner to overturn). The castings rolled for the month are what the market has each day, shared by everyone there. A player's commission is offered the lowest caster level that can make the item, and only where the market is large enough; a Judge picks any level anywhere. The spell level or bonus that raises the throw is typed, since no item stores it. An item whose last payment the buyer cannot meet waits at the market, and a perpetual spell's unpaid months are owed until paid or ended.
+
+**Rejected.** Letting a player name the caster's level, which would always be the highest.

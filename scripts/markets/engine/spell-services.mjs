@@ -10,18 +10,17 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { rollAvailability } from "../../henchmen/rules/dice.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { now } from "../../henchmen/time.mjs";
-import { executeAsGM, judgeDeclares, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
+import { judgeDeclares, senderOwns } from "../../lib/sockets.mjs";
 import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actorAt, isPrimaryGM } from "../../lib/util.mjs";
 import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
-import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import { slotsOfSystem } from "../../magic/repertoire.mjs";
-import { marketSets, refuseAnswer, refuseQuiet } from "../rules.mjs";
+import { marketSets, refuseQuiet } from "../rules.mjs";
 import { castingsLeft, dailySaleCap, daySales, takeCastings } from "../rules/spell-services.mjs";
-import { serializeMarketWrite } from "./market-writes.mjs";
+import { asMarket, err, logged, marketWriter, personHere } from "./caster-market.mjs";
 import { printedError } from "./printed.mjs";
 import { postCard } from "./receipt.mjs";
-import { awayFromMarket, marketMonthStart } from "./trade.mjs";
+import { marketMonthStart } from "./trade.mjs";
 
 /**
  * @typedef {import("../rules/spell-services.mjs").ServiceRow} ServiceRow
@@ -30,28 +29,18 @@ import { awayFromMarket, marketMonthStart } from "./trade.mjs";
  * @typedef {{id: string, actorUuid: string, kind: string, resolveTime: number}} SellingDay
  * @typedef {{id: string, buyerUuid: string, spell: string, service: string, qty: number, monthlyCp: number, nextDueTime: number, owedCp: number}} Sustained
  * @typedef {{month: number | null, stock: StockRow[], days: SellingDay[], perpetual: Sustained[]}} SpellState
- * @typedef {{time: number, type: string, note: string, ref?: string, actorUuid?: string, gp?: number}} LogRow
- * @typedef {{uuid: string, name: string, isOwner: boolean, system: {marketClass: number | null, market: {marketLog: LogRow[], goods: {spells: SpellState}} | null}, update: (changes: object) => Promise<unknown>}} Market
- * @typedef {{uuid: string, name: string, isOwner: boolean, system: {spells?: object}}} Person
- * @typedef {{error: string, [detail: string]: unknown} | {ok: true, [detail: string]: unknown}} Answer
- * @typedef {{requestUserId?: string | null, resolutionId?: string}} Request
+ * @typedef {import("./caster-market.mjs").LogRow} LogRow
+ * @typedef {import("./caster-market.mjs").Market} Market
+ * @typedef {import("./caster-market.mjs").Person} Person
+ * @typedef {import("./caster-market.mjs").Answer} Answer
+ * @typedef {import("./caster-market.mjs").Request} Request
  * @typedef {Request & {buyerUuid: string, service: string, spell?: string, qty?: number, doubled?: boolean, perpetual?: boolean}} HireRequest
  * @typedef {Request & {actorUuid: string, kind: string}} SellRequest
  * @typedef {Request & {id: string, act: "pay" | "end"}} SustainRequest
  */
 
-/**
- * @param {string} error
- * @param {Record<string, unknown>} [data]
- * @returns {Answer}
- */
-const err = (error, data = {}) => ({ error, ...data });
-
 /** @type {(key: string, data?: Record<string, string | number>) => string} */
 const say = (key, data = {}) => game.i18n.format(`${LANG}.spells.${key}`, /** @type {Record<string, string>} */ (data));
-
-/** @type {(location: unknown) => Market} */
-const asMarket = (location) => /** @type {Market} */ (location);
 
 /** A month of the world calendar in seconds, 0 where it has none and no monthly fee falls due. */
 const monthSeconds = () => (monthsToDays(1) ?? 0) * secondsPerDay();
@@ -76,7 +65,7 @@ function rowsOf(table) {
 export const serviceRows = () => rowsOf("spellAvailability");
 
 /** @returns {PerpetualRow[]} the imported perpetual fees by spell level */
-export const perpetualRows = () => rowsOf("perpetualSpellFees");
+const perpetualRows = () => rowsOf("perpetualSpellFees");
 
 /**
  * A caster's printed figures for a day of selling, or null.
@@ -108,7 +97,7 @@ function stateOf(location) {
 async function save(location, state, rows = []) {
   await location.update({
     "system.market.goods.spells": state,
-    ...(rows.length ? { "system.market.marketLog": [...(location.system.market?.marketLog ?? []), ...rows].slice(-MARKET_LOG_CAP) } : {}),
+    ...logged(location, rows),
   });
 }
 
@@ -167,21 +156,6 @@ async function writeStock(location, { force = false, requestUserId = null }) {
   await rollStock(state, marketClass);
   await save(location, state);
   return { ok: true };
-}
-
-/**
- * The character an act is done for, where the asking seat owns them and they are at the market.
- * @param {Market} location
- * @param {string} uuid
- * @param {string | null} requestUserId
- * @returns {Promise<{person: Person, refusal: null} | {person: null, refusal: Answer}>}
- */
-async function personHere(location, uuid, requestUserId) {
-  const person = /** @type {Person | null} */ (await actorAt(uuid));
-  if (!person) return { person: null, refusal: err("noBuyer") };
-  if (!senderOwns(requestUserId, /** @type {never} */ (person))) return { person: null, refusal: err("notYours") };
-  const refusal = /** @type {Answer | null} */ (awayFromMarket(person, location, requestUserId));
-  return refusal ? { person: null, refusal } : { person, refusal: null };
 }
 
 /**
@@ -374,30 +348,10 @@ async function writeSustain(location, { id, act, requestUserId = null }) {
   return { ok: true };
 }
 
-/** The four writes by the name the socket carries. */
-const WRITES = /** @type {const} */ ({ stock: writeStock, hire: writeHire, sell: writeSellingDay, sustain: writeSustain });
-
-const perform = /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["trade"]).command(
-  /** @type {(location: Market, write: keyof typeof WRITES, request: object) => Promise<Answer>} */
-  ((location, write, request) => /** @type {Promise<Answer>} */ (serializeMarketWrite(location, () => WRITES[write](location, /** @type {never} */ (request))))),
-  { refuse: refuseAnswer },
-);
-
-registerHandler("marketsSpells", async (/** @type {{locationUuid: string, write: keyof typeof WRITES}} */ { locationUuid, write, ...request }) => {
-  const location = /** @type {Market | null} */ (await actorAt(locationUuid));
-  return location?.system.market && Object.hasOwn(WRITES, write) ? perform(location, write, request) : err("noMarket");
-});
+const write = marketWriter("marketsSpells", { stock: writeStock, hire: writeHire, sell: writeSellingDay, sustain: writeSustain });
 
 /**
- * Run a spell write on the market's one writer: the Judge's client where one is connected, else this seat where it owns the place.
- * @param {unknown} place
- * @param {keyof typeof WRITES} write
- * @param {object} [request]
- * @returns {Promise<Answer | undefined>}
+ * Run a spell write (`stock`, `hire`, `sell`, `sustain`) on the market's one writer. The month's castings wait where no seat here may roll them.
+ * @type {typeof write}
  */
-export async function performSpells(place, write, request = {}) {
-  const location = asMarket(place);
-  if (!writerElsewhere() && location.isOwner) return /** @type {Promise<Answer>} */ (perform(location, write, { ...request, requestUserId: game.user.isGM ? null : game.user.id }));
-  if (write === "stock" && !game.users.activeGM) return undefined;
-  return /** @type {Promise<Answer | undefined>} */ (executeAsGM("marketsSpells", { locationUuid: location.uuid, write, ...request }));
-}
+export const performSpells = async (place, act, request = {}) => (act === "stock" && !asMarket(place).isOwner && !game.users.activeGM ? undefined : write(place, act, request));

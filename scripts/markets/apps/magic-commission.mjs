@@ -1,0 +1,125 @@
+// @ts-check
+/**
+ * The magic item commission's question (JJ 131), opened from a magic good's
+ * hammer, and the rows the Trade tab lists its orders by.
+ */
+import { MODULE_ID, LANG } from "../constants.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
+import { citeOf } from "../../lib/tables.mjs";
+import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
+import { daysUntil } from "../../lib/world-time.mjs";
+import { enchantersFor, performEnchanting } from "../engine/magic-commission.mjs";
+import { refusalText } from "../engine/refusal.mjs";
+import { enchantPlan } from "../rules/magic-commission.mjs";
+import { askMarketForm } from "./market-form.mjs";
+
+const loc = makeLoc(LANG);
+
+/**
+ * @typedef {{uuid: string, name: string}} Named
+ * @typedef {Named & {system: {market: {goods: {enchanting: import("../engine/magic-commission.mjs").Enchanting[]}}}}} Market
+ * @typedef {{name: string, img: string, costGp: number, sourceUuid?: string, type?: string, flags?: object}} GoodRow
+ * @typedef {{actor: Market, render: () => unknown}} Sheet
+ */
+
+/**
+ * Run a commission's write and redraw, showing a refusal's words.
+ * @param {Sheet} sheet
+ * @param {string} write
+ * @param {object} request
+ * @param {(answer: Record<string, unknown>) => string} done the line shown when it lands
+ */
+async function act(sheet, write, request, done) {
+  const answer = await performEnchanting(sheet.actor, write, request);
+  if (!answer) return;
+  if ("error" in answer) {
+    const text = refusalText(String(answer.error), answer);
+    if (text) notifyGuidance("warn", text);
+    return;
+  }
+  const line = done(answer);
+  if (line) ui.notifications.info(line);
+  sheet.render();
+}
+
+/**
+ * Ask who commissions the good, from which caster, and order it.
+ * @param {Sheet} sheet
+ * @param {GoodRow} item the catalogue's row
+ * @param {Named | null} trader the acting trader
+ */
+export async function openMagicCommission(sheet, item, trader) {
+  const casters = enchantersFor(sheet.actor, item, game.user.isGM);
+  if (!casters) return;
+  if (!casters.length) {
+    notifyGuidance("warn", refusalText("noEnchanter"));
+    return;
+  }
+  const costCp = Math.round(item.costGp * 100);
+  const options = casters.flatMap((row) => {
+    const plan = enchantPlan({ costCp, row, harder: 0, ownComponents: false });
+    return plan ? [{ level: row.level, label: loc("enchanting.caster", { level: row.level, days: plan.days, target: plan.target }) }] : [];
+  });
+  const data = /** @type {{buyerUuid: string, level?: number, harder?: number, ownComponents?: boolean} | null} */ (
+    await askMarketForm({
+      title: loc("enchanting.title", { name: item.name, location: sheet.actor.name }),
+      template: `modules/${MODULE_ID}/templates/markets/magic-commission.hbs`,
+      context: {
+        item,
+        buyers: /** @type {Named[]} */ (actingActors()).map(({ uuid, name }) => ({ id: uuid, name, selected: uuid === trader?.uuid })),
+        options,
+        casterTip: citeOf("construction", "researchByLevel"),
+        costTip: citeOf("magicItems", "commissionProse"),
+      },
+      label: loc("enchanting.submit"),
+      icon: "fas fa-wand-magic-sparkles",
+      disabled: !options.length,
+    })
+  );
+  if (!data) return;
+  const request = { buyerUuid: data.buyerUuid, itemName: item.name, sourceUuid: item.sourceUuid ?? "", level: Number(data.level), harder: Number(data.harder) || 0, ownComponents: Boolean(data.ownComponents), resolutionId: foundry.utils.randomID() };
+  await act(sheet, "order", request, ({ days, gp }) => loc("enchanting.placed", { name: item.name, days: String(days), gp: String(gp) }));
+}
+
+/**
+ * The orders as the Trade tab lists them: a Judge reads every one, a player those of the characters they own.
+ * @param {Market} place
+ * @param {boolean} isGM
+ * @returns {object[]}
+ */
+export function enchantingRows(place, isGM) {
+  const own = new Set(/** @type {Named[]} */ (actingActors()).map(({ uuid }) => uuid));
+  return place.system.market.goods.enchanting
+    .filter(({ buyerUuid }) => isGM || own.has(buyerUuid))
+    .map(({ id, buyerUuid, itemName, level, target, researchCp, completionTime, made }) => ({
+      id,
+      itemName,
+      buyerName: /** @type {Named | null} */ (actorOfUuid(buyerUuid))?.name ?? "",
+      made,
+      level: loc("enchanting.level", { level }),
+      target: `${target}+`,
+      owedGp: researchCp / 100,
+      status: made ? loc("enchanting.waiting") : loc("imports.etaDays", { days: Math.max(0, daysUntil(completionTime)) }),
+    }));
+}
+
+/** The Trade tab's actions on an order, invoked with the sheet as `this`. */
+export const ENCHANTING_ACTIONS = {
+  /**
+   * @this {Sheet}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  async marketsCollectMagic(_event, target) {
+    await act(this, "collect", { id: target.dataset["id"] }, () => "");
+  },
+  /**
+   * @this {Sheet}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  async marketsDropMagic(_event, target) {
+    await act(this, "drop", { id: target.dataset["id"] }, () => "");
+  },
+};

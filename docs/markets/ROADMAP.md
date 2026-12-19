@@ -55,7 +55,6 @@ The trade layer runs from trade routes through venturer powers. What is not buil
   (`markets/data/report-data.mjs`) is reserved and nothing writes it.
 - **Calendar seasons for grain pricing** — the spring/autumn step waits on
   a season source; the engine takes a `season` argument already.
-- **Magic-item commissioning** (JJ 131).
 - **Source-market ledgers for import hubs** — hubs are abstract markets
   with fresh availability per order.
 - **Other setting books' market data.** AX1's demand grid (not yet in the

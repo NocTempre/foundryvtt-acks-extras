@@ -332,6 +332,10 @@ export function goodsSchema() {
         new f.SchemaField({ id: str(), buyerUuid: str(), spell: str(), service: str(), qty: int(1), monthlyCp: int(0), nextDueTime: int(), owedCp: int(0) }),
       ),
     }),
+    // Magic items spellcasters are making to order (engine/magic-commission.mjs). `made` is one that waits for its price.
+    enchanting: new f.ArrayField(
+      new f.SchemaField({ id: str(), buyerUuid: str(), itemName: str(), sourceUuid: str(), level: int(), target: int(), researchCp: int(0), completionTime: int(), made: new f.BooleanField() }),
+    ),
     // The world time of the last due-work sweep that wrote this market; no reader
     // gates on it, so a sweep that resolved nothing leaves it behind.
     lastProcessedTime: int(0),

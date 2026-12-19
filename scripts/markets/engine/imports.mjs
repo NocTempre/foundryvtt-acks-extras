@@ -32,6 +32,7 @@ import { daysUntil, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
+import { resolveEnchanting } from "./magic-commission.mjs";
 import { partyOf } from "./parties.mjs";
 import { resolveSpellWork } from "./spell-services.mjs";
 import { processVentureActions } from "./ventures.mjs";
@@ -229,7 +230,7 @@ async function sweepMarketNow(location) {
   // Spell days and perpetual fees write themselves, before the sweep reads the ledger.
   let resolvedSpells = 0;
   try {
-    resolvedSpells = (await resolveSpellWork(location, t)) ?? 0;
+    resolvedSpells = ((await resolveSpellWork(location, t)) ?? 0) + ((await resolveEnchanting(location, t)) ?? 0);
   } catch (error) {
     console.error(`${MODULE_ID} | a market's spell services could not be settled`, error);
   }

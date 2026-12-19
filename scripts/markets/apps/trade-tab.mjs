@@ -75,6 +75,7 @@ import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
+import { ENCHANTING_ACTIONS, enchantingRows, openMagicCommission } from "./magic-commission.mjs";
 import { entryPayload } from "./venture-entry.mjs";
 import { bindVentures, prepareVentures } from "./ventures-desk.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -252,6 +253,7 @@ export async function prepareTradeTab(sheet, context) {
   });
   prepareShop(sheet, context);
   context.spellDesk = spellDesk(sheet, trader, isGM);
+  context.enchantingRows = enchantingRows(location, isGM);
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
@@ -670,6 +672,8 @@ function catalogRow(sheet, rowKey) {
  * names. Each is invoked by AppV2 with the hosting sheet as `this`.
  */
 export const TRADE_TAB_ACTIONS = {
+  ...ENCHANTING_ACTIONS,
+
   /** Open a report held at this market. */
   async openReport(_event, target) {
     const item = await fromUuid(target?.dataset?.uuid).catch(() => null);
@@ -739,7 +743,7 @@ export const TRADE_TAB_ACTIONS = {
   /** Commission a catalog item's construction. */
   async openCommission(_event, target) {
     const row = catalogRow(this, target?.dataset?.key);
-    if (row?.magic) notifyGuidance("warn", refusalText("magicCommission"));
+    if (row?.magic) void openMagicCommission(this, row, actingTrader(this));
     else if (row) void openCommissionDialog(this.actor, row, actingTrader(this));
   },
 
