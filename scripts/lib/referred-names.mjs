@@ -9,6 +9,12 @@ import { MODULE_ID } from "./constants.mjs";
 import { referredName } from "./item-model.mjs";
 import { attackInFlight } from "./patches/attack-throw.mjs";
 
+/**
+ * `attackInFlight` as this file reads it: the item of the attack the actor is making.
+ * @type {(actor: object) => { item?: Item.Stored | null } | null}
+ */
+const flightOf = attackInFlight;
+
 /** The class core's attack dialog declares. */
 const DIALOG_CLASS = "attack-throw-dialog";
 /** A system card's title, as its template writes it. */
@@ -31,7 +37,7 @@ const escaped = (text) => text.replaceAll(/[&<>"'`=]/gu, (c) => ESCAPED[c] ?? c)
  * @param {string} full
  * @returns {string}
  */
-export function lastNamed(text, name, full) {
+function lastNamed(text, name, full) {
   const at = name ? text.lastIndexOf(name) : -1;
   return at < 0 ? text : text.slice(0, at) + full + text.slice(at + name.length);
 }
@@ -51,15 +57,13 @@ function titled(content, item) {
 /**
  * The item a system card is about to name: the attack's in flight, else the one the item card marks.
  * @param {string} content
- * @param {Actor.Implementation} actor
+ * @param {object} speaker the actor the message speaks for
  * @returns {Item.Stored | null}
  */
-function itemOfCard(content, actor) {
-  if (content.includes("attack-throw-card")) {
-    const ctx = /** @type {{ item?: Item.Stored | null } | null} */ (attackInFlight(actor));
-    return ctx?.item ?? null;
-  }
-  const id = /class="[^"]*\bitem-card\b[^>]*data-item-id="(?<id>[^"]+)"/u.exec(content)?.groups?.["id"];
+function itemOfCard(content, speaker) {
+  const actor = /** @type {Actor.Stored} */ (speaker);
+  if (content.includes("attack-throw-card")) return flightOf(actor)?.item ?? null;
+  const id = /\bitem-card"[^>]*data-item-id="(?<id>[^"]+)"/u.exec(content)?.groups?.["id"];
   return id ? (actor.items.get(id) ?? null) : null;
 }
 
