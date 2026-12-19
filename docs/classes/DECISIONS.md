@@ -104,7 +104,7 @@ This supersedes in part "the level cap and the builder's last die level are read
 
 **Cost.** A world that imported the builder tables or materialized a race under the old names shows the field blank until the next import of them.
 
-## 2026-11-15 — A kit links one shared library, and a skin is minted once — SUPERSEDED IN PART 2026-11-24
+## 2026-11-15 — A kit links one shared library, and a skin is minted once — SUPERSEDED IN PART 2026-11-24, IN PART 2026-12-19
 
 **Reported.** A world's Item library held "Waterskin" 33 times and "Backpack" 34 times under `Class Templates / <Class>`: every class's package minted its own copy of every kit item. The owner, 2026-11-15: "It was done on purpose <- misread, the item should be shared. I think you misunderstood the rule to build individual flavor variants, but the pre-skinned root item or identical entries should be shared." And: "Seems like dedup in general on kits is an issue. Kits contain links to items, sometimes a new skin version that gets registered as a new variant, but the library of items is shared not duplicates". Example: two classes that both print "mossy kitshare tunic" link one tunic skin, and the class that prints a bare "kitshare flask" links the imported flask itself.
 
@@ -141,7 +141,7 @@ This supersedes in part "a template naming a sword copies the imported Sword" in
 - **Falling back to `casterLevel` when `levelCap` is blank.** No other compiled row names a ladder in `casterLevel` on a tradition with neither slots nor a pool, so the fallback would serve nothing and would keep the two axes tied for a homebrew row.
 - **A migration of worlds that hold the old rows.** Earlier-version data is not served (docs/DECISIONS.md §29); repairing the Classes shelf in place (docs/guides/classes.md, "Keeping documents current") rewrites the two rows.
 
-## 2026-11-24 — A skin's key is its name with the last word singular
+## 2026-11-24 — A skin's key is its name with the last word singular — SUPERSEDED 2026-12-19
 
 **Reported.** A world's `Class Templates / Shared` held two skins of one kit item, one named for the singular and one for the plural of the same flask. The evidence is the shared-kit change (2026-11-15): a base whose imported name has a slash is never plain (`plainNameMatch` compares whole), so each spelling is correctly a skin, and the key's name part was `fold(templateItemName(entry))`, which differs by the `s`.
 
@@ -387,3 +387,21 @@ Qualifies the builder's reading of its document as written in `scripts/classes/b
 **Rejected.** Loading the document on every class sheet render: a sheet with the builder off reads none of it. A typed column for `attack` and `damage` (a step and a rate): the engine reads the pair whole, so each stays one `json` cell.
 
 **Cost.** A class sheet's first open with the builder on waits for one load. A Ruledata Browser override of one of these tables is not carried by the re-import; set it again in the table's sheet.
+
+## 2026-12-19 — A kit's printed wording is a variation in the library's item
+
+The owner, 2026-12-11: "Skins are a form of variation? Sounds like a deduplication target." Asked on 2026-12-19 whether such an item is called by its base's name with the wording beside it (A) or by the printed wording (B): "A, but the variations add to the name when referenced such as attack rolls".
+
+**Ruled.** A gear entry that is not plain no longer mints a renamed copy of its base.
+
+- **The shared part is a description**: a variation item with the key `descriptor.printed` that moves no figure, named as one unit is printed. Its `templatePart` stamp holds the base's ref and the cell's price. Whatever opens a bundle row (chargen, a drop on a sheet, a Location, a treasure pot) puts a copy of the base at that price in hand, with the description inside it (`lib/bundles.mjs` `describedGoods`).
+- **The item keeps its base's name.** The inventory row tells the description after it. `item-model.mjs` `referredName` adds every variation on an item to its name where the item is referred to: the attack dialog and card, the card of an item shown to chat, the Rolls tab, and the cards and notices that name gear. That it is every variation, masterwork and silvered ones included, is the session's reading. A hidden variation is left out on every seat, since a card is read by all.
+- **A stack stays a stack.** A description does not stop a row dividing: the part divided off takes a copy of it, and two rows join when their descriptions are the same.
+- **Entries with no base** are minted as before, under their `templatePart` key.
+- **A pair is two.** A `qty` span may sit on the word for two of a thing, so a kit's pair of weapons arrives as two.
+
+This supersedes "A skin's key is its name with the last word singular" (2026-11-24) and the gear half of "Keys" in 2026-11-15; linking, sharing, scope, folder and detach stand. The base copy keeps its import stamp, so the code that guessed a base from a skin's name is gone.
+
+**Rejected.** Keeping the printed wording as the item's name (B): the owner chose A. A tool for worlds built before this: earlier-version data is not served (2026-11-11).
+
+**Cost.** A world holding the old renamed copies keeps them working as plain items under their printed names, and loses the badge that named their base. The new shape needs the imports removed, an import and Build packages.

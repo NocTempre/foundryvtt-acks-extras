@@ -18,8 +18,8 @@
  * Templates`); a class in the sidebar keeps them in the sidebar, out of Remove
  * Imports' reach. The shared descriptions and copies are minted on the same side,
  * under `Class Templates / Shared`, and reused by any class on that side. See
- * docs/classes/DECISIONS.md, "a package lands beside its class" and "a kit
- * links one shared library, and a skin is minted once".
+ * docs/classes/DECISIONS.md, "a package lands beside its class" and "A kit's
+ * printed wording is a variation in the library's item".
  *
  * Ownership: the class row keeps the printed band, name, annotation, caste,
  * coin and encumbrance note; the bundle owns what the package contains; each

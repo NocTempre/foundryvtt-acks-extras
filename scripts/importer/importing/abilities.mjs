@@ -137,7 +137,7 @@ export function loadedAbilityIndex() {
   if (importedCache) return importedCache;
   const byId = new Map();
   for (const item of game.items) {
-    // Never a template skin: it carries the id of the definition it was copied from.
+    // Never a class's own copy: it carries the id of the definition it was copied from.
     if (item.flags?.[MODULE_ID]?.templatePart) continue;
     const id = item.getFlag(MODULE_ID, "cookbook")?.id;
     if (id && !byId.has(id)) byId.set(id, item);

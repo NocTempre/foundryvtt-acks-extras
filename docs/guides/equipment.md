@@ -421,12 +421,12 @@ Masterwork is not an overlay: it is the *Masterwork* control on the item's
 Details tab, which puts a variation in the item; a tier you have not imported is
 greyed.
 
-An item made from another wears a badge naming what it was made from, so an
-embellished blade is never mistaken for the plain one it copies.
-
-![](../releases/v3.3.0/classes-skin-badge.png)
-
-*A skinned item's badge naming its base, with the embellishment set apart.*
+Gear from a class's starting kit is the plain item from your library, and what
+the page calls it is a variation inside: the inventory shows that wording in
+italics after the item's name, and the item's own sheet lists it on the
+**Details** tab with the other variations. An attack roll, a chat card and the
+**Rolls** tab name an item with all its variations after it, in brackets. A
+variation kept hidden from the players is left out of them.
 
 ## The item sheet
 

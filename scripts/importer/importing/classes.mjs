@@ -877,7 +877,7 @@ export async function importClasses({ only = null } = {}) {
  * The classes feature owns the shape (`materializeTemplates`); this side only
  * names the shelves and the folders on them, so a package lands beside the
  * library it was built from: its bundles filed `Class Templates / <Class>`, the
- * skins and copies it shares with other classes `Class Templates / Shared`.
+ * descriptions and copies it shares with other classes `Class Templates / Shared`.
  * Idempotent; a no-op for a document that carries no template rows.
  */
 async function materializeClassTemplates(docs, { create = true } = {}) {

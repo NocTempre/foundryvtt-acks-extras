@@ -70,12 +70,8 @@ side effect of whatever comes next.
 - **Sheet editors for casting and templates** — both are stored and preserved
   now; the constructor tabs that edit them arrive with the phases that
   consume them.
-- **The instance layer, fully** — a skinned item records which generic it is
-  an example of (`flags.skin.base/baseName/descriptor`), and the importer now
-  splits counted containers and known-equipment pairs; still unbuilt: the
-  embellishment parsed apart from the base ("iron-shod", the spells a
-  spellbook carries as linked spell items) and a sheet surface that shows
-  "instance of \<base>".
+- **A kit spellbook's spells as linked spell items** — the cell's wording
+  arrives as one description on the book; the spells it names are not read.
 - **Retiring the party actor properly** — the authority question is RULED: the
   formation is the party and core's is deprecated
   ([location/DECISIONS.md](../location/DECISIONS.md)). Storage reach and XP

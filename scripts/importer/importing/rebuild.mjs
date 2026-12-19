@@ -1971,7 +1971,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * materialized on import. The counterpart to "import all".
  *
  * Three identities: this module's own cookbook flag; `flags[MODULE_ID]
- * .templatePart` on the class-template bundles, their skinned gear and the
+ * .templatePart` on the class-template bundles, their gear descriptions and the
  * per-class 3d6 tables (world documents); and the ruledata provider's own
  * count, which it removes itself. A map stood up from a
  * extraction is a world Scene carrying the first, and so are the places and
@@ -1985,7 +1985,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * (`partLeavesWithClass`): a class that lives in one of the packs removed
  * here, or an imported class in the Items sidebar. The bundles and table of a
  * class the Judge made stay, and so do the parts shared by every class that
- * prints them (skinned gear, specialized proficiencies, copied spells), which
+ * prints them (gear descriptions, specialized proficiencies, copied spells), which
  * name no class; a copy's source stamp does not make it an import. A part
  * whose class cannot be found stays.
  *

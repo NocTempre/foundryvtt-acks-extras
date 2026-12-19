@@ -131,7 +131,8 @@ system's Scores Generator, below.
   *Build without a package* takes no template, and *Add, do not replace* keeps
   what the character already holds. Applying, when the window closes, grants
   the proficiencies (ranks and selections included), the equipment — each
-  piece named as printed over its base item's mechanics — the coin, and your
+  piece the library's item, with the page's wording as a variation in it — the
+  coin, and your
   Intellect bonus proficiency picks. **Reopen scores** (the dice icon, on a
   character who is no longer new) offers the generator again; it replaces
   what the last run granted, and asks first.

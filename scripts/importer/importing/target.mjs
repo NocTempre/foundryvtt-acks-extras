@@ -74,7 +74,7 @@ export const ourPacksOfType = (type) =>
 
 /**
  * The sidebar documents this module stamped, recognised by the cookbook flag
- * as `cookbookRemoveImports` does. Never the class templates' skinned copies,
+ * as `cookbookRemoveImports` does. Never the class templates' own copies,
  * which inherit the definition's cookbook id, and never a copy of an import
  * (`isWorldCopy`), which is the Judge's. See
  * docs/importer/DECISIONS.md, "The library is the packs AND the sidebar this
@@ -630,7 +630,7 @@ const readPack = (collection, ...query) => heldDocs(collection, ...query).catch(
 /**
  * Every Item this module has imported, indexed by cookbook id: the packs a
  * write lands on and the sidebar ones carrying the cookbook flag
- * (`sidebarImports`). Excludes the skinned template copies. Cached for the
+ * (`sidebarImports`). Excludes the class templates' own copies. Cached for the
  * session; `rememberImported` adds new creations.
  */
 export let importedCache = null;
