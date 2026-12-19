@@ -34,7 +34,7 @@ permissions: {}
 
 jobs:
   walks:
-    runs-on: [self-hosted, acks-e2e]
+    runs-on: acks-e2e
     timeout-minutes: 120
     permissions:
       contents: read
