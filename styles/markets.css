@@ -82,7 +82,6 @@
   width: auto;
 }
 
-/* The shop browser: shelves beside the goods, above them in a narrow window. */
 /* The Spellcasting section: a figure of the grid is the button that hires it. */
 .acks-extras-markets-spell-grid {
   table-layout: fixed;
@@ -108,6 +107,7 @@
   line-height: 1.2;
 }
 
+/* The shop browser: shelves beside the goods, above them in a narrow window. */
 .acks-extras-markets-shop {
   display: grid;
   grid-template-columns: minmax(9em, 13em) minmax(0, 1fr);
