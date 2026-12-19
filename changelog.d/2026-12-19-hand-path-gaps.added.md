@@ -4,4 +4,5 @@
   - how a spell's save is rolled (Overview tab), and how long a damage effect lasts (its own window);
   - a class's book, cleaves per round, the level of each listed spell and what a starting package adds in coin; a race's book, languages and place in a class build;
   - a kit's troop type, armour class, damage, movement, morale and note (a bundle → Kit);
+  - the name a template gives what it generates (Actors sidebar tab → open a template → Edit structure);
   - a trap's and a variation's name and picture.

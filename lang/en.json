@@ -2440,6 +2440,8 @@
   "ACKS-LIB.template.addOption": "Add option",
   "ACKS-LIB.template.optionName": "Option name",
   "ACKS-LIB.template.deleteOption": "Delete option",
+  "ACKS-LIB.template.nameFormat": "Generated name",
+  "ACKS-LIB.template.nameFormatHint": "The name Generate gives a creature. An axis's key in braces stands for the picked option, and {base} for the dropped base actor. Blank joins the picked options.",
   "ACKS-LIB.template.default": "Default",
   "ACKS-LIB.template.defaultNone": "None: roll",
   "ACKS-LIB.template.defaultFor": "Default option for {axis}",

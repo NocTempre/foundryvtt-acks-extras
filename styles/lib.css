@@ -704,7 +704,7 @@
   margin-top: 0.2rem;
 }
 
-.acks-lib-template-sheet .editor-default select {
+.acks-lib-template-sheet .editor-default :is(select, input) {
   flex: 1;
   min-width: 0;
 }

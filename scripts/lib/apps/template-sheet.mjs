@@ -511,11 +511,13 @@ export class TemplateSheet extends RulesMixin(HandlebarsApplicationMixin(foundry
     if ((sys.cells ?? []).some((c) => (c.by ?? []).includes(key)) || (sys.axes ?? []).some((a) => a.multi === true || a.bandsFrom?.by === key)) void this.render();
   }
 
-  /** Edit mode: an axis's Default select writes `system.axes[i].default`; empty clears it. */
+  /** Edit mode: the name format writes as typed, and an axis's Default select writes `system.axes[i].default`; empty clears it. */
   /**
    * @param {HTMLElement} root the part drawn
    */
   #bindDefaults(root) {
+    const format = root.querySelector("input.acks-lib-template-name-format");
+    if (isInput(format)) format.addEventListener("change", () => void this.#write({ "system.output.nameFormat": format.value.trim() }));
     for (const sel of root.querySelectorAll("select.acks-lib-template-default")) {
       if (!isSelect(sel)) continue;
       sel.addEventListener("change", () => {
