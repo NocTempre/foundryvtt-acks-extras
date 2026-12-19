@@ -124,8 +124,9 @@ export function prepareShop(sheet, context) {
   };
   /** @type {Set<string>} */
   const held = new Set();
-  context.magicStock = stockBar(/** @type {import("./magic-stock-bar.mjs").StockSheet} */ (/** @type {unknown} */ (sheet)));
-  if (context.magicStock) held.add(MAGIC_SHELF);
+  const stock = stockBar(/** @type {import("./magic-stock-bar.mjs").StockSheet} */ (/** @type {unknown} */ (sheet)));
+  context.magicStock = stock;
+  if (stock && "on" in stock && stock.on) held.add(MAGIC_SHELF);
   const shown = rows.map((row, index) => {
     const { shelf, group } = shelfOf(row);
     held.add(shelf).add(`${shelf}.${group}`);

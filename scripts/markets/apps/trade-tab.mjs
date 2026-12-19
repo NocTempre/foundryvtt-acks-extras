@@ -49,7 +49,7 @@ import {
   categoryOf,
   marketMonthStart,
 } from "../engine/trade.mjs";
-import { processImports, performItemSearch, performSearchCancel } from "../engine/imports.mjs";
+import { performItemSearch, performSearchCancel } from "../engine/imports.mjs";
 import { performVentureAction, performVentureCancel, performVentureLeave, performVentureTrade, ventureFor, ventureVehicles } from "../engine/ventures.mjs";
 import { entryQuote, gateTollOf, gateTollSwitchOpenTo } from "../engine/gate.mjs";
 import { performHaggle } from "../engine/haggling.mjs";
@@ -329,15 +329,6 @@ export async function prepareTradeTab(sheet, context) {
       active: o.status === "active",
       ...attribution(o),
     }));
-
-  // Due work is anything the sweep would resolve: a GM may always run it, an
-  // owner only while something is waiting.
-  const pending
-    = (goods.imports ?? []).some((o) => o.status === "ordered")
-      || (goods.commissions ?? []).some((o) => o.status === "building")
-      || (goods.actions ?? []).some((a) => a.status === "pending")
-      || (goods.searches ?? []).some((o) => o.status === "active");
-  context.tradeCanProcess = isGM || (pending && location.isOwner);
 
   // Demand modifiers: the GM (or an open market) sees the truth; a party
   // sees what its reports taught it — right or wrong, it cannot tell.
@@ -740,13 +731,6 @@ export const TRADE_TAB_ACTIONS = {
       ui.notifications.info(locationLoc("market.exchanged", { name: trader.name }));
       this.render();
     }
-  },
-
-  /** Resolve everything due at this market now (owners may; the clock is the GM's). */
-  async processImports() {
-    const result = await processImports(this.actor);
-    ui.notifications.info(loc("imports.processed", { n: result.resolved }));
-    this.render();
   },
 
   /** Commission a catalog item's construction. */

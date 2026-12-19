@@ -35,6 +35,6 @@ for (const macro of buildMacros()) {
   assert.deepEqual(off.map(([level]) => level), ["error"], `${macro.name}: an inactive module is named`);
   passed++;
 }
-assert.equal(passed, 4, "the pack's four macros");
+assert.equal(passed, 2, "the pack's two macros");
 
 console.log(`test-location-macros: ${passed} macros passed.`);

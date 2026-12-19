@@ -85,12 +85,14 @@ const captured = await foundry.applications.api.DialogV2.confirm({
 api.recruitMonster(monster, employer, { captured });`,
     ),
     macro(
-      "Process Recruitment Time Now",
+      "Catch Up Every Market",
       "icons/svg/regen.svg",
-      `// Advance every place's recruitment postings by the time that has passed — GM only.
-${guard("Process Recruitment Time", "processAllLocations")}
-if (!game.user.isGM) return ui.notifications.warn("Processing recruitment time is a GM tool.", { console: false });
-api.processAllLocations().then(() => ui.notifications.info("Recruitment postings processed."));`,
+      `// Settle what has come due at every market, its hiring and its trade alike: GM only.
+${guard("Catch Up Every Market", "processAllLocations")}
+if (!game.user.isGM) return ui.notifications.warn("Catching up every market is a GM tool.", { console: false });
+await api.processAllLocations();
+await globalThis.acksExtras?.markets?.processAllImports?.();
+ui.notifications.info("Every market is caught up.");`,
     ),
   ];
 }

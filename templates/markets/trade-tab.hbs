@@ -11,19 +11,6 @@
       <i class="fas fa-magnifying-glass-dollar"></i> {{localize "ACKS-MARKETS.trade.searchDay"}}
     </button>
     {{/if}}
-    {{#if tradeCanProcess}}
-    <button type="button" class="acks-location-btn" data-action="processImports"
-            data-tooltip="{{localize 'ACKS-MARKETS.imports.processNowHint'}}">
-      <i class="fas fa-rotate"></i> {{localize "ACKS-MARKETS.imports.processNow"}}
-    </button>
-    {{/if}}
-    {{#if isGM}}
-    <button type="button" class="acks-location-btn {{#if masterworkContact}}active{{/if}}" data-action="toggleMasterworkContact"
-            data-tooltip="{{localize 'ACKS-MARKETS.trade.masterworkHint'}}">
-      <i class="fas fa-gem"></i> {{localize "ACKS-MARKETS.trade.masterworkContact"}}:
-      {{#if masterworkContact}}{{localize "ACKS-MARKETS.on"}}{{else}}{{localize "ACKS-MARKETS.off"}}{{/if}}
-    </button>
-    {{/if}}
   </div>
 
   {{> "modules/acks-extras/templates/markets/trade-header.hbs"}}

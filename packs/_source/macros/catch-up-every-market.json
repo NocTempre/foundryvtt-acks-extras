@@ -1,0 +1,10 @@
+{
+  "_id": "acksHm24d235ae70",
+  "_key": "!macros!acksHm24d235ae70",
+  "name": "Catch Up Every Market",
+  "type": "script",
+  "scope": "global",
+  "img": "icons/svg/regen.svg",
+  "command": "// Settle what has come due at every market, its hiring and its trade alike: GM only.\nconst api = game.modules.get(\"acks-extras\")?.api?.henchmen ?? globalThis.acksExtras?.henchmen;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nif (typeof api.processAllLocations !== \"function\") return ui.notifications.warn(\"ACKS Extras | Catch Up Every Market needs a newer build of this module.\", { console: false });\nif (!game.user.isGM) return ui.notifications.warn(\"Catching up every market is a GM tool.\", { console: false });\nawait api.processAllLocations();\nawait globalThis.acksExtras?.markets?.processAllImports?.();\nui.notifications.info(\"Every market is caught up.\");",
+  "folder": "acks420ff1a0388a"
+}

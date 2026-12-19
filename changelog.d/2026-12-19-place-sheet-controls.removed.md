@@ -1,0 +1,1 @@
+- A place sheet's header no longer carries Reload (its tables load as the sheet draws), Advance 1 week, or a second Add a market (it is on the Settings tab). The macros Enable Storage Here and Disable Storage Here are gone: use the place sheet's Storage tab, or the storage manager for a cart or a stronghold. A copy already in your world keeps working.

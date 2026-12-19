@@ -46,13 +46,8 @@
     </div>
 
     {{#with magicStock}}
+    {{#if on}}
     <div class="acks-extras-markets-shop-bar" data-magic-stock hidden>
-      <label data-tooltip-text="{{cite}}">{{localize "ACKS-MARKETS.magicStock.modeLabel"}}
-        <select data-stock-mode {{#if busy}}disabled{{/if}}>
-          {{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      {{#if on}}
       <label data-tooltip-text="{{localize 'ACKS-MARKETS.magicStock.divisorTip' cite=cite}}">{{localize "ACKS-MARKETS.magicStock.divisor"}}
         <input type="number" data-stock-divisor min="1" step="1" value="{{divisor}}" placeholder="1">
       </label>
@@ -63,8 +58,8 @@
         <ul>{{#each unlisted}}<li>{{this}}</li>{{/each}}</ul>
       </details>
       {{/if}}
-      {{/if}}
     </div>
+    {{/if}}
     {{/with}}
 
     <table class="candidates-table acks-extras-markets-table" data-shop-table>

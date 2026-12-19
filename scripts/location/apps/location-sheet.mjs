@@ -31,7 +31,7 @@ import { linkScene, unlinkScene, sceneOfLocation, regionOfLocation } from "../sc
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, PLACE_ROLES } from "../constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { HOOKS } from "../../henchmen/constants.mjs";
-import { dateLabel, daysPerWeek, daysUntil, nextMonthStart, spanSeconds, weekOfMonth } from "../../lib/world-time.mjs";
+import { dateLabel, daysUntil, nextMonthStart, spanSeconds, weekOfMonth } from "../../lib/world-time.mjs";
 import { RARITY_TIERS } from "../../henchmen/config.mjs";
 import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
@@ -40,17 +40,18 @@ import { coinParts } from "../pay-house-logic.mjs";
 import { locationSets } from "../rules.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
-import { processLocation, setPostingDetails, marketView, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
+import { setPostingDetails, marketView } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
 import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
 import { POSTING_BOARD_ACTIONS, bindPostingBoard, closePostingFromSeat, preparePostingBoard } from "../../henchmen/apps/posting-board.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
-import { now, advanceDays, mayAdvanceTime, marketAnchored } from "../../henchmen/time.mjs";
+import { now, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
+import { onCatchUp, onStopHoldingGoods } from "./place-actions.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
 import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
@@ -101,9 +102,7 @@ export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMi
     actions: {
       // --- recruitment tab: the posting board (handlers live in the henchmen feature) ---
       ...POSTING_BOARD_ACTIONS,
-      processNow: LocationSheet.#onProcessNow,
-      reloadMarket: LocationSheet.#onReloadMarket,
-      advanceWeek: LocationSheet.#onAdvanceWeek,
+      catchUp: onCatchUp,
       closePosting: LocationSheet.#onClosePosting,
       togglePlayerDetails: LocationSheet.#onTogglePlayerDetails,
       recruit: LocationSheet.#onRecruit,
@@ -132,6 +131,7 @@ export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMi
       payHouse: LocationSheet.#onPayHouse,
       openManager: LocationSheet.#onOpenManager,
       holdGoods: LocationSheet.#onHoldGoods,
+      stopHoldingGoods: onStopHoldingGoods,
       openOwner: LocationSheet.#onOpenOwner,
       // --- contents tab: nesting, occupancy, stacking, the map ---
       openPlace: LocationSheet.#onOpenPlace,
@@ -235,12 +235,10 @@ export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMi
     // core asks the seat's own create permission for.
     context.canSplit = this.isEditable && Actor.canUserCreate(game.user);
     context.canAddChild = this.isEditable && Actor.canUserCreate(game.user);
-    context.canAdvanceTime = mayAdvanceTime();
     context.canExportTable = RollTable.canUserCreate(game.user);
     context.hasMarket = sys.hasMarket;
     // Owners may run due processing (idempotent) so arrivals reveal
-    // without waiting on a GM click; the clock itself is for a seat that
-    // `mayAdvanceTime`.
+    // without waiting on a GM click.
     context.canProcess = actor.isOwner;
 
     // The market is prepared only where there is one.
@@ -814,37 +812,6 @@ export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMi
     return (this.actor.system.candidates ?? []).find((c) => c.id === id);
   }
 
-  static async #onProcessNow() {
-    const { arrived } = await processLocation(this.actor);
-    ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.location.processed", { arrived }));
-  }
-
-  /**
-   * Reload — re-load the persisted rules tables into the registry and re-render,
-   * to recover a board that reads empty because of a render / registry glitch
-   * (the data is still stored; the display or its labels failed). It does NOT
-   * roll the market — that is Process time. Client-local, so any viewer may run
-   * it; no location write.
-   */
-  static async #onReloadMarket() {
-    const result = await reloadMarket();
-    // Force a full re-render: recovers a sheet that blanked when the registry
-    // lost its tables — the persisted market and its labels reappear.
-    await this.render(true);
-    if (!result.tablesPresent) {
-      notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.location.reloadNoTables"));
-    } else {
-      ui.notifications.info(
-        game.i18n.format("ACKS-HENCHMEN.location.reloaded", { layers: result.reloaded?.layers ?? 0 }),
-      );
-    }
-  }
-
-  static async #onAdvanceWeek() {
-    if (!mayAdvanceTime()) return;
-    await advanceDays(daysPerWeek());
-  }
-
   /**
    * Take a notice down. Players relay through the GM socket (they cannot
    *  write the location actor); ownership of the posting is enforced there.
@@ -1118,7 +1085,7 @@ export class LocationSheet extends PicksMixin(RulesMixin(HandlebarsApplicationMi
     doc?.sheet?.render(true);
   }
 
-  /** A gate's Enter control: the market's sheet, on its Ventures tab, where entry is charged. */
+  /** A gate's market link: the market's sheet, on its Ventures tab, where entry is charged. */
   static async #onEnterAtGate(_event, target) {
     const uuid = target.dataset.marketUuid;
     const market = uuid ? await fromUuid(uuid).catch(() => null) : null;

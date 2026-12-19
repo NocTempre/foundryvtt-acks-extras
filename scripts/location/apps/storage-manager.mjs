@@ -29,6 +29,29 @@ const loc = makeLoc(LANG_PREFIX);
 const seesCharacter = (a) => a.type === ACTOR_TYPE.character && a.testUserPermission(game.user, "LIMITED");
 
 /**
+ * Turn storage off for a place, after a confirm; refused while it holds anyone's goods.
+ * @param {{name: string}} place
+ * @returns {Promise<boolean>} whether it was turned off
+ */
+export async function stopHoldingGoods(place) {
+  const api = storage();
+  const held = api.storedItems(place).length;
+  if (held) {
+    notifyGuidance("warn", loc("manager.disableHasGoods", { name: place.name, count: held }));
+    return false;
+  }
+  const ok = await DialogV2.confirm({
+    window: { title: loc("manager.disable") },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    content: `<p>${loc("manager.disablePrompt", { name: foundry.utils.escapeHTML(place.name) })}</p>`,
+  });
+  if (!ok) return false;
+  await api.setProvider(place, false);
+  ui.notifications.info(loc("manager.disabled", { name: place.name }));
+  return true;
+}
+
+/**
  * Tool for goods held across the providers the seat owns: which actor holds
  * what, whose it is, and the reassign / release actions for attribution that has
  * gone stale (a deleted owner, goods stored with no owner). A provider the seat
@@ -362,24 +385,10 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
    * See docs/location/DECISIONS.md, "Storage can be turned off again (2026-08-11)".
    */
   static async #onDisableStorage() {
-    const api = storage();
-    const place = this.place;
-    if (!place) return;
-    const held = api.storedItems(place).length;
-    if (held) {
-      notifyGuidance("warn", loc("manager.disableHasGoods", { name: place.name, count: held }));
-      return;
-    }
-    const ok = await DialogV2.confirm({
-      window: { title: loc("manager.disable") },
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      content: `<p>${loc("manager.disablePrompt", { name: foundry.utils.escapeHTML(place.name) })}</p>`,
-    });
-    if (!ok) return;
-    await api.setProvider(place, false);
-    ui.notifications.info(loc("manager.disabled", { name: place.name }));
+    const { place } = this;
+    if (!place || !(await stopHoldingGoods(place))) return;
     this.#placeUuid = null;
-    this.render();
+    void this.render();
   }
 
   /**

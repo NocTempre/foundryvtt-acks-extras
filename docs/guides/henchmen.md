@@ -59,10 +59,9 @@ place hands its posting to the Judge's seat instead.
 Availability belongs to the town, not to you (RR 162): a market rolls a monthly
 pool and candidates arrive across weeks 1, 2 and 3.
 
-Advance the world clock, or press **Process time** in the location sheet's
-header — it is idempotent, so pressing it twice costs nothing. **Advance 1
-week** beside it, shown to the Judge and to a seat granted Configure Settings,
-moves the clock itself.
+Advance the world clock. A clock that moved while no Judge was connected is
+settled by **Catch up** in the location sheet's header; pressing it twice costs
+nothing.
 
 **Directed searches behave differently.** A directed result is available
 immediately, for the whole month, private to the recruiter, in the Recruitment
@@ -355,13 +354,13 @@ your own character when nothing is selected.
   its formula and page.
 - **Recruit Monster (Targeted)** recruits the targeted monster for the selected
   character, as a captive or by an offer; it asks which first.
-- **Process Recruitment Time Now** advances every place's postings by the time
-  that has passed (GM only). The same happens on its own as the calendar moves.
+- **Catch Up Every Market** does what a place's **Catch up** does, at every
+  market (GM only). The same happens on its own as the calendar moves.
 
 ## Common problems
 
-**"No market at this place."** Press **Add a market** in the location sheet's
-header, or on its Settings tab.
+**"No market at this place."** Press **Add a market** on the location
+sheet's Settings tab.
 
 **Nobody arrived.** Time has not passed, or the month's pool was rolled and came
 up empty. Check the posting's roll detail.

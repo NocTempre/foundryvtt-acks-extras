@@ -106,6 +106,7 @@ Hooks.once("init", () => {
     foundry.applications.handlebars.loadTemplates([
       `${T}/trade-tab.hbs`,
       `${T}/shop-browser.hbs`,
+      `${T}/market-switches.hbs`,
       `${T}/shop-item.hbs`,
       `${T}/shop-item-footer.hbs`,
       `${T}/ventures-tab.hbs`,

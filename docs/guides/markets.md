@@ -19,7 +19,7 @@ the goods and demand a settlement trades in.
 2. Import **merchandise** (the same step): each trade good becomes a
    Merchandise Item in a compendium the importer makes. A world Item of the same key
    overrides it, and a good you make yourself joins every roll and window.
-3. Give a location a market: **Add a market** in the place sheet's header
+3. Give a location a market: **Add a market** on the place sheet's Settings tab
    ([Add a market](location.md#add-a-market)); its market class derives from
    urban families, or set the override on the place sheet's Settings tab. The location
    sheet grows a **Trade** tab for the shop and a **Ventures** tab for
@@ -84,7 +84,7 @@ If the market cannot supply an item (tick **Show out of stock** to list it):
   construction rate; wages up front, delivery on completion. Never a magic item.
 
 Masterwork gear appears only where the Judge switches the **Masterwork
-contact** on (Trade tab). The gate reads the masterwork tier the equipment
+contact** on (Settings tab). The gate reads the masterwork tier the equipment
 sheet writes.
 
 ## Coin at a market
@@ -188,7 +188,7 @@ them first.
 A market's demand modifier per good is three layers: the **base** the
 Demand Generator or a book wrote, a derived layer reserved for trade routes,
 and the Judge's **pins**, which win. *Set demand* on a good's card in the Ventures tab sets,
-pins, clears or unpins one good; **Players see demand** is the Judge switch
+pins, clears or unpins one good; **Players see demand** (Settings tab) is the Judge switch
 that shows players the true modifiers rather than only what their party
 believes.
 
@@ -285,7 +285,7 @@ pins a figure there.
      charge, good by good, before you confirm. The trader pays it all, in
      one payment; who in the party chips in is yours to settle. A market
      set to charge its city's own toll and duty (Actors sidebar →
-     the market's sheet → Ventures tab → **Gate toll**, the owner's switch on
+     the market's sheet → Settings tab → **Gate toll**, the owner's switch on
      a hand-made market and the Judge's on an imported one) takes those instead
      of the class's toll and tariff: a toll on the merchandise aboard and a
      duty on its value, each thrown once at the gate from the tables your
@@ -404,9 +404,8 @@ listed as partial.
 ## The clock
 
 Imports, commissions, searches, and venture days all resolve when world
-time advances (any worldTime clock), on the GM's client — or the **Process
-due work** button on the Trade tab, which the Judge always has and an owner
-has while something of theirs is pending.
+time advances (any worldTime clock), on the GM's client. The **Catch up** button in
+the place sheet's header settles what came due while no Judge was connected.
 
 While a Judge is connected, a market's own lists (its log, goods ledger, import
 orders, commissions, searches and venture days) are written on the Judge's

@@ -49,35 +49,6 @@ export function buildMacros() {
 ${guard("Open Storage Manager", "location", "openStorageManager")}
 api.openStorageManager();`,
     ),
-    // Refuses a character, matching the storage manager's own Enable dialog.
-    // See docs/location/DECISIONS.md, "Storage can be turned off again".
-    macro(
-      "Enable Storage Here",
-      "icons/svg/village.svg",
-      `// Let the selected place, cart or stronghold hold goods for people, if you own it.
-${guard("Enable Storage Here", "lib", "storage?.setProvider")}
-const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).", { console: false });
-if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".", { console: false });
-if (actor.isToken) return ui.notifications.warn("Link the token to its actor first — an unlinked token cannot hold goods.", { console: false });
-if (actor.type === "character") return ui.notifications.warn(actor.name + " is a character, not a place. Use the storage manager's Create Vault for a personal vault, or select a cart, wagon or stronghold.", { console: false });
-await api.storage.setProvider(actor, true);
-ui.notifications.info(actor.name + " can now hold goods for people.");`,
-    ),
-    macro(
-      "Disable Storage Here",
-      "icons/svg/village.svg",
-      `// Stop the selected place holding goods, once it holds none, if you own it.
-${guard("Disable Storage Here", "lib", "storage?.setProvider")}
-const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).", { console: false });
-if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".", { console: false });
-if (!api.storage.isProvider(actor)) return ui.notifications.warn(actor.name + " is not holding goods for anyone.", { console: false });
-const held = api.storage.storedItems(actor).length;
-if (held) return ui.notifications.warn(actor.name + " still holds " + held + " stored item(s). Return them to their owners first — the storage manager has a button for it.", { console: false });
-await api.storage.setProvider(actor, false);
-ui.notifications.info(actor.name + " is no longer a place that holds goods.");`,
-    ),
     macro(
       "My Stored Goods",
       "icons/svg/coins.svg",

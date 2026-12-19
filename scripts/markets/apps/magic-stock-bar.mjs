@@ -77,11 +77,9 @@ export function bindStockBar(sheet) {
     sheet._magicMonth = month;
     run(roll(sheet));
   }
-  const bar = element.querySelector("[data-magic-stock]");
-  if (!bar) return;
   /** @type {(selector: string, change: (value: string) => Promise<unknown>) => void} */
   const on = (selector, change) => {
-    bar.querySelector(selector)?.addEventListener("change", (event) => {
+    element.querySelector(selector)?.addEventListener("change", (event) => {
       event.stopPropagation();
       run(change(/** @type {HTMLInputElement} */ (event.target).value));
     });
@@ -92,7 +90,7 @@ export function bindStockBar(sheet) {
     sheet.render();
   });
   on("[data-stock-divisor]", (value) => place.update({ "system.market.goods.magicStock.divisor": value === "" ? null : Math.max(1, Math.floor(Number(value) || 1)) }));
-  bar.querySelector("[data-stock-roll]")?.addEventListener("click", () => {
+  element.querySelector("[data-stock-roll]")?.addEventListener("click", () => {
     run(roll(sheet, { force: true }));
   });
 }

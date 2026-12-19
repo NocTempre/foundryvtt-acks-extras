@@ -1,25 +1,6 @@
 <div class="acks-extras-markets-trade">
   <div class="acks-extras-markets-toolbar">
     {{> "modules/acks-extras/templates/markets/trade-picker.hbs"}}
-    {{#if tradeCanProcess}}
-    <button type="button" class="acks-location-btn" data-action="processImports"
-            data-tooltip="{{localize 'ACKS-MARKETS.imports.processNowHint'}}">
-      <i class="fas fa-rotate"></i> {{localize "ACKS-MARKETS.imports.processNow"}}
-    </button>
-    {{/if}}
-    {{#if isGM}}
-    <button type="button" class="acks-location-btn {{#if playersSeeDemand}}active{{/if}}" data-action="togglePlayersSeeDemand"
-            data-tooltip="{{localize 'ACKS-MARKETS.trade.playersSeeDemandHint'}}">
-      <i class="fas fa-eye"></i> {{localize "ACKS-MARKETS.trade.playersSeeDemand"}}:
-      {{#if playersSeeDemand}}{{localize "ACKS-MARKETS.on"}}{{else}}{{localize "ACKS-MARKETS.off"}}{{/if}}
-    </button>
-    {{/if}}
-    {{#if gateToll.canSet}}
-    <button type="button" class="acks-location-btn {{#if gateToll.city}}active{{/if}}" data-action="toggleGateToll"
-            aria-label="{{gateToll.aria}}" data-tooltip-text="{{gateToll.tip}}">
-      <i class="fas fa-archway"></i> {{gateToll.label}}
-    </button>
-    {{/if}}
   </div>
 
   <div data-venture-desk>

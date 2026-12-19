@@ -140,7 +140,7 @@ item on its sheet yourself. **Add a place** also takes a cart, a stronghold or
 any other actor that is not a character. The manager lists every place that
 holds goods, empty or not, and only those are offered under **Move to**. A
 place that holds goods is kept when **Clean up empty locations** clears empty
-places at world start; **Disable Storage Here** turns it off again.
+places at world start; **Stop holding goods** on the Storage tab turns it off again.
 
 ![](../releases/v11.14.2/location-storage-off.png)
 
@@ -280,8 +280,8 @@ place — a wagon, a stronghold, an inn — that anyone with access can reach.
 
 ## Add a market
 
-Most places have no market. **Add a market**, in the place sheet's header or on
-its **Settings** tab, creates one, and six extra tabs appear: **Recruitment**,
+Most places have no market. **Add a market**, on the place sheet's
+**Settings** tab, creates one, and six extra tabs appear: **Recruitment**,
 **Henchmen**, **Mercenaries**, **Specialists**, **Trade** and **Ventures**.
 
 **Remove the market**, on the same Settings tab, removes the data with it,
@@ -313,13 +313,10 @@ Who holds the town can matter too: see
 ## Macros
 
 The **ACKS Extras Macros** compendium (Compendium Packs sidebar tab) carries
-four storage macros.
+two storage macros.
 
 - **Open Storage Manager** opens the storage manager: every place you own
   that holds goods, whose the goods are, and the controls to move them.
-- **Enable Storage Here** and **Disable Storage Here** turn storage on or off
-  for the selected place, cart or stronghold, where you own it. Disabling refuses while
-  the place still holds anyone's goods.
 - **My Stored Goods** opens your character's sheet on its Storage tab, which
   lists what you have in storage and where.
 
@@ -360,5 +357,4 @@ out. Nothing was taken; try again once the Judge is connected.
 **My character has no vault.** Deleting one does not regenerate it. A GM makes a
 new one with **Storage manager → Give a character a vault**.
 
-A character is who leaves goods, not a place: **Enable Storage Here** refuses a
-character and points at the vault instead.
+A character is who leaves goods, not a place: give a character a vault instead.

@@ -704,3 +704,11 @@ The importer's ruling is "2026-12-10 — The magic-item tables are RollTables of
 **Rejected.** Keeping a RollTable export for a table that has a codec, which would be a second copy of a table that is its own document.
 
 **Cost.** A Judge who dropped a hand-made RollTable on a Browser row to override a table can no longer: edit the table's own sheet in the compendium, or drop a JSON page.
+
+## 2026-12-19 — One Catch up button, and a place's switches on its Settings tab
+
+The owner, 2026-12-19, on the audit of the place sheet's buttons and macros: "Accept all those recommendations".
+
+**Ruled.** The sheet's header has one Catch up button, which settles hiring and trade; it replaces Process time and both Process due work buttons, and a macro does the same at every market. Gone: Reload, Advance 1 week (superseding that row of the seat ruling above), the header's Add a market, a gate's Enter button (its market link opens the Ventures tab), and the macros Enable and Disable Storage Here. The Storage tab turns storage off as well as on. The market's switches are on the Settings tab.
+
+**Cost.** A Judge who skipped a week from a market's header uses the calendar.

@@ -939,7 +939,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
   // Rolling REPLACES the whole shared market, so never roll while the
   // availability tables are unloaded — that would persist an empty market
   // over a full one. Keep the existing market intact and retry on the next
-  // process (the Reload button forces it). See docs/henchmen/DECISIONS.md,
+  // process. See docs/henchmen/DECISIONS.md,
   // "A month roll never fires against an unloaded table registry".
   // The same holds with the tables loaded but the arrival shares not
   // imported: a rolled month with no week to arrive in would persist an
@@ -1178,28 +1178,6 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
     });
   }
   return { changed, arrived: [...arrivals.values()].reduce((s, n) => s + n, 0), deferred, arrivals };
-}
-
-/**
- * Recover a market that reads empty because the in-memory table registry
- * lost the persisted ruledata (a reload / GM change / module update can leave
- * it without it), not because the market is genuinely empty. Re-mirrors the
- * persisted data back into the registry so a re-render shows the existing
- * market again. Never rolls or regenerates — that stays processLocation's
- * job. Client-local and side-effect-free on the location (no write), so any
- * viewer may run it.
- *
- * @returns {Promise<{reloaded: object|null, tablesPresent: boolean}>}
- */
-export async function reloadMarket() {
-  const svc = globalThis.acksExtras?.lib?.services?.get?.("ruledata-import");
-  let reloaded = null;
-  try {
-    reloaded = (await svc?.reload?.()) ?? null;
-  } catch (error) {
-    console.warn(`${MODULE_ID} | ruledata reload failed`, error);
-  }
-  return { reloaded, tablesPresent: hasDoc("availability") || present("availability") };
 }
 
 /**
