@@ -349,7 +349,7 @@ const TYPE_FIELDS = {
   ignite: ["appliesTo", "lasts", "rounds", "endsOn", "reversed"],
   economic: ["amount", "unit", "period"],
   capability: ["frequency", "restriction"],
-  damage: ["appliesTo", "roll", "damage", "value", "max", "saveEffect", "delivery", "extraordinary", "recur", "recurAt", "recurSave", "recurTarget", "exemptSizeFrom", "exemptSizeOver", "reversed"],
+  damage: ["appliesTo", "roll", "damage", "value", "max", "saveEffect", "delivery", "extraordinary", "lasts", "rounds", "recur", "recurAt", "recurSave", "recurTarget", "exemptSizeFrom", "exemptSizeOver", "reversed"],
   heal: ["appliesTo", "healKind", "roll", "value", "max", "saveEffect", "reversed"],
   summon: ["summonFormat", "ref", "amount", "value", "control", "controlEnd"],
   control: ["appliesTo", "control"],

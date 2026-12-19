@@ -363,6 +363,7 @@ export function createSpellSheet(Base) {
         areaMeasure: vocabChoices("areaMeasure"),
         saveCategory: vocabChoices("saveCategory"),
         saveEffect: vocabChoices("saveEffect"),
+        saveKind: vocabChoices("saveKind"),
         corruptionKind: vocabChoices("corruptionKind"),
       };
       // The Corruption control draws on an invocation; the imported gnosis prose is read only then, and a world with no gnosis tables reads none.

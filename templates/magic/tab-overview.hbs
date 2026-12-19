@@ -361,6 +361,12 @@
       </div>
     </div>
     <div class="form-group">
+      <label>{{localize "ACKS-MAGIC.overview.saveKind"}}</label>
+      <div class="form-fields">
+        <select name="{{x}}.save.kind">{{selectOptions choices.saveKind selected=extras.save.kind blank=none}}</select>
+      </div>
+    </div>
+    <div class="form-group">
       <label>{{localize "ACKS-MAGIC.overview.saveEffect"}}</label>
       <div class="form-fields">
         <select name="{{x}}.save.effect">{{selectOptions choices.saveEffect selected=extras.save.effect blank=none}}</select>

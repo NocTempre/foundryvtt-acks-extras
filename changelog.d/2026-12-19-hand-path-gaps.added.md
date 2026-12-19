@@ -1,6 +1,7 @@
 - Fields an import fills can now be set by hand too, for a Judge who makes their own. All are on the item's own sheet (Items sidebar tab → open the item):
   - a weapon's damage type, and whether its damage is extraordinary; a belt or quiver's carrying device and what it counts as when loaded (Construction);
   - an ability's effect as a level table, the throw a row acts on, and a throw's key (Mechanics tab → a row's or a throw's own window);
+  - how a spell's save is rolled (Overview tab), and how long a damage effect lasts (its own window);
   - a class's book, cleaves per round, the level of each listed spell and what a starting package adds in coin; a race's book, languages and place in a class build;
   - a kit's troop type, armour class, damage, movement, morale and note (a bundle → Kit);
   - a trap's and a variation's name and picture.

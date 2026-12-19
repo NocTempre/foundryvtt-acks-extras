@@ -14900,6 +14900,7 @@
   "ACKS-MAGIC.overview.beholdingHint": "Tick where the entry says the target must be beheld.",
   "ACKS-MAGIC.overview.save": "Saving throw",
   "ACKS-MAGIC.overview.saveCategory": "Category",
+  "ACKS-MAGIC.overview.saveKind": "Rolled as",
   "ACKS-MAGIC.overview.saveEffect": "A passed save",
   "ACKS-MAGIC.overview.perTarget": "Rolled per target",
   "ACKS-MAGIC.overview.saveModifier": "Modifier",
