@@ -155,34 +155,26 @@ export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));
 }
 
+/** The rows of `indexRows` and `actorRows`, for the documents named `documentName`. */
+const typeRows = (page, documentName, type, fields) => page.evaluate(async ([name, kind, paths]) => {
+  const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
+  const rows = game.collections.get(name).filter((d) => d.type === kind).map((d) => row(d._source, d.uuid, null));
+  for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === name)) {
+    for (const e of await pack.getIndex({ fields: ["type", ...paths] })) if (e.type === kind) rows.push(row(e, e.uuid, pack.collection));
+  }
+  return rows;
+}, [documentName, type, fields]);
+
 /**
  * Every Item of `type` the world holds, in its Items directory (`pack` null) and
  * in each world Item pack (`pack` its collection id), as `{ uuid, name, pack, at }`,
  * where `at` maps each stored path in `fields` to its value or null. It finds
  * which entry carries a figure without opening every pack's sheets.
  */
-export function indexRows(page, type, fields = []) {
-  return page.evaluate(async ([kind, paths]) => {
-    const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
-    const rows = game.items.filter((i) => i.type === kind).map((i) => row(i._source, i.uuid, null));
-    for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === "Item")) {
-      for (const e of await pack.getIndex({ fields: ["type", ...paths] })) if (e.type === kind) rows.push(row(e, e.uuid, pack.collection));
-    }
-    return rows;
-  }, [type, fields]);
-}
+export const indexRows = (page, type, fields = []) => typeRows(page, "Item", type, fields);
 
 /** Every Actor of `type` the world holds, in its Actors directory and in each world Actor pack, as `indexRows` gives Items. */
-export function actorRows(page, type, fields = []) {
-  return page.evaluate(async ([kind, paths]) => {
-    const row = (src, uuid, pack) => ({ uuid, name: src.name, pack, at: Object.fromEntries(paths.map((p) => [p, foundry.utils.getProperty(src, p) ?? null])) });
-    const rows = game.actors.filter((a) => a.type === kind).map((a) => row(a._source, a.uuid, null));
-    for (const pack of game.packs.filter((p) => p.metadata.packageType === "world" && p.documentName === "Actor")) {
-      for (const e of await pack.getIndex({ fields: ["type", ...paths] })) if (e.type === kind) rows.push(row(e, e.uuid, pack.collection));
-    }
-    return rows;
-  }, [type, fields]);
-}
+export const actorRows = (page, type, fields = []) => typeRows(page, "Actor", type, fields);
 
 /** @typedef {{ uuid: string, documentName: string, name?: string, content?: string }} Named a world document, as `tagged` reads one */
 
