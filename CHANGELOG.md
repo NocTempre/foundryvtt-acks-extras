@@ -2,6 +2,61 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.19
+
+### Upgrading
+
+- **Import again to fill the new market figures.** With the Revised Rulebook, the Judges Journal and the Treasure Tome connected, a GM runs **Import everything** (Settings tab → Game Settings → ACKS II — Extras → Manage imports, Import tab), then runs the magic items again from the Rebuild tab so that potions and scrolls are known as such. Until then spellcasting services, magic item commissions, the monthly magic stock and haggling over precious merchandise lack their figures; everything else works as before.
+
+### Added
+
+- The scene's ID now shows, with a copy button, under its navigation name (Scenes sidebar tab → right-click a scene → Configure → Basics → Scene ID), so a clue, a scene link or a macro can name the scene without hunting for it.
+- **Compact tabs:** each player may draw the tabs of this module's windows as icons, so a place's thirteen tabs fit on one row. The open tab keeps its name, a count stays beside its icon, and the others show their names when you hover over them. Turn it on in Settings tab → Game Settings → ACKS II — Extras → Compact tabs.
+- The importer links to where each book is sold: a book that is neither on the server nor read in the world has a **Buy here** button beside Connect… and Add to server (Compendium Packs tab → ACKS II — Extras → Macros → ACKS Extras Macros → ACKS Extras → Your Books → **Your ACKS Books (this seat)** → Books tab → Not connected). A new **Coming soon** group at the foot of the same tab lists books made for ACKS that cannot be imported yet, Autarch's and third parties', with their Import button stamped Coming Soon.
+- A magic item can be commissioned from a spellcaster (JJ 131): a place's
+  sheet → Trade tab → the hammer on a magic item. The material and component
+  costs are paid at once, the item takes as long as the caster's research does
+  (RR 388), and a throw at the end makes it or loses it; the research cost is
+  taken when it is made. Import the Revised Rulebook and the Judges Journal
+  again to fill the figures, and the magic items again (with the books that
+  print them connected), so that a potion or scroll is known as one and a
+  lesser caster can make it.
+- A market can roll the magic items it has for sale each month and list only those (Actors sidebar → a market place → Trade → the Magic items shelf → Magic items). Its owner picks whether unsold items stay or go when the month turns and what share of the market to count, and may roll again. The counts by type and market class are read from the Judge's Treasure Tome (TT 27); run the Rules tables import again (Settings tab → Game Settings → ACKS II — Extras) to read them. A market left on "Any item, by its price" sells as before.
+- Actors sidebar → New market makes a place with a market and opens its Settings tab, its market class left for its maker to set.
+- A buyer can ask a market for all its scarce goods at once (Actors sidebar → a market place → Trade → Ask for scarce goods). Every good with only a chance of being in town (RR 124) is rolled for the buyer's party, the answers stand for the month, and what is not there leaves the list. A good bought without asking is rolled as it is bought, as before.
+- A market sells spellcasting (RR 172-173). A place's sheet → Trade tab →
+  Spellcasting shows how many castings of each kind and level are left today;
+  a click hires one, or has a spell made perpetual for a fee each month, which
+  is taken from the buyer as the months pass. A caster there can sell their own
+  castings for a day. The figures come from the Judge's own book, so import the
+  Revised Rulebook again to fill them.
+
+### Changed
+
+- Rule tables: three figures that were one JSON value are now two integer columns each, so a Judge edits them as two numbers. They sit in the compendium ACKS Extras — Rules Tables (Compendium Packs tab, then the document's folder, then the table): the hireling displacement of the common slaves table and the mercenary displacement of the soldier rules in the slavery folder, and the outnumber ratio of the beastman trait rules in the monsters folder. Re-running **Import everything** (Settings tab → Game Settings → ACKS II — Extras → Manage imports, Import tab) writes the new columns over the old ones, and holds a row you edited.
+- Importer: an adventure book's people, pregenerated characters, legacy stat blocks and roll tables are read through the same entry read as the monsters. A roll table, and a person or legacy block that imports as a stat block rather than as a character, now records the page it was read from (Settings tab → Game Settings → ACKS II — Extras → Manage imports, Import tab; the actors and roll tables it writes); a person imported as a character keeps the record it had. Importing a monster or a person from a book that cannot be read now warns that the book could not be read, where it raised an error only the console showed, and a picture that cannot be read raises a warning in the sidebar notices in place of a console line. Apply Stats (a selected monster token, or an open monster sheet) reads a person, a legacy block or a pregenerated character the same way.
+- Scene search: the assign picker has room. In The scene window (a party sheet's Dungeon tab → Search here, or a fight-over card's Search the scene), pressing **+ Assign** on an entry's check widens that entry across the whole of What is here and lists the party side by side, each member's button full width with the reason a member cannot take the check under it.
+- Markets: a place's Trade tab (Actors sidebar tab, open the place, Trade tab) is a shop you browse. Goods are grouped by kind with a count for each, found by name, sorted by name or cost, and those the market has none of are left out until **Show out of stock** is ticked. The buyer's coin on hand shows beside them, and an item's name opens a window with its picture, cost, availability, weight and description. The place sheet's tabs wrap onto more rows when the window is narrow.
+- Haggling over merchandise (Actors sidebar → a market place → Ventures → Arbitrage → a solicited good → Haggle) is kept for that character and good until the month turns, as RR 376 has it: an agreed step, a concession to accept or decline, talks that go on, or a merchant who will not deal. Re-run the Rules tables import (Settings tab → Game Settings → ACKS II — Extras) to haggle over precious merchandise, whose merchants' Will is now read.
+- **Icons in the market:** every shelf in a place's Trade tab, and every trade good in its Ventures tab, has an icon. They come from the Game-icons.net module where it is on, and from Foundry's own set where it is not.
+- A market receipt in the Chat tab names its market and has an Open market button for a seat that may open it. Receipts still go only to the Judges and the owners of the character who traded.
+- A place sheet's market controls are fewer. **Catch up** (a place sheet's header) settles everything that has come due at the market, hiring and trade alike, and replaces Process time and both Process due work buttons; the macro **Catch Up Every Market** (Compendium Packs tab, ACKS Extras Macros) replaces Process Recruitment Time Now. The Masterwork contact, Players see demand, gate toll and magic stock switches are on the sheet's Settings tab. A gate's market link (Contents tab) opens the market on its Ventures tab, and the Enter button beside it is gone. **Stop holding goods** (Storage tab) turns a place's storage off.
+- A market's Ventures tab (Actors sidebar → a market place → Ventures) holds the whole venture in one page: the entry form with its gate charge, the visit's figures, and two views, Arbitrage to solicit, haggle over and trade each good from its own row, and Demand for what the trader knows, where the Judge types, steps or pins a figure. The Enter, Trade merchandise and Set demand dialogs are gone, and `acksExtras.markets.openVentureTradeDialog` with them.
+
+### Removed
+
+- A place sheet's header no longer carries Reload (its tables load as the sheet draws), Advance 1 week, or a second Add a market (it is on the Settings tab). The macros Enable Storage Here and Disable Storage Here are gone: use the place sheet's Storage tab, or the storage manager for a cart or a stronghold. A copy already in your world keeps working.
+
+### Fixed
+
+- Apply Stats (a selected monster token, or an open monster sheet) on a monster imported from an adventure book's older-format stat block now writes the figures that import writes: the block's movement rate, its morale and its attacks line, which it used to leave as they were.
+- Rules tables: a command that reads the research, gnosis or magic-item tables now loads them first and says so when they did not load, in place of reading them blank. A research project's actions and the daily credit of its posted days (a location's Research tab), a character's power gain, spend and undo (the character sheet's power chip), the Blood sacrifice window's Sacrifice button, a gnostic cast's throw and the Purify press (the casting strip) load the research and gnosis tables, and Identify (a market's Magic panel) and a magic item's trade load the magic-item tables. A power chip loads nothing for a character it does not draw.
+- The party sheet's dungeon turns (Delve mode) count a fight by its rounds when the party token is on the fight's scene and not in the combat tracker: one round of the clock for each combat round, and moving the token spends nothing until the fight ends. Each move used to be billed as exploration, so a full dungeon turn passed every few combat rounds. A fight left running on the scene keeps the clock on its rounds until it is ended.
+- A commissioned henchman search (a place sheet, Recruitment tab, the posting window's Commissioned search box) first rolls once a full month of search fees has run, instead of at once with the better odds (JJ 119). A magic item can no longer be commissioned from a craftsman at craft wages (a place sheet, Trade tab, the hammer on a good's row); JJ 131 gives that work to spellcasters.
+- A market report written before reports stored the names of their goods shows those names when it opens; it used to show the good's internal key until the window was drawn again.
+- The `/recruit` chat command works again, and opens a place that has a market. Foundry had been answering that it is not a valid command.
+- Imported Rules Tables (the module settings' Open Ruledata Browser button): View, Edit and Export load a table before they read it, and a table nothing has supplied opens as an empty one. View and Edit used to do nothing on either, and Export wrote a blank page for a table not read yet that session. A table that cannot be loaded now says so.
+
 ## 2026.12.17
 
 ### Upgrading

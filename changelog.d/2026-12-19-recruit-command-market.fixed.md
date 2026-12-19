@@ -1,1 +1,0 @@
-- The `/recruit` chat command works again, and opens a place that has a market. Foundry had been answering that it is not a valid command.

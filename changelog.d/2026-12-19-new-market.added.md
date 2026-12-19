@@ -1,1 +1,0 @@
-- Actors sidebar → New market makes a place with a market and opens its Settings tab, its market class left for its maker to set.

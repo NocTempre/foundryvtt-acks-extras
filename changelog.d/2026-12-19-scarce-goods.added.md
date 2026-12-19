@@ -1,1 +1,0 @@
-- A buyer can ask a market for all its scarce goods at once (Actors sidebar → a market place → Trade → Ask for scarce goods). Every good with only a chance of being in town (RR 124) is rolled for the buyer's party, the answers stand for the month, and what is not there leaves the list. A good bought without asking is rolled as it is bought, as before.

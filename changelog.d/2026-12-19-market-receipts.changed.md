@@ -1,1 +1,0 @@
-- A market receipt in the Chat tab names its market and has an Open market button for a seat that may open it. Receipts still go only to the Judges and the owners of the character who traded.

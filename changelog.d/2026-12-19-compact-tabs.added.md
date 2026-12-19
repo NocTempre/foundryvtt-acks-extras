@@ -1,1 +1,0 @@
-- **Compact tabs:** each player may draw the tabs of this module's windows as icons, so a place's thirteen tabs fit on one row. The open tab keeps its name, a count stays beside its icon, and the others show their names when you hover over them. Turn it on in Settings tab → Game Settings → ACKS II — Extras → Compact tabs.
