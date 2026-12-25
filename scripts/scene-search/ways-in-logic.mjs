@@ -1,7 +1,7 @@
 /**
  * The ways into a scene search on plain data, Foundry-free: which party a
  * fight's record belongs to, and what a press of Search the scene (the
- * fight-over card) or Search here (the Dungeon tab) should do. `ways-in.mjs`
+ * fight-over card) or Search here (the Turn plan tab) should do. `ways-in.mjs`
  * is the Foundry side.
  */
 import { WAYS_REFUSAL } from "./constants.mjs";

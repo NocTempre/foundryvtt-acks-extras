@@ -759,6 +759,21 @@ async function applySavedRecord(ctx) {
   return { ...written, saved };
 }
 
+/**
+ * What helps or moves a creature: the record of `applyIgnite` on a recipient, who makes no save, and that of `applySavedRecord` on a target.
+ * A moving that is over at once writes nothing; its entry says whether the save avoided it.
+ * @param {{keyed: {row: {lasts?: string, appliesTo?: string}}, card: {save: Parameters<typeof saveFractionOf>[1]}, resist: Parameters<typeof saveFractionOf>[2], base: object}} ctx
+ * @returns {Promise<Record<string, unknown>>}
+ */
+async function applyCarried(ctx) {
+  const { row } = ctx.keyed;
+  if (row.lasts === "instant") {
+    const { fraction, saved } = row.appliesTo === "target" ? saveFractionOf(row, ctx.card.save, ctx.resist) : { fraction: 1, saved: null };
+    return { ...ctx.base, state: "applied", saved, fraction, recordIds: [] };
+  }
+  return row.appliesTo === "target" ? applySavedRecord(ctx) : applyIgnite(/** @type {Parameters<typeof applyIgnite>[0]} */ (/** @type {unknown} */ (ctx)));
+}
+
 /** The statuses a bearer already holds from one row of one cast: what a recurring failed save does not write twice. */
 function heldFromRow(actor, castId, rowKey) {
   const held = new Set();
@@ -887,6 +902,9 @@ async function applyDispel(ctx) {
 /** The appliers of the record family: one record on the recipient, timed by the row's own `lasts`. */
 const RECORDING = Object.freeze({ apply: applyIgnite, check: (keyed, e, world) => checkRounds(keyed.row, e, world) });
 
+/** The appliers of what helps or moves a creature. */
+const CARRYING = Object.freeze({ ...RECORDING, apply: applyCarried });
+
 /** The appliers of a record a saving throw may spare its target. */
 const SAVED_RECORDING = Object.freeze({ ...RECORDING, apply: applySavedRecord });
 
@@ -903,8 +921,9 @@ const APPLIERS = Object.freeze({
   light: RECORDING,
   dispel: Object.freeze({ ...RECORDING, apply: applyDispel }),
   createObject: RECORDING,
-  capability: RECORDING,
-  movement: RECORDING,
+  capability: CARRYING,
+  movement: CARRYING,
+  teleport: CARRYING,
   sense: RECORDING,
   wall: RECORDING,
   afflictionDelay: RECORDING,

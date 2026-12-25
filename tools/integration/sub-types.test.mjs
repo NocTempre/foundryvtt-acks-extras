@@ -23,6 +23,7 @@ const FILES = {
     magicType: () => import("../../scripts/classes/magic-type-data.mjs"),
     trap: () => import("../../scripts/formation/data/trap-data.mjs"),
     hazard: () => import("../../scripts/formation/data/hazard-data.mjs"),
+    door: () => import("../../scripts/formation/data/door-data.mjs"),
     variation: () => import("../../scripts/equipment/data/variation-data.mjs"),
     merchandise: () => import("../../scripts/markets/data/merchandise-data.mjs"),
     marketReport: () => import("../../scripts/markets/data/report-data.mjs"),

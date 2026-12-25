@@ -41,7 +41,7 @@
       "space": "ax3.special45u",
       "parent": "ax3.special45u"
     },
-    "occupantRefs": {"0": "mm.crocodileGiant"}
+    "occupantNotes": {"0": [237, 317]}, "occupantRefs": {"0": "mm.crocodileGiant"}
   },
   {
     "id": "ax3.special45u-2",

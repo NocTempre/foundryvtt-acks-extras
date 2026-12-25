@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * The Base part of the party sheet: who keeps the base, what is left there and
- * who has gone back for something. Drawn on the Dungeon tab always, and on any
+ * who has gone back for something. A tab in a delve always, and on any
  * other while a base stands or somebody is still away.
  */
 import { STONE, stackCountOf, sumWeight6 } from "../lib/item-model.mjs";
@@ -80,6 +80,19 @@ function rationDays(keepers, place) {
   return Math.floor(food / bodies + EPSILON);
 }
 
+/** @type {(party: Party) => boolean} */
+const inDelve = (party) => !["journey", "settlement"].includes(party.travel?.mode ?? "");
+
+/**
+ * Whether the party sheet has a Base page: always in a delve, elsewhere while a base stands or somebody keeps one.
+ * @param {unknown} party a `Party`
+ * @returns {boolean}
+ */
+export function baseShown(party) {
+  const formation = /** @type {Party|null} */ (party);
+  return formation !== null && (inDelve(formation) || Boolean(baseOf(formation)) || awayOf(formation).length > 0);
+}
+
 /**
  * @param {unknown} party a `Party`
  * @returns {object|null} null where the tab draws no Base part
@@ -88,8 +101,7 @@ export function baseView(party) {
   const formation = /** @type {Party} */ (party);
   const base = baseOf(formation);
   const away = awayOf(formation);
-  const delve = !["journey", "settlement"].includes(formation.travel?.mode ?? "");
-  if (!base && away.length === 0) return delve ? { stands: false, canSetUp: Boolean(getPartyToken(formation)) } : null;
+  if (!base && away.length === 0) return inDelve(formation) ? { stands: false, canSetUp: Boolean(getPartyToken(formation)) } : null;
 
   const keepers = away.filter((member) => !member.base?.errand).map(keeperOf);
   const errands = away.flatMap((member) => {

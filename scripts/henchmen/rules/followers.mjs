@@ -1,6 +1,6 @@
 /** Follower rules (RR 334-337): what the follower roll reads from the import; null where not imported. */
 import { optCite } from "./tables.mjs";
-import { optTable } from "../../lib/tables.mjs";
+import { bandDie, bracketRow, optTable } from "../../lib/tables.mjs";
 
 /** The class level at which followers begin to arrive (RR 334); null where not imported. */
 export function arrivalLevel() {
@@ -114,4 +114,35 @@ export function troopTablesOpen(row, options, isGM) {
   if (isGM) return new Set(["", ...options.map((o) => o.id)]);
   const linked = (row.troopTables ?? []).filter((id) => options.some((o) => o.id === id));
   return new Set(linked.length ? linked : [""]);
+}
+
+/**
+ * One roll on a troop table, with the die its own bands reach; null where the
+ * table is not imported or its bands reach none.
+ * @param {string} tableId
+ * @param {(formula: string) => Promise<number>} throwOne
+ * @returns {Promise<{die: string, total: number, type: string}|null>}
+ */
+export async function rollTroopType(tableId, throwOne) {
+  const { tables = {} } = /** @type {{tables?: Record<string, {type?: string}[]>}} */ (optTable("followers", "troopTypeTables") ?? {});
+  const rows = tables[tableId];
+  const die = bandDie(rows);
+  if (!rows || !die) return null;
+  const total = await throwOne(die);
+  return { die, total, type: bracketRow(rows, total)?.type ?? "?" };
+}
+
+/**
+ * The kind of troops that follow a leader of a class (RR 334), one roll on the
+ * first table the class links; null where nothing is imported.
+ * @param {string} className as the sheet spells it
+ * @param {(formula: string) => Promise<number>} throwOne
+ * @returns {Promise<string|null>}
+ */
+export async function platoonAnswer(className, throwOne) {
+  const { rows = [] } = /** @type {{rows?: {class?: unknown}[]}} */ (optTable("followers", "followersByClass") ?? {});
+  const name = className.toLowerCase();
+  const row = rows.find((r) => name.includes(String(r.class).toLowerCase())) ?? rows.find(grantsTroops);
+  const { selected } = troopTableChoice(row ?? null, troopTableOptions(optTable("followers", "troopTypeTables")));
+  return selected ? (await rollTroopType(selected, throwOne))?.type ?? null : null;
 }

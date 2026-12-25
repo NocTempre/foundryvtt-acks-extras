@@ -21,9 +21,12 @@ import { htmlText } from "../../lib/secrets.mjs";
 import { registerHandler, relayToGM, senderOwns } from "../../lib/sockets.mjs";
 import { makeLoc, tenths } from "../../lib/util.mjs";
 import { drawDay, fighter, openingOdds, someone, tableOf, throwOn } from "./draw.mjs";
-import { countBout } from "./record.mjs";
+import { countBout, fighterAt, isFallen, markFallen, recordOf } from "./record.mjs";
 import { boutOver } from "../school/store.mjs";
-import { LEAST, SIDES, chanceOf, handedBack, houseSide, otherSide, roomToBet, roundsToWin, settled } from "./logic.mjs";
+import { LEAST, SIDES, chanceOf, handedBack, houseSide, membersOf, otherSide, roomToBet, roundsToWin, settled, unfought } from "./logic.mjs";
+import { isOpen } from "./crowd-logic.mjs";
+import { heldLess } from "./sponsor-logic.mjs";
+import { teach, worthOfBeating } from "./ring-xp.mjs";
 
 /** @typedef {import("./fields.mjs").Games} Games */
 /** @typedef {import("./fields.mjs").GamesPlace} GamesPlace */
@@ -32,7 +35,8 @@ import { LEAST, SIDES, chanceOf, handedBack, houseSide, otherSide, roomToBet, ro
 /** @typedef {{ok: boolean, reason?: string}} Answer */
 /** @typedef {{placeUuid: string, boutId: string, actorUuid: string, side: string, stake: number, requestUserId?: string | null}} BetAsk */
 /** @typedef {{placeUuid: string, listId: string, actorUuid: string, requestUserId?: string | null}} EntryAsk */
-/** @typedef {{winner?: string, fix?: number, oddsA?: number, oddsB?: number}} Ruling figures a Judge put in the press's place */
+/** @typedef {{winner?: string, fix?: number, oddsA?: number, oddsB?: number, xp?: {a: number | null, b: number | null}, famed?: boolean}} Ruling figures a Judge put in the press's place: `xp` is what each side's win teaches, `famed` that the winner earned a nickname */
+/** @typedef {{uuid: string, repute: "good" | "bad"}} Renown a fighter who earned a nickname, and how it is meant */
 /** @typedef {{names: string, stake: number, back: number}} Told */
 
 const GAMES_PREFIX = `${LANG_PREFIX}.games`;
@@ -66,7 +70,7 @@ export const writeGames = (place, patch) => place.update(/** @type {Actor.Update
  * @param {(games: Games) => Promise<T>} work
  * @returns {Promise<T>}
  */
-const act = (place, work) => /** @type {Promise<T>} */ (inTurn(place.uuid, () => work(storedGames(place))));
+export const act = (place, work) => /** @type {Promise<T>} */ (inTurn(place.uuid, () => work(storedGames(place))));
 
 /**
  * Two names of one contest.
@@ -89,14 +93,27 @@ async function refund(bets) {
 }
 
 /**
- * Take contests off the card, their open bets handed back.
+ * Hand a sponsor back what it paid for contests that never came to be fought.
+ * @param {Bout[]} bouts
+ */
+async function unspent(bouts) {
+  for (const { sponsor, paid } of bouts) {
+    const purse = paid > 0 ? fighterAt(sponsor) : null;
+    if (purse) await grantGold(/** @type {never} */ (purse), paid, { gate: false });
+  }
+}
+
+/**
+ * Take contests off the card, their open bets handed back and an unfought one's cost to its sponsor.
  * @param {GamesPlace} place
  * @param {(bout: Bout) => boolean} which
  */
 export const takeOff = (place, which) => act(place, async (games) => {
   const gone = new Set(games.card.filter(which).map((bout) => bout.id));
   await refund(games.bets.filter((bet) => gone.has(bet.bout) && !bet.done));
-  await writeGames(place, { card: games.card.filter((bout) => !gone.has(bout.id)), bets: games.bets.filter((bet) => !gone.has(bet.bout)) });
+  const unheld = games.card.filter((bout) => gone.has(bout.id) && !bout.winner && bout.cost > 0);
+  await unspent(unheld);
+  await writeGames(place, { card: games.card.filter((bout) => !gone.has(bout.id)), bets: games.bets.filter((bet) => !gone.has(bet.bout)), ...(unheld.length > 0 ? { held: heldLess(games.held, unheld.reduce((sum, { cost }) => sum + cost, 0)) } : {}) });
 });
 
 /**
@@ -112,15 +129,16 @@ export const callOff = (place, betId) => act(place, async (games) => {
 
 /**
  * Roll the day's contests in the place of the ones that stand, and tell the Judges what was thrown.
+ * One a sponsor paid for stays until it is fought, and one whose loser waits for the crowd until that is settled.
  * @param {GamesPlace} place
  */
 export async function rollDay(place) {
-  await takeOff(place, () => true);
+  await takeOff(place, (bout) => (bout.winner ? bout.losers.every(({ verdict }) => !isOpen(verdict)) : bout.cost === 0));
   await act(place, async (games) => {
     const drawing = { games, used: /** @type {Set<string>} */ (new Set()), join: joined, dice: /** @type {Roll[]} */ ([]) };
     const { drawn, wanted, short } = await drawDay(drawing);
     const card = drawn.map((bout) => ({ ...bout, id: foundry.utils.randomID(), winner: "" }));
-    await writeGames(place, { card });
+    await writeGames(place, { card: [...games.card, ...card] });
     const worth = card.reduce((sum, bout) => sum + (bout.value ?? 0), 0);
     await postToJudges({
       rolls: wanted ? [wanted] : [],
@@ -249,21 +267,54 @@ async function payOut(bout, done) {
 }
 
 /**
+ * The beaten side of a contest the crowd judges, one row for each who still lives, with the record each came in on.
+ * @param {Bout} bout
+ * @returns {import("./fields.mjs").Loser[]}
+ */
+function losersOf(bout) {
+  const side = bout[/** @type {"a" | "b"} */ (otherSide(bout.winner))];
+  if (bout.ends !== "crowd" || !side.name) return [];
+  const uuids = membersOf(side);
+  return (uuids.length > 0 ? uuids.filter((uuid) => !isFallen(uuid)) : [""]).map((uuid) => {
+    const { won, lost } = recordOf(fighterAt(uuid));
+    return { id: foundry.utils.randomID(), uuid, name: fighterAt(uuid)?.name ?? side.name, won, lost, verdict: "", maneuvers: 0, broke: false, cheated: false, other: 0 };
+  });
+}
+
+/**
+ * The winner who earned a good nickname: one a Judge says so of, or one without any who beat a fighter with one.
+ * @param {Bout} bout
+ * @param {boolean} famed
+ * @returns {Renown | null}
+ */
+function renownOf(bout, famed) {
+  const [winner, loser] = [bout.winner, otherSide(bout.winner)].map((side) => membersOf(bout[/** @type {"a" | "b"} */ (side)]));
+  const [uuid] = winner ?? [];
+  if (!uuid || winner?.length !== 1 || !fighterAt(uuid)) return null;
+  const beatFame = recordOf(fighterAt(uuid)).repute !== "good" && (loser ?? []).some((one) => recordOf(fighterAt(one)).repute === "good");
+  return famed || (automationOn("automateCrowd") && beatFame) ? { uuid, repute: "good" } : null;
+}
+
+/**
  * Decide a contest: throw or take the Judge's word, settle its bets, and post
  * the result to the table and what fed it to the Judges.
  * @param {GamesPlace} place
  * @param {string} boutId
  * @param {Ruling} [ruling]
+ * @returns {Promise<Renown | null>} a winner who earned a nickname
  */
 export const decide = (place, boutId, ruling = {}) => act(place, async (games) => {
   const found = games.card.find((one) => one.id === boutId);
-  if (!found || found.winner) return;
-  const { winner: named = "", ...figures } = ruling;
+  if (!found || found.winner) return null;
+  const { winner: named = "", xp, famed = false, ...figures } = ruling;
   const bout = { ...found, ...figures };
   // Odds a Judge changed for this throw are what it is thrown by, whatever the fighters' figures say.
   const edited = bout.oddsA !== found.oddsA || bout.oddsB !== found.oddsB;
   const { winner, rows, rolls, line } = await throwFor(bout, edited ? { ...games, shiftUuid: "" } : games, named);
+  /** @type {Bout} */
   const over = { ...bout, winner };
+  over.losers = losersOf(over);
+  const renown = renownOf(over, famed);
   const done = settled(over, games.bets);
   const run = await luck(games, done);
   // Written before any coin moves, so a second press finds it decided.
@@ -271,19 +322,33 @@ export const decide = (place, boutId, ruling = {}) => act(place, async (games) =
   const { rows: paid, prize } = await payOut(over, done);
   await countBout(over);
   await boutOver(place.uuid, over, { prizePaid: Boolean(prize) });
-  const won = over[/** @type {"a" | "b"} */ (winner)].name;
+  const [victor, beaten] = [over[/** @type {"a" | "b"} */ (winner)], over[/** @type {"a" | "b"} */ (otherSide(winner))]];
+  if (over.ends === "death" && automationOn("automateCrowd")) for (const uuid of membersOf(beaten)) await fall(uuid);
+  const worked = automationOn("automateBoutXp") ? worthOfBeating(beaten, games.xpBy) : 0;
+  const lessons = beaten.name ? await teach(victor, xp ? xp[/** @type {"a" | "b"} */ (winner)] : worked) : [];
+  const won = victor.name;
   await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({
     speaker: { alias: place.name },
     content: renderRollCard({
-      title: place.name, subtitle: over.kind, flavor: loc("wins", { name: won, other: over[/** @type {"a" | "b"} */ (otherSide(winner))].name }),
-      labels: { name: loc("bettor"), total: loc("handedBack") }, sections: paid.length ? [{ rows: paid }] : [], lines: prize ? [prize] : [],
+      title: place.name, subtitle: over.kind, flavor: loc("wins", { name: won, other: beaten.name }), bare: true,
+      labels: { name: loc("bettor"), total: loc("handedBack") }, sections: paid.length ? [{ rows: paid }] : [], lines: [...(prize ? [prize] : []), ...lessons],
     }),
   }));
   await postToJudges({
     rolls: [...rolls, ...run.rolls],
-    content: renderRollCard({ title: loc("judgeTitle"), subtitle: versus(over), flavor: loc("wins", { name: won, other: over[/** @type {"a" | "b"} */ (otherSide(winner))].name }), labels: { total: loc("rolled"), target: loc("orLess") }, sections: [{ rows: [...rows, ...run.rows] }], lines: [...(over.oddsA + over.oddsB > 0 ? [loc("oddsWere", { a: over.oddsA, b: over.oddsB })] : []), ...(line ? [line] : [])] }),
+    content: renderRollCard({ title: loc("judgeTitle"), subtitle: versus(over), flavor: loc("wins", { name: won, other: beaten.name }), labels: { total: loc("rolled"), target: loc("orLess") }, sections: [{ rows: [...rows, ...run.rows] }], lines: [...(over.oddsA + over.oddsB > 0 ? [loc("oddsWere", { a: over.oddsA, b: over.oddsB })] : []), ...(line ? [line] : [])] }),
   });
+  return renown;
 });
+
+/**
+ * Mark a slain fighter, where it is an actor.
+ * @param {string} uuid
+ */
+export async function fall(uuid) {
+  const actor = fighterAt(uuid);
+  if (actor) await markFallen(actor);
+}
 
 /**
  * Take a bet, on a Judge's seat.
@@ -326,19 +391,19 @@ function refusal(bout, bets, { actor, side, stake, judge }) {
  * Put a fighter on a place's card against somebody named, or drawn from the way to end.
  * @param {GamesPlace} place
  * @param {Actor.Stored} actor
- * @param {{listId: string, foe?: string, volunteer?: boolean}} how `volunteer` where the place has to let characters step in
+ * @param {{listId: string, foe?: string, volunteer?: boolean, ends?: string, worth?: number | null}} how `volunteer` where the place has to let characters step in
  * @returns {Promise<Answer & {boutId?: string}>}
  */
-export const enterFighter = (place, actor, { listId, foe = "", volunteer = false }) => act(place, async (games) => {
+export const enterFighter = (place, actor, { listId, foe = "", volunteer = false, ends, worth = null }) => act(place, async (games) => {
   const list = games.lists.find((one) => one.id === listId);
   if ((volunteer && !games.volunteers) || (listId && !list)) return { ok: false, reason: "closed" };
   if (games.card.some((bout) => !bout.winner && SIDES.some((side) => bout[side].uuid === actor.uuid))) return { ok: false, reason: "entered" };
   const used = new Set(games.card.flatMap((bout) => [bout.a.name, bout.b.name]));
   const drawn = list?.fighters && !foe ? await someone({ games, used, join: joined, dice: [] }, list.tableUuid, list.fresh) : null;
-  const [a, b] = [fighter(actor), drawn ?? { name: foe || loc("toBeNamed"), img: "", uuid: "" }];
-  const bout = { id: foundry.utils.randomID(), kind: list?.name ?? "", a, b, ...openingOdds(a, b, games), value: null, prize: list?.prize ?? null, fix: 0, winner: "" };
+  const [a, b] = [{ ...fighter(actor), worth }, drawn ?? { name: foe || loc("toBeNamed"), img: "", uuid: "" }];
+  const bout = { ...unfought(ends ?? list?.ends), id: foundry.utils.randomID(), kind: list?.name ?? "", a, b, ...openingOdds(a, b, games), value: null, prize: list?.prize ?? null, fix: 0, winner: "" };
   await writeGames(place, { card: [...games.card, bout] });
-  await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: ChatMessage.getSpeaker({ actor }), content: renderRollCard({ title: place.name, subtitle: bout.kind, flavor: loc("stepsIn", { name: actor.name, foe: bout.b.name }) }) }));
+  await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: ChatMessage.getSpeaker({ actor }), content: renderRollCard({ title: place.name, subtitle: bout.kind, flavor: loc("stepsIn", { name: actor.name, foe: bout.b.name }), bare: true }) }));
   return { ok: true, boutId: bout.id };
 });
 

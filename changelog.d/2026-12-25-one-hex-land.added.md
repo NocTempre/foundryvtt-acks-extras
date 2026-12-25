@@ -1,0 +1,1 @@
+- **A domain can be started from nothing** (Actors tab → a domain → Territory → Hexes): **Take the land** asks how it is gained, prices bought land and rolls what each hex is worth for the Judge alone. **Roll the land value**, **Survey the land** and **Improve the land** stand beside it, and the first revenue tells the ruler the truth (RR 337-341).

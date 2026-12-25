@@ -15,8 +15,9 @@
 import { MODULE_ID, SACRIFICE_HANDLER } from "./constants.mjs";
 import { SACRIFICE_DIE, VICTIM_KINDS, sapientOf, planOf, performSacrifice, checkMarkRequest, SACRIFICE_SETTLE } from "./sacrifice.mjs";
 import { readResearchTables } from "./research-tables.mjs";
-import { failBandOf } from "./research-outcome-live.mjs";
-import { levelOf, intBonusOf } from "./research-project-live.mjs";
+import { failBandOf } from "./research-fail-band.mjs";
+import { aidParts } from "./research-throw.mjs";
+import { classLevelOf, researcherFacts } from "./research-people.mjs";
 import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
 import { askThrow, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
@@ -38,11 +39,11 @@ export { loc, creatureOf };
 export const sacrificeCites = () => ({ sacrifice: loc("cite.sacrifice"), value: loc("cite.value"), power: loc("cite.power") });
 
 /**
- * The caster as the model reads them: `{uuid, name, img, alignment, divine, level, intBonus}`. `divine` is whether a casting
+ * The caster as the model reads them: `{uuid, name, img, alignment, divine, level, intBonus, aids}`. `divine` is whether a casting
  * tradition of the actor's class is divine; the level and the Intellect bonus are the research throw's own readers', null where unread.
  */
 export async function casterFacts(actor) {
-  return { uuid: actor.uuid, name: actor.name, img: actor.img ?? "", alignment: actorAlignment(actor), divine: castsDivine(actor), level: levelOf(actor.uuid), intBonus: intBonusOf(actor.uuid) };
+  return { uuid: actor.uuid, name: actor.name, img: actor.img ?? "", alignment: actorAlignment(actor), divine: castsDivine(actor), ...researcherFacts(actor, "sacrifice") };
 }
 
 /**
@@ -57,7 +58,7 @@ export async function victimFacts(uuid, { young = false } = {}) {
   const cite = loc("cite.value");
   const isCharacter = actor.type === ACTOR_TYPE.character;
   const value = isCharacter
-    ? characterValue(levelOf(actor.uuid), { cite })
+    ? characterValue(classLevelOf(actor.uuid), { cite })
     : creatureValue(actor, {
         isComponent: (item) => Boolean(item?.flags?.[MODULE_ID]?.component),
         xpOf: xpAwardOf,
@@ -191,7 +192,7 @@ export async function postCard(result, plan, { caster, tables }) {
         target: result.target,
         targetSuffix: "+",
         targetTooltip: loc("card.throwTip", { cite: tables.ladder?.cite ?? "" }),
-        detail: plan.throw.int !== null ? loc("card.int", { n: signed(plan.throw.int) }) : "",
+        detail: [plan.throw.int !== null ? loc("card.int", { n: signed(plan.throw.int) }) : "", ...aidParts(plan.throw.aids)].filter(Boolean).join(" · "),
         tooltipText: loc("card.dieTip", { die: result.die, modifier: signed(plan.throw.modifier) }),
         changed: plan.throw.changed ?? "",
         outcome: result.success ? loc("card.success") : loc("card.failure"),

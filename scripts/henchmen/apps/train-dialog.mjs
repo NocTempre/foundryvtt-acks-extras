@@ -20,7 +20,7 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
-const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
+const option = (value, text, on, uuid = "") => `<option value="${esc(value)}"${uuid ? ` data-uuid="${esc(uuid)}"` : ""}${on ? " selected" : ""}>${esc(text)}</option>`;
 const countText = (key, n) => loc(countKey(key, n), { n });
 const timeText = (time) => (time ? `${time.value} ${locOr(countKey(`ACKS-HENCHMEN.train.unit.${time.unit}`, Number(time.value)), time.unit)}` : loc("blank"));
 const goldText = (gp) => (gp === null || gp === undefined ? loc("blank") : `${gpText(gp)} ${loc("gp")}`);
@@ -57,7 +57,7 @@ export async function openTrainDialog(group, stackKey) {
   const first = trainers[0];
   const content = `<div class="acks-henchmen-train">
       <div class="form-group"><label for="tr-trainer">${esc(loc("trainer"))}</label>
-        <select id="tr-trainer" name="trainer" data-tooltip-text="${esc(loc("trainerTip"))}">${trainers.map((t, i) => option(String(i), t.actor.name, i === 0)).join("")}</select></div>
+        <select id="tr-trainer" name="trainer" data-tooltip-text="${esc(loc("trainerTip"))}">${trainers.map((t, i) => option(String(i), t.actor.name, i === 0, t.actor.uuid)).join("")}</select></div>
       <div class="form-group"><label for="tr-type">${esc(loc("into"))}</label>
         <select id="tr-type" name="type" data-tooltip-text="${esc(loc("intoTip"))}">${first.types.map((t, i) => option(t, typeText(t), i === 0)).join("")}</select></div>
       <div class="form-group"><label for="tr-count">${esc(loc("count"))}</label>
@@ -153,7 +153,7 @@ export async function openInspectDialog(group) {
   }
   const content = `<div class="acks-henchmen-train">
       <div class="form-group"><label for="in-inspector">${esc(loc("inspector"))}</label>
-        <select id="in-inspector" name="inspector" data-tooltip-text="${esc(loc("inspectorTip"))}">${inspectors.map((t, i) => option(String(i), t.actor.name, i === 0)).join("")}</select></div>
+        <select id="in-inspector" name="inspector" data-tooltip-text="${esc(loc("inspectorTip"))}">${inspectors.map((t, i) => option(String(i), t.actor.name, i === 0, t.actor.uuid)).join("")}</select></div>
       <p class="tr-sum" role="status"></p>
       <p class="hint">${esc(loc("cite", { pages: troopCite("manualOfArms") || loc("citeBooks") }))}</p>
     </div>`;

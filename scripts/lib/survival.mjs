@@ -19,7 +19,8 @@ import { numOrNull } from "./util.mjs";
 /** @typedef {"watered" | "dehydrated"} Hydration */
 /** @typedef {"sheltered" | "hypothermic"} Exposure */
 /** @typedef {{ label: string, rung: number, forbids: string[], drains?: boolean }} Rung */
-/** @typedef {{ nourishment: Nourishment, hydration: Hydration, exposure: Exposure, hoursUnprotected: number, noFoodRun: number, noWaterRun: number, shortFoodRun: number, shortWaterRun: number, lowWaterRun: number, underfedNoFoodRun: number, underfedShortRun: number, conLost: number, staleDays: number, scurvy: number, handSet: { nourishment: boolean, hydration: boolean } }} SurvivalState a body's record, normalized by `survivalOf` */
+/** @typedef {{ nourishment: Nourishment, hydration: Hydration, exposure: Exposure, hoursUnprotected: number, noFoodRun: number, noWaterRun: number, shortFoodRun: number, shortWaterRun: number, lowWaterRun: number, underfedNoFoodRun: number, underfedShortRun: number, conLost: number, conBy: ConBy, staleDays: number, scurvy: number, handSet: { nourishment: boolean, hydration: boolean } }} SurvivalState a body's record, normalized by `survivalOf` */
+/** @typedef {{ hunger: number, thirst: number, cold: number }} ConBy the Constitution each cause has taken and still owes back */
 /** @typedef {Record<string, unknown>} Registry one table of the registered `survival` document */
 /** @typedef {"full" | "half" | "scant" | "none" | "held"} Ration what a body ate or drank in a day, or `HELD` */
 
@@ -140,8 +141,9 @@ export function freshSurvival() {
     exposure: "sheltered",
     /** Hours spent unprotected, which is the clock the cold runs on. */
     hoursUnprotected: 0,
-    /** Constitution the ladders have taken, and owe back. */
+    /** Constitution the ladders have taken and owe back, and how much of it each took. */
     conLost: 0,
+    conBy: { hunger: 0, thirst: 0, cold: 0 },
     /** Consecutive days at sea without fresh food, and the Strength and Constitution scurvy has taken (`lib/scurvy.mjs`). */
     staleDays: 0,
     scurvy: 0,
@@ -152,6 +154,39 @@ export function freshSurvival() {
     handSet: { nourishment: false, hydration: false },
   };
 }
+
+/**
+ * The parts of a Constitution loss, made to add up to `total`, which is what a
+ * hand edits: a loss no cause accounts for is hunger's, and a total set lower
+ * comes off thirst, then cold, then hunger.
+ *
+ * @param {ConBy} parts
+ * @param {number} total
+ * @returns {ConBy}
+ */
+function partsOf({ hunger, thirst, cold }, total) {
+  let over = Math.max(0, hunger + thirst + cold - total);
+  /**
+   * @param {number} part
+   * @returns {number}
+   */
+  const less = (part) => {
+    const off = Math.min(part, over);
+    over -= off;
+    return part - off;
+  };
+  const left = { thirst: less(thirst), cold: less(cold) };
+  return { ...left, hunger: total - left.thirst - left.cold };
+}
+
+/**
+ * A state holding what each cause owes, its total their sum.
+ *
+ * @param {SurvivalState} state
+ * @param {ConBy} conBy
+ * @returns {SurvivalState}
+ */
+const owing = (state, conBy) => ({ ...state, conBy, conLost: conBy.hunger + conBy.thirst + conBy.cold });
 
 /**
  * Normalize whatever a record holds. The hand-set marks are kept, as explicit booleans.
@@ -171,6 +206,7 @@ export function survivalOf(state) {
   const nourishment = s["nourishment"];
   const hydration = s["hydration"];
   const exposure = s["exposure"];
+  const conLost = int(s["conLost"]);
   return {
     nourishment: isKey(NOURISHMENT, nourishment) ? nourishment : fresh.nourishment,
     hydration: isKey(HYDRATION, hydration) ? hydration : fresh.hydration,
@@ -183,7 +219,8 @@ export function survivalOf(state) {
     lowWaterRun: int(s["lowWaterRun"]),
     underfedNoFoodRun: int(s["underfedNoFoodRun"]),
     underfedShortRun: int(s["underfedShortRun"]),
-    conLost: int(s["conLost"]),
+    conLost,
+    conBy: partsOf({ hunger: int(pathOf(s, "conBy", "hunger")), thirst: int(pathOf(s, "conBy", "thirst")), cold: int(pathOf(s, "conBy", "cold")) }, conLost),
     staleDays: int(s["staleDays"]),
     scurvy: int(s["scurvy"]),
     handSet: {
@@ -397,35 +434,62 @@ function stepWater(s, next, water) {
 }
 
 /**
- * What the day's rungs cost in Constitution. The day a body becomes starving or dehydrated
- * costs nothing: the loss is each day after it (RR 276). A held ladder charges nothing: the
+ * What the day's rungs cost in Constitution, charged for the rung the day began on, before
+ * anything is eaten or drunk (JJ 38): the day a body becomes starving or dehydrated costs
+ * nothing, and the day its ration ends it still does. A held ladder charges nothing: the
  * day it would charge for is not known. Thirst's toll is registered flat or as a die; a die needs the
  * caller's roll.
  *
- * @param {[SurvivalState, SurvivalState]} day the body before the day and after it
+ * @param {SurvivalState} s the body before the day
  * @param {Ration} food
  * @param {Ration} water
  * @param {unknown} thirstRoll
  * @param {unknown} heat
- * @returns {{ drain: number, unrolled: boolean }}
+ * @returns {{ hunger: number, thirst: number, unrolled: boolean }}
  */
-function dayDrain([s, next], food, water, thirstRoll, heat) {
-  const foodDrain = food !== HELD && s.nourishment === "starving" && next.nourishment === "starving" ? numOrNull(table("food")?.["conPerDay"]) : null;
+function dayDrain(s, food, water, thirstRoll, heat) {
+  const foodDrain = food !== HELD && s.nourishment === "starving" ? numOrNull(table("food")?.["conPerDay"]) : null;
   /** @type {{ drain: number | null, unrolled: boolean }} */
   let thirst = { drain: null, unrolled: false };
-  if (water !== HELD && s.hydration === "dehydrated" && next.hydration === "dehydrated") {
+  if (water !== HELD && s.hydration === "dehydrated") {
     const mult = Number.isFinite(Number(heat)) && Number(heat) > 0 ? Number(heat) : 1;
     thirst = toll(table("water")?.["conPerDay"], thirstRoll, mult);
   }
-  return { drain: (foodDrain ?? 0) + (thirst.drain ?? 0), unrolled: thirst.unrolled };
+  return { hunger: foodDrain ?? 0, thirst: thirst.drain ?? 0, unrolled: thirst.unrolled };
+}
+
+/**
+ * What a day's full ration gives back of what each cause took (RR 276): food
+ * returns hunger's loss at its rate and water returns thirst's at its own, the
+ * one whether or not the other still drains, the day's own loss with the rest. The cold's loss returns with food,
+ * once the body is warm.
+ *
+ * @param {SurvivalState} s the body before the day
+ * @param {{ hunger: number, thirst: number }} drained what the day itself took
+ * @param {Ration} food
+ * @param {Ration} water
+ * @returns {ConBy}
+ */
+function dayReturn(s, drained, food, water) {
+  /**
+   * @param {string} key
+   * @param {Ration} ration
+   * @returns {number}
+   */
+  const rate = (key, ration) => (ration === "full" ? numOrNull(table(key)?.["recoverPerDay"]) ?? 0 : 0);
+  return {
+    hunger: Math.min(s.conBy.hunger + drained.hunger, rate("food", food)),
+    thirst: Math.min(s.conBy.thirst + drained.thirst, rate("water", water)),
+    cold: EXPOSURE[s.exposure].drains ? 0 : Math.min(s.conBy.cold, rate("food", food)),
+  };
 }
 
 /**
  * One day passes, and this is what the body got. A full day's food steps a
  * starving body back to underfed; a full day's water ends dehydration.
  *
- * Returns the next state plus what happened (`drain`, `recovered`, `worsened`,
- * `eased`, `unpriced`, `unrolled`). Pure: the caller owns the dice and passes
+ * Returns the next state plus what happened (`drain`, `low` what was owed before
+ * the ration gave any back, `recovered`, `worsened`, `eased`, `unpriced`, `unrolled`). Pure: the caller owns the dice and passes
  * `thirstRoll`. A rolled cost with no roll supplied is reported as `unrolled`
  * and charged nothing. See docs/lib/DECISIONS.md, "Thirst charges a rolled toll;
  * hunger charges a flat one". A ladder this steps loses its hand-set mark
@@ -437,7 +501,7 @@ function dayDrain([s, next], food, water, thirstRoll, heat) {
  * @param {Ration} [opts.water] what it drank, or `HELD`
  * @param {unknown} [opts.thirstRoll]  a roll of the registry's thirst die
  * @param {unknown} [opts.heat]  the band's multiplier on a thirst toll (heatBurden)
- * @returns {{ state: SurvivalState, drain: number, recovered: number, worsened: boolean, eased: boolean, unpriced: boolean, unrolled: boolean }}
+ * @returns {{ state: SurvivalState, drain: number, low: ConBy, recovered: number, worsened: boolean, eased: boolean, unpriced: boolean, unrolled: boolean }}
  */
 export function advanceSurvival(state, {
   food = "full",
@@ -458,19 +522,18 @@ export function advanceSurvival(state, {
   stepWater(s, next, water);
 
   // --- the cost, and the debt coming back ---
-  const { drain, unrolled } = dayDrain([s, next], food, water, thirstRoll, heat);
-  let recovered = 0;
-  if (!drain && s.conLost > 0) {
-    const rate = (food === "full" ? numOrNull(table("food")?.["recoverPerDay"]) ?? 0 : 0)
-      + (water === "full" ? numOrNull(table("water")?.["recoverPerDay"]) ?? 0 : 0);
-    recovered = Math.min(s.conLost, rate);
-  }
-  next.conLost = Math.max(0, s.conLost + drain - recovered);
+  const { unrolled, ...drained } = dayDrain(s, food, water, thirstRoll, heat);
+  const back = dayReturn(s, drained, food, water);
 
   return {
-    state: next,
-    drain,
-    recovered,
+    state: owing(next, {
+      hunger: s.conBy.hunger + drained.hunger - back.hunger,
+      thirst: s.conBy.thirst + drained.thirst - back.thirst,
+      cold: s.conBy.cold - back.cold,
+    }),
+    drain: drained.hunger + drained.thirst,
+    low: { ...s.conBy, hunger: s.conBy.hunger + drained.hunger, thirst: s.conBy.thirst + drained.thirst },
+    recovered: back.hunger + back.thirst + back.cold,
     worsened: NOURISHMENT[next.nourishment].rung > NOURISHMENT[before.nourishment].rung
       || HYDRATION[next.hydration].rung > HYDRATION[before.hydration].rung,
     eased: NOURISHMENT[next.nourishment].rung < NOURISHMENT[before.nourishment].rung
@@ -557,9 +620,8 @@ export function advanceExposureHour(state, {
     : { drain: null, unrolled: false };
   const drain = cold.drain ?? 0;
   const { unrolled } = cold;
-  next.conLost = Math.max(0, s.conLost + drain);
   return {
-    state: next,
+    state: owing(next, { ...s.conBy, cold: s.conBy.cold + drain }),
     drain,
     unrolled,
     worsened: EXPOSURE[next.exposure].rung > EXPOSURE[s.exposure].rung,

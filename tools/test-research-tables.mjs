@@ -451,7 +451,7 @@ t("every table of the document is an extraction, and the Rulebook folder's docum
 t("the extractions hold no figure of their own: no anchor or locate carries a digit, and no row key carries one but its position", () => {
   for (const [id, extraction] of Object.entries(RESEARCH.tables)) {
     assert.doesNotMatch(extraction.locate, /\d/, `${id} locate`);
-    for (const v of extraction.values ?? []) assert.doesNotMatch(v.find, /\d/, `${id}.${v.key} find`);
+    for (const { find, findRe, key } of extraction.values ?? []) assert.doesNotMatch(find ?? findRe, /\d/, `${id}.${key} find`);
     for (const row of extraction.rows ?? []) assert.match(row.key, /^r\d+$/, `${id} row key`);
   }
 });

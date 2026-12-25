@@ -20,7 +20,8 @@
         "distance": 6,
         "units": "mi",
         "pixels": 80
-      }
+      },
+      "places": [{ "id": "ax6.area", "at": [546.88, 465.45] }]
     }
   }
 ]

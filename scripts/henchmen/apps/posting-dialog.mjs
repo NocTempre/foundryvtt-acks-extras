@@ -111,6 +111,7 @@ export class PostingDialog extends RulesMixin(HandlebarsApplicationMixin(Applica
     // A seat posts as any actor it may act as (`actingActors`).
     context.employers = actingActors().map((a) => ({
       id: a.id,
+      uuid: a.uuid,
       name: a.name,
       level: adapter.getLevel(a),
       lived: livedAs(a),

@@ -1,0 +1,1 @@
+- Four new switches: Settings tab → Game Settings → ACKS II — Extras → Automations, for noise, the kept encounter table, meeting the woken, and the dawn reminder.

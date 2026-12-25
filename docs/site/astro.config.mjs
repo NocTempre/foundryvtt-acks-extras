@@ -101,6 +101,7 @@ export default defineConfig({
             { label: "Places & storage", slug: "guides/location" },
             { label: "Factions, standing & status", slug: "guides/factions" },
             { label: "Domains", slug: "guides/domains" },
+            { label: "Troops & battles", slug: "guides/troops" },
             { label: "Item markets & ventures", slug: "guides/markets" },
             { label: "The Monstrous Manual stat block", slug: "guides/monsters" },
             { label: "Appearance & theming", slug: "guides/appearance" },

@@ -12,6 +12,7 @@ import { signed } from "../lib/frame-model.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import * as services from "../lib/services.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { SIDES, TERRAINS, WORKS, afterMorale, beaten, breaking, exposed, foesFor, holding, hooked, isRam, isShield, moraleParts, moraleResult, otherSide, pursuitOf, ranks, runDown, situationOf, spoilsOf, stands, stepsOf, strike, surprises, takeHits, tollOf, unitsOf, upcoming, volleyOf, working, worthOf, zoneFor } from "./battle-logic.mjs";
@@ -410,7 +411,29 @@ export async function meet(place, battle) {
   }, []);
 }
 
-/** @typedef {{side: SideKey, zone: "right" | "center" | "left", range: FightStep["range"], stake: number, groups: number | null}} ForayPlan */
+/** @typedef {{side: SideKey, zone: "right" | "center" | "left", range: FightStep["range"], stake: number, groups: number | null, vagaries?: number | null, vagary?: string}} ForayPlan `vagaries` is how many come, null where the die says it, and `vagary` the first of them where a hand picked it. */
+/** @typedef {{ready: () => Promise<unknown>, choices: () => {value: string, label: string}[], draw: (place: Place, asked: {stake: number, count: number | null, first: string, defending: boolean | null}) => Promise<{stake: number, distance: number, surprise: number} | null>}} ForayVagaries The `foray-vagaries` contract (docs/lib/API.md). */
+
+/** Who throws a foray's vagaries (JJ 116), null where no feature does. */
+export const forayVagaries = () => /** @type {ForayVagaries | null} */ (/** @type {unknown} */ (services.get("foray-vagaries")));
+
+/** @type {(battle: Battle, side: SideKey) => boolean | null} Whether an army holds its ground against the other, null where neither does. */
+function defends(battle, side) {
+  const [mine, theirs] = [battle[side].stance, battle[otherSide(side)].stance];
+  if (battle.assault || (mine === "defensive") === (theirs === "defensive")) return null;
+  return mine === "defensive";
+}
+
+/**
+ * How the vagaries of a foray set it up, as they stand once thrown for.
+ * @param {Place} place
+ * @param {Battle} battle
+ * @param {{side: SideKey, stake: number, vagaries?: number | null | undefined, vagary?: string | undefined}} plan
+ */
+async function setupBy(place, battle, { side, stake, vagaries = null, vagary = "" }) {
+  const set = (await forayVagaries()?.draw(place, { stake, count: vagaries, first: vagary, defending: defends(battle, side) })) ?? { stake: 1, distance: 1, surprise: 0 };
+  return { ...set, said: set.surprise === 0 ? "" : loc("card.surprise", { n: signed(set.surprise) }) };
+}
 
 /**
  * Who heroes face when they foray, and how far off each group stands (RR 466).
@@ -418,10 +441,12 @@ export async function meet(place, battle) {
  * @param {Battle} battle
  * @param {ForayPlan} plan
  */
-export async function foray(place, battle, { side, zone, range, stake, groups }) {
+export async function foray(place, battle, { side, zone, range, stake: said, groups, vagaries, vagary }) {
   const distance = distanceOf(battle);
   const [dice, feet] = [String(distance?.[range] ?? ""), Number(distance?.[`${range}Feet`] ?? 0)];
   if (!dice) return false;
+  const set = await setupBy(place, battle, { side, stake: said, vagaries, vagary });
+  const [stake, nearer] = [said * set.stake, set.distance];
   /** @type {Rolled[]} */
   const rolls = [];
   const foe = otherSide(side);
@@ -433,15 +458,16 @@ export async function foray(place, battle, { side, zone, range, stake, groups })
   const count = groups ?? (most ? (await throwDice(`1d${most}`, rolls)).total : 1);
   /** @type {RollCardRow[]} */
   const far = [];
+  const reach = [dice, feet, ...(nearer === 1 ? [] : [nearer])].join(" × ");
   for (let i = 1; i <= count; i += 1) {
     const { total } = await throwDice(dice, rolls);
-    far.push({ name: loc("card.group", { n: String(i) }), detail: `${dice} × ${feet}`, trace: String(total), total: loc("card.feet", { n: String(total * feet) }) });
+    far.push({ name: loc("card.group", { n: String(i) }), detail: reach, trace: String(total), total: loc("card.feet", { n: String(total * feet * nearer) }) });
   }
   await postCard(place, battle, {
     title: loc("foray"),
     note: loc("card.stakes", { name: sideName(battle, side), stake: String(stake) }),
     sections: [{ title: loc("card.foes"), rows: foes.map((unit) => ({ name: unitName(unit), detail: loc("card.ofUnit", { troops: String(unit.troops ?? 0), br: String(unit.br) }), total: foesFor(unit, stake) })) }, { title: loc("card.distance"), rows: far }],
-    lines: [foes.length === 0 ? loc("card.noFoes") : "", loc("card.forayAfter"), loc("card.citeForay")],
+    lines: [foes.length === 0 ? loc("card.noFoes") : "", set.said, loc("card.forayAfter"), loc("card.citeForay")],
   }, rolls);
   return true;
 }

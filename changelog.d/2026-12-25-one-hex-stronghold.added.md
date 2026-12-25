@@ -1,0 +1,1 @@
+- **Build a stronghold** begins one worth what the land still needs (Actors tab → a domain → Holdings → Stronghold). Work on it is paid from the domain's treasury. Upkeep left unpaid shows under **Worn (gp)** (RR 174-175, 338, 342).

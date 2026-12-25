@@ -4,7 +4,7 @@
  * steps done on one domain, and the figures they type read back.
  */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, openSheet, stored, actorRows, viewScene, walkGuide } from "../fixtures.mjs";
+import { test, expect, live, blocked, openSheet, tab, stored, actorRows, viewScene, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -26,6 +26,29 @@ test("Make a domain", { annotation: { type: "replaces", description: "guide:doma
     await expect.poll(async () => (await made()).map((r) => [r.at["system.title"], r.at["system.morale.base"], r.at["system.rulerUuid"], r.at["system.parentUuid"]])).toEqual([["Baron", 1, marcus.uuid, dale.uuid]]);
   } finally {
     for (const row of await made()) await ledger.track(row.uuid, "Actor");
+  }
+});
+
+test("Rule one hex @corpus", { annotation: { type: "replaces", description: "guide:domains#rule-one-hex" } }, async ({ judge, ledger }) => {
+  const marcus = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain", system: { rulerUuid: marcus.uuid } });
+  /** @returns {Promise<string[]>} The place made for the stronghold. */
+  const places = async () => {
+    /** @type {unknown} */
+    const rows = await actorRows(judge, "acks-extras.location");
+    return /** @type {Row[]} */ (rows).filter((r) => r.pack === null && r.name.startsWith("Barony of Reed")).map((r) => r.uuid);
+  };
+  const sheet = await openSheet(judge, uuid);
+  await tab(sheet, "morale");
+  if ((await sheet.locator('[data-tab="morale"] table').count()) === 0) blocked("needs import: the domain rules");
+  try {
+    await walkGuide(judge, "domains", "rule-one-hex");
+    await stored(judge, uuid, "system.territory.length").toBe(1);
+    await stored(judge, uuid, "system.territory.0.families").toBeGreaterThan(0);
+    await stored(judge, uuid, "system.months.length").toBe(1);
+    await expect.poll(async () => (await places()).length).toBe(1);
+  } finally {
+    for (const made of await places()) await ledger.track(made, "Actor");
   }
 });
 
@@ -66,6 +89,20 @@ test("Run the realm's month", { annotation: { type: "replaces", description: "gu
   await walkGuide(judge, "domains", "run-the-realms-month");
   await stored(judge, uuid, "system.months.length").toBe(1);
   await stored(judge, uuid, "system.month.recruiting").toBe(false);
+});
+
+test("Roll a vagary of peace", { annotation: { type: "replaces", description: "guide:domains#roll-a-vagary-of-peace" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "domains", "roll-a-vagary-of-peace");
+});
+
+test("Follow an army's vagaries", { annotation: { type: "replaces", description: "guide:domains#follow-an-armys-vagaries" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Reed host", type: "acks-extras.group" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "domains", "follow-an-armys-vagaries");
+  await stored(judge, uuid, "flags.acks-extras.vagaries.where").toBe("besieging");
+  await stored(judge, uuid, "flags.acks-extras.vagaries.rows.length").not.toBe(0);
 });
 
 test("Roll a favor or duty", { annotation: { type: "replaces", description: "guide:domains#roll-a-favor-or-duty" } }, async ({ judge, ledger }) => {

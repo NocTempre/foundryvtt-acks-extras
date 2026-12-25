@@ -109,7 +109,7 @@
       ]
     }
   },
-  {"id": "ax3.special11-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 7", "anchor": {"number": "7.", "as": "runin"}, "pages": [86, 87], "meta": {"space": "ax3.special11", "parent": "ax3.special11", "roster": ["ax3.npc1"]}, "assists": {"columns": [36, 306], "flowColumns": {"87": [55, 325]}, "excludeBoxes": [{"page": 87, "x0": 40, "x1": 315, "y0": 355, "y1": 770}, {"page": 87, "x0": 315, "x1": 590, "y0": 70, "y1": 770}]}, "things": [
+  {"id": "ax3.special11-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11 7", "anchor": {"number": "7.", "as": "runin"}, "pages": [86, 87], "occupantNotes": {"0": [652, 983]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special11", "parent": "ax3.special11", "roster": ["ax3.npc1"]}, "assists": {"columns": [36, 306], "flowColumns": {"87": [55, 325]}, "excludeBoxes": [{"page": 87, "x0": 40, "x1": 315, "y0": 355, "y1": 770}, {"page": 87, "x0": 315, "x1": 590, "y0": 70, "y1": 770}]}, "things": [
       {"kind": "container", "name": [1557, 1570], "holds": [{"coin": "gp", "at": [1580, 1583]}, {"coin": "sp", "at": [1590, 1594]}]}
     ]},
   {

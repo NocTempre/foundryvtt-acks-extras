@@ -1,7 +1,7 @@
 // @ts-check
 /* global foundry, game */
 /**
- * The Carousing section of a place's Contents tab. A Judge edits the events,
+ * The Carousing tab of a place. A Judge edits the events,
  * the experience each total gives, the two tables and the faction whose hidden standing counts; every other seat
  * reads the events alone. A click carouses for the seat's character; a right
  * click opens the figures first.

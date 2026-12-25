@@ -15,8 +15,9 @@
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { num, str, int, bool, choice } from "../../lib/fields.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
-import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES } from "../constants.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES } from "../constants.mjs";
 import { ATTITUDES, BORDERS, METHODS, STAYS, TERRITORIES } from "../incursion-logic.mjs";
+import { LAND_WAYS } from "../land-logic.mjs";
 import { REALM_KINDS } from "../realm-plan-logic.mjs";
 import { OUTCOMES } from "../recon-logic.mjs";
 import { hexCountOf, holdsIn, peasantFamiliesOf, strongholdValueOf } from "../domain-logic.mjs";
@@ -71,6 +72,7 @@ function bondField() {
 /** What sets this domain's land apart: its kind and its people, and what a stronghold must secure beyond the hexes it holds. */
 function landField() {
   return new fields.SchemaField({
+    how: choice(enumOf(LAND_WAYS)),
     kind: choice(enumOf(DOMAIN_KINDS)),
     people: choice(enumOf(PEOPLES)),
     // Hexes between the parts of a scattered domain, and the sea hexes it counts as its own.
@@ -96,6 +98,24 @@ function arrivalField() {
   });
 }
 
+/** Troops called up and still on their way: how many, of what kind, and the body at home they answer from, blank for new ones. */
+function levyField() {
+  return new fields.SchemaField({
+    id: str(),
+    kind: choice(enumOf(LEVIES), { initial: LEVIES[0], blank: false }),
+    type: str(),
+    troops: count(),
+    calledAt: num(),
+    dueAt: num(),
+    // What the domain's mood moves their morale and loyalty by, once and for good.
+    shift: int(0),
+    // How many times the usual share of them can learn a trade.
+    qualify: num({ initial: 1, min: 0 }),
+    groupUuid: str(),
+    stackKey: str(),
+  });
+}
+
 /** The open month: when it began, what the Judge says of it, and the figures a hand set for it on the board. */
 function monthField() {
   return new fields.SchemaField({
@@ -111,9 +131,14 @@ function monthField() {
     oversaw: bool(),
     repressGp: num({ min: 0 }),
     occupiedMonths: count(),
+    // Months of bandits, this one included, and whether a challenger risen from them is still unmet.
+    banditMonths: count(),
+    challenger: bool(),
     pillaged: bool(),
     religion: new fields.StringField({ required: true, blank: true, initial: "", choices: MONTH_RELIGIONS }),
     calamity: num({ integer: true }),
+    // What a vagary adds to this month's morale roll.
+    vagaryMorale: num({ integer: true }),
     investGp: num({ min: 0 }),
     urbanInvestGp: num({ min: 0 }),
     // What a blessing of the fields adds to each family's land value this month, and what the ruler's consecration adds to base morale for the months left of it (RR 422).
@@ -240,6 +265,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         // Where a painted hex sits; null for a row nobody painted.
         map: new fields.SchemaField({ sceneUuid: str(), key: str() }, { required: false, nullable: true, initial: null }),
         landValue: num(),
+        // What a survey made of the land value, true or not; shown to a player while the value itself is not.
+        believed: num(),
         improvement: num({ initial: 0 }),
         families: count(),
         // Whether a player is shown the land value.
@@ -273,6 +300,8 @@ export class DomainData extends foundry.abstract.TypeDataModel {
         shp: num(),
         // The row's whole cost, all its units together.
         costGp: num(),
+        // What unpaid upkeep has taken off it.
+        wornGp: num({ initial: 0, min: 0 }),
         // The world time a construction project was finished; blank on a row written by hand.
         raisedAt: num({ integer: true }),
         note: str(),
@@ -315,6 +344,9 @@ export class DomainData extends foundry.abstract.TypeDataModel {
       favors: new fields.ArrayField(bondField()),
       duties: new fields.ArrayField(bondField()),
       arrivals: new fields.ArrayField(arrivalField()),
+      levies: new fields.ArrayField(levyField()),
+      // How many of each kind of levy were lost; only new families make them good.
+      levyDead: new fields.SchemaField({ conscript: count(), militia: count(), clanhold: count() }),
 
       // --- the monsters that come ------------------------------------------
       incursions: incursionsField(),

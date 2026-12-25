@@ -1,7 +1,7 @@
 // @ts-check
 /* global ChatMessage, Roll, game */
 /**
- * The two presses of a creature's training on its Ecology tab (MM pp.
+ * The two presses of a creature's training on its Training tab (MM pp.
  * 354-357). "Tame or train" begins the lesson the tab names, and once its time
  * has run writes what was learned; "Take it in hand" makes the throw of a
  * handler who meets a tame creature off the leash. A click asks the pages'

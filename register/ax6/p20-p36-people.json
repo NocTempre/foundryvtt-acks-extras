@@ -1,40 +1,4 @@
 [
-  {
-    "id": "ax6.npc1",
-    "kind": "kind.npc",
-    "book": "ax6",
-    "name": "NPC 1",
-    "anchor": {
-      "hash": "o33bni",
-      "as": "label"
-    },
-    "pages": [
-      20
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
-  },
-  {
-    "id": "ax6.npc2",
-    "kind": "kind.npc",
-    "book": "ax6",
-    "name": "NPC 2",
-    "anchor": {
-      "hash": "1c7n86r",
-      "as": "label"
-    },
-    "pages": [
-      36
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
-  }
+  {"id": "ax6.npc1", "kind": "kind.npc", "book": "ax6", "name": "NPC 1", "anchor": {"hash": "o33bni", "as": "label"}, "pages": [20], "meta": {"actor": "character"}, "assists": {"anchorAtStatline": true}, "facts": {"class": null, "level": null, "save": [175, 177], "perDay": [{"count": [221, 222], "level": [223, 224]}, {"count": [228, 229], "level": [230, 231]}, {"count": [235, 236], "level": [237, 238]}, {"count": [242, 243], "level": [244, 245]}, {"count": [249, 250], "level": [251, 252]}]}, "lines": {"line": {"al": [188, 189]}}},
+  {"id": "ax6.npc2", "kind": "kind.npc", "book": "ax6", "name": "NPC 2", "anchor": {"hash": "1c7n86r", "as": "label"}, "pages": [36], "meta": {"actor": "character"}, "assists": {"anchorAtStatline": true}, "facts": {"class": null, "level": null, "save": [142, 145], "list": [411, 465], "profs": [{"name": [411, 423]}, {"name": [425, 444]}, {"name": [446, 458], "selection": [460, 464]}], "perDay": [{"count": [482, 483], "level": [484, 485]}, {"count": [489, 490], "level": [491, 492]}, {"count": [496, 497], "level": [498, 499]}, {"count": [503, 504], "level": [505, 506]}, {"count": [510, 511], "level": [512, 513]}, {"count": [517, 518], "level": [519, 520]}, {"count": [540, 541], "level": [542, 543]}, {"count": [547, 548], "level": [549, 550]}, {"count": [554, 555], "level": [556, 557]}, {"count": [561, 562], "level": [563, 564]}, {"count": [568, 569], "level": [570, 571]}], "repertoire": [{"level": [594, 595], "names": [[600, 613], [615, 627], [629, 641], [643, 656], [658, 664], [666, 678]]}, {"level": [680, 681], "names": [[686, 702], [704, 715], [717, 729], [731, 750], [752, 763]]}, {"level": [765, 766], "names": [[771, 780], [782, 794], [796, 804], [806, 818], [820, 829]]}, {"level": [831, 832], "names": [[837, 846], [848, 862], [864, 894], [896, 900], [902, 914]]}, {"level": [916, 917], "names": [[922, 934], [936, 953], [955, 969], [971, 984]]}, {"level": [986, 987], "names": [[992, 1003], [1005, 1029], [1031, 1046]]}]}, "lines": {"line": {"al": [157, 158]}}}
 ]

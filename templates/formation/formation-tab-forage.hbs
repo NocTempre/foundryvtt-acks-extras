@@ -1,0 +1,86 @@
+{{!-- The Forage page of a journey, on land and at sea: the throws the country asks for, who makes them, and what the last work gave. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.forage.active}} active{{/if}}" data-group="primary" data-tab="forage" data-section="forage">
+  {{#if travel.camp}}
+  <div class="acks-extras-columns">
+  <div>
+  {{#if isGM}}
+  {{#each travel.camp.forage}}
+  <p class="acks-extras-formation-camp-throw">
+    {{label}}:
+    {{#if unpriced}}<span class="hint"></span>
+    {{else if automatic}}<span>{{localize "ACKS-FORMATION.camp.automatic"}}</span>
+    {{else}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-FORMATION.camp.throw" target=target modifier=bonus}}</span>{{#if varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=bonusTop}}</span>{{/if}}{{/if}}
+  </p>
+  {{/each}}
+  {{#if travel.camp.hunt}}
+  <p class="acks-extras-formation-camp-throw">
+    {{localize "ACKS-FORMATION.travel.activity.hunt"}}:
+    {{#if travel.camp.hunt.ok}}<span data-tooltip-text="{{travel.camp.hunt.tip}}">{{localize "ACKS-FORMATION.camp.throw" target=travel.camp.hunt.target modifier=travel.camp.hunt.bonus}}</span>{{#if travel.camp.hunt.varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=travel.camp.hunt.bonusTop}}</span>{{/if}}
+    {{else}}<span class="hint"></span>{{/if}}
+  </p>
+  {{/if}}
+  {{#if travel.camp.search}}
+  <p class="acks-extras-formation-camp-throw">
+    {{localize "ACKS-FORMATION.travel.activity.search"}}:
+    {{#if travel.camp.search.ok}}<span data-tooltip-text="{{travel.camp.search.tip}}">{{localize "ACKS-FORMATION.camp.searchThrow" target=travel.camp.search.target held=travel.camp.searchesHeld}}</span>
+    {{else}}<span class="hint"></span>{{/if}}
+  </p>
+  {{/if}}
+  {{/if}}
+  {{#if seat.ownsMember}}
+  {{#each travel.camp.forage}}
+  {{#if thrower}}
+  {{! Read by the Work the country press (data-pick, no name): this throw only, stored nowhere. }}
+  <p class="acks-extras-formation-camp-throw">
+    <label data-tooltip-text="{{thrower.tip}}">
+      {{thrower.label}}
+      <select data-pick="forageThrower">
+        {{#each thrower.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+  </p>
+  {{/if}}
+  {{/each}}
+  {{/if}}
+  </div>
+  {{#with travel.camp.foraged}}
+  <div class="acks-extras-formation-camp-foraged">
+    <h3 class="acks-extras-formation-camp-subtitle">{{title}}</h3>
+    {{#each lines}}<p class="acks-extras-formation-camp-throw">{{this}}</p>{{/each}}
+    {{#if rows.length}}
+    <table class="acks-table acks-table--compact acks-extras-formation-camp-without-table">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.work"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.thrower"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.throw"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.needed"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.result"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each rows}}
+        <tr>
+          <td>{{work}}</td>
+          <td>{{name}}</td>
+          <td><span data-tooltip-text="{{tip}}">{{thrown}}</span>{{#if changed}} <span class="acks-extras-formation-camp-hand">{{changed}}</span>{{/if}}</td>
+          <td><span data-tooltip="{{localize 'ACKS-FORMATION.camp.foraged.cite'}}">{{needed}}</span></td>
+          <td{{#if beat}} class="acks-extras-formation-camp-beat"{{/if}}>{{result}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </div>
+  {{/with}}
+  </div>
+  {{#if seat.ownsMember}}{{#unless travel.sea}}
+  <div class="acks-extras-regard__foot">
+    <button type="button" class="acks-extras-party-sheet__head-pill acks-btn--roll" data-action="forageDay"
+            data-tooltip="{{localize 'ACKS-FORMATION.forageRun.workHint'}}">
+      <i class="fa-solid fa-wheat-awn" inert></i> {{localize "ACKS-FORMATION.forageRun.work"}}
+    </button>
+  </div>
+  {{/unless}}{{/if}}
+  {{/if}}
+</section>

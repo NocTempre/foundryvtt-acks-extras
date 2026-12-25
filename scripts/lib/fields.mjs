@@ -520,6 +520,8 @@ export function effectField() {
     invocationFrom: num({ integer: true }),
     invocationTo: num({ integer: true }),
     max: levelValueField(),
+    // On a summon row: whether `max` is the creatures' Hit Dice together, not their count.
+    maxHd: bool(),
     // What a damage or heal row adds to each roll, and the most it may add (`cast-instances.mjs` `rollBonusOf`).
     rollBonus: levelValueField(),
     rollBonusMax: levelValueField(),

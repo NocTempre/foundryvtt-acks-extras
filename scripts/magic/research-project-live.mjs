@@ -16,10 +16,15 @@
  * write everything it touches it runs here, otherwise the GM's client runs it for the sender.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, PROJECT_HANDLER } from "./constants.mjs";
-import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE, PACES, KIND_FACILITIES, UPDATE_FIELDS, RANGE_MAX, THROW_DIE, COMPONENT_FIT, PLACEMENT, projectOps, readRecord, facilityVerdicts, facilityGate, linksFor, openProjects, progressOf, daysText, throwPlan, subjectRef, knowsFormula } from "./research-project.mjs";
+import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE, PACES, KIND_FACILITIES, UPDATE_FIELDS, RANGE_MAX, THROW_DIE, COMPONENT_FIT, PLACEMENT, projectOps, readRecord, facilityVerdicts, facilityGate, openProjects, progressOf, throwPlan, subjectRef, knowsFormula } from "./research-project.mjs";
 import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
 import { giftedOf, readCreationTables } from "./research-aftermath.mjs";
 import { readResearchTables } from "./research-tables.mjs";
+import { daysText, linksFor } from "./research-lists.mjs";
+import { readResearchFigures } from "./research-figures.mjs";
+import { aidsOf, intBonusOf, levelOf, scribeRanksOf } from "./research-people.mjs";
+import { isStudy } from "./research-study.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { commandOps, magicSets } from "./rules.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import * as services from "../lib/services.mjs";
@@ -29,6 +34,8 @@ import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { groundOf } from "./research-ground.mjs";
+import { readerOf } from "./research-order.mjs";
+import { placeIn } from "./research-rooms.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { seatMessageMode } from "../lib/roll-audience.mjs";
 
@@ -78,21 +85,6 @@ export async function openRitual(location, { spell, caster }) {
   return made;
 }
 
-/** A participant's class level, whole and at least zero; null where the actor or the level is not there. */
-export function levelOf(uuid) {
-  const level = Number(resolve(uuid)?.system?.details?.level);
-  return Number.isFinite(level) && level >= 0 ? Math.trunc(level) : null;
-}
-
-/**
- * A participant's Intellect bonus, null where the actor or the figure is not there: an unread bonus is never taken for
- * zero (the throw holds on it); the assistants' capacity reads it as zero (`weighParticipants`).
- */
-export const intBonusOf = (uuid) => {
-  const mod = resolve(uuid)?.system?.scores?.int?.mod;
-  return mod === null || mod === undefined || mod === "" || !Number.isFinite(Number(mod)) ? null : Number(mod);
-};
-
 /** Each location's ops on this client, one at a time: a Finish throws and writes other documents while it holds its turn. */
 const turn = keyedLanes();
 
@@ -114,8 +106,12 @@ export const liveDeps = () => ({
   levelOf,
   intBonusOf,
   groundOf,
+  aidsOf,
+  scribeRanksOf,
+  readerOf,
+  worksCosts: () => automationOn("automateResearchCosts"),
   giftedOf,
-  tables: () => ({ ...readResearchTables(), ...readCreationTables() }),
+  tables: () => ({ ...readResearchTables(), ...readResearchFigures(), ...readCreationTables() }),
   newId: () => foundry.utils.randomID(),
   canFinish,
   canPlace,
@@ -128,6 +124,8 @@ export { projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXp
 const TABLE_OPS = ["create", "credit", "finish", "post", "postRange", "update"];
 
 const ops = () => commandOps(projectOps(liveDeps()), magicSets.research, TABLE_OPS);
+
+const placeOf = (location, record) => placeIn(record, (uuid) => readerOf(location, uuid));
 
 /** The location's record, cleaned. */
 export const recordOf = (location) => readRecord(liveDeps().read(location));
@@ -199,7 +197,7 @@ export function registerProjects() {
   });
 }
 
-/** @typedef {{researcher: string, credited: {day: number, amount: number, by: string}[], costs: {research: number | null}, outcome: {day: number | null, breakthrough?: number} | null}} Worked what a stored project says of the work done on it */
+/** @typedef {{kind: string, researcher: string, credited: {day: number, amount: number, by: string}[], costs: {research: number | null}, outcome: {day: number | null, breakthrough?: number} | null}} Worked what a stored project says of the work done on it */
 
 /**
  * The research an actor did, each day credited to it, and the breakthroughs of its own projects (`campaign-income.research`).
@@ -209,7 +207,8 @@ export function registerProjects() {
 function researchIncome({ uuid }) {
   const day = secondsPerDay();
   const projects = /** @type {Worked[]} */ (worldEntries().flatMap((entry) => /** @type {unknown[]} */ (entry.projects)));
-  return projects.flatMap(({ researcher, credited, costs, outcome }) => [
+  // A study is counted in pages or days, and earns nothing.
+  return projects.filter(({ kind }) => !isStudy(kind)).flatMap(({ researcher, credited, costs, outcome }) => [
     ...credited.filter(({ by }) => by === uuid).map((row) => ({ key: researcher === uuid ? "research" : "assisting", at: row.day * day, gp: row.amount })),
     ...(researcher === uuid && outcome?.breakthrough && outcome.day !== null && costs.research ? [{ key: "breakthrough", at: outcome.day * day, gp: costs.research, degree: outcome.breakthrough }] : []),
   ]);
@@ -251,7 +250,7 @@ export const researchApi = {
   PACES,
   KIND_FACILITIES,
   UPDATE_FIELDS,
-  /** The location's record, cleaned: `{facilities: {library, workshop}, projects}`. */
+  /** The location's record, cleaned: `{facilities: {library, workshop}, rooms, projects}`. */
   read: recordOf,
   /** The open projects of a location. */
   open: (location) => openProjects(recordOf(location).projects),
@@ -261,7 +260,7 @@ export const researchApi = {
   verdicts(location, id) {
     const record = recordOf(location);
     const project = record.projects.find((p) => p.id === id);
-    return project ? facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables: readResearchTables() }) : [];
+    return project ? facilityVerdicts(project, { ...placeOf(location, record), tables: readResearchTables() }) : [];
   },
   /** Whether a project may stand at its facilities for the user asking: `{ok, warn?}` or `{ok: false, reason}`. */
   gate(location, id) {
@@ -310,10 +309,15 @@ export const researchApi = {
   progress(location, id) {
     const project = recordOf(location).projects.find((p) => p.id === id);
     const deps = liveDeps();
-    return project ? progressOf(project, { today: deps.today(), tables: deps.tables(), levelOf, intBonusOf }) : null;
+    return project ? progressOf(project, { today: deps.today(), tables: deps.tables(), levelOf, intBonusOf, aidsOf, scribeRanksOf }) : null;
   },
   /** The calendar day the due falls on for a project, or null where the due is not known (`progress().dueDay`). */
   dueDay: (location, id) => researchApi.progress(location, id)?.dueDay ?? null,
+  /**
+   * A room of the place, the place's owner's: `setRoom(location, id, patch)`, a blank id adding one and a null patch taking it
+   * away. The patch's keys are a `Room`'s (`research-rooms.mjs`). Answers `{ok, id}`.
+   */
+  setRoom: (location, id, patch) => ops().setRoom(location, id, patch),
   /** A facility's value in gold, null to blank it (the Judge's). */
   setFacility: (location, key, gp) => ops().setFacility(location, key, gp),
   /**
@@ -347,8 +351,8 @@ export const researchApi = {
     if (!project) return null;
     const tables = liveDeps().tables();
     const known = knowsFormula(formulasOf(project.researcher), project.kind, subjectRef(project.subject, cookbookOf(project.subject.uuid)));
-    const verdicts = facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables });
-    return throwPlan(project, { tables, levelOf, intBonusOf, verdicts, entries: await projectEntries(project, { settle: true }), known, groundOf });
+    const verdicts = facilityVerdicts(project, { ...placeOf(location, record), tables });
+    return throwPlan(project, { tables, levelOf, intBonusOf, aidsOf, verdicts, entries: await projectEntries(project, { settle: true }), known, groundOf });
   },
   /** The formulas an actor has researched, `[{kind, key, name, uuid, cookbookId, day, project}]`. */
   formulas: (actor) => formulasOf(actor?.uuid),

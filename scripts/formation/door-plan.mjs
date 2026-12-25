@@ -4,7 +4,7 @@
  * open, battering it down, using a key, picking its lock and driving a spike.
  * Each is registered under its own key and offers one option per door the party's
  * token can work on (`door-reach.mjs`), with the door's name as the option's
- * `group`, so the Dungeon tab's select lists a door's choices under its name.
+ * `group`, so the Turn plan's select lists a door's choices under its name.
  *
  * The throw and the time are the ones the door window uses (`doors.mjs`): a bash
  * is the member's own Dungeonbashing throw, a battering the door grid's imported

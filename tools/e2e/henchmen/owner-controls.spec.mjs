@@ -11,9 +11,13 @@
  * character is enrolled by the Judge's drop on the Roster, a monster is made a
  * hireling by its own retainer fields.
  */
-import { test, expect, live, label, openSheet, opens, tab, shut, sidebarTab, dialog, card, stored, playerIds, tagOf, blocked, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, shut, sidebarTab, dialog, card, stored, playerIds, tagOf, blocked, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
 
 const OBSERVER = 2;
 const replaces = { annotation: { type: "replaces", description: "henchmen-owner-controls" } };
@@ -61,17 +65,17 @@ async function enrol(page, roster, hand) {
   await expect(roster.locator(`[data-actor-id="${hand.id}"]`)).toBeVisible();
 }
 
-/** The Judge enrols the character on the employer's Roster, and closes it. */
+/** @type {(judge: Page, ctx: {employer: Doc, hand: Doc}) => Promise<void>} The Judge enrols the character on the employer's Roster, and closes it. */
 async function enrolled(judge, ctx) {
   const { roster } = await rosterOf(judge, ctx.employer);
   await enrol(judge, roster, ctx.hand);
   await shut(roster);
 }
 
-/** Answer the open dialog titled `title`: pick `choice` in its select when given, and press its confirm. */
+/** @type {(page: Page, title: string, pick?: {field?: string, choice?: string}) => Promise<void>} Answer the open dialog titled `title`: pick `choice` in its select when given, and press its confirm. */
 async function answer(page, title, { field, choice } = {}) {
   const prompt = dialog(page, title);
-  if (choice) await prompt.locator(`select[name="${field}"]`).selectOption(choice);
+  if (choice) await pickFrom(prompt.locator(`select[name="${field}"]`), choice);
   await prompt.locator('[data-action="ok"]').click();
 }
 

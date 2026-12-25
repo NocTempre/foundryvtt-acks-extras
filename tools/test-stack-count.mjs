@@ -29,7 +29,8 @@ globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k, d 
 globalThis.foundry = { utils: { getProperty: () => undefined } };
 
 const { countView } = await import("../scripts/lib/stack-count.mjs");
-const { offersCount, quantityOf, buildTransferPayload } = await import("../scripts/lib/storage-logic.mjs");
+const { offersCount, quantityOf, buildTransferPayload, stackSignature } = await import("../scripts/lib/storage-logic.mjs");
+const { fillsOf, joinFill } = await import("../scripts/lib/fill-share.mjs");
 
 const read = (path) => fs.readFileSync(path, "utf8");
 const hb = Handlebars.create();
@@ -141,5 +142,25 @@ ok(() => {
   assert.deepEqual(plan.sourceUpdates, [{ "_id": "w3", "system.quantity": 1 }], "one stays stored");
   assert.deepEqual(plan.sourceDeletes, []);
 }, "two of a stored weapon stack of three come back and one stays, by the lib's transfer plan");
+
+const FLAGS = "flags.acks-extras";
+/** A stack part used: `uses` off its opened unit, `left` across it. */
+const drawn = (/** @type {string} */ id, /** @type {number} */ quantity, /** @type {object} */ fill) => plain(id, "item", quantity, { flags: { "acks-extras": fill } });
+
+ok(() => {
+  const water = buildTransferPayload([drawn("s", 4, { provision: { left: 2 } })], [{ id: "s", quantity: 1 }], { newId: () => "n" });
+  assert.deepEqual(water.creates.map((row) => fillsOf(row)), [{ used: 0, left: 0.5 }]);
+  assert.deepEqual(water.sourceUpdates, [{ "_id": "s", "system.quantity": 3, [`${FLAGS}.provision.left`]: 1.5 }]);
+  const food = buildTransferPayload([drawn("f", 3, { uses: 2 })], [{ id: "f", quantity: 1 }], { newId: () => "n" });
+  assert.deepEqual(food.creates.map((row) => fillsOf(row)), [{ used: 0, left: null }], "the opened unit stays where it was");
+  assert.deepEqual(food.sourceUpdates, [{ "_id": "f", "system.quantity": 2 }]);
+}, "part of a stack takes its share of the water left, and never the unit already opened");
+
+ok(() => {
+  assert.deepEqual(joinFill(drawn("a", 1, { provision: { left: 0.5 } }), drawn("b", 3, { provision: { left: 1.5 } })), { [`${FLAGS}.provision.left`]: 2 });
+  assert.deepEqual(joinFill(drawn("a", 1, {}), drawn("b", 1, { uses: 2 })), { [`${FLAGS}.uses`]: 2 });
+  assert.equal(joinFill(drawn("a", 1, { uses: 1 }), drawn("b", 1, { uses: 2 })), null, "two opened units stay two rows");
+  assert.notEqual(stackSignature(drawn("a", 1, {})), stackSignature(drawn("b", 1, { provision: { left: 0 } })), "a full vessel does not join a drawn one");
+}, "two rows joined add what is left, and nothing is made or lost");
 
 console.log(`test-stack-count: ${passed} passed`);

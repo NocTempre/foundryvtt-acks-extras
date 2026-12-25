@@ -22,33 +22,80 @@ and every total that leaves one out says so.
 
 The sheet is the Judge's: a player who can open it reads it and changes nothing.
 
-## The frame
+## The window
 
-- **The band**, in the window's title bar: the domain's heraldry (click it to
-  choose a picture), its **title** before its **name**, and its **morale** —
-  the current score, the base score, or both, as your record gives them. A
-  blank current score means it stands at its base.
-- **Ruler** and **Liege** — each names the actor, or the record's word for
-  one: a character dropped on the sheet is the ruler, a domain dropped on the
-  Liege its liege, and the pencil chooses from a list. A domain cannot answer to
-  one that already answers to it, and the list leaves those out. The × drops the
-  actor and keeps the name.
-- **The rails** — the peasant and urban families, the hexes, the stronghold's
-  value, and the month's revenue, expenses and income. A figure with a **+**
-  is at least that much: something on the record has no figure yet. A
-  month figure with a half-filled mark is over lines left blank; hover it to
-  see which. A click on any figure opens the tab it is kept on.
+- **The title bar** holds the domain's heraldry (click it to choose a picture),
+  its **title** before its **name**, and its **morale**: the current score, the
+  base score, or both, as your record gives them. A blank current score means it
+  stands at its base.
+- **The two rows under it** stay in view on every tab. The first names the
+  **Ruler** and the **Liege**, the classification, and the alignment (blank
+  means the ruler's). A character dropped on the window is the ruler, a domain
+  dropped on the Liege its liege, and the pencil chooses from a list. Where
+  nobody is linked, the name can be typed. A domain cannot answer to one that
+  already answers to it, and the list leaves those out.
+- The second row holds the families, the hexes, what the stronghold is worth
+  out of what the land asks, the month's income and the **treasury**. A figure
+  with a **+** is at least that much: something on the record has no figure yet.
+  An income with a half-filled mark is over lines left blank. A click on a figure
+  opens the tab it is kept on. The two arrows beside the treasury move coin
+  between it and the ruler's purse.
+- **The groups at the side** each have their tabs on top: Month, Territory,
+  Holdings, Ledger, Encounters, Realm and Notes. Only the Judge is shown
+  Encounters, **Realm month**, **Plan** and the **Judge's notes**.
 
-## Overview
+## Rule one hex
 
-The ruler's and the liege's names where they have no actor, the classification,
-the alignment (blank means the ruler's), and a list of what any figure leaves out.
-**Notes** are the domain's own; **Judge's notes** are for you alone.
+This takes a character with no land to a first month's income. It needs the
+Revised Rulebook imported, for its prices and its dice. Your ruler is linked,
+the coin is in the treasury, and both morale scores are blank, so the module works
+them out.
+
+1. Type `60000` under **Treasury (gp)**. Open the **Territory → Hexes** tab. Press **Take the land**.
+2. Pick **Cleared and settled** under **How it is gained**. Type `1` under **6-mile hexes**. Pick **Outlands** under **Classification**. Press **Take the land**. The chat shows **Land taken**.
+3. Open the **Holdings → Stronghold** tab. Press **Build a stronghold**. Press **Begin**.
+4. Open the **Month → This month** tab. Press **Set the days**. Type `90` under **Days**. Press **Work on it**. Press **Take it into use**.
+5. Open the **Territory → People** tab. Press **Families with followers**. The chat shows **Families with followers**.
+6. Open the **Month → This month** tab. Tick **Domain administered**. Press **Run the month**. The chat shows **Barony of Reed: the month**.
+
+In play the weeks of building pass on the game's calendar, and its button works the
+days gone by. Followers come some months after the stronghold stands, once the ruler
+has the level for it (RR 337-339).
+
+Every month after that is run from **This month**. Its list holds only what
+waits for the ruler, each with its button, or a link to the tab it is done on:
+
+- **Land** with no hexes, a land value nobody has rolled, or one the ruler does
+  not know. The value is rolled in secret (RR 338). A survey tells the ruler a
+  figure, true or not, and the first revenue tells the truth.
+- **A building** being raised. Its button works the days gone by since the last,
+  or asks for a number where today is worked already, and pays the workers from the
+  treasury. When it is finished the button takes it
+  into use, and its cost joins the stronghold's worth.
+- **A garrison** that costs less than the families ask (RR 341).
+- **Bandits**, while morale is low enough to make them (RR 350-351). They count as
+  an army in the land when the month is run. **Bandits beaten** asks how many
+  were killed, sends the rest home and raises morale.
+- **Monsters** that have come and not left.
+- Figures the income leaves out.
+
+The other steps of ruling, where they are done:
+
+- **Survey the land** and **Improve the land** are on **Territory → Hexes**. An
+  improvement is a building project: it raises what each family there earns, up to
+  the most the rules allow (RR 341).
+- **Month → Morale** shows the level the people are at, what it does to income,
+  levies, recruitment, vassals' loyalty and spies, and what the base morale is made of.
+- Upkeep left unpaid wears the stronghold. What it has lost stands under
+  **Worn (gp)** on **Holdings → Stronghold** (RR 342).
+- A right click on a button opens its figures first. Each roll or sum the module
+  does by itself has a switch at Settings tab → Game Settings → ACKS II — Extras →
+  Automations.
 
 ## Territory
 
-1. Open the **Territory** tab. Press **Add tract**.
-2. Type `0304, 0305` under **Hex numbers**. Type `120` under **Families**.
+1. Open the **Territory → Hexes** tab. Press **Add tract**.
+2. Type `0304, 0305` under **Numbers**. Type `120` under **Families**.
 
 A row is a hex, or a run of hexes your record only gives as a total: a typed
 count stands in for numbers that are not listed. **Shown** lets players who can read the
@@ -63,7 +110,7 @@ shade of its liege's, with the border heaviest where two realms part. A hex
 painted into a domain reads as the domain's classification unless you paint
 it a territory of its own.
 
-The Territory tab lists the hexes painted into the domain after its own rows,
+The **Hexes** tab lists the hexes painted into the domain after its own rows,
 each with a paintbrush mark. **Keep** turns one into a row of the record, or
 ties it to a row that counts hexes without naming them. Erasing a hex on the
 map deletes no row; the row is marked until you remove it.
@@ -79,17 +126,17 @@ On a hex map with three domains painted, in the Map modes window:
 
 ## Holdings
 
-1. Open the **Holdings** tab. Press **Add a place not yet on the map**.
-2. Type `Reedham` under **Place**. Type `200` under **Urban families**.
-3. Press **Add structure**. Type `Keep` under **Structure**. Type `1000` under **Cost (gp)**.
+1. Open the **Holdings → Places** tab. Press **Add a place not yet on the map**.
+2. Type `Reedham` under **Place**. Type `200` under **Families**.
+3. Open the **Holdings → Stronghold** tab. Press **Add structure**. Type `Keep` under **Structure**. Type `1000` under **Cost (gp)**.
 
    ![](../releases/v11.8.0/domains-holdings.png)
 
-4. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
+4. Open the **Holdings → Places** tab. Open the **Actors** sidebar tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
 
 A place dropped on the sheet is held where it is: the domain lists it, and the
 place's own sheet names the domain. A structure's cost is the whole row's, and the
-costs add up to the stronghold value.
+costs, less what is worn, add up to the stronghold's worth.
 
 - **Found a settlement** makes a location with a market, holds it, and opens
   its sheet for its families.
@@ -102,46 +149,49 @@ costs add up to the stronghold value.
 - A held place is never removed by **Clean up empty locations** (Settings tab →
   Game Settings → ACKS II — Extras → Automations), even when nothing is kept in it.
 
+The **Troops** tab beside it raises an army: see [Troops and battles](troops.md).
+
 ## Ledger
 
-1. Open the **Ledger** tab. Type `3` under **Land: Per peasant family**.
-2. Type `100` under **Garrison: Peasant (gp)**. You see **Monthly income**.
+1. Open the **Ledger → Revenue** tab. Type `3` under **Land: Peasant rate**. You see **Total revenue**.
+2. Open the **Ledger → Expenses** tab. Type `100` under **Garrison: Peasant (gp)**. You see **Total expenses**.
 
    ![](../releases/v2026.11.14/domains.png)
 
 A flat **gp** figure wins over the rate on the same line. **Add line** takes
-whatever your record lists beyond these. **Tribute in** adds up the vassals on the Realm tab. **Tribute out** is what
+whatever your record lists beyond these. **Tribute in** adds up the vassals of the Realm group. **Tribute out** is what
 this domain pays its liege; a domain with no liege owes nothing.
 
 When a line is blank, or a rate meets families nobody has counted, the totals
-count only what is set and say how many lines they left out. **Treasury** is
-the coin the domain holds. Each month run moves it by the income.
+count only what is set and say how many lines they left out. Each month run moves
+the treasury by the income.
 
 ## Run a month
 
-1. Open the **Ledger** tab. Type `500` under **Treasury**.
-2. Press **Run the month**. The chat shows **Barony of Reed: the month**.
+1. Type `500` under **Treasury (gp)**.
+2. Open the **Month → This month** tab. Press **Run the month**. The chat shows **Barony of Reed: the month**.
 
 The run collects the revenue and tribute, pays the expenses, moves the
 treasury, rolls the growth of the peasants and of each settlement, then rolls
 for morale (RR 338-352). The card shows each figure and where it came from.
 
-- The fields under **This month** say what the rules ask about: whether the
-  ruler adventured, what was invested, an occupation or a calamity.
+- The fields on **This month** say what most months ask: whether the ruler
+  adventured or administered, and what was invested. **Events** holds the rarer
+  ones, such as an occupation or a calamity, and counts those that are set.
 - A right click on **Run the month** opens every figure first. A changed one can
   be used once or kept for this month; a cleared one is worked out again.
-- Each month run is a row at the foot of the tab. Removing the row does not undo
-  the month.
+- Each month run is a row on **Past months**. Removing the row does not undo the
+  month.
 - With no tables imported the month still moves the coin you typed, and rolls
   what you give it figures for.
 
 ## Throw for encounters
 
-Only the Judge is shown this tab.
+Only the Judge is shown these tabs.
 
-1. Open the **Encounters** tab. Type `100` under **Chance a day, %**.
-2. Press **Throw for encounters**. The chat shows **Domain encounters**. You see **Unnamed monsters**.
-3. Type `Wolves` under **Creature**. Type `20` under **Number**.
+1. Open the **Encounters → Odds** tab. Type `100` under **Chance a day, %**.
+2. Press **Throw for encounters**. The chat shows **Domain encounters**.
+3. Open the **Encounters → Monsters** tab. You see **Unnamed monsters**. Type `Wolves` under **Creature**. Type `20` under **Number**.
 4. Press **Reaction**. The chat shows **Reaction to the domain**.
 5. Press **Reconnaissance**. The chat shows **Reconnaissance**.
 
@@ -163,19 +213,20 @@ rating and why it came. The cards go to the Judge alone.
 - A right click on any of the four opens its figures first.
 - **Read creature** fills a named group's alignment, number and battle rating.
 - **Lay the unease** shows while a group left alone looks on the domain as
-  neither friend nor foe. It adds to **Calamity** on the **Ledger** tab.
-- With no tables imported every figure is typed on the tab.
+  neither friend nor foe. It adds to **Calamity** on **Month → Events**.
+- With no tables imported every figure is typed on the two tabs.
 
 ## Realm
 
-1. Open the **Realm** tab. Press **Add vassal**.
+1. Open the **Realm → Other vassals** tab. Press **Add vassal**.
 2. Type `March of Sedge` under **Vassal**. Type `50` under **Tribute**. You see **March of Sedge**.
 
    ![](../releases/v11.8.0/domains-realm.png)
 
-3. Open the **Actors** sidebar tab. Drag **Marsh Hold** from the sidebar onto the window. Press **Make a domain**. Press **Yes**. You see **Marsh Hold**.
+3. Press **Make a domain**. Press **Yes**.
+4. Open the **Realm → Vassals** tab. Open the **Actors** sidebar tab. Drag **Marsh Hold** from the sidebar onto the window. You see **Marsh Hold**.
 
-- **Vassal domains** are domains whose liege is this one: a domain dropped on the
+- **Vassals** are domains whose liege is this one: a domain dropped on the
   sheet anywhere but the Liege becomes one.
 - **Other vassals** are kept as a row here. A vassal is one or the other.
 - **Make a domain** turns a row into a domain of its own, answering to this
@@ -189,11 +240,11 @@ place is held, and a liege set, on the domain's own sheet.
 
 ## Run the realm's month
 
-Only the Judge is shown this block. It has a row for the domain and one for each
+Only the Judge is shown this tab. It has a row for the domain and one for each
 domain under it, the lowest morale first, and its columns stand in the order a
 campaign month takes them (JJ 97-99).
 
-1. Open the **Realm** tab. Press **Raising troops: Barony of Reed**.
+1. Open the **Realm → Realm month** tab. Press **Raising troops: Barony of Reed**.
 2. Press **Roll: Raising troops, Barony of Reed**. The chat shows **Vagary of recruitment**.
 3. Press **All: Encounters**. The chat shows **Domain encounters**.
 4. Press **All: Month's end**. The chat shows **Barony of Reed: the month**.
@@ -202,17 +253,72 @@ campaign month takes them (JJ 97-99).
   favor or duty was not rolled this month, a ruler raising troops with no vagary
   yet, a month not run. A right click on a row's own button opens its figures.
 - The flag marks a ruler raising troops. The same tick, and what the roll came
-  to, are fields of the **Ledger** tab. The effect is the Judge's to play (JJ 112).
+  to, are fields of **Month → This month**.
+- The vagary's card throws what its result calls for and offers the rest as buttons: a
+  tribute paid in, a unit hired, a commander relieved (JJ 112). A click does what the
+  button says; a right click changes its figures first.
+- What lasts is kept on the domain. The cloud beside the roll opens the **Vagaries**
+  window, where every figure and its end can be changed.
+- As a month begins, a ruler still raising troops is rolled for. **Settings tab → Game
+  Settings → ACKS II — Extras → Automations** turns this off.
 - Every domain's coin is counted before any month is written, so a lord takes in
   what the vassals paid the month before (JJ 98).
 - Hijinks, wages, investments and markets are run from their own windows.
 
+## Roll a vagary of peace
+
+The Vagaries of Peace article gives a ruler at peace a vagary each month. Import its
+PDF first. Only the Judge is shown these buttons.
+
+1. Open the **Month → Events** tab. Press **Roll a vagary of peace**. The chat shows **Vagary of peace**.
+2. Press **Vagaries**. You see **In force**.
+
+- The card names what comes, makes its throws and offers the rest as buttons: families
+  who leave, a building damaged, somebody who arrives. A right click on a button changes
+  its figures first, and one on the roll picks the result.
+- What lasts is listed in the **Vagaries** window. A change in base morale or in morale
+  rolls counts in the domain's month until it ends. What touches only the next morale
+  roll is **Vagaries (morale roll)** on **Events**.
+- Newcomers let in, and a sage who stays, bring another vagary later. The card that says
+  so has the button that rolls it.
+- **Settings tab → Game Settings → ACKS II — Extras → Automations → Vagaries of peace**
+  rolls one each time a month is run, unless the ruler raised troops in it or has an army
+  out. It is off until you turn it on.
+
+## Follow an army's vagaries
+
+An army on campaign meets a vagary of war each week once it has been out a while,
+and one in a siege throws twice and keeps the lower (JJ 113). Only the Judge is shown this window.
+
+1. Press **Vagaries**. You see **On campaign**.
+2. Pick **Besieging** under **Where it is**.
+3. Press **Roll a vagary**. The chat shows **Vagary of war**.
+4. Open the **In force** tab. Press **Add one by hand**. You see **Add a figure**.
+
+- **Vagaries** is on an army's group sheet, in its unit section. The card and its
+  buttons work as a domain's do. A right click on **Roll a vagary** picks the entry, the
+  die or the modifier.
+- Away from its garrison in an enemy's land, the army is rolled for as the clock moves.
+  **Since** is the date it set out. The **Automations** window has a switch for this, and
+  one each for the ends of vagaries, a foray's vagaries and their rounds.
+- **Enemy army** is one within a week's march, where deserters and
+  defectors go. Leave it empty when none is so near. **Artillery with the army** is
+  what a siege train's troubles are thrown for.
+- Commanders and units are read from the army. With none on record the card says so, and
+  the result is settled by hand.
+
+A foray has vagaries too (JJ 116). **Heroic foray** on a place's **Battles** tab rolls how many
+come and which, and its window takes either by hand. On their card, **Follow in the fight
+on screen** has the Combat Tracker throw each one in its round: fire, stones and
+arrows at everybody there, with a button for each creature hurt, and the Hit Dice of
+those who arrive.
+
 ## Roll a favor or duty
 
-1. Open the **Realm** tab. Press **Roll a favor or duty**. The chat shows **Favors and duties**.
+1. Open the **Realm → Favors** tab. Press **Roll a favor or duty**. The chat shows **Favors and duties**.
 
 The roll says what the domain's lord grants or asks this month (RR 345-347). A
-favor or duty joins its list on this tab, a revocation takes the latest one off,
+favor or duty joins its list, on **Favors** or on **Duties**, a revocation takes the latest one off,
 and the card names the loyalty rolls the duties call for. The next month's run
 pays what is owed.
 

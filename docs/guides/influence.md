@@ -39,7 +39,7 @@ On a character's sheet (Actors sidebar tab → the character):
 
 On the system's own sheet the button is **Roll Influence**, in the header. The
 **Influence Roller** macro opens the same window ([Macros](#macros)). A place with a market
-has an **Influence** button under *Who is here* on its sheet: it asks which
+has an **Influence** button on the People tab of its sheet: it asks which
 character is speaking and opens the roller for them, with any slander held at
 that place as a row. With the window open, targeting another token moves it to
 that token's actor and its own rows; clearing the target leaves it where it is,

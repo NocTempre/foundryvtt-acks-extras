@@ -1,0 +1,65 @@
+{{!-- The Rewards window's Treasure page: the pot, and each lot's worth and holder. --}}
+<section class="tab acks-extras-rewards-page {{tabs.treasure.cssClass}}" data-group="primary" data-tab="treasure">
+  {{#if formation}}
+  <div class="acks-extras-rewards-body">
+    {{#if treasure.hasPots}}
+    <div class="acks-extras-rewards-bar">
+      <label class="acks-extras-rewards-field">
+        <span>{{localize "ACKS-FORMATION.rewards.pot"}}</span>
+        <select data-field="pot">
+          <option value="" {{#unless treasure.pot}}selected{{/unless}}>{{localize "ACKS-FORMATION.rewards.potNone"}}</option>
+          {{#each treasure.pots}}<option value="{{id}}" data-uuid="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    <p class="hint">{{localize "ACKS-FORMATION.rewards.potHint"}}</p>
+    {{else}}
+    <p class="hint">{{localize "ACKS-FORMATION.rewards.noPots"}}</p>
+    {{/if}}
+
+    {{#if treasure.hasLots}}
+    <table class="acks-table acks-table--compact acks-extras-rewards-table" aria-label="{{localize 'ACKS-FORMATION.rewards.lotsLabel'}}">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.rewards.lotCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.worthCol"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.rewards.holderCol"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each treasure.lots}}
+        <tr>
+          <th scope="row">{{name}}{{#if coinText}} <span class="hint">({{coinText}})</span>{{/if}}</th>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.worthCol'}}">
+            {{#if isCoin}}
+            <span data-tooltip-text="{{worthTip}}">{{worthValue}}</span>
+            {{else}}
+            <input type="text" inputmode="decimal" class="acks-extras-rewards-figure" data-field="worth" data-key="{{cardId}}" value="{{worthValue}}" placeholder="{{worthPlaceholder}}" autocomplete="off"
+                   aria-label="{{localize 'ACKS-FORMATION.rewards.worthLabel' name=name}}" data-tooltip-text="{{worthTip}}">
+            {{/if}}
+          </td>
+          <td data-label="{{localize 'ACKS-FORMATION.rewards.holderCol'}}">
+            {{#if holder.isPick}}
+            <select data-field="pick" data-key="{{cardId}}" aria-label="{{localize 'ACKS-FORMATION.rewards.holderLabel' name=name}}">
+              {{#each holder.options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+            {{else if holder.isTaken}}
+            <span>{{localize "ACKS-FORMATION.rewards.taken" name=holder.name}}</span>
+            <label class="acks-extras-rewards-count">
+              <input type="checkbox" data-field="count" data-key="{{cardId}}" {{#if holder.counted}}checked{{/if}} aria-label="{{localize 'ACKS-FORMATION.rewards.countLabel' name=name}}">
+              {{localize "ACKS-FORMATION.rewards.count"}}
+            </label>
+            {{else if holder.isOutside}}
+            <span>{{localize "ACKS-FORMATION.rewards.heldBy" name=holder.name}}</span>
+            {{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </div>
+  {{else}}
+  <p class="hint">{{localize "ACKS-FORMATION.rewards.noParty"}}</p>
+  {{/if}}
+</section>

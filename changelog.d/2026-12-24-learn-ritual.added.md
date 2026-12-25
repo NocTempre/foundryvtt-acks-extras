@@ -1,0 +1,1 @@
+- **Learning a ritual** is a project of its own. On a place's Research tab → **New project**, choose **Learning a ritual**: it is worked at the library, a known formula spares the throw, and success adds the ritual to the repertoire (RR 397).

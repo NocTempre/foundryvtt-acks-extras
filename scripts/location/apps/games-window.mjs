@@ -11,7 +11,11 @@ import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { bet, callOff, decide, enter, rollDay, storedGames, takeOff, versus, writeGames } from "../games/acts.mjs";
 import { fighter } from "../games/draw.mjs";
 import { fighterAt, recordLine, recordOf, writeRecord } from "../games/record.mjs";
-import { FIGURES, SIDES, chanceOf, handedBack, openBets, roomToBet, roundsToWin, workedOdds } from "../games/logic.mjs";
+import { isOpen } from "../games/crowd-logic.mjs";
+import { judge, playerSponsor, sponsorSays } from "../games/crowd.mjs";
+import { learnersOf, worthOfBeating } from "../games/ring-xp.mjs";
+import { maySponsor } from "../games/sponsor.mjs";
+import { ENDS, FIGURES, SIDES, chanceOf, handedBack, openBets, otherSide, roomToBet, roundsToWin, unfought, workedOdds } from "../games/logic.mjs";
 import { pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { drawSocket, socketView } from "../../lib/document-socket.mjs";
@@ -22,7 +26,9 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
+import { askCrowd, askNickname, reputeOptions } from "./crowd-boards.mjs";
 import { openGamesSetup } from "./games-setup.mjs";
+import { openSponsor } from "./sponsor-window.mjs";
 
 /** @typedef {import("../games/fields.mjs").Games} Games */
 /** @typedef {import("../games/fields.mjs").GamesPlace} GamesPlace */
@@ -81,6 +87,21 @@ function flanks({ left, right, leftAt, rightAt }, next) {
 }
 
 /**
+ * The beaten fighters of a contest as this seat may act on them.
+ * @param {Bout} bout
+ */
+function losersView(bout) {
+  const says = playerSponsor(bout);
+  return bout.losers.map(({ id, name, verdict }) => ({
+    id, name: bout.losers.length > 1 ? name : "",
+    verdict: verdict && verdict !== "open" ? loc(`verdict.${verdict}`) : "",
+    waits: isOpen(verdict),
+    undecided: verdict === "open" ? loc("undecided", { name }) : "",
+    says: verdict === "open" && Boolean(says?.isOwner),
+  }));
+}
+
+/**
  * One contest as the templates draw it.
  * @param {Games} games
  * @param {Bout} bout
@@ -93,6 +114,8 @@ function boutView(games, bout) {
     /** @type {Record<string, {name: string, img: string, figure: string, record: string}>} */
     sides: Object.fromEntries(SIDES.map((side) => [side, { name: bout[side].name, img: bout[side].img, figure: GLYPHS[side], record: recordLine(bout[side].uuid) }])),
     priced,
+    losers: losersView(bout),
+    sponsorLine: fighterAt(bout.sponsor) ? loc("sponsoredBy", { name: fighterAt(bout.sponsor)?.name }) : "",
     odds: priced ? loc("odds", { a: bout.oddsA, b: bout.oddsB }) : loc("noOdds"),
     colon: priced ? `${bout.oddsA} : ${bout.oddsB}` : "–",
     won: bout.winner ? loc("wonBy", { name: bout[/** @type {"a" | "b"} */ (bout.winner)].name }) : "",
@@ -117,6 +140,9 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       betOn: GamesWindow.#betOn,
       dropBet: GamesWindow.#dropBet,
       enterRing: GamesWindow.#enterRing,
+      askCrowd: /** @type {RollPress} */ (rollAction(GamesWindow.#askCrowd)),
+      sponsorSays: GamesWindow.#sponsorSays,
+      sponsorGames: GamesWindow.#sponsorGames,
     },
   };
 
@@ -164,11 +190,12 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const games = storedGames(this.#place);
-    const next = games.card.find((bout) => !bout.winner) ?? games.card.at(-1) ?? null;
+    // A beaten fighter waiting on the crowd holds the bill until its fate is said.
+    const next = games.card.find((bout) => bout.losers.some(({ verdict }) => isOpen(verdict))) ?? games.card.find((bout) => !bout.winner) ?? games.card.at(-1) ?? null;
     const purse = game.user.character;
-    const judge = game.user.isGM;
+    const isJudge = game.user.isGM;
     return Object.assign(context, {
-      judge,
+      judge: isJudge,
       games,
       heading: games.heading || this.#place.name,
       next: next && boutView(games, next),
@@ -178,9 +205,10 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         const bout = games.card.find((row) => row.id === one.bout);
         return bout ? [{ ...one, on: bout[/** @type {"a" | "b"} */ (one.side)].name, stakeText: gpText(one.stake), backText: gpText(one.win) }] : [];
       }),
-      purse: !judge && purse ? loc("purse", { name: purse.name, gp: gpText(spendableGp(/** @type {never} */ (purse))) }) : "",
-      canRoll: judge && automationOn("automateBouts") && games.lists.some((list) => list.tableUuid),
-      canEnter: !judge && games.volunteers && games.lists.length > 0,
+      purse: !isJudge && purse ? loc("purse", { name: purse.name, gp: gpText(spendableGp(/** @type {never} */ (purse))) }) : "",
+      canRoll: isJudge && automationOn("automateBouts") && games.lists.some((list) => list.tableUuid),
+      canSponsor: maySponsor(this.#place, /** @type {User.Stored} */ (game.user)),
+      canEnter: !isJudge && games.volunteers && games.lists.length > 0,
     });
   }
 
@@ -227,7 +255,46 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!bout || !game.user.isGM) return;
     const auto = automationOn("automateBouts");
     const ruling = asksBoard(event) || !auto || !hasOdds(bout) ? await askRuling(this.#place, bout, auto) : {};
-    if (ruling) await decide(this.#place, bout.id, ruling);
+    if (ruling) await askNickname(await decide(this.#place, bout.id, ruling));
+  }
+
+  /**
+   * @this {GamesWindow}
+   * @param {Event} event
+   * @param {HTMLElement} target
+   */
+  static async #askCrowd(event, target) {
+    const bout = this.#boutOf(target);
+    const loser = bout?.losers.find(({ id }) => id === target.dataset["loser"]);
+    if (!bout || !loser || !game.user.isGM) return;
+    const auto = automationOn("automateCrowd") && Boolean(storedGames(this.#place).crowd.tableUuid);
+    /**
+     * @param {boolean} dice
+     * @returns {Promise<{ok: boolean, renown?: import("../games/acts.mjs").Renown}>}
+     */
+    const ask = async (dice) => {
+      const ruling = await askCrowd(this.#place, bout, loser, dice);
+      return ruling ? judge(this.#place, bout.id, loser.id, ruling) : { ok: true };
+    };
+    const first = asksBoard(event) || !auto ? await ask(auto) : await judge(this.#place, bout.id, loser.id);
+    if (!first.ok) notifyGuidance("warn", loc("crowdUnmapped"));
+    const settled = first.ok ? first : await ask(false);
+    await askNickname(settled.renown);
+  }
+
+  /**
+   * @this {GamesWindow}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #sponsorSays(_event, target) {
+    const bout = this.#boutOf(target);
+    if (bout) await sponsorSays({ placeUuid: this.#place.uuid, boutId: bout.id, loserId: target.dataset["loser"] ?? "", say: target.dataset["say"] ?? "" });
+  }
+
+  /** @this {GamesWindow} */
+  static #sponsorGames() {
+    openSponsor(this.#place);
   }
 
   /** @this {GamesWindow} */
@@ -245,7 +312,7 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const games = storedGames(this.#place);
     const { lists } = games;
     const side = { name: "", img: "", uuid: "" };
-    const made = await askBout(games, { id: foundry.utils.randomID(), kind: lists[0]?.name ?? "", a: { ...side }, b: { ...side }, oddsA: 1, oddsB: 1, value: null, prize: lists[0]?.prize ?? null, fix: 0, winner: "" });
+    const made = await askBout(games, { ...unfought(lists[0]?.ends), id: foundry.utils.randomID(), kind: lists[0]?.name ?? "", a: { ...side }, b: { ...side }, oddsA: 1, oddsB: 1, value: null, prize: lists[0]?.prize ?? null, fix: 0, winner: "" });
     if (made) await writeGames(this.#place, { card: [...storedGames(this.#place).card, made] });
   }
 
@@ -331,7 +398,11 @@ async function who() {
  */
 function askRuling(place, bout, auto) {
   const winners = [...(auto ? [{ value: "", label: storedGames(place).shiftUuid && roundsToWin(bout, null) ? loc("byFigures") : loc("byDie", { die: chanceOf(bout).die }) }] : []), ...SIDES.map((side) => ({ value: side, label: bout[side].name || loc(side) }))];
-  const read = (/** @type {ValueOf} */ valueOf) => ({ winner: valueOf("winner") ?? "", oddsA: numOrNull(valueOf("oddsA")) ?? bout.oddsA, oddsB: numOrNull(valueOf("oddsB")) ?? bout.oddsB, fix: Math.min(100, Math.max(0, Math.round(numOrNull(valueOf("fix")) ?? bout.fix))) });
+  const { xpBy } = storedGames(place);
+  const taught = SIDES.filter((side) => learnersOf(bout[side]).length > 0);
+  const worked = (/** @type {"a" | "b"} */ side) => (automationOn("automateBoutXp") ? worthOfBeating(bout[/** @type {"a" | "b"} */ (otherSide(side))], xpBy) : null);
+  const typedXp = (/** @type {ValueOf} */ valueOf, /** @type {"a" | "b"} */ side) => (taught.includes(side) ? Math.max(0, Math.round(numOrNull(valueOf(`xp.${side}`)) ?? 0)) : 0);
+  const read = (/** @type {ValueOf} */ valueOf) => ({ xp: { a: typedXp(valueOf, "a"), b: typedXp(valueOf, "b") }, famed: Boolean(valueOf("famed")), winner: valueOf("winner") ?? "", oddsA: numOrNull(valueOf("oddsA")) ?? bout.oddsA, oddsB: numOrNull(valueOf("oddsB")) ?? bout.oddsB, fix: Math.min(100, Math.max(0, Math.round(numOrNull(valueOf("fix")) ?? bout.fix))) });
   return askBoard({
     title: loc("decideTitle", { names: versus(bout) }),
     content: [
@@ -339,6 +410,8 @@ function askRuling(place, bout, auto) {
       fieldHtml({ name: "oddsB", label: loc("chancesFor", { name: bout.b.name }), value: bout.oddsB || "", hint: loc("chancesHint") }),
       fieldHtml({ name: "fix", label: loc("fixLabel"), value: bout.fix, hint: loc("fixHint") }),
       fieldHtml({ name: "winner", kind: "select", label: loc("winner"), value: winners[0]?.value ?? "", options: winners, hint: loc("winnerHint") }),
+      ...taught.map((side) => fieldHtml({ name: `xp.${side}`, label: loc("xpFor", { name: bout[side].name }), value: worked(side) ?? "", hint: loc("xpForHint") })),
+      fieldHtml({ name: "famed", kind: "checkbox", label: loc("famed"), value: false, hint: loc("famedHint") }),
     ].join(""),
     read,
     ...(auto ? {} : { once: once("decide") }),
@@ -397,7 +470,7 @@ const fieldOf = (root) => (name) => /** @type {HTMLInputElement | HTMLSelectElem
  * @param {string | number | null | undefined} value
  */
 function put(root, name, value) {
-  const field = /** @type {HTMLInputElement | null} */ (root.querySelector(`input[name="${name}"]`));
+  const field = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (root.querySelector(`:is(input, select)[name="${name}"]`));
   if (field) field.value = String(value ?? "");
 }
 
@@ -417,18 +490,26 @@ const typedFigures = (valueOf, side) => /** @type {import("../games/fields.mjs")
   return [key, typed !== null && (key === "hp" || key === "damage") ? Math.max(0, typed) : typed];
 })));
 
+/** What may become of a contest's loser, to pick from. */
+const endsOptions = () => ENDS.map((value) => ({ value, label: loc(`endsIs.${value || "none"}`) }));
+
 /** The parts of a fighter's record the board holds, with their labels. */
-const RECORD = Object.freeze({ nickname: "nickname", won: "recordWon", lost: "recordLost" });
+const RECORD = Object.freeze({ nickname: "nickname", repute: "repute", won: "recordWon", lost: "recordLost" });
 
 /**
- * A side's record, kept on its actor, as one row of fields; they stand shut while the side has none.
+ * A side's record, kept on its actor, as one row of fields that stand shut while the side has none, and what the side is worth.
  * @param {"a" | "b"} side
  * @param {Side} from
  */
-function recordFields(side, { uuid }) {
+function recordFields(side, { uuid, worth }) {
   const [actor, shut] = [fighterAt(uuid), fighterAt(uuid) ? "" : " disabled"];
   const record = recordOf(actor);
-  return `<div class="acks-extras-games-figures is-record">${Object.entries(RECORD).map(([key, label]) => `<label>${esc(loc(label))}<input type="${key === "nickname" ? "text" : "number"}" name="${side}.${key}" value="${esc(record[/** @type {"nickname"} */ (key)])}"${shut}></label>`).join("")}</div>`;
+  const control = (/** @type {string} */ key) => {
+    const value = record[/** @type {"nickname"} */ (key)];
+    if (key === "repute") return `<select name="${side}.${key}"${shut}>${reputeOptions().map((one) => `<option value="${one.value}"${one.value === value ? " selected" : ""}>${esc(one.label)}</option>`).join("")}</select>`;
+    return `<input type="${key === "nickname" ? "text" : "number"}" name="${side}.${key}" value="${esc(value)}"${shut}>`;
+  };
+  return `<div class="acks-extras-games-figures is-record">${Object.entries(RECORD).map(([key, label]) => `<label>${esc(loc(label))}${control(key)}</label>`).join("")}<label>${esc(loc("bout.worth"))}<input type="number" min="0" step="any" name="${side}.worth" value="${worth ?? ""}"></label></div>`;
 }
 
 /**
@@ -441,9 +522,9 @@ async function keepRecord(valueOf, side, uuid) {
   const actor = fighterAt(uuid);
   if (!actor) return;
   const count = (/** @type {string} */ key) => Math.max(0, Math.round(numOrNull(valueOf(`${side}.${key}`)) ?? 0));
-  const typed = { nickname: (valueOf(`${side}.nickname`) ?? "").trim(), won: count("won"), lost: count("lost") };
+  const typed = { nickname: (valueOf(`${side}.nickname`) ?? "").trim(), repute: valueOf(`${side}.repute`) ?? "", won: count("won"), lost: count("lost") };
   const held = recordOf(actor);
-  if (typed.nickname !== held.nickname || typed.won !== held.won || typed.lost !== held.lost) await writeRecord(actor, typed);
+  if (typed.nickname !== held.nickname || typed.repute !== held.repute || typed.won !== held.won || typed.lost !== held.lost) await writeRecord(actor, typed);
 }
 
 /**
@@ -469,6 +550,7 @@ function askBout({ initStep }, bout) {
       ...SIDES.map((side) => `<fieldset><legend>${esc(loc(side))}</legend>${fieldHtml({ name: side, kind: "text", label: loc("bout.name"), value: bout[side].name })}<div data-side="${side}"></div>${figureFields(side, bout[side])}${recordFields(side, bout[side])}</fieldset>`),
       `<p class="acks-extras-games-worked"><span data-worked aria-live="polite"></span> <button type="button" class="acks-btn--sm" data-use-odds>${esc(loc("useOdds"))}</button></p>`,
       fieldHtml({ name: "kind", kind: "text", label: loc("ending"), value: bout.kind }),
+      fieldHtml({ name: "ends", kind: "select", label: loc("ends"), value: bout.ends, options: endsOptions(), hint: loc("endsHint") }),
       number("oddsA", bout.oddsA || null), number("oddsB", bout.oddsB || null, loc("oddsHint")),
       number("value", bout.value, loc("bout.valueHint")), number("prize", bout.prize, loc("bout.prizeHint")), number("fix", bout.fix, loc("fixHint")),
     ].join(""),
@@ -478,8 +560,8 @@ function askBout({ initStep }, bout) {
         return typed === null ? null : Math.max(0, typed);
       };
       for (const side of SIDES) void keepRecord(valueOf, side, sides[side].uuid);
-      const named = (/** @type {"a" | "b"} */ side) => ({ ...sides[side], ...typedFigures(valueOf, side), name: (valueOf(side) ?? "").trim() || sides[side].name });
-      return { ...bout, a: named("a"), b: named("b"), kind: (valueOf("kind") ?? "").trim(), ...(figure("oddsA") === null || figure("oddsB") === null ? { oddsA: 0, oddsB: 0 } : { oddsA: figure("oddsA") ?? 0, oddsB: figure("oddsB") ?? 0 }), value: figure("value"), prize: figure("prize"), fix: Math.min(100, Math.round(figure("fix") ?? 0)) };
+      const named = (/** @type {"a" | "b"} */ side) => ({ ...sides[side], ...typedFigures(valueOf, side), worth: figure(`${side}.worth`), name: (valueOf(side) ?? "").trim() || sides[side].name });
+      return { ...bout, a: named("a"), b: named("b"), kind: (valueOf("kind") ?? "").trim(), ends: valueOf("ends") ?? "", ...(figure("oddsA") === null || figure("oddsB") === null ? { oddsA: 0, oddsB: 0 } : { oddsA: figure("oddsA") ?? 0, oddsB: figure("oddsB") ?? 0 }), value: figure("value"), prize: figure("prize"), fix: Math.min(100, Math.round(figure("fix") ?? 0)) };
     },
     once: once("keep"),
     cancel: true,
@@ -525,7 +607,7 @@ async function drawSide(root, side, sides, work) {
       const record = recordOf(actor);
       for (const key of Object.keys(RECORD)) {
         put(root, `${side}.${key}`, record[/** @type {"won"} */ (key)]);
-        root.querySelector(`input[name="${side}.${key}"]`)?.toggleAttribute("disabled", !actor);
+        root.querySelector(`:is(input, select)[name="${side}.${key}"]`)?.toggleAttribute("disabled", !actor);
       }
       work();
       await drawSide(root, side, sides, work);

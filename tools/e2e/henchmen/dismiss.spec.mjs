@@ -30,7 +30,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uniform: number) => Promise<void>} rig
  * @property {(page: Page, text: string) => Promise<Locator>} card
  */
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, opens, tab, dialog, stored, sidebarTab, shut, rig, card } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -67,7 +67,7 @@ async function attach(judge, employer, beast) {
   await tab(sheet, "henchman");
   await sheet.locator('[data-action="serveAsHenchman"]').click();
   const prompt = dialog(judge, label("ACKS-MONSTERS.henchman.servePrompt"));
-  await prompt.locator('select[name="managerId"]').selectOption(employer.id);
+  await pickFrom(prompt.locator('select[name="managerId"]'), employer.id);
   await prompt.getByRole("button", { name: label("ACKS-MONSTERS.henchman.serve") }).click();
   await shut(sheet);
   await shut(compact);

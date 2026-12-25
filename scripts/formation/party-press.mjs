@@ -458,7 +458,7 @@ const PRESSES = Object.freeze({
 
   endDay: Object.freeze({
     parse: (args) => ({ edits: argOf(args, "edits") }),
-    modes: Object.freeze(["journey"]),
+    modes: Object.freeze(["journey", "delve"]),
     async run(formation, args, { user }) {
       return (await closeDay(formation, endDayArgs(args, user, mayEditKeyed(formation, user)))) ? { ok: true, said: loc("request.endDay") } : { ok: false, refused: "quiet" };
     },
@@ -511,7 +511,7 @@ const PRESSES = Object.freeze({
     },
   }),
 
-  // The night's answers, a head at a time (`camp-head.mjs`): the Camp section's
+  // The night's answers, a head at a time (`camp-head.mjs`): the Camp tab's
   // rows and their group buttons. A head is the actor a row stands for, and the
   // sender's ownership of it is tested here, per head, on the Judge's client:
   // a head the sender does not own is left as it was, and a press naming none
@@ -519,7 +519,7 @@ const PRESSES = Object.freeze({
   // re-reads its arguments because the Judge's seat reaches it without `parse`.
   campHead: Object.freeze({
     parse: (args) => parseCampHead(args),
-    modes: Object.freeze(["journey", "settlement"]),
+    modes: Object.freeze([...TRAVEL_MODES]),
     async run(formation, args, { user }) {
       const read = parseCampHead(args);
       if (!read) return { ok: false, refused: "badPress" };
@@ -531,7 +531,7 @@ const PRESSES = Object.freeze({
   }),
 
   // How the party moves: a group tile, the way back to automatic, and its undo.
-  // A tile is the Wilderness tab's, so it is the journey's; the Order head draws
+  // A tile is the Movement tab's, so it is the journey's; the Order head draws
   // Fastest and Undo in every mode. None announces: they set a word, nothing in
   // the world acts. A run re-reads its arguments because the Judge's seat reaches
   // it without `parse`.
@@ -612,7 +612,7 @@ const PRESSES = Object.freeze({
     },
   }),
 
-  // The Sky group's Roll weather: the Wilderness tab's, so the journey's. It
+  // The Sky tab's Roll weather: the journey's. It
   // announces, since it acts in the world; a registry that cannot answer writes
   // nothing and says nothing, as the Judge's press does.
   weatherRoll: Object.freeze({
@@ -623,7 +623,7 @@ const PRESSES = Object.freeze({
     },
   }),
 
-  // The At sea tab's Roll wind: the voyage is the Judge's, so no seat's relay names it.
+  // The Wind tab's Roll wind: the voyage is the Judge's, so no seat's relay names it.
   windRoll: Object.freeze({
     parse: () => null,
     modes: Object.freeze(["journey"]),
@@ -641,7 +641,7 @@ const PRESSES = Object.freeze({
     },
   }),
 
-  // The Wilderness tab's Points section: a seat's hour of searching and its Land
+  // The Points tab: a seat's hour of searching and its Land
   // Survey. Each runs the Judge's own procedure on the Judge's client, the
   // throws staying on the Judge's card. The seat's answer is the same whatever
   // the hour found; the table is told found-or-nothing in chat, where a miss and
@@ -667,7 +667,7 @@ const PRESSES = Object.freeze({
     },
   }),
 
-  // The Dungeon tab's Search here. The run is the Judge's own press: it calls the
+  // The Turn plan tab's Search here. The run is the Judge's own press: it calls the
   // scene search's api, whose own Judge check is the executor, so this client is
   // the Judge's by the time it runs. The api answers `{ ok: false, reason }` for a
   // search that did not open (no place under the party, a session already

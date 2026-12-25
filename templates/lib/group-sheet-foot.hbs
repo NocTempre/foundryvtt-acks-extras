@@ -1,11 +1,40 @@
-{{!-- The group sheet's unit bookkeeping as a window part (scripts/lib/apps/group-sheet.mjs). Waits on the wage tables the Command line reads and the page the blank loyalty cites; `partNotImported` stands where they did not load. Every selector of its own is scoped under .acks-lib-group-sheet. --}}
-<div class="acks-lib-group-part">
+{{!-- The group sheet's unit page: the faction that lists the group and the unit bookkeeping. Waits on the wage tables the Command line reads and the page the blank loyalty cites; `partNotImported` stands where they did not load. --}}
+<section class="tab acks-extras-page {{tabs.unit.cssClass}}" data-group="primary" data-tab="unit">
+  {{!-- The faction line: which faction card lists this group, if any. A group needs
+        none; joining one, making one of its own and leaving it are the Judge's
+        controls (docs/lib/ORGANISATION.md). --}}
+  {{#if faction}}
+    <div class="acks-extras-group-faction" role="group" aria-label="{{localize 'ACKS-LIB.org.faction.label'}}">
+      <span class="acks-extras-group-faction__cap">{{localize "ACKS-LIB.org.faction.label"}}</span>
+      {{#if faction.joined}}
+        <strong>{{faction.name}}</strong>
+        {{#if faction.rowLabel}}<span class="hint">{{localize "ACKS-LIB.org.faction.listedAs" label=faction.rowLabel}}</span>{{/if}}
+        <span class="acks-extras-group-faction__actions">
+          <button type="button" data-action="openFaction" data-tooltip="ACKS-LIB.org.faction.openTip"
+                  aria-label="{{localize 'ACKS-LIB.org.faction.open'}}">{{localize "ACKS-LIB.org.faction.open"}}</button>
+          {{#if faction.canEdit}}
+            <button type="button" data-action="leaveFaction" data-tooltip="ACKS-LIB.org.faction.leaveTip"
+                    aria-label="{{localize 'ACKS-LIB.org.faction.leave'}}">{{localize "ACKS-LIB.org.faction.leave"}}</button>
+          {{/if}}
+        </span>
+      {{else}}
+        <strong>{{localize "ACKS-LIB.org.faction.none"}}</strong>
+        {{#if faction.canEdit}}
+          <span class="acks-extras-group-faction__actions">
+            <button type="button" data-action="joinFaction" data-tooltip="ACKS-LIB.org.faction.joinTip"
+                    aria-label="{{localize 'ACKS-LIB.org.faction.join'}}">{{localize "ACKS-LIB.org.faction.join"}}</button>
+            <button type="button" data-action="makeFaction" data-tooltip="ACKS-LIB.org.faction.makeTip"
+                    aria-label="{{localize 'ACKS-LIB.org.faction.make'}}">{{localize "ACKS-LIB.org.faction.make"}}</button>
+          </span>
+        {{/if}}
+      {{/if}}
+    </div>
+  {{/if}}
   {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
   {{!-- Unit bookkeeping, shared across stacks. Category and morale apply to any
         band; troop type and loyalty are the mercenary side's. --}}
   {{#if editable}}
     <section class="acks-lib-group-unit">
-      <header><h3>{{localize "ACKS-LIB.group.unit"}}</h3></header>
       <div class="unit-fields">
         <label>{{localize "ACKS-LIB.group.categoryLabel"}}
           <select name="system.unit.category">
@@ -50,6 +79,12 @@
           <button type="button" data-action="inspectUnit" data-tooltip-text="{{unitInspect.tip}}"><i class="fa-solid fa-magnifying-glass"></i> {{unitInspect.label}}</button>
         </div>
       {{/if}}
+      {{!-- What befalls the army on campaign, from the feature that throws it. --}}
+      {{#if armyVagaries}}
+        <div class="unit-inspect">
+          <button type="button" data-action="armyVagaries" data-tooltip="ACKS-DOMAINS.vagary.window.openTip"><i class="fa-solid fa-cloud-bolt" inert></i> {{localize "ACKS-DOMAINS.vagary.window.open"}}</button>
+        </div>
+      {{/if}}
       {{!-- A hired unit's leaders and the bodies each leads, from the feature that hires units. --}}
       {{#if unitCommand}}
         <div class="unit-command">
@@ -65,4 +100,4 @@
   {{/if}}
 
   {{/if}}
-</div>
+</section>

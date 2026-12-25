@@ -6,7 +6,7 @@
  */
 
 /** The books whose tables this transform serves; a record of any other is left out and said once on the console. */
-export const BOOKS = Object.freeze({ rr: true, jj: true, mm: true, tt: true, ax3: true, bta: true, hfh: true, pc: true, axc: true, axc2: true, jsi: true });
+export const BOOKS = Object.freeze({ rr: true, jj: true, mm: true, tt: true, ax3: true, bta: true, hfh: true, pc: true, axc: true, axc2: true, jsi: true, vop: true });
 
 /** @typedef {{source: string, entry: string, field: string, value: object, in: {cite: string|null}}} TableRecord */
 /** @typedef {{id: string, source: object|undefined, cites: Record<string, string>, tables: Record<string, object>}} TableDoc */

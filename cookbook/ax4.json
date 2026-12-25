@@ -6020,7 +6020,16 @@
             }
           ]
         }
-      ]
+      ],
+      "occupantNotes": {
+        "0": [
+          94,
+          344
+        ]
+      },
+      "occupantRefs": {
+        "0": null
+      }
     },
     "ax4.part1-3": {
       "kind": "kind.location",
@@ -6578,7 +6587,16 @@
             }
           ]
         }
-      ]
+      ],
+      "occupantNotes": {
+        "0": [
+          390,
+          504
+        ]
+      },
+      "occupantRefs": {
+        "0": "mm.specter"
+      }
     },
     "ax4.part1-5": {
       "kind": "kind.location",
@@ -6929,6 +6947,12 @@
         "0": [
           0,
           2
+        ]
+      },
+      "occupantNotes": {
+        "0": [
+          89,
+          156
         ]
       },
       "occupantRefs": {

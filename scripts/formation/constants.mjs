@@ -233,6 +233,9 @@ export const TRAP_ITEM_TYPE = `${MODULE_ID}.trap`;
 /** The Trap Zone RegionBehavior sub-type. Named here for the same reason. */
 export const TRAP_ZONE_TYPE = `${MODULE_ID}.trapZone`;
 
+/** The Region behavior sub-type of a stretch of sewer sludge. */
+export const SLUDGE_BEHAVIOR_TYPE = `${MODULE_ID}.sludge`;
+
 /** The Hazard Item sub-type: one obstacle or condition a place can carry, made by the import into the library's Item compendium. */
 export const HAZARD_ITEM_TYPE = `${MODULE_ID}.hazard`;
 
@@ -297,7 +300,7 @@ export const RATION_PATTERN = /\brations?\b/i;
 /**
  * The name a hand-made water vessel carries with no identity and no
  * declaration: a waterskin or a canteen as words, never "holy water",
- * "Water Walking" or "Eelskin". Applied by `provisionOf` as its last step.
+ * "Water Walking" or "Goatskin". Applied by `provisionOf` as its last step.
  */
 export const WATER_PATTERN = /\b(?:water ?skins?|canteens?)\b/i;
 

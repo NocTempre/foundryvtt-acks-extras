@@ -1,0 +1,21 @@
+{{!-- The Waters page of a voyage: the waters the vessel is in and whose they are. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.waters.active}} active{{/if}}" data-group="primary" data-tab="waters" data-section="waters">
+  {{#if formation}}
+  {{#with travel.sea as |sea|}}
+    <div class="acks-extras-formation-travel-pickers">
+      {{#if sea.judge}}
+      <label data-tooltip="{{localize 'ACKS-FORMATION.sea.watersHint'}}">{{localize "ACKS-VEHICLES.sea.water"}}
+        <select data-pick="sea-waters" data-sea-waters>
+          {{#each sea.waters}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{else}}
+      <span>{{sea.waterLabel}}</span>
+      {{/if}}
+    </div>
+    <div class="acks-extras-country-cards">
+      {{#each @root.travel.country.cards}}{{#if (eq key "territory")}}{{> "modules/acks-extras/templates/formation/formation-country-card.hbs"}}{{/if}}{{/each}}
+    </div>
+  {{/with}}
+  {{/if}}
+</section>

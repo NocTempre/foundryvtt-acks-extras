@@ -1,22 +1,57 @@
-<div class="acks-extras-markets-dialog-body">
-  <div class="acks-extras-markets-itemline">
-    <img src="{{item.img}}" width="28" height="28" alt="">
-    <strong>{{item.name}}</strong>
-    {{#if item.costGp}}<span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/if}}
-  </div>
-  <p class="hint">{{availability}}</p>
-  <p class="hint" data-tooltip="ACKS-MARKETS.tip.sellPreview">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}} ({{basis}})</p>
-
-  {{#if stackable}}
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.qty"}} <span data-tooltip="ACKS-MARKETS.tip.carried">(≤ {{carried}})</span></label>
-    <input type="number" name="qty" value="1" min="1" max="{{carried}}" step="1">
-  </div>
+{{!-- The Sell window. At a market that taxes found treasure its picture and the two ways to sell stand beside the figures. --}}
+<div class="acks-extras-markets-dialog-body{{#if treasure}} acks-extras-sale{{/if}}">
+  {{#if treasure}}
+  {{#with treasure}}
+  <section class="acks-extras-scene">
+    {{#if picture}}<img src="{{picture}}" alt="">{{else}}<i class="fa-solid fa-shop" inert></i>{{/if}}
+    <div>
+      <h2>{{market}}</h2>
+      <p>{{sold}}</p>
+    </div>
+  </section>
+  {{/with}}
   {{else}}
-  <input type="hidden" name="qty" value="1">
+  {{> "modules/acks-extras/templates/lib/scene.hbs"}}
   {{/if}}
+  <div class="acks-extras-sale-goods">
+    <div class="acks-extras-markets-itemline">
+      <img src="{{item.img}}" width="28" height="28" alt="">
+      <strong>{{item.name}}</strong>
+      {{#if item.costGp}}<span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/if}}
+      <span class="hint">{{availability}}</span>
+      {{#unless treasure}}<span class="hint" data-tooltip="ACKS-MARKETS.tip.sellPreview">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}} ({{basis}})</span>{{/unless}}
+    </div>
+    {{#if treasure}}
+    <label class="checkbox"><input type="checkbox" name="found" {{checked treasure.found}}> {{localize "ACKS-MARKETS.treasure.found"}}</label>
+    <div class="acks-extras-sale-routes" role="radiogroup" aria-label="{{localize 'ACKS-MARKETS.treasure.routes'}}">
+      {{#each treasure.routes}}
+      <label class="acks-extras-pick acks-extras-sale-route">
+        <span><input type="radio" name="route" value="{{key}}" {{checked on}}> {{label}}</span>
+        <b>{{price}}</b>
+        <small>{{note}}</small>
+      </label>
+      {{/each}}
+    </div>
+    {{/if}}
+  </div>
+  <div class="acks-extras-sale-terms">
+    {{#unless stackable}}<input type="hidden" name="qty" value="1">{{/unless}}
+    <div class="acks-extras-markets-terms">
+      <div class="form-group acks-extras-markets-terms__who">
+        <label>{{localize "ACKS-MARKETS.sale.seller"}}</label>
+        <select data-socket-pick disabled><option value="{{seller.uuid}}" selected>{{seller.name}}</option></select>
+      </div>
+      {{#if stackable}}
+      <div class="form-group">
+        <label>{{localize "ACKS-MARKETS.purchase.qty"}} <span data-tooltip="ACKS-MARKETS.tip.carried">(≤ {{carried}})</span></label>
+        <input type="number" name="qty" value="1" min="1" max="{{carried}}" step="1">
+      </div>
+      {{/if}}
+      {{> "modules/acks-extras/templates/markets/trade-price.hbs"}}
+    </div>
 
-  {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
+    {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 
-  <p class="hint">{{localize "ACKS-MARKETS.sale.destroyHint"}}</p>
+    <p class="hint">{{localize "ACKS-MARKETS.sale.destroyHint"}}</p>
+  </div>
 </div>

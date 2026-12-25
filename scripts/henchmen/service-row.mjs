@@ -16,7 +16,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { stackBodyWage } from "./engine/events.mjs";
 import { stackWage } from "./unit-wage-figure.mjs";
-import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
+import { TROOP_KINDS, kindOf, serviceFigures, serviceIn, serviceMorale, serviceOfKind, troopTypes } from "./rules/troops.mjs";
 import { groupAncestors } from "../lib/group-logic.mjs";
 import { openWageDialog } from "./apps/wage-dialog.mjs";
 import { escape as esc, locOr, makeLoc } from "../lib/util.mjs";
@@ -137,7 +137,7 @@ export const setStackKind = henchmenSets.wages.command(async (group, stackKey, {
     return false;
   }
   const service = { type, ...serviceOfKind(kind) };
-  const baseMorale = serviceFigures(service)?.morale ?? null;
+  const baseMorale = serviceMorale({ ...serviceIn(held), ...service });
   const groups = globalThis.acksExtras?.lib?.groups;
   if (!groups?.patchStack) return false;
   return groups.patchStack(group, stackKey, (s) => {

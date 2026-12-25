@@ -31,9 +31,9 @@ async function askMonth(domain) {
   const opened = domainMonth(domain, edits);
   const groups = [
     { title: "revenue", keys: [...REVENUE_KEYS] },
-    { title: "expenses", keys: [...EXPENSE_KEYS, ...opened.loans.map((loan) => loan.id)] },
+    { title: "expenses", keys: [...EXPENSE_KEYS, "worn", ...opened.loans.map((loan) => loan.id)] },
     { title: "growth", keys: opened.pops.map((pop) => pop.id) },
-    { title: "morale", keys: ["base", "modifier", "natural", "morale"] },
+    { title: "morale", keys: ["base", "modifier", "natural", "morale", "challenger"] },
   ];
   const text = (/** @type {number | null | undefined} */ n) => (n === null || n === undefined ? "" : gpText(n));
   const row = (/** @type {string} */ key) => {
@@ -79,8 +79,11 @@ function monthNote({ run, behind }) {
   return behind > 0 ? loc("behind", { n: String(behind) }) : "";
 }
 
+/** The fields of the month on its Events page, which most months leave alone. */
+const EVENTS = Object.freeze(/** @type {const} */ (["repressGp", "occupiedMonths", "pillaged", "religion", "calamity", "vagaryMorale", "blessedGp", "sacred", "sacredMonths", "growthBands"]));
+
 /**
- * What the Ledger tab draws of the month, over the tables as they stand.
+ * What the sheet draws of the open month and of those run, over the tables as they stand.
  * @param {DomainActor} domain
  */
 export function monthView(domain) {
@@ -88,8 +91,13 @@ export function monthView(domain) {
   const { tributeIn, tributeOut, duties } = workedLedger(domain);
   const saved = Object.keys(month.edits).length;
   return {
+    banditsCite: "RR 350",
+    // A question that has nothing to ask about is not drawn.
+    townInvests: month.urbanInvestGp !== null || domain.system.holdings.some(({ role }) => role === "settlement"),
+    vagaryAsked: game.user.isGM && (month.recruiting || month.vagary !== ""),
     blank: monthBlank() ? loc("blank") : "",
     note: monthNote(openDomainMonth(domain)),
+    told: EVENTS.filter((key) => Boolean(month[key])).length,
     changed: saved > 0 ? loc("changed", { n: String(saved) }) : "",
     tributeWorked: tributeOut.worked ? gpText(tributeOut.gp) : "",
     duties: duties.map(({ label, gp }) => ({ label, gp: gpText(gp) })),

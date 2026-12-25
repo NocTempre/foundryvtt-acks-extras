@@ -275,6 +275,9 @@ export function withoutRefs(text) {
     if (left === null) return whole;
     return EMPTY.test(left) ? "" : ` (${left.replaceAll(/^[\s,;:·]+|[\s,;:·]+$/gu, "")})`;
   });
-  const kept = bracketless.split(PARTS).filter((part) => !EMPTY.test(cut(part) ?? "."));
+  const kept = bracketless.split(PARTS).filter((part) => {
+    const left = cut(part);
+    return left === null || !EMPTY.test(left);
+  });
   return markedRefs(kept.join("")).words.trim().replace(/ ·$/u, "");
 }

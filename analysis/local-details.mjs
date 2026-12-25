@@ -65,7 +65,8 @@ function secretlint(args, terms, input) {
 export function localDetails() {
   const terms = privateTerms();
   if (!terms) console.log("  NOT RUN: this machine's private words, which need private-terms.txt on the rules shelf; the patterns ran");
-  return secretlint(["**/*", "!vendor/**", "!**/package-lock.json"], terms ?? []);
+  // A linked worktree's `.git` is a file that names the main checkout's folder; git never commits it.
+  return secretlint(["**/*", "!.git", "!vendor/**", "!**/package-lock.json"], terms ?? []);
 }
 
 /**

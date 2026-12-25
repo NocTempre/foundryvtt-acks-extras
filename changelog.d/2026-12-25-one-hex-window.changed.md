@@ -1,0 +1,1 @@
+- **The domain window has its tabs in seven groups down the side** (Actors tab → a domain → Month, Territory, Holdings, Ledger, Encounters, Realm, Notes), one subject to a page. Families, hexes, stronghold, income and treasury stay in view above them.

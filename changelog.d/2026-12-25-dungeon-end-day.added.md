@@ -1,0 +1,1 @@
+- A day in a dungeon can be ended: **End day** on the party sheet → Expedition → Dungeon feeds the party food and water, moves hunger and thirst and takes the night's rest, as in the wild.

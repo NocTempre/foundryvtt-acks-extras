@@ -64,7 +64,7 @@
       "parent": "ax3.special13u"
     }
   },
-  {"id": "ax3.special13u-4", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 4", "anchor": {"hash": "1j290fa", "as": "runin"}, "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc81"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [353, 354]}], "things": [
+  {"id": "ax3.special13u-4", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 4", "anchor": {"hash": "1j290fa", "as": "runin"}, "pages": [91], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc81"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [353, 354], "note": [379, 513]}], "things": [
       {"kind": "container", "name": [261, 273], "holds": [{"coin": "gp", "at": [595, 600]}, {"coin": "sp", "at": [607, 611]}]},
       {"kind": "floor", "holds": [{"good": [535, 552], "at": [518, 521], "cost": {"gp": [559, 562]}}]}
     ]},
@@ -104,7 +104,7 @@
     },
     "occupantRefs": {"0": "mm.varmintGiantRat"}
   },
-  {"id": "ax3.special13u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 7", "anchor": {"hash": "zm8bxp", "as": "runin"}, "pages": [92], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc82"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [432, 433]}], "things": [
+  {"id": "ax3.special13u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 13u 7", "anchor": {"hash": "zm8bxp", "as": "runin"}, "pages": [92], "meta": {"space": "ax3.special13u", "parent": "ax3.special13u", "roster": ["ax3.npc82"]}, "occupantsInText": [{"ref": "ax3.npc99", "count": [432, 433], "note": [458, 594]}], "things": [
       {"kind": "container", "name": [219, 231], "holds": [{"coin": "gp", "at": [242, 246]}]},
       {"kind": "floor", "holds": [{"good": [256, 275], "cost": {"gp": [277, 280]}}]}
     ]},

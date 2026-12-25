@@ -32,7 +32,7 @@ test("a place's owner writes its role, lifts a sub-place out, holds goods and ad
   const { home, child } = await placeWithChild(judge, ledger, { owned: true });
   const sheet = await openSheet(player, home.uuid);
 
-  // Settings is the owner's; Things and GM View stay the Judge's.
+  // Settings is the owner's; Things and the hiring pools stay the Judge's.
   await expect(sheet.locator(NAV("gmSettings"))).toHaveCount(1);
   await expect(sheet.locator(NAV("things"))).toHaveCount(0);
   await expect(sheet.locator(NAV("gmView"))).toHaveCount(0);

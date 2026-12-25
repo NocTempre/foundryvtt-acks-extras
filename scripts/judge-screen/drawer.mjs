@@ -10,9 +10,10 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { loadArt } from "../lib/scene-art.mjs";
 import { openPlayersSide } from "./art.mjs";
 import { PAGES } from "./blocks.mjs";
-import { loadArt, loadLines } from "./pages.mjs";
+import { loadLines } from "./pages.mjs";
 import { pageView, standBlocks } from "./page-view.mjs";
 import { dropHeld, heldModifiers, signed } from "./rolls.mjs";
 import { LANG, panelPages, screenUp, setPanelPages, setScreenUp } from "./state.mjs";

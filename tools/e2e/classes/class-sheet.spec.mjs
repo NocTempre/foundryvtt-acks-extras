@@ -13,19 +13,25 @@
  * alone. Classes and characters are the test's and are swept at its end; the
  * priced class is read from the world's import and never written.
  */
-import { test, expect, live, label, indexRows, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, indexRows, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
 
 const sheetSuite = { annotation: { type: "replaces", description: "test-class-sheet" } };
 const tabSuite = { annotation: { type: "replaces", description: "test-class-tab" } };
 const CLASS = "acks-extras.class";
 const OBSERVER = 2;
 const FLAG = "flags.acks-extras.classes";
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const S = (key, data) => label(`ACKS-CLASSES.sheet.${key}`, data);
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const C = (key, data) => label(`ACKS-CHARACTER.class.${key}`, data);
 /** What a notice's text says before the page it names, so a notice is found whatever page it cites. */
-const noticeStart = (key) => S(key, { cite: "\u{1}" }).split("\u{1}", 1)[0].replace(/\(\s*$/u, "").trim();
+const noticeStart = (/** @type {string} */ key) => S(key, { cite: "\u{1}" }).split("\u{1}", 1)[0].replace(/\(\s*$/u, "").trim();
 
 /** One progression row stated in full and in schema order: no experience, no title, a die of the test's own. */
 const row = (level, extra = {}) => ({ level, xp: null, title: "", hd: `${level}d4`, ...extra });
@@ -35,9 +41,12 @@ function classOf(tag, { levels = [row(1), row(2), row(3)], ladders = [], key = `
   return { name: `Sheet class ${tag}`, type: CLASS, system: { key, source: { book: "", cite: `Cite ${tag}` }, levels, ladders } };
 }
 
-/** The sheet of a document, opened from its sidebar directory by name; the directory's search is cleared once it is open. */
+/**
+ * The sheet of a document, opened from its sidebar directory by name; the directory's search is cleared once it is open.
+ * @returns {Promise<Locator>}
+ */
 async function openFrom(page, directoryId, doc) {
-  const directory = await sidebarTab(page, directoryId);
+  const directory = await sidebarTab(page, String(directoryId));
   const search = directory.getByRole("searchbox");
   await search.fill(doc.name);
   const entry = directory.locator(`[data-entry-id="${doc.id}"]`);
@@ -47,7 +56,10 @@ async function openFrom(page, directoryId, doc) {
   return win;
 }
 
-/** The sheet of a class in a world pack the import wrote, reached through the Compendium Packs tab's folders and the pack's own window. */
+/**
+ * The sheet of a class in a world pack the import wrote, reached through the Compendium Packs tab's folders and the pack's own window.
+ * @returns {Promise<Locator>}
+ */
 async function openFromPack(judge, found) {
   const directory = await sidebarTab(judge, "compendium");
   const pack = directory.locator(`[data-pack="${found.pack}"]`);
@@ -57,7 +69,7 @@ async function openFromPack(judge, found) {
     if (!(await (i + 1 < chain.length ? header(chain[i + 1]) : pack).isVisible())) await header(folder).click();
   }
   const packWin = await opens(pack.locator('[data-action="activateEntry"]'));
-  await packWin.getByRole("searchbox").fill(found.name);
+  await packWin.getByRole("searchbox").fill(String(found.name));
   const entry = packWin.locator(`[data-entry-id="${found.uuid.split(".").pop()}"]`);
   await expect(entry).toBeVisible();
   return opens(entry.locator('[data-action="activateEntry"]'));
@@ -133,7 +145,7 @@ test("each chassis select names the class that publishes the chassis, and takes 
   const rows = await indexRows(judge, CLASS, ["system.key"]);
   const cls = await ledger.create("Item", classOf(tag));
   const sheet = await openFrom(judge, "items", cls);
-  await tab(sheet, "overview");
+  await tab(sheet, "combat");
 
   for (const name of ["system.saveChassis", "system.attackChassis"]) {
     const options = await field(sheet, name).locator("option").all();
@@ -202,7 +214,7 @@ test("a class reaches a character through the picker's Apply alone, by its uuid 
   // The picker's Apply writes the class: by its uuid and its key, and the head becomes a link that opens the class.
   const picker = await opens(sheet.locator('[data-action="classPick"]'));
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
-  await picker.locator('select[name="acks-class"]').selectOption(first.uuid);
+  await pickFrom(picker.locator('select[name="acks-class"]'), first.uuid);
   await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
   await expect(picker).toHaveCount(0);
   await stored(judge, actor.uuid, `${FLAG}.uuid`).toBe(first.uuid);

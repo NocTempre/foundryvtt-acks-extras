@@ -7,6 +7,7 @@ import { fightRungs, rungOption } from "./morale-fight.mjs";
 import { BEWITCH_PAGE, BRIBE_CRIME_PAGE, CHANGE_KEY_FAMILY, henchmanMonthlyWage, INFLUENCE_DOC, INFLUENCE_MODIFIERS, MODULE_ID, TONE_PAGES } from "./constants.mjs";
 import { favorsBetween } from "./favors.mjs";
 import { printedFigure, printedQuantity } from "./printed.mjs";
+import * as services from "../lib/services.mjs";
 import { meetsQuantity } from "../lib/tables.mjs";
 import { AGE_CATEGORIES, actorAgeCategory } from "../lib/aging.mjs";
 import { optionalRuleEnabled, parseKindList } from "./racial.mjs";
@@ -216,6 +217,10 @@ function buildContext(actor, targetActor) {
     get fight() {
       return fightRungs(targetActor);
     },
+    // What a foray's vagaries do to everybody's morale in its fight (JJ 116-117).
+    get vagary() {
+      return /** @type {{moraleOf: (actor: unknown) => number} | null} */ (/** @type {unknown} */ (services.get("foray-vagaries")))?.moraleOf(targetActor) ?? 0;
+    },
     alignment: alignmentModifier(actor, targetActor),
     levelGap: levelGapOf(actor, targetActor),
     age: ageModifier(actor, targetActor),
@@ -326,6 +331,7 @@ function resolveAutoValue(source, ctx, mod = {}, tableId = null) {
   if (source === "targetWill") return ctx.targetWill;
   if (source === "targetMorale") return ctx.targetMorale;
   if (source === "alignment") return ctx.alignment;
+  if (source === "vagary") return Number(ctx.vagary);
   if (source === "levelGap") {
     return levelGapDirection(ctx.levelGap, tableId && mod.autoThreshold ? printedQuantity(tableId, mod.autoThreshold, INFLUENCE_DOC) : null);
   }

@@ -21,6 +21,7 @@ import { docOf } from "../../lib/util.mjs";
 import { num, str, int, occupantField, unitField } from "../../lib/fields.mjs";
 import { FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
 import { BRIBES, PHASES } from "../hijinks-logic.mjs";
+import { dealingsFields } from "./dealings-data.mjs";
 import { senateFields } from "./senate-data.mjs";
 import { isWanted, rowsFor, sumStanding } from "../standing-logic.mjs";
 
@@ -218,8 +219,13 @@ export class FactionData extends foundry.abstract.TypeDataModel {
       hijinks: new fields.ArrayField(hijinkField()),
       arrests: new fields.ArrayField(arrestField()),
 
+      // What it asks of its members (`terms.mjs`), and until when each has paid.
+      terms: new fields.SchemaField({ dues: num({ min: 0 }), share: num({ min: 0 }), copies: new fields.BooleanField(), barred: new fields.ArrayField(new fields.StringField({ blank: false })) }),
+      duesPaid: new fields.ArrayField(new fields.SchemaField({ uuid: str(), at: int(0) })),
+
       // --- a senate's votes ----------------------------------------------
       ...senateFields(),
+      ...dealingsFields(),
 
       // --- the ledger ----------------------------------------------------
       standing: new fields.ArrayField(standingField()),

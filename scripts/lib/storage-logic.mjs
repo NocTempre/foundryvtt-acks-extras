@@ -18,6 +18,7 @@ import { coinCount, coinKind, coinTotalGC } from "./money-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
 import { closureFrom } from "./place-logic.mjs";
 import { VARIATION_TYPE } from "./constants.mjs";
+import { divideFill, fillsOf, pourFill } from "./fill-share.mjs";
 
 // Coin's worth is money-logic's to compute; it is offered through here as
 // well because the storage surface lists every place's coin beside its goods.
@@ -205,6 +206,37 @@ function readSpec(spec, byId) {
   return requests;
 }
 
+/** @typedef {{path?: string, move: number, remain: number, whole: boolean}} Split How much of a stack moves, and what stays. */
+
+/** @typedef {{row: {_id: string}, path: string, quantity: number, fill: Record<string, number>, merged: boolean}} Slot A row at the target, and what joins it. */
+
+/**
+ * Set a moving copy to the count that moves, with its share of what the stack holds.
+ * @param {unknown} copy  written
+ * @param {Split} plan
+ * @returns {Record<string, number>} what the staying row keeps beside its count
+ */
+function divideOff(copy, { path, move, remain, whole }) {
+  if (path) setPath(/** @type {object} */ (copy), path, move);
+  return whole ? {} : divideFill(copy, move, move + remain);
+}
+
+/**
+ * Add an arriving row to a slot of the same signature, count and fill.
+ * @param {Slot} slot
+ * @param {unknown} from
+ * @param {unknown} count
+ * @returns {boolean} false where the two must stay two rows
+ */
+function pourInto(slot, from, count) {
+  const poured = pourFill(slot.row, from);
+  if (!poured) return false;
+  slot.quantity += num(count);
+  Object.assign(slot.fill, poured);
+  slot.merged = true;
+  return true;
+}
+
 /**
  * Plan one transfer: what to create on the target, and what to update or delete
  * on the source. Nothing is written — the caller decides the order.
@@ -237,6 +269,7 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
   // description is copied into the part that goes (below), so it holds nothing.
   const holdsVariation = new Set(items.filter((i) => i?.type === VARIATION_TYPE && containedInOf(i) && !isDescriptor(i)).map(containedInOf));
 
+  /** @type {Map<string, Split>} */
   const plans = new Map();
   for (const [id, requested] of readSpec(spec, byId)) {
     const plan = splitSpec(byId.get(id), holdsVariation.has(id) ? null : requested);
@@ -261,7 +294,7 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
   for (const [id, plan] of plans) {
     const copy = structuredClone(byId.get(id));
     copy._id = idMap.get(id);
-    if (plan.path) setPath(copy, plan.path, plan.move);
+    const kept = divideOff(copy, plan);
     if (copy.system && "equipped" in copy.system) copy.system.equipped = false;
     if (copy.system && "quantitybank" in copy.system) copy.system.quantitybank = 0;
     if (copy.system && "totalvalue" in copy.system) copy.system.totalvalue = 0;
@@ -294,7 +327,7 @@ export function buildTransferPayload(plainItems, spec, opts = {}) {
     const src = byId.get(id);
     const keepsRow = isMoney(src) && num(src.system?.quantitybank) > 0;
     if (plan.whole && !keepsRow) sourceDeletes.push(id);
-    else sourceUpdates.push({ _id: id, [plan.path]: plan.remain });
+    else sourceUpdates.push({ _id: id, [plan.path]: plan.remain, ...kept });
   }
 
   return { creates, sourceUpdates, sourceDeletes, idMap };
@@ -330,8 +363,9 @@ const WEAR_LEFTOVERS = ["hand", "grip", "strap"];
  * equipped, worn at a slot or thrown away), because nothing folds into a row in
  * use. Callers read a null as "equal to nothing", never as a value two rows
  * share. Coin keys on its kind; everything else keys on the whole document
- * minus quantity, provenance and the wear leftovers of a resting row
- * (`WEAR_LEFTOVERS`). At a provider the key also carries the owner. See
+ * minus quantity, provenance, the wear leftovers of a resting row
+ * (`WEAR_LEFTOVERS`) and how much is used or left, which whoever joins two
+ * rows adds up (`joinFill`). At a provider the key also carries the owner. See
  * docs/lib/API.md, "storage".
  */
 export function stackSignature(plain, { byOwner = false } = {}) {
@@ -360,6 +394,8 @@ export function stackSignature(plain, { byOwner = false } = {}) {
     delete flags[LIB_ID][SPLIT_FROM];
     delete flags[LIB_ID][THROWN_AWAY]; // a falsy mark is left over from a recovery
     for (const key of WEAR_LEFTOVERS) delete flags[LIB_ID][key];
+    delete flags[LIB_ID].uses;
+    if (fillsOf(plain).left !== null) flags[LIB_ID].provision.left = true;
     // A resting row's `wornAt` is empty (a set one returned above); an empty
     // one is no more a difference than a missing one.
     if (flags[LIB_ID].gear) {
@@ -458,6 +494,7 @@ export function planStackMerge(creates, targetItems = [], { byOwner = false, coi
     return box || into ? inContainer(create, into) : create;
   };
 
+  /** @type {Map<string, Slot>} */
   const slots = new Map();
   for (const target of targetItems) {
     const key = slotKey(target);
@@ -469,7 +506,7 @@ export function planStackMerge(creates, targetItems = [], { byOwner = false, coi
     // Two rows under one key are duplicates; the first takes what arrives.
     if (slots.has(key)) continue;
     const q = quantityOf(target);
-    slots.set(key, { _id: target._id, path: q.path, quantity: num(q.value), merged: false });
+    slots.set(key, { row: structuredClone(target), path: q.path, quantity: num(q.value), fill: {}, merged: false });
   }
 
   const outCreates = [];
@@ -483,25 +520,21 @@ export function planStackMerge(creates, targetItems = [], { byOwner = false, coi
     }
     const arriving = quantityOf(create);
     const slot = slots.get(key);
-    if (slot) {
-      slot.quantity += num(arriving.value);
-      slot.merged = true;
-      continue;
-    }
+    if (slot && pourInto(slot, create, arriving.value)) continue;
     // No matching row at the target yet: the first arrival becomes the row the
     // rest of this batch merges into, so stashing two gold stacks lands as one.
     const prior = firstCreate.get(key);
-    if (prior) {
+    if (prior && pourFill(prior, create)) {
       setPath(prior, arriving.path, num(quantityOf(prior).value) + num(arriving.value));
       continue;
     }
-    firstCreate.set(key, create);
+    if (!prior) firstCreate.set(key, create);
     outCreates.push(create);
   }
 
   const targetUpdates = [];
   for (const slot of slots.values()) {
-    if (slot.merged) targetUpdates.push({ _id: slot._id, [slot.path]: slot.quantity });
+    if (slot.merged) targetUpdates.push({ _id: slot.row._id, [slot.path]: slot.quantity, ...slot.fill });
   }
   return { creates: outCreates, targetUpdates };
 }

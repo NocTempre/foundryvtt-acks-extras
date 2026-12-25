@@ -21,7 +21,7 @@ import { dayOfWorldTime, daysPerWeek } from "../lib/world-time.mjs";
 import { FLAG_FLOCK, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { altarOf, callsOf, fieldsOf, straying, worshipOf } from "./devotion-logic.mjs";
 import { announce, powerApi } from "./power-ledger-live.mjs";
-import { levelOf } from "./research-project-live.mjs";
+import { levelOf } from "./research-people.mjs";
 import { askPress, throwPress } from "./research-press.mjs";
 import { magicSets } from "./rules.mjs";
 

@@ -1,0 +1,9 @@
+{{!-- The sewers, over the sludge window (scripts/formation/sludge-window.mjs). The picture is the Region's own; without one a drop stands there. --}}
+<section class="acks-extras-scene">
+  {{#if picture}}<img src="{{picture}}" alt="">{{else}}<i class="fa-solid fa-droplet" inert></i>{{/if}}
+  <div>
+    <h2>{{localize "ACKS-FORMATION.sludge.name"}}</h2>
+    {{#if slow}}<p>{{slow}}</p>{{/if}}
+    {{#unless placed}}<p>{{localize "ACKS-FORMATION.sludge.nowhere"}}</p>{{/unless}}
+  </div>
+</section>

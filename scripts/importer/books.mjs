@@ -309,6 +309,16 @@ export const REGISTRY = {
     titleRe: /Heroic\s*Fantasy\s*Handbook/i,
     printedOffset: 0,
   },
+  // An article sold as one loose PDF. It prints no footer.
+  vop: {
+    label: "Vagaries of Peace",
+    short: "VOP",
+    pages: 9,
+    titleRe: /Vagaries\s*of\s*Peace/iu,
+    printedOffset: 0,
+    judge: true,
+    typography: { footless: true },
+  },
   // The loose pages of the Judge's screen, landscape and with no printed folio: a page is
   // cited by the file's own label, which counts from the page after the cover. It prints no footer, and its tables run to the trim.
   jsi: {

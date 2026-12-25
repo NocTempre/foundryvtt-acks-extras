@@ -1,13 +1,15 @@
-{{!-- The night's rows, the Camp tab's while a camp stands and the Wilderness tab's Day
-      section's with none: one row a head, the group buttons for
+{{!-- The night's rows, the Camp tab's while a camp stands and the Night tab's
+      with none: one row a head, the group buttons for
       the rows this seat owns, and what each head owes at dawn. A head's controls
       carry no `name` (they are presses, `campHead`), and read `@root.campHeads`.
       A row this seat does not own reads as text. --}}
 {{#with @root.campHeads as |heads|}}
 <div class="acks-extras-formation-camp-heads" data-section="camp-heads">
+  {{#if @root.campNight.standing}}
   <div class="acks-extras-formation-camp-caption">
     <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.camp.heads.title"}}</h3>
   </div>
+  {{/if}}
   {{#if heads.rows.length}}
   {{#if heads.anyEditable}}
   <div class="acks-extras-formation-camp-heads-bar">

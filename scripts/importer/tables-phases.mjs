@@ -50,6 +50,7 @@ import { BED_REST_DOC_ID, assembleBedRest, PRODUCES as BED_REST_PRODUCES } from 
 import { DISEASES_DOC_ID, assembleDiseases, PRODUCES as DISEASES_PRODUCES } from "./transforms/diseases.mjs";
 import { EARNINGS_DOC_ID, assembleEarnings, PRODUCES as EARNINGS_PRODUCES } from "./transforms/earnings.mjs";
 import { HERBS_DOC_ID, assembleHerbs, PRODUCES as HERBS_PRODUCES } from "./transforms/herbs.mjs";
+import { RATION_DOC_ID, assembleRation, PRODUCES as RATION_PRODUCES } from "./transforms/ration.mjs";
 import { MARCH_DOC_ID, assembleMarch, PRODUCES as MARCH_PRODUCES } from "./transforms/march.mjs";
 import { EARSHOT_DOC_ID, assembleEarshot, PRODUCES as EARSHOT_PRODUCES } from "./transforms/earshot.mjs";
 import { GEAR_AIDS_DOC_ID, assembleGearAids, PRODUCES as GEAR_AIDS_PRODUCES } from "./transforms/gear-aids.mjs";
@@ -74,10 +75,12 @@ import { PRODUCES as TOWNS_PRODUCES, TOWNS_DOC_ID, assembleTowns } from "./trans
 import { STOCKING_DOC_ID, PRODUCES as STOCKING_PRODUCES, assembleStocking } from "./transforms/stocking.mjs";
 import { FORAYS_DOC_ID, PRODUCES as FORAYS_PRODUCES, assembleForays } from "./transforms/forays.mjs";
 import { PRODUCES as VAGARIES_PRODUCES, VAGARIES_DOC_ID, assembleVagaries } from "./transforms/vagaries.mjs";
+import { PEACE_DOC_ID, PRODUCES as PEACE_PRODUCES, assemblePeace } from "./transforms/peace-vagaries.mjs";
 import { applySurveyMisreadImport } from "./transforms/survey-misread.mjs";
 import { applyShieldVariantsImport, SHIELD_VARIANTS_DOC_ID } from "./transforms/shield-variants.mjs";
 import { applyMonsterStandInsImport } from "./transforms/monster-stand-ins.mjs";
-import { CITY_TRAVEL_DOC_ID, assembleCityTravelTables, PRODUCES as CITY_TRAVEL_PRODUCES } from "./city-travel-binding.mjs";
+import { CITY_TRAVEL_DOC_ID } from "./city-travel-binding.mjs";
+import { PRODUCES as CITY_TRAVEL_PRODUCES, assembleCityTables } from "./transforms/city-perils.mjs";
 import { FLIGHT_DOC_ID, assembleFlightTables, PRODUCES as FLIGHT_PRODUCES } from "./flight-binding.mjs";
 import { FORMATION_DOC_ID, assembleFormationTables, PRODUCES as FORMATION_PRODUCES } from "./formation-binding.mjs";
 import { EXPERIENCE_DOC_ID, assembleExperienceTables, PRODUCES as EXPERIENCE_PRODUCES } from "./experience-binding.mjs";
@@ -126,7 +129,7 @@ export const SIMPLE_BINDINGS = Object.freeze([
   { id: ENCOUNTERS_DOC_ID, apply: applyMonsterStandInsImport },
   // How long the wounded keep to bed (RR p. 518) joins the wounds document, whose other tables are stored as read.
   assembling(BED_REST_DOC_ID, assembleBedRest, BED_REST_PRODUCES),
-  assembling(CITY_TRAVEL_DOC_ID, assembleCityTravelTables, CITY_TRAVEL_PRODUCES),
+  assembling(CITY_TRAVEL_DOC_ID, assembleCityTables, CITY_TRAVEL_PRODUCES),
   assembling(FLIGHT_DOC_ID, assembleFlightTables, FLIGHT_PRODUCES),
   assembling(FORMATION_DOC_ID, assembleFormationTables, FORMATION_PRODUCES),
   // The rounds a character may run (RR p. 263) join the formation document the binding above assembles.
@@ -173,6 +176,8 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(FORTUNES_DOC_ID, assembleFortunes, FORTUNES_PRODUCES), label: "fortune", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(INCURSIONS_DOC_ID, assembleIncursions, INCURSIONS_PRODUCES), label: "incursion", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(VAGARIES_DOC_ID, assembleVagaries, VAGARIES_PRODUCES), label: "vagary", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
+  // The vagaries of peace, an article of their own, join the document the binding above assembles.
+  { ...assembling(PEACE_DOC_ID, assemblePeace, PEACE_PRODUCES), label: "peace vagary", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(CREATIONS_DOC_ID, assembleCreations, CREATIONS_PRODUCES), label: "creation", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(EXPERIMENTS_DOC_ID, assembleExperiments, CREATIONS_PRODUCES), label: "experiment", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(ITEM_DESIGN_DOC_ID, assembleItemDesign, ITEM_DESIGN_PRODUCES), label: "item design", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
@@ -190,6 +195,7 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(CAMPAIGNS_DOC_ID, assembleCampaigns, CAMPAIGNS_PRODUCES), label: "campaign", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(HERBS_DOC_ID, assembleHerbs, HERBS_PRODUCES), label: "herb", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(MARCH_DOC_ID, assembleMarch, MARCH_PRODUCES), label: "march", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
+  { ...assembling(RATION_DOC_ID, assembleRation, RATION_PRODUCES), label: "ration", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(EARSHOT_DOC_ID, assembleEarshot, EARSHOT_PRODUCES), label: "earshot", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(GEAR_AIDS_DOC_ID, assembleGearAids, GEAR_AIDS_PRODUCES), label: "gear aid", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(LIVING_STANDARDS_DOC_ID, assembleLivingStandards, LIVING_STANDARDS_PRODUCES), label: "living standard", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },

@@ -69,6 +69,7 @@ import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installGlyphs } from "./glyph.mjs";
 import { markGameIcons } from "./icons.mjs";
+import { installSelectSockets } from "./select-socket.mjs";
 import { installTypingKept } from "./typing-kept.mjs";
 import { installCompactTabs } from "./compact-tabs.mjs";
 import { installDocumentRecord } from "./document-record.mjs";
@@ -132,6 +133,7 @@ import { declareEscapeTables } from "./escape.mjs";
 import { declareWoundTables } from "./wounds.mjs";
 import { declareDisguiseTables } from "./disguise-rule.mjs";
 import { installInitiativeCardPatch, SETTING_INITIATIVE_CARD } from "./patches/initiative-card.mjs";
+import { registerSceneSettings, SCENE_TEMPLATE } from "./scene-art.mjs";
 import { installCombatRoundPatch } from "./patches/combat-round.mjs";
 import { installCombatStartPatch } from "./patches/combat-start.mjs";
 import { installTurnOrderPatch } from "./patches/turn-order.mjs";
@@ -904,8 +906,10 @@ Hooks.once("init", () => {
   // station chip, the coin-order block and the sheet frame's partials, which
   // other sheets include as partials by path.
   foundry.applications.handlebars
-    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/vehicles/vehicle-stations.hbs`, `modules/${MODULE_ID}/templates/lib/ledger-link.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, SCALE_TEMPLATE, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
+    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/vehicles/vehicle-stations.hbs`, `modules/${MODULE_ID}/templates/lib/ledger-link.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, SCALE_TEMPLATE, SCENE_TEMPLATE, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
     .catch((error) => console.warn(`${MODULE_ID} | lib template preload skipped`, error));
+
+  registerSceneSettings();
 
   // The Surprise Matrix's results on one card (patches/surprise-card.mjs; docs/lib/DECISIONS.md,
   // "2026-08-11 — Surprise results consolidate onto one card"). Read at click
@@ -1215,6 +1219,7 @@ Hooks.once("init", () => {
   installGlyphs();
   markGameIcons();
   installTypingKept();
+  installSelectSockets();
   installCompactTabs();
   installDocumentRecord();
 

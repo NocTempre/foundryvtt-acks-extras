@@ -238,6 +238,8 @@ assessed, and the modifiers learned. Reports are Items kept in a trade house, a
 location actor the module makes on first use, and stamped to the assessor. A
 market's own Ventures tab lists the reports held about it. A false assessment is
 a report whose figures the Judge supplies; only the Judge's copy says so.
+On the report the Judge also adds a good, by the socket under its list, and
+takes one off by its X.
 
 ### Show a character's Trade tab
 

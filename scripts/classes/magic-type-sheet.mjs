@@ -128,7 +128,15 @@ export default class MagicTypeSheet extends SheetBase {
     actions: { ...rowActions(() => ({ spells: () => ({}) })) },
   };
 
-  static PARTS = { form: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`, scrollable: [".acks-extras-classes-body"] } };
+  static PARTS = {
+    head: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet-head.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    form: { template: `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`, scrollable: [""] },
+  };
+
+  static TABS = {
+    primary: { tabs: [{ id: "factors" }, { id: "casting" }, { id: "values" }, { id: "research" }, { id: "spells" }, { id: "description" }], initial: "factors", labelPrefix: `${TYPE_PREFIX}.tab` },
+  };
 
   /** @returns {TypeSystem & {description: string}} */
   get #system() {

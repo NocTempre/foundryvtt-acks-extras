@@ -1,0 +1,1 @@
+- **AX1's and AX5's factions arrive whole.** All fourteen bodies of AX1, in the fort and on both dungeon levels, and all six of AX5 come with leaders, members, ground, aims, dealings and ties (Actors tab → a faction → **Profile → At a glance**). Import AX1 or AX5 into a new world, or delete a faction and import again, to get them.

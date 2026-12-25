@@ -196,6 +196,9 @@ none("a market record switched to its city's gate toll", rowMetaProblems({ id: "
 flags("a gate toll on a row that is no market record", rowMetaProblems({ id: "ax3.poi1", book: "ax3", kind: "kind.location", meta: { gateToll: "city" } }), /market record only/);
 flags("a gate toll other than the city's", rowMetaProblems({ id: "ax3.mkt5", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt5", gateToll: "class" } }), /is not a gate toll/);
 
+none("a market record whose city taxes treasure", rowMetaProblems({ id: "ax3.mkt5", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt5", treasureTax: { page: 2, crop: {} } } }));
+flags("a treasure tax with no picture", rowMetaProblems({ id: "ax3.mkt5", book: "ax3", kind: "kind.marketRecord", meta: { market: "mkt5", treasureTax: {} } }), /the page and the crop/u);
+
 /* --- the kinds labelled by ordinal --- */
 
 none("a pregen", ordinalProblems({ id: "ax1.pc3", kind: "kind.pregen", name: "PC 3", anchor: { hash: "abc" } }, "ax1"));

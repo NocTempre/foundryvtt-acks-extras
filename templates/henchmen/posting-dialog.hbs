@@ -4,7 +4,7 @@
     <select name="employerId">
       <option value="">{{localize "ACKS-HENCHMEN.posting.noEmployer"}}</option>
       {{#each employers}}
-      <option value="{{id}}" data-network="{{network}}" data-network-note="{{networkNote}}" data-level="{{level}}" data-lived="{{lived}}">{{name}} (L{{level}})</option>
+      <option value="{{id}}" data-uuid="{{uuid}}" data-network="{{network}}" data-network-note="{{networkNote}}" data-level="{{level}}" data-lived="{{lived}}">{{name}} (L{{level}})</option>
       {{/each}}
     </select>
   </div>

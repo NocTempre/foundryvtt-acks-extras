@@ -1,0 +1,97 @@
+{{!-- Troops: what the domain's own people may still give, and the troops its
+      ruler leads, those on the way first (apps/levy-board.mjs `levyView`). The box
+      of how many to call has no name: it is asked, never stored. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.troops.active}} active{{/if}}" data-group="primary" data-tab="troops">
+  <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.levy.hint"}}</p>
+  <table class="acks-table acks-extras-domain-table">
+    <thead>
+      <tr>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.people"}}</th>
+        <th scope="col" data-tooltip="ACKS-DOMAINS.levy.tip.most">{{localize "ACKS-DOMAINS.levy.most"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.serving"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.coming"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.home"}}</th>
+        <th scope="col" data-tooltip="ACKS-DOMAINS.levy.tip.dead">{{localize "ACKS-DOMAINS.levy.dead"}}</th>
+        {{#if canEdit}}<th scope="col">{{localize "ACKS-DOMAINS.levy.howMany"}}</th><th scope="col"></th>{{/if}}
+      </tr>
+    </thead>
+    <tbody>
+      {{#each levy.pools}}
+      <tr>
+        <th scope="row" data-tooltip="{{tip}}">{{label}}</th>
+        <td>{{most}}</td>
+        <td>{{serving}}</td>
+        <td>{{coming}}</td>
+        <td>{{home}}</td>
+        <td><input type="number" min="0" step="1" name="system.levyDead.{{kind}}" value="{{dead}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.levy.dead'}}: {{label}}"></td>
+        {{#if @root.canEdit}}
+        <td><input type="number" min="0" step="1" data-levy-count value="{{ask}}" aria-label="{{localize 'ACKS-DOMAINS.levy.howMany'}}: {{label}}"></td>
+        <td class="row-actions"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="levyCall" data-kind="{{kind}}" aria-label="{{name}}" data-tooltip="ACKS-DOMAINS.levy.tip.call"><i class="fa-solid fa-flag" inert></i> {{localize "ACKS-DOMAINS.levy.call"}}</button></td>
+        {{/if}}
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+
+  {{#each levy.over}}<p class="acks-extras-domain-hint">{{this}}</p>{{/each}}
+
+  {{#if levy.rows}}
+  <table class="acks-table acks-extras-domain-table">
+    <thead>
+      <tr>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.company"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.type"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.troops"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.from"}}</th>
+        <th scope="col">{{localize "ACKS-DOMAINS.levy.morale"}}</th>
+        <th scope="col" data-tooltip="ACKS-DOMAINS.levy.tip.wage">{{localize "ACKS-DOMAINS.levy.wage"}}</th>
+        <th scope="col"></th>
+      </tr>
+    </thead>
+    <tbody>
+      {{#each levy.coming}}
+      <tr>
+        <td><input type="hidden" name="system.levies.{{index}}.id" value="{{id}}">{{localize "ACKS-DOMAINS.levy.onTheWay"}}<div class="acks-extras-domain-hint">{{when}}</div></td>
+        <td>{{typeName}}</td>
+        <td><input type="number" min="0" step="1" name="system.levies.{{index}}.troops" value="{{troops}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.levy.troops'}}: {{label}}"></td>
+        <td>{{label}}</td>
+        <td>—</td>
+        <td>—</td>
+        <td class="row-actions">
+          {{#if @root.canEdit}}<span class="acks-extras-ctls">
+            <button type="button" class="acks-extras-ctl" data-action="levyJoin" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.levy.join'}}: {{label}}" data-tooltip="ACKS-DOMAINS.levy.join"><i class="fa-solid fa-person-walking-arrow-right" inert></i></button>
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="levies" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>
+          </span>{{/if}}
+        </td>
+      </tr>
+      {{/each}}
+      {{#each levy.units}}
+      <tr data-uuid="{{uuid}}">
+        <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{groupName}}</button>{{#if where}}<div class="acks-extras-domain-hint">{{where}}</div>{{/if}}</td>
+        <td>{{name}}</td>
+        <td>{{troops}}</td>
+        <td>{{from}}</td>
+        <td>{{morale}}</td>
+        <td>{{wage}}</td>
+        <td class="row-actions">
+          {{#if @root.canEdit}}<span class="acks-extras-ctls">
+            <button type="button" class="acks-extras-ctl{{#if kept}} is-on{{/if}}" data-action="levyKeep" data-uuid="{{uuid}}" data-stack="{{stack}}" aria-pressed="{{#if kept}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-DOMAINS.levy.keep'}}: {{groupName}}" data-tooltip="ACKS-DOMAINS.levy.tip.keep"><i class="fa-solid fa-chess-rook" inert></i></button>
+            {{#if canHome}}<button type="button" class="acks-extras-ctl" data-action="levyHome" data-uuid="{{uuid}}" data-stack="{{stack}}" aria-label="{{localize 'ACKS-DOMAINS.levy.sendHome'}}: {{name}}" data-tooltip="ACKS-DOMAINS.levy.tip.sendHome"><i class="fa-solid fa-house" inert></i></button>{{/if}}
+            {{#if home}}<button type="button" class="acks-extras-ctl" data-action="levyBack" data-uuid="{{uuid}}" data-stack="{{stack}}" aria-label="{{localize 'ACKS-DOMAINS.levy.call'}}: {{name}}" data-tooltip="ACKS-DOMAINS.levy.call"><i class="fa-solid fa-flag" inert></i></button>{{/if}}
+            {{#if ours}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="levyRelease" data-uuid="{{uuid}}" data-stack="{{stack}}" aria-label="{{localize 'ACKS-DOMAINS.levy.release'}}: {{name}}" data-tooltip="ACKS-DOMAINS.levy.release"><i class="fa-solid fa-person-walking-arrow-loop-left" inert></i></button>{{/if}}
+          </span>{{/if}}
+        </td>
+      </tr>
+      {{/each}}
+    </tbody>
+  </table>
+  <p class="acks-extras-domain-hint">{{levy.totals}}</p>
+  {{/if}}
+
+  {{#if canEdit}}
+  <div class="acks-extras-domain-sheet__actions">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="levySeek" data-tooltip="ACKS-DOMAINS.levy.tip.seek"><i class="fa-solid fa-magnifying-glass" inert></i> {{localize "ACKS-DOMAINS.levy.seek"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="levyMuster" data-tooltip="ACKS-DOMAINS.levy.tip.muster"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.levy.muster"}}</button>
+  </div>
+  {{/if}}
+</div>

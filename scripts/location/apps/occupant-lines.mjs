@@ -2,7 +2,7 @@
 /* global game, fromUuid */
 /**
  * The lines of a place's roster on its sheet: what each shows, and what its icons do.
- * One line list is drawn on the Contents tab and on Things here
+ * One line list is drawn on the People tab
  * (`templates/location/occupant-lines.hbs`). A line is found by the index it stands at in the
  * stored roster and the uuid read there, since one creature may hold two lines; a press on a
  * line that has moved since the sheet drew it writes nothing and redraws.

@@ -164,7 +164,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
 
   static PARTS = {
     band: { template: `modules/${MODULE_ID}/templates/lib/frame/band.hbs` },
-    card: { template: FOLLOWER_CARD_TEMPLATE, scrollable: [".acks-lib-follower-card"] },
+    card: { template: FOLLOWER_CARD_TEMPLATE, scrollable: [""] },
   };
 
   /** @override */

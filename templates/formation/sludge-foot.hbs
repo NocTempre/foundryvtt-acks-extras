@@ -1,0 +1,5 @@
+{{!-- The party's saves together, pinned under the rows. A turn is counted by hand where nothing counts it. --}}
+<footer class="form-footer">
+  {{#if byHand}}<button type="button" class="acks-btn acks-btn--secondary" data-action="sludgeTurn" data-tooltip="ACKS-FORMATION.sludge.turnTip"><i class="fa-solid fa-hourglass-half" inert></i> {{localize "ACKS-FORMATION.sludge.turn"}}</button>{{/if}}
+  <button type="button" class="acks-btn acks-btn--roll" data-action="sludgeSaveAll" data-tooltip="ACKS-FORMATION.sludge.rollAllTip" {{disabled (not owed)}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-FORMATION.sludge.rollAll"}}</button>
+</footer>

@@ -1,5 +1,28 @@
 [
-  {"id": "ax3.special11uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 11u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 46, "y": 28, "w": 300, "h": 380}, "place": "ax3.special11u", "travel": "delve", "grid": {"family": "square", "box": {"w": 5.33, "h": 5.33}, "centre": [194.56, 217.28], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special11uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 11u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint.", "crop": {"x": 46, "y": 28, "w": 300, "h": 380}, "place": "ax3.special11u", "travel": "delve", "grid": {"family": "square", "box": {"w": 5.33, "h": 5.33}, "centre": [194.56, 217.28], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"type": "door.5", "at": [224.8, 282.0], "locked": true},
+      {"type": "door.5", "at": [153.3, 157.9], "locked": true},
+      {"type": "door.5", "at": [247.8, 137.5], "locked": true},
+      {"at": [85.8, 224.5], "locked": true},
+      {"at": [120.3, 314.1], "locked": true},
+      {"type": "door.3", "at": [294.2, 94.3], "stuck": true},
+      {"type": "door.3", "at": [190.2, 320.0], "stuck": true},
+      {"at": [196.6, 175.1], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 110, "opening": 0.03, "corrections": [
+      {"paint": [202.7, 208.5, 197.7, 208.5], "as": "floor", "wide": 1.35}, {"line": [200.2, 204, 200.2, 213], "is": "door"},
+      {"paint": [196.0, 174.0, 205.1, 174.0], "as": "floor", "wide": 1.01}, {"line": [196.3, 177.0, 204.8, 177.0], "is": "wall"},
+      {"line": [196.3, 171.0, 204.8, 171.0], "is": "wall"}, {"line": [204.8, 177.0, 204.8, 171.0], "is": "secret"},
+      {"paint": [149.2, 163.7, 146.0, 163.7], "as": "floor", "wide": 1.31}, {"line": [147.6, 159.3, 147.6, 168], "is": "door"},
+      {"paint": [255.0, 181.8, 251.0, 181.8], "as": "floor", "wide": 1.13}, {"line": [253, 178, 253, 185.5], "is": "door"},
+      {"paint": [227.5, 272.2, 227.5, 276.2], "as": "floor", "wide": 1.47}, {"line": [222.6, 274.2, 232.4, 274.2], "is": "door"},
+      {"paint": [248.1, 145.7, 245.9, 147.7], "as": "floor", "wide": 1.42}, {"line": [243.8, 143.2, 250.2, 150.2], "is": "door"},
+      {"paint": [119.6, 307.2, 116.0, 307.4], "as": "floor", "wide": 1.05}, {"line": [117.6, 303.8, 118, 310.8], "is": "door"},
+      {"at": [91.8, 227.3], "drop": "door"}, {"line": [91.9, 222.5, 91.9, 231.5], "is": "door"},
+      {"paint": [293.9, 101.5, 289.9, 101.5], "as": "floor", "wide": 1.49}, {"line": [291.9, 96.5, 291.9, 106.4], "is": "door"},
+      {"paint": [189.0, 316.1, 190.5, 318.7], "as": "floor", "wide": 1.63}, {"line": [185, 320, 194.5, 314.8], "is": "door"},
+      {"line": [54.8, 356.8, 60.2, 361.8], "is": "door"}, {"at": [136, 64], "drop": "island"}
+    ]}, "places": [
     {"id": "ax3.special11u-1", "at": [216.8, 194.2], "outline": [[206.2, 195.2, 203.5, 204.5, 205.2, 220.2, 222.2, 220.5, 222.8, 214.0, 230.5, 212.0, 230.5, 195.5, 224.0, 195.2, 220.5, 199.8, 216.8, 201.0, 213.0, 199.8, 210.0, 195.5]]},
     {"id": "ax3.special11u-2", "at": [178.5, 180.0], "outline": [[181.8, 174.2, 185.2, 179.8, 188.2, 175.8, 195.5, 175.5, 195.0, 169.5, 183.0, 169.8], [196.0, 195.2, 195.8, 187.2, 187.8, 186.5, 185.8, 181.8, 179.2, 187.0, 180.0, 194.0]]},
     {"id": "ax3.special11u-3", "at": [203.0, 164.5], "outline": [[205.2, 171.0, 206.2, 184.8, 214.5, 185.0, 218.2, 179.8, 221.0, 179.0, 220.2, 168.5, 209.0, 168.5]]},
@@ -14,7 +37,19 @@
     {"id": "ax3.special11u-12-13-r12", "at": [202.8, 324.2], "outline": [[186.0, 344.5, 208.0, 345.0, 204.5, 331.2, 199.0, 329.8, 195.5, 323.0, 187.2, 323.2, 188.5, 329.0, 186.0, 332.0]]},
     {"id": "ax3.special11u-12-13-r13", "at": [303.0, 97.0], "outline": [[307.5, 108.0, 313.2, 104.5, 313.0, 88.2, 292.5, 88.8, 293.8, 105.5]]}
   ]}},
-  {"id": "ax3.special13uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 13u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 350, "y": 65, "w": 260, "h": 357}, "place": "ax3.special13u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.72, "h": 9.73}, "centre": [478.41, 247.17], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special13uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 13u Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 350, "y": 65, "w": 260, "h": 357}, "place": "ax3.special13u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.72, "h": 9.73}, "centre": [478.41, 247.17], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"type": "door.6", "at": [557.2, 176.2], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 100, "opening": 0.02, "corrections": [
+      {"paint": [557.0, 162.8, 554.4, 161.5], "as": "floor", "wide": 0.53}, {"line": [557.2, 159.3, 554.2, 165], "is": "door"},
+      {"paint": [449.6, 358.9, 445.7, 359.7], "as": "floor", "wide": 0.72}, {"line": [446.7, 355, 448.6, 363.6], "is": "secret"},
+      {"paint": [475.3, 326.5, 483.0, 326.5], "as": "floor", "wide": 0.56}, {"line": [475.8, 329.5, 482.5, 329.5], "is": "wall"},
+      {"line": [475.8, 323.5, 482.5, 323.5], "is": "wall"}, {"line": [482.5, 329.5, 482.5, 323.5], "is": "secret"},
+      {"paint": [387.3, 74.8, 387.3, 77.8], "as": "floor", "wide": 0.49}, {"line": [384.3, 76.3, 390.3, 76.3], "is": "secret"},
+      {"at": [380, 332], "drop": "island"}, {"line": [493, 211, 501, 218], "is": "wall"}, {"line": [501, 218, 513, 221], "is": "wall"},
+      {"line": [423.6, 277.5, 428.6, 277.5], "is": "wall"}, {"line": [530.7, 178.6, 537.5, 181], "is": "wall"},
+      {"line": [537.5, 181, 545.7, 188], "is": "wall"}
+    ]}, "places": [
     {"id": "ax3.special13u-1", "at": [408.8, 267.0], "outline": [[396.2, 255.5, 395.0, 263.8, 406.2, 265.0, 415.5, 268.0, 413.0, 278.0, 427.5, 288.0, 435.0, 285.0, 435.0, 278.0, 422.5, 275.0, 422.0, 262.5, 416.2, 255.5]]},
     {"id": "ax3.special13u-2-r1", "at": [404.2, 102.5], "outline": [[372.0, 101.0, 374.5, 109.2, 372.5, 113.8, 381.5, 123.0, 384.8, 121.0, 391.5, 123.8, 399.0, 123.8, 399.8, 120.2, 397.2, 117.2, 383.2, 108.5, 387.2, 102.5, 395.8, 107.2, 398.8, 106.8, 394.5, 97.2, 394.8, 81.8, 385.2, 76.8]]},
     {"id": "ax3.special13u-3-r1", "at": [404.2, 130.0], "outline": [[391.2, 124.5, 388.5, 129.0, 389.8, 141.8, 402.2, 144.0, 408.2, 149.8, 410.0, 158.0, 416.5, 165.2, 422.2, 163.5, 439.5, 175.2, 439.8, 170.2, 421.0, 156.8, 424.2, 145.5, 408.2, 135.2, 404.2, 136.8, 400.5, 135.5, 397.8, 131.8, 400.0, 125.0, 399.6, 121.9, 399.1, 124.0, 391.5, 124.0, 384.4, 121.4]]},
@@ -28,7 +63,18 @@
     {"id": "ax3.special13u-7", "at": [552.8, 144.8], "outline": [[556.0, 159.2, 555.8, 151.5, 549.0, 150.2, 545.5, 143.0, 541.0, 147.5, 533.0, 165.0, 532.8, 172.8, 530.8, 174.8, 532.5, 180.5, 543.8, 181.5, 543.0, 173.2, 548.8, 165.0, 553.8, 163.5]]},
     {"id": "ax3.special13u-8", "at": [578.5, 181.2], "outline": [[580.0, 168.5, 566.2, 157.8, 562.8, 160.5, 558.2, 160.5, 555.8, 164.2, 556.0, 171.8, 565.5, 182.5, 568.5, 180.5, 571.8, 181.5, 574.8, 175.8, 580.0, 174.2, 575.8, 171.8]]}
   ]}},
-  {"id": "ax3.poi14UPlan", "kind": "kind.scene", "book": "ax3", "name": "POI 14U Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 113, "y": 433, "w": 415, "h": 298}, "place": "ax3.special14u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.54, "h": 13.54}, "centre": [324.3, 587.17], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.poi14UPlan", "kind": "kind.scene", "book": "ax3", "name": "POI 14U Plan", "pages": [213], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 113, "y": 433, "w": 415, "h": 298}, "place": "ax3.special14u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.54, "h": 13.54}, "centre": [324.3, 587.17], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"at": [261.9, 609.4], "stuck": true}
+    ], "walls": {"mode": "stroke", "threshold": 90, "opening": 0.02, "corrections": [
+      {"paint": [193.0, 504.6, 194.1, 507.4], "as": "floor", "wide": 0.61}, {"line": [188.8, 508, 198.3, 504], "is": "door"},
+      {"paint": [304.3, 498.3, 300.6, 499.7], "as": "floor", "wide": 0.63}, {"line": [300.7, 494, 304.2, 504], "is": "door"},
+      {"paint": [286.5, 579.5, 286.5, 583.5], "as": "floor", "wide": 0.41}, {"line": [283, 581.5, 290, 581.5], "is": "door"},
+      {"paint": [308.3, 580.3, 308.0, 584.2], "as": "floor", "wide": 0.57}, {"line": [303.3, 582, 313, 582.5], "is": "door"},
+      {"paint": [260.5, 594.8, 263.0, 597.9], "as": "floor", "wide": 0.41}, {"line": [259, 598.5, 264.5, 594.2], "is": "door"},
+      {"paint": [406.7, 558.7, 403.3, 560.8], "as": "floor", "wide": 0.58}, {"line": [402.5, 555.5, 407.5, 564], "is": "door"},
+      {"paint": [237.7, 664.7, 239.3, 668.3], "as": "floor", "wide": 0.58}, {"line": [234, 668.5, 243, 664.5], "is": "door"}
+    ]}, "places": [
     {"id": "ax3.special14u-1", "at": [284.8, 490.5], "outline": [[264.0, 503.5, 270.5, 517.8, 282.8, 513.0, 285.0, 514.8, 287.5, 524.0, 294.2, 523.2, 297.2, 527.8, 303.0, 527.8, 309.5, 524.5, 302.8, 502.8, 294.8, 487.8, 291.2, 490.0, 287.8, 496.5, 280.0, 495.2]]},
     {"id": "ax3.special14u-2", "at": [305.8, 557.0], "outline": [[306.8, 547.2, 312.2, 555.2, 304.8, 578.5, 312.0, 580.8, 312.0, 574.2, 316.8, 569.0, 317.0, 566.0, 324.5, 564.5, 328.2, 567.8, 330.5, 561.2, 326.2, 560.8, 325.0, 558.2, 327.2, 556.5, 331.8, 558.2, 333.2, 553.8, 325.0, 540.5, 318.0, 544.0, 320.5, 547.2, 318.0, 550.5, 315.0, 546.0, 311.2, 544.8, 307.2, 538.2, 303.8, 538.0]]},
     {"id": "ax3.special14u-3", "at": [290.2, 573.8], "outline": [[284.0, 580.5, 286.0, 579.5, 284.0, 571.2, 291.2, 561.5, 287.2, 557.0, 287.0, 552.0, 275.0, 557.5]]},
@@ -37,7 +83,25 @@
     {"id": "ax3.special14u-6-r1", "at": [413.8, 570.2], "outline": [[377.0, 578.8, 380.0, 573.0, 385.0, 572.5, 389.8, 577.8, 404.2, 570.0, 402.8, 565.5, 404.0, 562.5, 401.5, 559.5, 397.2, 559.2, 387.0, 542.8, 375.5, 548.2, 379.5, 559.5, 371.5, 575.8, 372.2, 579.8]]},
     {"id": "ax3.special14u-6-r2", "at": [251.8, 656.5], "outline": [[242.0, 663.5, 239.0, 659.0, 240.5, 653.8, 255.8, 643.8, 252.8, 636.8, 257.5, 634.0, 246.2, 633.0, 236.2, 637.2, 219.2, 633.2, 219.0, 637.2, 223.8, 639.2, 223.8, 655.0, 229.2, 656.8, 235.2, 666.5]]}
   ]}},
-  {"id": "ax3.special20uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 20u Plan", "pages": [214], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The bar's ten feet is shorter than a square; a square stands at ten.", "crop": {"x": 330, "y": 545, "w": 218, "h": 221}, "place": "ax3.special20u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.66, "h": 9.66}, "centre": [437.49, 652.84], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special20uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 20u Plan", "pages": [214], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The bar's ten feet is shorter than a square; a square stands at ten.", "crop": {"x": 330, "y": 545, "w": 218, "h": 221}, "place": "ax3.special20u", "travel": "delve", "grid": {"family": "square", "box": {"w": 9.66, "h": 9.66}, "centre": [437.49, 652.84], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"type": "door.3", "at": [439.3, 545.9], "locked": true},
+      {"type": "door.3", "at": [385.6, 586.8], "locked": true},
+      {"type": "door.3", "at": [360.6, 661.6], "locked": true},
+      {"type": "door.3", "at": [375.9, 570.6], "locked": true},
+      {"type": "door.3", "at": [364.5, 611.7], "locked": true},
+      {"type": "door.3", "at": [399.2, 707.6], "locked": true},
+      {"type": "door.3", "at": [353.7, 602.6], "locked": true},
+      {"type": "door.3", "at": [405.3, 551.2], "locked": true},
+      {"type": "door.3", "at": [415.3, 566.1], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 120, "opening": 0.02, "corrections": [
+      {"line": [426.8, 547.6, 426.8, 556.7], "is": "door"}, {"line": [402.6, 560.6, 410.2, 557.7], "is": "door"},
+      {"line": [404, 567, 412, 565], "is": "door"}, {"line": [373, 578.6, 378.8, 573.2], "is": "door"}, {"line": [377.7, 585, 383, 579.8], "is": "door"},
+      {"paint": [353.6, 606.3, 356.2, 607.7], "as": "floor", "wide": 0.7}, {"line": [353, 610.8, 356.8, 603.2], "is": "door"},
+      {"line": [359.5, 612.5, 364, 605.9], "is": "door"}, {"paint": [359.3, 654.3, 360.0, 658.2], "as": "floor", "wide": 0.71},
+      {"line": [355.4, 657, 363.9, 655.5], "is": "door"}, {"paint": [412.2, 709.6, 410.4, 708.1], "as": "floor", "wide": 0.44},
+      {"line": [413, 706.8, 409.6, 710.9], "is": "door"}, {"line": [468, 556.5, 484, 566], "is": "wall"}
+    ]}, "places": [
     {"id": "ax3.special20u-1", "at": [500.0, 573.8], "outline": [[484.5, 567.5, 473.0, 568.0, 484.8, 578.5, 472.8, 596.0, 475.8, 602.8, 497.5, 584.8, 495.2, 579.5]]},
     {"id": "ax3.special20u-2", "at": [455.0, 600.0], "outline": [[458.2, 559.5, 463.5, 564.8, 452.5, 589.5, 464.2, 596.0, 473.0, 579.8, 473.0, 577.2, 467.8, 573.2, 470.0, 568.2, 474.8, 567.8, 474.8, 560.5, 472.8, 559.0]]},
     {"id": "ax3.special20u-3", "at": [440.2, 587.5], "outline": [[439.5, 579.2, 445.5, 579.8, 452.5, 559.0, 438.8, 559.5]]},
@@ -52,20 +116,53 @@
     {"id": "ax3.special20u-12", "at": [427.5, 612.8], "outline": [[417.2, 634.0, 426.8, 640.8, 435.0, 632.0, 422.8, 617.5, 413.2, 626.5, 413.1, 633.9, 415.6, 633.8, 416.5, 635.4]]},
     {"id": "ax3.special20u-13", "at": [482.0, 723.0], "outline": [[479.0, 699.2, 467.0, 681.2, 463.0, 684.0, 466.8, 692.5, 462.0, 696.2, 455.2, 696.5, 451.8, 720.5, 452.8, 725.0, 473.5, 726.2, 476.0, 716.0, 468.0, 700.8, 471.2, 699.2, 474.5, 702.5]]}
   ]}},
-  {"id": "ax3.special25uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 25u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 38, "y": 70, "w": 519, "h": 287}, "place": "ax3.special25u", "travel": "delve", "grid": {"family": "square", "box": {"w": 31.7, "h": 31.7}, "centre": [308.05, 221.55], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special25uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 25u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint.", "crop": {"x": 38, "y": 70, "w": 519, "h": 287}, "place": "ax3.special25u", "travel": "delve", "grid": {"family": "square", "box": {"w": 31.7, "h": 31.7}, "centre": [308.05, 221.55], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"at": [301, 173], "stuck": true},
+      {"type": "door.6", "at": [375, 297], "locked": true},
+      {"type": "door.6", "at": [446, 195], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 170, "opening": 0.012, "corrections": [
+      {"paint": [437.8, 114, 437.8, 209], "as": "floor", "wide": 0.25}, {"paint": [280.9, 198.0, 293.6, 198.0], "as": "floor", "wide": 0.4},
+      {"line": [282.5, 205.0, 292.0, 205.0], "is": "wall"}, {"line": [282.5, 191.0, 292.0, 191.0], "is": "wall"},
+      {"line": [282.5, 205.0, 282.5, 191.0], "is": "secret"}, {"paint": [341.4, 202.0, 361.6, 202.0], "as": "floor", "wide": 0.37},
+      {"line": [343.0, 208.5, 360.0, 208.5], "is": "wall"}, {"line": [343.0, 195.5, 360.0, 195.5], "is": "wall"},
+      {"line": [360.0, 208.5, 360.0, 195.5], "is": "secret"}, {"paint": [405.5, 210.0, 405.5, 216.0], "as": "floor", "wide": 0.35},
+      {"line": [398.6, 213, 412.4, 213], "is": "door"}, {"paint": [405.5, 264.0, 405.5, 270.0], "as": "floor", "wide": 0.35},
+      {"line": [398.6, 267, 412.4, 267], "is": "door"}, {"line": [514, 185, 514, 211], "is": "wall"}, {"line": [343, 175, 343, 196], "is": "wall"},
+      {"line": [384, 323, 415, 323], "is": "wall"}, {"line": [412, 267, 475, 267], "is": "wall"}
+    ]}, "places": [
     {"id": "ax3.special25u-1", "at": [116.9, 156.4], "outline": [[190.8, 194.2, 185.8, 184.2, 170.0, 173.8, 96.5, 174.2, 67.8, 176.2, 66.2, 224.2, 97.2, 225.8, 124.0, 225.2, 128.0, 223.5, 168.2, 224.2, 187.0, 205.5, 190.8, 204.5]]},
     {"id": "ax3.special25u-2", "at": [318.0, 223.1], "outline": [[292.8, 208.5, 296.8, 210.0, 341.0, 209.8, 342.0, 161.0, 314.2, 158.8, 292.8, 160.0]]},
     {"id": "ax3.special25u-3", "at": [426.2, 94.9], "outline": [[443.5, 109.5, 430.0, 112.0, 411.0, 110.2, 361.5, 111.2, 360.2, 209.8, 399.2, 211.8, 405.2, 210.0, 410.2, 212.5, 412.8, 211.0, 441.5, 212.0, 459.8, 209.8, 513.2, 209.8, 515.0, 143.0, 513.5, 111.0, 447.0, 111.2]]},
     {"id": "ax3.special25u-4", "at": [380.5, 339.1], "outline": [[394.8, 322.8, 396.2, 318.8, 400.5, 316.5, 431.0, 315.8, 436.8, 317.5, 437.8, 322.8, 456.0, 323.5, 457.0, 318.0, 461.2, 316.2, 470.2, 316.5, 471.8, 322.2, 474.0, 322.2, 474.0, 283.8, 470.5, 281.8, 469.8, 267.2, 410.2, 266.8, 407.5, 268.5, 399.8, 267.2, 387.2, 269.5, 375.5, 267.2, 324.5, 267.5, 323.0, 269.2, 322.5, 317.8, 324.5, 321.8]]}
   ]}},
-  {"id": "ax3.special28uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 28u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 35, "y": 395, "w": 545, "h": 384}, "place": "ax3.special28u", "travel": "delve", "grid": {"family": "square", "box": {"w": 14.8, "h": 14.8}, "centre": [310.54, 585.51], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special28uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 28u Plan", "pages": [216], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The crop starts under the plan's heading and clips its far tips.", "crop": {"x": 35, "y": 395, "w": 545, "h": 384}, "place": "ax3.special28u", "travel": "delve", "grid": {"family": "square", "box": {"w": 14.8, "h": 14.8}, "centre": [310.54, 585.51], "distance": 10, "units": "ft", "pixels": 70}, "walls": {"mode": "stroke", "threshold": 100, "opening": 0.02, "corrections": [
+      {"at": [60.3, 438.2], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special28u-1", "at": [168.0, 657.7], "outline": [[215.0, 693.8, 211.5, 670.5, 205.2, 668.5, 203.8, 658.0, 201.0, 658.5, 202.0, 666.8, 198.8, 669.2, 175.5, 662.0, 171.0, 665.0, 165.8, 665.2, 157.5, 678.5, 163.8, 683.2, 168.5, 679.0, 188.5, 689.5, 203.0, 690.5, 211.2, 694.2]]},
     {"id": "ax3.special28u-2", "at": [215.4, 654.1], "outline": [[192.2, 649.8, 200.8, 653.2, 200.9, 658.4, 203.9, 657.8, 204.2, 659.9, 208.0, 657.0, 208.0, 651.8, 212.0, 647.0, 212.5, 641.8, 195.5, 638.5]]},
     {"id": "ax3.special28u-3-r1", "at": [103.1, 693.9], "outline": [[128.0, 693.0, 129.5, 684.2, 104.5, 675.5, 103.0, 683.8]]},
     {"id": "ax3.special28u-3-r2", "at": [229.3, 693.7], "outline": [[240.5, 704.5, 219.5, 708.8, 219.5, 716.0, 241.0, 710.5]]},
     {"id": "ax3.special28u-4", "at": [553.6, 503.5], "outline": [[562.0, 503.8, 568.2, 503.2, 567.0, 497.5, 520.0, 480.5, 521.2, 485.0, 556.2, 496.2, 561.5, 499.8]]}
   ]}},
-  {"id": "ax3.special36uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 36u Plan", "pages": [217], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.", "crop": {"x": 112, "y": 373, "w": 340, "h": 332}, "place": "ax3.special36u", "travel": "delve", "grid": {"family": "square", "box": {"w": 11.34, "h": 11.34}, "centre": [285.4, 535.28], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special36uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 36u Plan", "pages": [217], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The plan's own heading stands inside the crop: none clears it whole.", "crop": {"x": 112, "y": 373, "w": 340, "h": 332}, "place": "ax3.special36u", "travel": "delve", "grid": {"family": "square", "box": {"w": 11.34, "h": 11.34}, "centre": [285.4, 535.28], "distance": 10, "units": "ft", "pixels": 70}, "walls": {"mode": "stroke", "threshold": 100, "opening": 0.02, "corrections": [
+      {"paint": [352.8, 537.9, 352.8, 548.1], "as": "floor", "wide": 0.63}, {"line": [348.8, 538.5, 348.8, 547.5], "is": "wall"},
+      {"line": [356.8, 538.5, 356.8, 547.5], "is": "wall"}, {"line": [348.8, 547.5, 356.8, 547.5], "is": "secret"},
+      {"paint": [352.0, 502.1, 352.0, 495.9], "as": "floor", "wide": 0.48}, {"line": [355.0, 501.5, 355.0, 496.5], "is": "wall"},
+      {"line": [349.0, 501.5, 349.0, 496.5], "is": "wall"}, {"line": [355.0, 496.5, 349.0, 496.5], "is": "secret"},
+      {"paint": [169.4, 609.0, 176.1, 609.0], "as": "floor", "wide": 0.63}, {"line": [170.0, 613.0, 175.5, 613.0], "is": "wall"},
+      {"line": [170.0, 605.0, 175.5, 605.0], "is": "wall"}, {"line": [175.5, 613.0, 175.5, 605.0], "is": "secret"},
+      {"line": [222, 583, 220, 612], "is": "wall"}, {"line": [220, 612, 219, 654], "is": "wall"}, {"line": [154, 618, 168, 625.5], "is": "wall"},
+      {"line": [193, 595, 199, 610], "is": "wall"}, {"line": [414, 504, 412, 518], "is": "wall"}, {"line": [418, 522, 425, 532], "is": "wall"},
+      {"line": [425, 532, 427, 545], "is": "wall"}, {"line": [427, 545, 424, 555], "is": "wall"}, {"line": [168, 628, 170, 636], "is": "wall"},
+      {"at": [344.5, 485.1], "drop": "door"}, {"at": [301.1, 509.0], "drop": "door"}, {"at": [310.6, 531.1], "drop": "door"},
+      {"at": [410.1, 544.2], "drop": "door"}, {"at": [221.4, 561.9], "drop": "door"}, {"at": [321.3, 429.1], "drop": "door"},
+      {"at": [418.5, 462.2], "drop": "door"}, {"at": [374.5, 484.6], "drop": "door"}, {"at": [391.0, 485.5], "drop": "door"},
+      {"at": [296.2, 499.6], "drop": "door"}, {"at": [417.6, 506.0], "drop": "door"}, {"at": [300.0, 503.0], "drop": "door"},
+      {"at": [169.8, 517.4], "drop": "door"}, {"at": [184.2, 523.8], "drop": "door"}, {"at": [251.6, 538.6], "drop": "door"},
+      {"at": [289.0, 556.0], "drop": "door"}, {"at": [347.6, 559.6], "drop": "door"}, {"at": [300.2, 567.6], "drop": "door"},
+      {"at": [388.2, 565.9], "drop": "door"}, {"at": [172.7, 620.6], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special36u-1", "at": [161.8, 519.2], "outline": [[174.0, 502.2, 173.0, 532.0, 182.2, 533.2, 182.8, 523.8, 186.8, 521.5, 184.8, 503.8]]},
     {"id": "ax3.special36u-2", "at": [190.2, 485.8], "outline": [[200.2, 479.8, 199.8, 505.8, 201.0, 509.2, 207.0, 510.8, 207.0, 514.0, 216.0, 514.2, 218.0, 510.8, 221.2, 509.8, 226.2, 498.8, 227.0, 479.0, 207.8, 476.0]]},
     {"id": "ax3.special36u-3", "at": [190.5, 561.2], "outline": [[198.8, 564.5, 217.8, 565.5, 221.0, 562.8, 224.0, 566.2, 234.5, 566.0, 235.2, 552.0, 225.0, 548.8, 224.8, 534.5, 222.8, 531.5, 217.0, 529.8, 215.0, 526.0, 208.0, 526.0, 206.0, 529.0, 200.0, 530.2, 197.5, 553.0]]},
@@ -82,11 +179,49 @@
     {"id": "ax3.special36u-12", "at": [428.8, 469.2], "outline": [[396.2, 476.5, 397.2, 482.0, 395.8, 489.0, 393.2, 491.5, 384.0, 487.0, 384.2, 496.0, 400.8, 496.2, 403.0, 490.5, 415.0, 490.2, 416.5, 483.5, 405.2, 481.8, 404.0, 477.2, 406.5, 475.2, 416.2, 475.8, 417.5, 470.8, 407.8, 468.0, 406.2, 463.5, 408.8, 461.2, 420.2, 461.2, 420.5, 454.2, 412.0, 453.2, 410.5, 448.2, 407.5, 447.0, 403.2, 447.5, 401.0, 453.8, 388.8, 453.5, 387.5, 460.5, 396.2, 462.5, 397.5, 465.5, 395.0, 468.0, 387.0, 467.8, 386.5, 474.0]]},
     {"id": "ax3.special36u-13", "at": [425.0, 508.5], "outline": [[403.0, 500.0, 400.5, 496.5, 383.0, 497.0, 383.2, 500.2, 391.2, 506.5, 384.8, 523.5, 385.8, 525.2, 397.5, 530.0, 402.8, 521.0, 406.0, 520.0, 412.2, 527.2, 413.5, 538.0, 429.2, 537.8, 424.8, 525.0, 414.0, 517.0, 414.2, 503.0]]}
   ]}},
-  {"id": "ax3.special45uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 45u Plan", "pages": [218], "scene": {"note": "The crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The crop starts under the plan's heading and clips its far tips. The lattice is faint here and fitted weakly.", "crop": {"x": 30, "y": 74, "w": 540, "h": 252}, "place": "ax3.special45u", "travel": "delve", "grid": {"family": "square", "box": {"w": 17.9, "h": 18.1}, "centre": [298.79, 203.59], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special45uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 45u Plan", "pages": [218], "scene": {"note": "The crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The crop starts under the plan's heading and clips its far tips. The lattice is faint here and fitted weakly.", "crop": {"x": 30, "y": 74, "w": 540, "h": 252}, "place": "ax3.special45u", "travel": "delve", "grid": {"family": "square", "box": {"w": 17.9, "h": 18.1}, "centre": [298.79, 203.59], "distance": 10, "units": "ft", "pixels": 70}, "walls": {"mode": "stroke", "threshold": 125, "opening": 0.02, "corrections": [
+      {"at": [504.2, 127.7], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special45u-1", "at": [163.7, 136.9], "outline": [[92.8, 105.5, 92.5, 113.8, 102.0, 120.0, 107.0, 127.2, 105.5, 130.5, 100.5, 132.5, 101.0, 142.0, 104.5, 150.8, 118.2, 159.0, 120.5, 158.0, 119.8, 154.5, 124.0, 149.2, 133.5, 155.0, 143.5, 143.0, 140.8, 138.2, 144.8, 134.8, 140.0, 121.0, 135.5, 119.5, 129.2, 113.8, 109.8, 115.5, 97.5, 106.0]]},
     {"id": "ax3.special45u-2", "at": [548.4, 220.9], "outline": [[490.5, 253.5, 567.5, 242.8, 564.2, 232.8, 490.5, 244.0]]}
   ]}},
-  {"id": "ax3.special50uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 50u Plan", "pages": [219], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 55, "y": 495, "w": 392, "h": 246}, "place": "ax3.special50u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.95, "h": 15.95}, "centre": [252.82, 610.11], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special50uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 50u Plan", "pages": [219], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint.", "crop": {"x": 55, "y": 495, "w": 392, "h": 246}, "place": "ax3.special50u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.95, "h": 15.95}, "centre": [252.82, 610.11], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"at": [180, 607], "locked": true},
+      {"at": [189, 552], "locked": true},
+      {"at": [234, 656], "locked": true},
+      {"at": [215, 544], "locked": true},
+      {"at": [281, 563], "locked": true},
+      {"at": [262, 622], "locked": true},
+      {"at": [223, 532], "locked": true},
+      {"at": [280, 543], "locked": true},
+      {"at": [199, 648], "locked": true},
+      {"at": [261, 531], "locked": true},
+      {"at": [276, 589], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 110, "opening": 0.02, "corrections": [
+      {"paint": [195.5, 542.9, 199.5, 548.1], "as": "floor", "wide": 0.28}, {"line": [194.0, 545.0, 197.0, 549.0], "is": "wall"},
+      {"line": [198.0, 542.0, 201.0, 546.0], "is": "wall"}, {"line": [194.0, 545.0, 198.0, 542.0], "is": "secret"},
+      {"paint": [209.3, 538.7, 210.7, 543.8], "as": "floor", "wide": 0.39}, {"line": [206.1, 540.5, 207.1, 544.0], "is": "wall"},
+      {"line": [212.9, 538.5, 213.9, 542.0], "is": "wall"}, {"line": [206.1, 540.5, 212.9, 538.5], "is": "secret"},
+      {"paint": [228.6, 535.7, 227.9, 543.1], "as": "floor", "wide": 0.39}, {"line": [225.0, 536.2, 224.5, 542.0], "is": "wall"},
+      {"line": [232.0, 536.8, 231.5, 542.6], "is": "wall"}, {"line": [225.0, 536.2, 232.0, 536.8], "is": "secret"},
+      {"paint": [258.2, 536.5, 256.3, 544.8], "as": "floor", "wide": 0.39}, {"line": [254.6, 536.5, 253.1, 543.2], "is": "wall"},
+      {"line": [261.4, 538.1, 259.9, 544.8], "is": "wall"}, {"line": [254.6, 536.5, 261.4, 538.1], "is": "secret"},
+      {"paint": [271.2, 546.0, 264.8, 550.5], "as": "floor", "wide": 0.34}, {"line": [268.8, 544.0, 263.8, 547.5], "is": "wall"},
+      {"line": [272.2, 549.0, 267.2, 552.5], "is": "wall"}, {"line": [268.8, 544.0, 272.2, 549.0], "is": "secret"},
+      {"paint": [283.6, 571.3, 274.7, 573.7], "as": "floor", "wide": 0.39}, {"line": [281.9, 568.1, 274.6, 570.1], "is": "wall"},
+      {"line": [283.7, 574.9, 276.4, 576.9], "is": "wall"}, {"line": [281.9, 568.1, 283.7, 574.9], "is": "secret"},
+      {"paint": [285.3, 591.5, 276.7, 591.5], "as": "floor", "wide": 0.39}, {"line": [284.5, 588.0, 277.5, 588.0], "is": "wall"},
+      {"line": [284.5, 595.0, 277.5, 595.0], "is": "wall"}, {"line": [284.5, 588.0, 284.5, 595.0], "is": "secret"},
+      {"paint": [280.7, 609.4, 275.3, 606.6], "as": "floor", "wide": 0.39}, {"line": [281.6, 605.9, 277.6, 603.9], "is": "wall"},
+      {"line": [278.4, 612.1, 274.4, 610.1], "is": "wall"}, {"line": [281.6, 605.9, 278.4, 612.1], "is": "secret"},
+      {"paint": [224.8, 646.2, 222.2, 639.8], "as": "floor", "wide": 0.34}, {"line": [227.3, 644.4, 225.3, 639.4], "is": "wall"},
+      {"line": [221.7, 646.6, 219.7, 641.6], "is": "wall"}, {"line": [227.3, 644.4, 221.7, 646.6], "is": "secret"},
+      {"paint": [202.9, 640.1, 207.6, 635.4], "as": "floor", "wide": 0.34}, {"line": [205.6, 641.6, 209.1, 638.1], "is": "wall"},
+      {"line": [201.4, 637.4, 204.9, 633.9], "is": "wall"}, {"line": [205.6, 641.6, 201.4, 637.4], "is": "secret"},
+      {"paint": [192.2, 620.6, 198.3, 619.9], "as": "floor", "wide": 0.39}, {"line": [193.4, 624.0, 197.9, 623.5], "is": "wall"},
+      {"line": [192.6, 617.0, 197.1, 616.5], "is": "wall"}, {"line": [193.4, 624.0, 192.6, 617.0], "is": "secret"}, {"at": [177.3, 588.1], "drop": "door"},
+      {"line": [174.4, 591.8, 180.1, 584.4], "is": "wall"}, {"at": [199.1, 547.3], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special50u-1", "at": [176.0, 528.2], "outline": [[193.0, 529.5, 180.5, 543.8, 192.5, 552.0, 201.0, 541.2]]},
     {"id": "ax3.special50u-2", "at": [204.2, 514.0], "outline": [[199.0, 527.2, 207.0, 540.2, 215.5, 537.0, 214.2, 522.5]]},
     {"id": "ax3.special50u-3", "at": [229.2, 510.5], "outline": [[236.2, 536.0, 238.0, 522.0, 220.8, 522.0, 221.2, 535.5]]},
@@ -103,7 +238,25 @@
     {"id": "ax3.special50u-14", "at": [165.2, 627.0], "outline": [[193.0, 629.5, 191.2, 616.8, 174.2, 617.8, 178.0, 625.8, 176.8, 632.5]]},
     {"id": "ax3.special50u-15", "at": [165.8, 583.5], "outline": [[197.4, 605.3, 195.3, 603.9, 195.3, 595.8, 200.0, 597.7, 182.0, 586.5, 176.5, 592.8]]}
   ]}},
-  {"id": "ax3.special68uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 68u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The plan's own heading stands inside the crop: no rectangle clears it without cutting a keyed room.", "crop": {"x": 78, "y": 36, "w": 476, "h": 380}, "place": "ax3.special68u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.1, "h": 13.1}, "centre": [316.23, 220.84], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special68uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 68u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The plan's own heading stands inside the crop: none clears it whole.", "crop": {"x": 78, "y": 36, "w": 476, "h": 380}, "place": "ax3.special68u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.1, "h": 13.1}, "centre": [316.23, 220.84], "distance": 10, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"type": "door.3", "at": [117.2, 347.3], "locked": true},
+      {"type": "door.3", "at": [474.3, 37.7], "locked": true},
+      {"type": "door.3", "at": [154.7, 223.4], "locked": true},
+      {"type": "door.3", "at": [544.8, 350.6], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 90, "opening": 0.02, "corrections": [
+      {"paint": [138.9, 233.5, 138.9, 236.5], "as": "floor", "wide": 0.43}, {"line": [135.4, 235, 142.4, 235], "is": "door"},
+      {"paint": [104.5, 254.8, 98.5, 255.2], "as": "floor", "wide": 0.67}, {"line": [101.2, 249.5, 101.8, 260.5], "is": "wall"},
+      {"paint": [107.3, 357.2, 103.3, 357.2], "as": "floor", "wide": 0.89}, {"line": [105.3, 350, 105.3, 364.5], "is": "door"},
+      {"paint": [486.5, 45.8, 486.8, 49.7], "as": "floor", "wide": 1.06}, {"line": [478, 48.5, 495.3, 47], "is": "door"},
+      {"paint": [552.5, 338.2, 549.5, 338.2], "as": "floor", "wide": 0.52}, {"line": [551, 334, 551, 342.5], "is": "door"},
+      {"at": [232.5, 258.3], "drop": "door"}, {"paint": [217.0, 379.8, 217.0, 387.7], "as": "floor", "wide": 0.96},
+      {"line": [210.0, 380.5, 210.0, 387.0], "is": "wall"}, {"line": [224.0, 380.5, 224.0, 387.0], "is": "wall"},
+      {"line": [210.0, 387.0, 224.0, 387.0], "is": "secret"}, {"at": [222.4, 338.9], "drop": "door"}, {"at": [225.3, 346.2], "drop": "door"},
+      {"at": [123.6, 212.4], "drop": "door"}, {"line": [123.6, 199.5, 123.6, 225.4], "is": "wall"}, {"at": [249.4, 260.1], "drop": "door"},
+      {"line": [230.4, 260.1, 268.4, 260.1], "is": "wall"}, {"at": [223.4, 333.7], "drop": "door"}, {"at": [222.4, 337.5], "drop": "door"},
+      {"at": [225.2, 348.5], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special68u-1", "at": [232.0, 336.8], "outline": [[221.8, 325.5, 217.5, 348.5, 231.0, 348.5, 231.0, 326.5]]},
     {"id": "ax3.special68u-2", "at": [244.2, 310.0], "outline": [[220.0, 284.8, 224.8, 286.5, 226.0, 292.5, 221.5, 325.5, 231.2, 326.4, 239.8, 337.0, 261.5, 336.8, 260.0, 333.2, 259.0, 298.2, 242.2, 295.0, 240.8, 293.2, 240.8, 281.0, 220.2, 281.2]]},
     {"id": "ax3.special68u-3", "at": [354.0, 217.8], "outline": [[294.0, 235.8, 303.2, 236.2, 306.0, 237.8, 309.5, 246.5, 312.2, 248.2, 319.0, 248.2, 324.2, 251.5, 324.8, 248.0, 327.8, 246.5, 330.0, 248.2, 329.5, 251.2, 334.8, 250.8, 347.0, 238.2, 346.0, 234.5, 348.5, 222.5, 347.2, 216.8, 337.5, 210.0, 306.0, 209.0, 292.0, 224.5, 285.0, 240.0, 285.8, 247.0]]},
@@ -117,7 +270,10 @@
     {"id": "ax3.special68u-9-r2", "at": [549.2, 319.5], "outline": [[508.5, 341.0, 548.8, 340.5, 549.5, 336.0, 509.2, 337.0]]},
     {"id": "ax3.special68u-10", "at": [211.5, 394.5], "outline": [[225.5, 386.0, 210.5, 386.0, 210.5, 392.2, 201.0, 401.0, 201.0, 409.5, 225.5, 409.5]]}
   ]}},
-  {"id": "ax3.special69uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 69u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans. The two axes fit apart.", "crop": {"x": 150, "y": 415, "w": 390, "h": 345}, "place": "ax3.special69u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.2, "h": 15.8}, "centre": [339.6, 585.53], "distance": 10, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special69uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 69u Plan", "pages": [220], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint. The two axes fit apart.", "crop": {"x": 150, "y": 415, "w": 390, "h": 345}, "place": "ax3.special69u", "travel": "delve", "grid": {"family": "square", "box": {"w": 15.2, "h": 15.8}, "centre": [339.6, 585.53], "distance": 10, "units": "ft", "pixels": 70}, "walls": {"mode": "stroke", "threshold": 130, "opening": 0.02, "corrections": [
+      {"paint": [495.0, 609.4, 490.0, 609.6], "as": "floor", "wide": 0.79}, {"line": [492.2, 602, 492.8, 617], "is": "secret"},
+      {"at": [180.4, 465.5], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special69u-1", "at": [482.5, 603.2], "outline": [[461.5, 594.2, 462.5, 618.8, 491.5, 615.0, 490.2, 603.0, 486.2, 608.8, 480.5, 609.8, 473.2, 605.5]]},
     {"id": "ax3.special69u-1-r1", "at": [447.0, 607.0], "outline": [[432.0, 590.5, 461.2, 590.5, 461.2, 623.0, 432.0, 623.0]]},
     {"id": "ax3.special69u-1-r2", "at": [319.0, 606.0], "outline": [[296.0, 597.0, 342.0, 597.0, 342.0, 615.0, 296.0, 615.0]]},
@@ -128,7 +284,19 @@
     {"id": "ax3.special69u-5", "at": [184.5, 644.5], "outline": [[188.0, 650.2, 183.8, 652.2, 184.0, 696.0, 185.5, 701.0, 215.2, 701.2, 219.5, 677.5, 232.8, 673.2, 238.2, 675.2, 242.8, 674.5, 240.0, 636.8, 224.5, 637.0, 214.0, 634.5, 212.5, 620.0, 199.8, 621.5, 198.0, 640.0, 194.5, 644.0, 191.0, 644.8]]},
     {"id": "ax3.special69u-6", "at": [273.5, 681.2], "outline": [[292.0, 735.2, 292.8, 726.8, 289.5, 723.8, 288.2, 685.5, 281.2, 685.0, 281.0, 706.8, 277.2, 713.8, 281.8, 722.8, 285.5, 725.2, 289.0, 734.8]]}
   ]}},
-  {"id": "ax3.special75uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 75u Plan", "pages": [221], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance read off the plan's scale bar. Each room has its pin at the drawn number and its drawn outline; no walls, as the building plans.", "crop": {"x": 62, "y": 126, "w": 518, "h": 504}, "place": "ax3.special75u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.5, "h": 13.5}, "centre": [320.35, 382.42], "distance": 5, "units": "ft", "pixels": 70}, "places": [
+  {"id": "ax3.special75uPlan", "kind": "kind.scene", "book": "ax3", "name": "Special Location 75u Plan", "pages": [221], "scene": {"note": "Geometry in page points, top-left origin: the crop is the plan clear of the page foot; the grid block is one drawn square fitted from the drawn lines, its distance off the scale bar. Each room has its pin and its drawn outline. The walls are read as the thick strokes; a door is a correction, its rock cut by a paint.", "crop": {"x": 62, "y": 126, "w": 518, "h": 504}, "place": "ax3.special75u", "travel": "delve", "grid": {"family": "square", "box": {"w": 13.5, "h": 13.5}, "centre": [320.35, 382.42], "distance": 5, "units": "ft", "pixels": 70}, "doors": [
+      {"type": "door.6"},
+      {"at": [336.7, 201.7], "locked": true},
+      {"type": "door.3", "at": [473.9, 466.4], "locked": true}
+    ], "walls": {"mode": "stroke", "threshold": 110, "opening": 0.03, "corrections": [
+      {"paint": [491.4, 370.1, 486.6, 371.4], "as": "floor", "wide": 0.89}, {"line": [487, 363.5, 491, 378], "is": "wall"},
+      {"paint": [492.8, 461.0, 488.8, 461.0], "as": "floor", "wide": 0.77}, {"line": [490.8, 454.5, 490.8, 467.5], "is": "door"},
+      {"paint": [333.5, 218.8, 328.5, 218.8], "as": "floor", "wide": 0.56}, {"line": [331, 214, 331, 223.5], "is": "door"},
+      {"paint": [159.0, 392.3, 159.0, 405.2], "as": "floor", "wide": 0.8}, {"line": [153.0, 393.0, 153.0, 404.5], "is": "wall"},
+      {"line": [165.0, 393.0, 165.0, 404.5], "is": "wall"}, {"line": [153.0, 404.5, 165.0, 404.5], "is": "secret"}, {"at": [377.6, 196.6], "drop": "door"},
+      {"at": [284.7, 244.9], "drop": "door"}, {"at": [513.5, 350.8], "drop": "door"}, {"at": [172.0, 425.8], "drop": "door"},
+      {"at": [377.8, 205.8], "drop": "door"}, {"at": [278.5, 337.4], "drop": "door"}, {"at": [151.6, 551.0], "drop": "door"}
+    ]}, "places": [
     {"id": "ax3.special75u-1", "at": [499.5, 383.5], "outline": [[486.2, 391.2, 482.2, 390.5, 474.8, 396.8, 475.0, 403.2, 478.2, 401.5, 489.5, 402.2]]},
     {"id": "ax3.special75u-2", "at": [478.4, 485.5], "outline": [[484.2, 493.8, 476.8, 496.8, 443.8, 497.0, 443.0, 504.0, 487.0, 505.2, 492.2, 503.5, 492.5, 494.5]]},
     {"id": "ax3.special75u-3", "at": [524.7, 534.2], "outline": [[489.5, 532.5, 489.5, 538.2, 495.0, 540.2, 497.5, 561.8, 505.5, 560.5, 505.0, 555.2, 511.2, 552.5, 514.0, 554.5, 513.2, 559.8, 526.0, 556.8, 526.5, 550.2, 517.5, 546.0, 515.5, 532.5, 518.2, 526.8, 515.2, 524.8, 499.0, 535.5]]},

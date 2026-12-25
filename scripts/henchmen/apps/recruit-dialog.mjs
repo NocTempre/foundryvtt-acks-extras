@@ -48,7 +48,7 @@ export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS
   const choices = actingActors().filter((a) => !bases.has(a.uuid));
   if (!choices.length) return null;
   if (choices.length === 1) return choices[0];
-  const id = await pickOne({ title, label, name: "employerId", options: choices.map((a) => ({ value: a.id, label: a.name })) });
+  const id = await pickOne({ title, label, name: "employerId", options: choices.map((a) => ({ value: a.id, uuid: a.uuid, label: a.name })) });
   return id ? game.actors.get(id) : null;
 }
 

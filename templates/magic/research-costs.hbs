@@ -1,0 +1,12 @@
+{{!-- A project's cost rows on the Research tab: each cost, and under the material one what of it is paid, with its Pay button. --}}
+{{#each costs}}
+<label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+  {{#if editable}}<input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-control data-research-field="costs.{{key}}" value="{{value}}" aria-label="{{inputLabel}}">{{else}}<span class="acks-nums">{{text}}</span>{{/if}}
+</label>
+{{#with paid}}
+<div class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+  {{#if editable}}<input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-control data-research-field="paid.material" value="{{value}}" aria-label="{{inputLabel}}">{{else}}<span class="acks-nums">{{text}}</span>{{/if}}
+  {{#if pay}}<button type="button" class="acks-btn acks-btn--secondary" data-action="payResearchMaterial" data-research-control data-tooltip-text="{{pay.tip}}"><i class="fa-solid fa-coins" inert></i> {{pay.label}}</button>{{/if}}
+</div>
+{{/with}}
+{{/each}}

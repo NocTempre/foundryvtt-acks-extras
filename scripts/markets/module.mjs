@@ -67,17 +67,20 @@ import "./report-module.mjs";
 import "./route-module.mjs";
 // Registers the figure the keeper stores for the city gate's toll (its setting is made at init).
 import "./gate-toll-figures.mjs";
+import "./treasure-tax-figures.mjs";
 import { merchandiseCatalog, merchandiseFor, primeMerchandiseCatalog, buildMerchandiseFromTables } from "./engine/merchandise.mjs";
 import { isTrader } from "./apps/trader-tab.mjs";
 import * as services from "../lib/services.mjs";
 import { installClassShifts, shiftButton } from "./engine/class-shifts.mjs";
 import { installMarketCards } from "./engine/receipt.mjs";
+import { installTreasureTax } from "./engine/treasure-sale.mjs";
 import { installNewMarket } from "./apps/new-market.mjs";
 import { marketKnownTo, knownSource, knownMarketsOf, setMarketKnown } from "./engine/known-market.mjs";
 
 Hooks.once("init", () => {
   registerSettings();
   installMarketCards();
+  installTreasureTax();
   installNewMarket();
   installClassShifts();
   services.register("market-shift", { button: shiftButton });
@@ -126,7 +129,7 @@ Hooks.once("init", () => {
       `${T}/sell-dialog.hbs`,
       `${T}/commission-dialog.hbs`,
       `${T}/venture-entry.hbs`,
-      `${T}/facts.hbs`, `${T}/trade-terms.hbs`, `${T}/waiting.hbs`, `${T}/goods.hbs`,
+      `${T}/facts.hbs`, `${T}/trade-price.hbs`, `${T}/trade-terms.hbs`, `${T}/waiting.hbs`, `${T}/goods.hbs`,
       `${T}/carriage.hbs`, `${T}/holdings.hbs`, `${T}/trade-routes.hbs`,
       `${T}/party-config.hbs`,
       `${T}/demand-generator.hbs`,

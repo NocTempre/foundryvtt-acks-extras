@@ -15,6 +15,9 @@ const catalog = {
     districtTravel: { shape: "jsonMap" },
     gateTolls: { shape: "jsonMap" },
     smuggling: { shape: "jsonMap" },
+    treasureTax: { shape: "jsonMap" },
+    treasureFence: { shape: "jsonMap" },
+    sewerSludge: { shape: "jsonMap" },
     straggling: { shape: "jsonMap" },
   },
 };

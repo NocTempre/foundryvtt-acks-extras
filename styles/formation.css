@@ -537,6 +537,17 @@
   color: var(--acks-warning-ink);
 }
 
+/* A spell held by concentration, on the rail only while one is: magic's own
+   violet. Six cells then share the height, at the saves rail's gap. */
+.acks-extras-party-sheet__cell.is-magic {
+  border-color: var(--acks-extras-magic);
+  color: var(--acks-extras-magic-ink);
+}
+
+.acks-extras-party-sheet__rail--figures:has(> :nth-child(6)) {
+  gap: var(--acks-sp-1);
+}
+
 /* A toggle that is on: the Magical source while it counts, the pause, the
    open Key, the open editor. */
 .acks-extras-party-sheet__cell.is-on {
@@ -921,6 +932,16 @@
   padding: var(--acks-sp-5) var(--acks-sp-5) var(--acks-sp-6);
 }
 
+/* A page's own presses stay in sight while its rows scroll under them. */
+.acks-extras-party-sheet__panel > .acks-extras-regard__foot {
+  position: sticky;
+  inset-block-end: calc(-1 * var(--acks-sp-6));
+  flex: 0 0 auto;
+  flex-wrap: wrap;
+  padding-block: var(--acks-sp-2);
+  background: var(--acks-paper);
+}
+
 /* The chevron hides the panel for this viewer: the frame and the tab row
    stay, and the window takes its height from them. */
 .acks-extras.acks-extras-party-sheet.is-panel-hidden :is(.acks-extras-party-sheet__panel.active, .acks-extras-tabrail) {
@@ -1255,7 +1276,7 @@
   gap: var(--acks-sp-4);
 }
 
-/* The Sky section's one reading, the climate: a card's width, no wider. */
+/* The Sky tab's one reading, the climate: a card's width, no wider. */
 .acks-extras.acks-extras-party-sheet .acks-extras-country-cards.is-single {
   grid-template-columns: minmax(0, calc(300px * var(--acks-extras-k)));
 }
@@ -1336,7 +1357,7 @@
   align-items: center;
   gap: var(--acks-sp-2);
   width: auto;
-  height: calc(22px * var(--acks-extras-k));
+  height: calc(var(--acks-extras-button-height-small) * var(--acks-extras-k));
   min-height: 0;
   margin: 0;
   padding: 0 var(--acks-sp-3);
@@ -1381,7 +1402,8 @@
   justify-content: center;
   flex: none;
   width: auto;
-  height: auto;
+  min-width: calc(var(--acks-extras-button-height-small) * var(--acks-extras-k));
+  height: calc(var(--acks-extras-button-height-small) * var(--acks-extras-k));
   min-height: 0;
   margin: 0;
   padding: 0 var(--acks-sp-1);
@@ -1407,9 +1429,18 @@
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-country-hand {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16em, 1fr));
+  align-items: start;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+/* The Judge's tools, side by side. */
+.acks-extras.acks-extras-party-sheet .acks-extras-judge-tools {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  align-items: start;
+  gap: var(--acks-sp-5);
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-country-hand-row {
@@ -1417,13 +1448,6 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
   gap: var(--acks-sp-1) var(--acks-sp-3);
-}
-
-.acks-extras.acks-extras-party-sheet .acks-extras-country-hand-row label {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-1);
-  min-width: 0;
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-country-hand-row .acks-extras-country-clear {
@@ -1579,10 +1603,10 @@
 }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-shown__tiles {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
   gap: var(--acks-sp-3);
-  flex: 1 1 calc(200px * var(--acks-extras-k));
+  flex: 1 1 100%;
   min-width: 0;
 }
 
@@ -1631,8 +1655,8 @@
 
 /* A player's seat, previewed: dashed, as everything only the Judge sees is. */
 .acks-extras.acks-extras-party-sheet .acks-extras-shown__preview {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template: auto auto 1fr / auto minmax(0, 1fr);
   align-items: flex-start;
   gap: var(--acks-sp-3);
   flex: 1 1 calc(220px * var(--acks-extras-k));
@@ -1640,6 +1664,11 @@
   padding: var(--acks-sp-3);
   border: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
 }
+
+/* The caption over the plate, and the country beside it. */
+.acks-extras.acks-extras-party-sheet .acks-extras-shown__preview > .acks-extras-shown__caption { grid-column: 1 / -1; }
+
+.acks-extras.acks-extras-party-sheet .acks-extras-shown__preview > .acks-extras-plate { grid-area: 2 / 1 / span 3; }
 
 .acks-extras.acks-extras-party-sheet .acks-extras-shown__preview > .acks-extras-country-cards {
   align-self: stretch;
@@ -2251,13 +2280,6 @@
   padding: 0;
 }
 
-.acks-extras.party-sheet .acks-extras-turn-plan-foot {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-  padding: var(--acks-sp-2) 0 0;
-}
-
 .acks-extras.party-sheet .acks-extras-turn-plan-row {
   display: flex;
   flex-wrap: wrap;
@@ -2322,7 +2344,8 @@
 /* --- The crossing --- */
 .acks-extras.party-sheet .acks-extras-crossing-begin,
 .acks-extras.party-sheet .acks-extras-crossing-head,
-.acks-extras.party-sheet .acks-extras-crossing-setup {
+.acks-extras.party-sheet .acks-extras-crossing-setup,
+.acks-extras.party-sheet .acks-extras-crossing-rope {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -3214,9 +3237,16 @@
 /* --- the Rewards window: experience and treasure ---
    One scroller, the body part's root, so a draw after every typed figure keeps
    its place; the frame is capped to the viewport and the content box hands the
-   body what the header leaves. The Divide footer sticks to the foot of that
-   scroller, so the press stays in reach however long the lots run. The body is
+   body what the header leaves. A page's act stands in a footer under that
+   scroller, so the press stays in reach however long the rows run. The body is
    a size container: a narrow window sets each row's figures beneath its name. */
+
+.acks-extras-rewards-window .acks-extras-rewards-page.active {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
 
 .acks-extras-rewards-window .acks-extras-rewards-body {
   display: flex;
@@ -3235,16 +3265,6 @@
   flex: 0 0 auto;
   flex-direction: column;
   gap: var(--acks-sp-3);
-}
-
-.acks-extras-rewards-window .acks-extras-rewards-heading {
-  margin: 0;
-  padding-block-end: var(--acks-sp-2);
-  border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
-  font-size: var(--acks-fs-h3);
-  color: var(--acks-spot);
-  letter-spacing: var(--acks-caps-tracking, 0.04em);
-  text-transform: var(--acks-caps);
 }
 
 .acks-extras-rewards-window .acks-extras-rewards-caption {
@@ -3302,6 +3322,11 @@
   text-align: end;
 }
 
+/* The count and what was met are read as one figure. */
+.acks-extras-rewards-window .acks-extras-rewards-met {
+  white-space: nowrap;
+}
+
 .acks-extras-rewards-window .acks-extras-rewards-name {
   width: 100%;
   min-width: 8em;
@@ -3332,16 +3357,13 @@
 }
 
 .acks-extras-rewards-window .acks-extras-rewards-footer {
-  position: sticky;
-  inset-block-end: 0;
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--acks-sp-3);
-  margin: auto calc(var(--acks-sp-5) * -1) 0;
-  padding: var(--acks-sp-3) var(--acks-sp-5);
+  padding: var(--acks-sp-3) var(--acks-sp-7) var(--acks-sp-3) var(--acks-sp-5);
   border-block-start: var(--acks-rule) solid var(--acks-spot);
   background: var(--acks-tint);
 }
@@ -3409,6 +3431,9 @@
 
 /* The figures strip the imported tables give, pinned under the scrolling form. */
 .acks-extras-trap-sheet .acks-extras-trap-figures {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--acks-sp-6);
   flex: 0 0 auto;
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
@@ -3446,10 +3471,26 @@
 .acks-extras-trap-strip {
   display: flex;
   gap: var(--acks-sp-2);
-  margin: var(--acks-sp-2) 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
+
+/* The strip and the line that says it in words. */
+.acks-extras-trap-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+}
+
+.acks-extras-trap-sheet .acks-extras-hazard-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7em;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+}
+
+.acks-extras-trap-sheet .acks-extras-trap-levels { grid-column: 1 / -1; }
 
 .acks-extras-trap-strip li {
   position: relative;
@@ -3862,6 +3903,12 @@
   margin: var(--acks-sp-1) 0 0;
 }
 
+.acks-extras-formation-settlement-lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+}
+
 /* The quarter the party is in, and what it makes of them. Read alongside
    the tracker rather than instead of it, so it keeps the same quiet gap. */
 .acks-extras-formation-settlement-district {
@@ -3874,9 +3921,12 @@
   margin: var(--acks-sp-1) 0 0;
 }
 
+.acks-extras :is(.acks-extras-formation-settlement-place, .acks-extras-hex-stock-points) {
+  --acks-extras-ctl-size: var(--acks-extras-button-height-small);
+}
+
 .acks-extras-formation-settlement-place button {
   display: inline-flex;
-  width: auto;
   margin-left: var(--acks-sp-1);
   padding: 0 var(--acks-sp-1);
   line-height: 1.6;
@@ -4036,7 +4086,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--acks-sp-2);
+  gap: var(--acks-sp-4);
   margin: var(--acks-sp-1) 0;
 }
 
@@ -4055,6 +4105,28 @@
 .acks-extras-formation-camp-heads-table td {
   padding: var(--acks-sp-1) var(--acks-sp-2) var(--acks-sp-1) 0;
   vertical-align: middle;
+}
+
+.acks-extras-formation-camp-heads-table th[scope="row"] {
+  white-space: nowrap;
+}
+
+.acks-extras-formation-camp-heads-party label:not(.checkbox) {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras.acks-extras-party-sheet .acks-extras-country-hand-row label {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+
+.acks-extras.party-sheet .acks-extras-formation-camp-heads-party input[type="number"] {
+  width: 4em;
 }
 
 .acks-extras-formation-camp-heads-hours {

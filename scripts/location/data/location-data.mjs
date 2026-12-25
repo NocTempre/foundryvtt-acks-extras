@@ -37,6 +37,7 @@ import { goodsSchema } from "../../markets/data/goods-schema.mjs";
 import { PLACE_ROLES, FLAG_MARKET_CLASS, MODULE_ID } from "../constants.mjs";
 import { gamesField } from "../games/fields.mjs";
 import { schoolField } from "../school/fields.mjs";
+import { unrestField } from "../unrest/fields.mjs";
 import { movedClass } from "../class-shifts.mjs";
 import { peeking } from "../../lib/tables.mjs";
 import { marketLedger, SEARCH_LEDGER } from "./market-log.mjs";
@@ -498,6 +499,8 @@ export class LocationData extends foundry.abstract.TypeDataModel {
       games: gamesField(),
       // The gladiator school it keeps (`school/`).
       school: schoolField(),
+      // What stirs in it: noise, its own encounter table, the woken and the sleeper (`unrest/`).
+      unrest: unrestField(),
 
       // Bodies drawn without putting back (`pool.mjs`): the table and what is out of it on the
       // place that holds the pool, and on a room how many it draws when first entered, at any hour or only at `night`.

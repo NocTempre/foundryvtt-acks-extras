@@ -24,6 +24,7 @@ import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { makeLoc, numOrNull } from "../../lib/util.mjs";
 import { dateLabel, daysPerWeek, daysUntil, monthsBetween, monthsPerYear, secondsPerDay } from "../../lib/world-time.mjs";
 import { settleIn } from "../school/settle-in.mjs";
+import { reputeOptions } from "./crowd-boards.mjs";
 import { openSchoolSetup } from "./school-setup.mjs";
 
 /** @typedef {import("../school/fields.mjs").School} School */
@@ -576,7 +577,7 @@ async function askSend(school) {
   return askBoard({
     title: loc("sendTitle"),
     content: [
-      fieldHtml({ name: "id", kind: "select", label: loc("fighter"), value: first.id, options: ready.map((one) => ({ value: one.id, label: fighterAt(one.uuid)?.name ?? "" })) }),
+      fieldHtml({ name: "id", kind: "select", label: loc("fighter"), value: first.id, options: ready.map((one) => ({ value: one.id, uuid: one.uuid, label: fighterAt(one.uuid)?.name ?? "" })) }),
       fieldHtml({ name: "ring", kind: "select", label: loc("games"), value: "0", options: open.map(({ label }, i) => ({ value: String(i), label })) }),
       fieldHtml({ name: "foe", kind: "text", label: loc("foe"), value: "", hint: loc("foeHint") }),
       fieldHtml({ name: "death", kind: "checkbox", label: loc("toTheDeath"), value: false, hint: loc("deathHint") }),
@@ -614,6 +615,7 @@ function askFighter(fighter) {
     title: actor?.name ?? loc("gone"),
     content: [
       fieldHtml({ name: "nickname", kind: "text", label: loc("nickname"), value: record.nickname }),
+      fieldHtml({ name: "repute", kind: "select", label: game.i18n.localize(`${LANG_PREFIX}.games.repute`), value: record.repute, options: reputeOptions() }),
       fieldHtml({ name: "won", label: loc("won"), value: record.won }),
       fieldHtml({ name: "lost", label: loc("lost"), value: record.lost }),
       fieldHtml({ name: "style", kind: "text", label: loc("style"), value: fighter.style }),
@@ -627,7 +629,7 @@ function askFighter(fighter) {
     read: (valueOf) => {
       const left = sum(valueOf, "days");
       return {
-        record: { nickname: (valueOf("nickname") ?? "").trim(), won: count(valueOf, "won"), lost: count(valueOf, "lost") },
+        record: { nickname: (valueOf("nickname") ?? "").trim(), repute: valueOf("repute") ?? "", won: count(valueOf, "won"), lost: count(valueOf, "lost") },
         row: /** @type {Partial<Fighter>} */ ({
           style: (valueOf("style") ?? "").trim(), state: valueOf("state") ?? fighter.state, unfit: Boolean(valueOf("unfit")),
           // Days nobody changed keep the hour the training ends at.

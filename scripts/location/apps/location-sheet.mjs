@@ -58,9 +58,12 @@ import { SITE_ACTIONS, bindSites, prepareSites, siteCount } from "../../domains/
 import { TOWN_ACTIONS, bindTown, prepareTown } from "../../formation/town-tab.mjs";
 import { FORAY_TAB_ACTIONS, bindForayTab, forayClock, forayCount, prepareForayTab } from "../../formation/foray-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
+import { RESEARCH_PAGES } from "../../magic/research-tab-parts.mjs";
+import { prepareLibraryTab, bindLibraryTab, roomCount, LIBRARY_PAGES, LIBRARY_TAB_ACTIONS } from "../../magic/library-tab.mjs";
 import { CAROUSING_ACTIONS, bindCarousing, carousingView } from "./carousing-tab.mjs";
 import { GAMES_ACTIONS, gamesView } from "./games-window.mjs";
 import { SCHOOL_ACTIONS, schoolView } from "./school-window.mjs";
+import { UNREST_ACTIONS, unrestView } from "./unrest-window.mjs";
 import { POOL_ACTIONS, bindPool, poolView } from "./pool-tab.mjs";
 import { onCatchUp, onStopHoldingGoods } from "./place-actions.mjs";
 import { bindGroundSocket, groundSocketView } from "../faction-socket.mjs";
@@ -83,10 +86,10 @@ const { ActorSheetV2 } = foundry.applications.sheets;
 const loc = makeLoc(LANG_PREFIX);
 
 /** The tabs that exist only where there is a market. */
-const MARKET_TABS = ["recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "buildings"];
+const MARKET_TABS = ["recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "buildings", "gmMarket", "gmClasses", "gmPeoples", "gmSlander"];
 
-/** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research tab's own and the X of a bucket row it draws (each authorizes per researcher and relays to a GM), the carousing presses (each asks a Judge's seat, which checks the carouser), the games and school windows, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the candidate lists' filters and sorting. */
-const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], [data-tab="research"] [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="carouse"], [data-action="openGames"], [data-action="openSchool"], [data-action="sortCandidates"]';
+/** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the carousing presses (each asks a Judge's seat, which checks the carouser), the games and school windows, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the candidate lists' filters and sorting. */
+const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="carouse"], [data-action="openGames"], [data-action="openSchool"], [data-action="sortCandidates"]';
 
 /** Whether a drawn input or select no longer holds the value it was drawn with. */
 function fieldTouched(el) {
@@ -171,6 +174,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       ...TRADE_TAB_ACTIONS,
       // --- research tab (handlers live in the magic feature) ---
       ...RESEARCH_TAB_ACTIONS,
+      ...LIBRARY_TAB_ACTIONS,
       // --- things tab (handlers live in scene search) ---
       ...KEYING_ACTIONS,
       // --- forays tab (handlers live in the formation feature) ---
@@ -183,6 +187,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       ...CAROUSING_ACTIONS,
       ...GAMES_ACTIONS,
       ...SCHOOL_ACTIONS,
+      ...UNREST_ACTIONS,
       ...POOL_ACTIONS,
       // --- the market gate ---
       addMarket: LocationSheet.#onAddMarket,
@@ -193,20 +198,22 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
   static PARTS = {
     body: {
       template: `modules/${MODULE_ID}/templates/location/location-sheet.hbs`,
-      templates: ["templates/generic/tab-navigation.hbs", OCCUPANT_LINES_TEMPLATE, ...KEYING_TEMPLATES],
+      templates: ["templates/generic/tab-navigation.hbs", OCCUPANT_LINES_TEMPLATE, ...["pool", "carousing"].map((name) => `modules/${MODULE_ID}/templates/location/${name}.hbs`), ...KEYING_TEMPLATES],
       scrollable: [".tab.active"],
     },
   };
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
-    { id: "place", icon: "fa-house", label: "ACKS-LIB.tabGroup.place", tabs: ["contents", "things", "storage"] },
+    { id: "place", icon: "fa-house", label: "ACKS-LIB.tabGroup.place", tabs: ["contents", "things", "storage", "draws"] },
+    { id: "people", icon: "fa-people-group", label: "ACKS-LIB.tabGroup.people", tabs: ["people", "factions", "carousing", "games"] },
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
     { id: "hire", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.hire", tabs: ["recruitment", "henchmen", "mercenaries", "specialists"] },
     { id: "trade", icon: "fa-coins", label: "ACKS-LIB.tabGroup.trade", tabs: ["trade", "ventures"] },
-    { id: "work", icon: "fa-trowel-bricks", label: "ACKS-LIB.tabGroup.work", tabs: ["works", "research"] },
+    { id: "work", icon: "fa-trowel-bricks", label: "ACKS-LIB.tabGroup.work", tabs: ["works", "research", "library"] },
+    { id: "market", icon: "fa-store", label: "ACKS-LIB.tabGroup.market", tabs: ["gmMarket", "gmClasses", "gmPeoples"] },
     { id: "events", icon: "fa-flag", label: "ACKS-LIB.tabGroup.events", tabs: ["forays", "buildings", "sieges", "battles"] },
-    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["gmSettings", "gmView"] },
+    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["gmSettings", "gmSlander", "gmView", "gmLedger"] },
   ];
 
   /** Sheet tabs. */
@@ -214,6 +221,11 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     primary: {
       tabs: [
         { id: "contents", icon: "fas fa-sitemap" },
+        { id: "draws", icon: "fas fa-table-list" },
+        { id: "people", icon: "fas fa-people-group" },
+        { id: "factions", icon: "fas fa-flag" },
+        { id: "carousing", icon: "fas fa-wine-glass" },
+        { id: "games", icon: "fas fa-hand-fist" },
         { id: "notes", icon: "fas fa-note-sticky" },
         { id: "recruitment", icon: "fas fa-scroll" },
         { id: "henchmen", icon: "fas fa-user-group" },
@@ -224,13 +236,19 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
         { id: "storage", icon: "fas fa-boxes-stacked" },
         { id: "works", icon: "fas fa-trowel-bricks" },
         { id: "research", icon: "fas fa-flask" },
+        { id: "library", icon: "fas fa-book" },
         { id: "things", icon: "fas fa-magnifying-glass" },
         { id: "forays", icon: "fas fa-dungeon" },
         { id: "buildings", icon: "fas fa-city" },
         { id: "sieges", icon: "fas fa-chess-rook" },
         { id: "battles", icon: "fas fa-flag" },
         { id: "gmSettings", icon: "fas fa-gears" },
-        { id: "gmView", icon: "fas fa-eye" },
+        { id: "gmMarket", icon: "fas fa-store" },
+        { id: "gmClasses", icon: "fas fa-ranking-star" },
+        { id: "gmPeoples", icon: "fas fa-people-roof" },
+        { id: "gmSlander", icon: "fas fa-comment-slash" },
+        { id: "gmView", icon: "fas fa-user-clock" },
+        { id: "gmLedger", icon: "fas fa-book" },
       ],
       // Contents is true of every place; a market is not.
       initial: "contents",
@@ -239,6 +257,8 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       // under ACKS-LOCATION.*.
       labelPrefix: "ACKS-HENCHMEN.location.tab",
     },
+    research: RESEARCH_PAGES,
+    library: LIBRARY_PAGES,
   };
 
   /** Localized label for a shared-pool segment key. */
@@ -291,6 +311,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     if (sys.hasMarket) this.#prepareMarket(context, t);
     if (sys.hasMarket) await prepareTradeTab(this, context);
 
+    const pool = await poolView(actor);
+    Object.assign(context, { carousing: carousingView(actor), games: gamesView(actor), school: schoolView(actor), unrest: unrestView(actor), pool });
+
     // Tabs: labels carry live counts. The market tabs exist only where there is
     // a market, Settings only for a seat that can edit the place, and Things,
     // Forays, Buildings and GM View only for GMs.
@@ -298,12 +321,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     await this.#prepareStorage(context);
     await prepareKeyingTab(this, context);
     await prepareResearchTab(this, context);
+    prepareLibraryTab(this, context);
     await prepareForayTab(this, context);
     await prepareSites(this, context);
-    context.carousing = carousingView(this.actor);
-    context.games = gamesView(this.actor);
-    context.school = schoolView(this.actor);
-    context.pool = await poolView(this.actor);
     this.#forayClock = forayClock(this.actor);
     if (sys.hasMarket) {
       await prepareTown(this, context);
@@ -313,7 +333,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     }
 
     const tabCounts = {
-      contents: context.contentRows.length + context.occupants.length,
+      contents: context.contentRows.length,
+      people: context.occupants.length,
+      carousing: context.carousing?.events.length,
       recruitment:
         (context.postings?.filter((p) => p.isActive).length ?? 0)
         + (context.directedRows?.length ?? 0)
@@ -324,8 +346,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       trade: context.tradeRows?.length ?? 0,
       ventures: context.ventureActions?.length ?? 0,
       storage: context.groups.length,
-      things: context.keying && context.keying.count + context.occupants.length,
+      things: context.keying?.count,
       research: context.researchOpen,
+      library: roomCount(actor),
       works: siteCount(context),
       forays: forayCount(context),
       buildings: buildingCount(context),
@@ -348,12 +371,21 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     const tabs = this._prepareTabs("primary");
     if (!context.hasMarket) for (const id of MARKET_TABS) delete tabs[id];
     if (!context.canSeeStorage) delete tabs.storage;
-    // Settings writes the place, so it follows ownership of it (a locked pack's
-    // place still shows it, its fields disabled by core); Things, Forays and
-    // GM View hold the Judge's secrets and stay the Judge's.
+    if (!context.pool) delete tabs.draws;
+    if (!context.carousing) delete tabs.carousing;
+    if (!context.games && !context.school) delete tabs.games;
+    if (!context.domainHere && !context.groundSocket && !context.factionsHere?.length) delete tabs.factions;
+    // Settings and the market's three pages write the place, so they follow ownership of it (a locked pack's
+    // place still shows them, their fields disabled by core); Things, Forays,
+    // Slander, the hiring pools and the ledgers hold the Judge's secrets and stay the Judge's.
     if (!this.actor.isOwner) {
       delete tabs.gmSettings;
+      delete tabs.gmMarket;
+      delete tabs.gmClasses;
+      delete tabs.gmPeoples;
       delete tabs.works;
+      // A place with no room of its own offers its Libraries tab to its owner alone.
+      if (roomCount(this.actor) === 0) delete tabs.library;
     }
     if (!game.user.isGM) {
       delete tabs.things;
@@ -361,7 +393,9 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       delete tabs.buildings;
       delete tabs.battles;
       delete tabs.sieges;
+      delete tabs.gmSlander;
       delete tabs.gmView;
+      delete tabs.gmLedger;
     }
     if (Object.values(tabs).every((tab) => !tab.active)) {
       const fallback = tabs.contents ?? Object.values(tabs)[0];
@@ -763,7 +797,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     return [["updateWorldTime", () => forayClock(this.actor) !== this.#forayClock]];
   }
 
-  /** The place the Things here tab's rail keys: this sheet's own. */
+  /** The place the Things tab's rail keys: this sheet's own. */
   keyingPlace() {
     return this.actor;
   }
@@ -784,7 +818,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    for (const bind of [bindTradeTab, bindResearchTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindCarousing, bindPool, bindKeyingTab, bindOccupantLines, bindPostingBoard, bindRaritySocket, bindGroundSocket]) bind(this);
+    for (const bind of [bindTradeTab, bindResearchTab, bindLibraryTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindCarousing, bindPool, bindKeyingTab, bindOccupantLines, bindPostingBoard, bindRaritySocket, bindGroundSocket]) bind(this);
 
     // One core filter per candidate tab, scoped to its own tables. It holds the typed text and applies it again after a draw.
     for (const tab of element.querySelectorAll(".tab:has([data-candidate-filter])")) {
@@ -1547,7 +1581,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
    * holds none and is not the owner's is refused by `stash`.
    */
   async _onDropItem(event, item) {
-    // On the Things here tab an Item some kind of thing accepts is a thing of this place; goods are the sheet's own.
+    // On the Things tab an Item some kind of thing accepts is a thing of this place; goods are the sheet's own.
     if (await takeThingDrop(this, event, item)) return null;
     const source = item?.parent;
     if (this.actor.isOwner && !storage().isProvider(this.actor) && source?.uuid !== this.actor.uuid) {

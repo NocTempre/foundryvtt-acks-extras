@@ -423,7 +423,8 @@ morale, and the lieges and vassals around it. Every figure is the Judge's or an
 imported adventure's, the sheet adds them up, and a line nobody has entered is
 reported as unset rather than counted as zero.
 
-Guide: [Domains](https://noctempre.github.io/foundryvtt-acks-extras/guides/domains/).
+Guides: [Domains](https://noctempre.github.io/foundryvtt-acks-extras/guides/domains/) and
+[Troops and battles](https://noctempre.github.io/foundryvtt-acks-extras/guides/troops/).
 
 ### The Full Monster Sheet
 

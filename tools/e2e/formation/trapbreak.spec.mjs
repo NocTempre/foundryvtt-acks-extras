@@ -10,7 +10,7 @@
  * off the surface. Every figure but those is the test's own, and every
  * document here is the test's and is swept at its end.
  */
-import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf, tipPages, tipWords } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut, tagOf, tipPages, tipWords, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -161,7 +161,7 @@ test("the Judge's window rebuilds, marks, warns and works on the trap", { annota
   await expect(attempt).toBeDisabled();
 
   // Another character in the form hands the window over: the first closes and the second's opens.
-  await win.locator('select[name="actorId"]').selectOption(hand.id);
+  await pickFrom(win.locator('select[name="actorId"]'), hand.id);
   await expect(judge.getByText(T("breakWindowTitle", { title: T("breakTitle"), party: party.name, name: hand.name }))).toBeVisible();
   await expect(judge.getByText(T("breakWindowTitle", { title: T("breakTitle"), party: party.name, name: fighter.name }))).toHaveCount(0);
   await shutWindows(judge);

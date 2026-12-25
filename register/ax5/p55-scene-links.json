@@ -133,5 +133,155 @@
       ],
       "note": "The plate and the floor's inset, both ways; each end asks first."
     }
+  },
+  {
+    "id": "ax5.link6",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 6",
+    "pages": [52, 53],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate1", "box": {"x0": 214, "x1": 230, "y0": 110, "y1": 126}, "place": "ax5.map1-A6", "note": "The dark mouth at the end of the upper cave."},
+        {"scene": "ax5.plate2", "box": {"x0": 140, "x1": 156, "y0": 307, "y1": 323}, "place": "ax5.map2-B5", "note": "The doorway behind the platform."}
+      ],
+      "note": "The cave passage between the cliff and the great chamber, both ways."
+    }
+  },
+  {
+    "id": "ax5.link7",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 7",
+    "pages": [52, 53],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate1", "box": {"x0": 436, "x1": 452, "y0": 314, "y1": 330}, "place": "ax5.map1-A8A", "note": "The top of the drawn shaft."},
+        {"scene": "ax5.plate2", "box": {"x0": 262, "x1": 278, "y0": 642, "y1": 658}, "place": "ax5.map2-B2", "note": "The floor beside the steps."}
+      ],
+      "note": "The shaft between the cliff and the great chamber's floor, both ways."
+    }
+  },
+  {
+    "id": "ax5.link8",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 8",
+    "pages": [53, 54],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate2", "box": {"x0": 272, "x1": 288, "y0": 112, "y1": 128}, "place": "ax5.map2-B7", "note": "The top of the drawn stair."},
+        {"scene": "ax5.plate3", "box": {"x0": 180, "x1": 196, "y0": 432, "y1": 448}, "note": "The first entrance's steps."}
+      ],
+      "note": "The great stair up to the city, both ways."
+    }
+  },
+  {
+    "id": "ax5.link9",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 9",
+    "pages": [53, 54],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate2", "box": {"x0": 435, "x1": 451, "y0": 390, "y1": 406}, "place": "ax5.map2-B6", "note": "The dark mouth on the ledge."},
+        {"scene": "ax5.plate3", "box": {"x0": 534, "x1": 550, "y0": 582, "y1": 598}, "note": "The second entrance's opening."}
+      ],
+      "note": "The ledge's cave to the city's far end, both ways."
+    }
+  },
+  {
+    "id": "ax5.link10",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 10",
+    "pages": [54, 55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate3", "box": {"x0": 365, "x1": 381, "y0": 422, "y1": 438}, "place": "ax5.map3-C5", "note": "The tower as the city's map draws it."},
+        {"scene": "ax5.plate5", "box": {"x0": 179.0, "x1": 195.0, "y0": 732.7, "y1": 748.7}, "place": "ax5.map3-C5A", "note": "The floor's front door, inside it."}
+      ],
+      "note": "The tower's own door, both ways."
+    }
+  },
+  {
+    "id": "ax5.link11",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 11",
+    "pages": [55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate5", "box": {"x0": 99.0, "x1": 115.0, "y0": 588.7, "y1": 604.7}, "place": "ax5.map3-C5A", "note": "The floor's flight."},
+        {"scene": "ax5.plate6", "box": {"x0": 131.71, "x1": 145.46, "y0": 430.82, "y1": 444.57}, "place": "ax5.map3-C5B", "note": "The lower end of the floor's flight."}
+      ],
+      "note": "The first flight, both ways."
+    }
+  },
+  {
+    "id": "ax5.link12",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 12",
+    "pages": [55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate6", "box": {"x0": 131.71, "x1": 145.46, "y0": 417.07, "y1": 430.82}, "place": "ax5.map3-C5B", "note": "The upper end of the floor's flight."},
+        {"scene": "ax5.plate7", "box": {"x0": 267.77, "x1": 280.72, "y0": 290.38, "y1": 303.32}, "place": "ax5.map3-C5C", "note": "The lower end of the floor's flight."}
+      ],
+      "note": "The second flight, both ways."
+    }
+  },
+  {
+    "id": "ax5.link13",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 13",
+    "pages": [55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate7", "box": {"x0": 267.77, "x1": 280.72, "y0": 277.43, "y1": 290.38}, "place": "ax5.map3-C5C", "note": "The upper end of the floor's flight."},
+        {"scene": "ax5.plate8", "box": {"x0": 111.2, "x1": 125.1, "y0": 247.3, "y1": 261.2}, "place": "ax5.map3-C5D", "note": "The lower end of the floor's flight."}
+      ],
+      "note": "The third flight, both ways."
+    }
+  },
+  {
+    "id": "ax5.link14",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 14",
+    "pages": [55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate8", "box": {"x0": 111.2, "x1": 125.1, "y0": 233.4, "y1": 247.3}, "place": "ax5.map3-C5D", "note": "The upper end of the floor's flight."},
+        {"scene": "ax5.plate4", "box": {"x0": 314, "x1": 326, "y0": 108, "y1": 120}, "place": "ax5.map3-C5E", "note": "The lower end of the floor's flight; no inset is cut of this floor."}
+      ],
+      "note": "The fourth flight, both ways."
+    }
+  },
+  {
+    "id": "ax5.link15",
+    "kind": "kind.sceneLink",
+    "book": "ax5",
+    "name": "Link 15",
+    "pages": [55],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {"scene": "ax5.plate4", "box": {"x0": 296, "x1": 308, "y0": 77, "y1": 89}, "place": "ax5.map3-C5E", "note": "The flight against the floor's upper wall."},
+        {"scene": "ax5.plate9", "box": {"x0": 143.15, "x1": 156.25, "y0": 86.15, "y1": 99.25}, "place": "ax5.map3-C5F", "note": "The floor's flight."}
+      ],
+      "note": "The fifth flight, both ways."
+    }
   }
 ]

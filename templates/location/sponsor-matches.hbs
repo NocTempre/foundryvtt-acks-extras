@@ -1,0 +1,35 @@
+{{!-- The contests a sponsor plans: two sides each, what they cost, and what does not fit the custom. --}}
+<section class="tab {{tabs.matches.cssClass}}" data-group="primary" data-tab="matches">
+  {{#each matches}}
+  <article class="acks-extras-sponsor-match" data-match="{{id}}">
+    <header>
+      <b>{{n}}.</b>
+      <select name="matchEnds.{{id}}" aria-label="{{localize 'ACKS-LOCATION.games.ends'}}">{{selectOptions @root.endsChoices selected=ends}}</select>
+      <span class="acks-extras-sponsor-notes">{{#each warnings}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</span>{{/each}}</span>
+      <span class="acks-nums">{{cost}} {{localize "ACKS-LOCATION.sponsor.gp"}}</span>
+      <button type="button" class="acks-extras-ctl" data-action="dropMatch" data-tooltip="ACKS-LOCATION.sponsor.dropMatch" aria-label="{{localize 'ACKS-LOCATION.sponsor.dropMatch'}}"><i class="fa-solid fa-xmark" inert></i></button>
+    </header>
+    {{#each sides}}
+    <div class="acks-extras-sponsor-side" data-side="{{side}}">
+      <ul aria-label="{{label}}">
+        {{#each people}}
+        <li data-entrant="{{id}}">
+          {{#if img}}<img src="{{img}}" alt="">{{/if}}
+          <span><b>{{name}}</b><br><small>{{kind}}{{#if own}}, {{localize "ACKS-LOCATION.sponsor.ownShort"}}{{/if}}</small></span>
+          <span class="acks-nums">{{price}} {{localize "ACKS-LOCATION.sponsor.gp"}}</span>
+          <span class="acks-extras-ctls">
+            <button type="button" class="acks-extras-ctl" data-action="editEntrant" data-tooltip="ACKS-LOCATION.sponsor.editEntrant" aria-label="{{localize 'ACKS-LOCATION.sponsor.editEntrant'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="dropEntrant" data-tooltip="ACKS-LOCATION.sponsor.dropEntrant" aria-label="{{localize 'ACKS-LOCATION.sponsor.dropEntrant'}}"><i class="fa-solid fa-xmark" inert></i></button>
+          </span>
+        </li>
+        {{/each}}
+      </ul>
+      <div class="section-actions"><button type="button" class="inline-add" data-action="addEntrant"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.sponsor.addEntrant"}}</button>{{#if value}}<small>{{localize "ACKS-LOCATION.sponsor.worthOf" gp=value}}</small>{{/if}}</div>
+    </div>
+    {{/each}}
+  </article>
+  {{else}}
+  <p class="hint">{{localize "ACKS-LOCATION.sponsor.noMatches"}}</p>
+  {{/each}}
+  <div class="section-actions"><button type="button" class="inline-add" data-action="addMatch"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.sponsor.addMatch"}}</button></div>
+</section>

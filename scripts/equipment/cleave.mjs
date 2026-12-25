@@ -381,7 +381,7 @@ async function spendFrom(messageId) {
   const weapons = thrownWeapons(actor);
   const uses = USES.filter((use) => (melee ? use.melee : use.missile) && (use.key !== "hurl" || weapons.length));
   const rows = uses.map((use, i) => `<label class="${STRIP_CLASS}__use" data-tooltip-text="${esc(loc(`use.${use.key}.tip`))}"><input type="radio" name="use" value="${use.key}"${i ? "" : " checked"}> <span>${esc(loc(`use.${use.key}.label`))}</span>${
-    use.key === "hurl" ? ` <select name="weapon" aria-label="${esc(loc("hurlWeapon"))}">${weapons.map((w) => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join("")}</select>` : ""
+    use.key === "hurl" ? ` <select name="weapon" aria-label="${esc(loc("hurlWeapon"))}">${weapons.map((w) => `<option value="${esc(w.id)}" data-uuid="${esc(w.uuid)}">${esc(w.name)}</option>`).join("")}</select>` : ""
   }</label>`);
   const said = await askForm({
     title: loc("spendTitle", { name: actor.name }),

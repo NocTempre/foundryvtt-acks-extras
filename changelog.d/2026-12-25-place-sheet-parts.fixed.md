@@ -1,0 +1,1 @@
+- **A place's sheet opens again when nothing else has drawn its pool or carousing section first.** Before, the whole sheet failed to draw (Actors sidebar tab → a location).

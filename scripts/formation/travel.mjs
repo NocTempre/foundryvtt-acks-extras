@@ -130,7 +130,7 @@ import { settlementOf, reenterSettlement, carryStay, sceneStamp, HOUR_MODES } fr
 import { withHunt } from "./hunt.mjs";
 import { postSky } from "./weather-card.mjs";
 import { skyFor, skyFrom, readSkyCache, writeSkyCache, priorSky } from "./sky.mjs";
-import { runProvisionDay } from "./provision-day.mjs";
+import { runProvisionDay, toldOf } from "./provision-day.mjs";
 import { storesTold } from "./sea-stores.mjs";
 import { headsOf, headPatchOf, withHeadPatch, withNoSleepCleared } from "./camp-head.mjs";
 import { forcedMarchBar, warnForcedMarchBarred, announceBarOverridden } from "./march-bar.mjs";
@@ -295,7 +295,7 @@ export const COUNTRY_DEFAULTS = Object.freeze({
 const COUNTRY_VALID = Object.freeze({
   ground: (v) => typeof v === "string" && v !== "",
   encounterTerrain: (v) => typeof v === "string" && v !== "",
-  territory: (v) => TERRITORY_KEYS.includes(v),
+  territory: (/** @type {string} */ v) => TERRITORY_KEYS.includes(v),
   climate: (v) => typeof v === "string" && Object.hasOwn(CLIMATES, v),
   road: (v) => ROAD_KINDS.includes(v),
   following: (v) => FOLLOWING_KINDS.includes(v),
@@ -598,6 +598,27 @@ export function storedTravelOf(formation) {
 }
 
 /**
+ * The day as a party underground has it: a delve keeps the record of the
+ * journey it left, so its weather, its country, the water beside its road and
+ * the kind of day it marched are none of the delve's. Any other day is as read.
+ * @template {{mode: string, camp: object, day: object}} T
+ * @param {T} travel  a `travelOf` answer
+ * @returns {T}
+ */
+export const underRoof = (travel) => (travel.mode === "delve"
+  ? { ...travel, weather: {}, ground: "", road: "", following: "", encounterTerrain: "", camp: { ...travel.camp, water: false }, day: { ...travel.day, kind: "march", activities: [] } }
+  : travel);
+
+/**
+ * A day's log entry with what its meals came to, where there is anything to tell.
+ * @template {object | null} T
+ * @param {T} entry
+ * @param {string[]} told
+ * @returns {T}
+ */
+const withTold = (entry, told) => (told.length > 0 ? { ...entry, told } : entry);
+
+/**
  * One finished day as a log row; the log is append-only and newest-first, and
  * the cap trims the oldest rows.
  */
@@ -609,7 +630,7 @@ export function composeLogEntry(travel, { miles = null, hours = null, hexes = nu
     ground: travel.ground,
     road: travel.road,
     territory: travel.territory,
-    dayKind: travel.day?.kind ?? "march",
+    dayKind: travel.mode === "delve" ? "delve" : travel.day?.kind ?? "march",
     pace: DAY_KINDS[travel.day?.kind]?.pace ?? null,
     activities: (travel.day?.activities ?? []).filter(Boolean),
     // The day's declarations ride the row, since End day resets the board
@@ -1580,8 +1601,8 @@ export async function applyTravelForm(formationId, tv = {}, { override = false, 
     // form (a head's controls are presses), so the stored map is carried. The
     // search's two selects are the Judge's and absent from a player's submit,
     // so each keeps its word when the group arrives without it. Water at hand
-    // is drawn once at a time, on the Camp tab while a camp stands and in the
-    // Wilderness tab's Day section with none: its hidden `declared` marker makes
+    // is drawn once at a time, on the Camp tab while a camp stands and on the
+    // Day tab with none: its hidden `declared` marker makes
     // the written value explicit (an unticked box is absent), and a submit
     // without the marker leaves the stored word be.
     if (tv.camp) {
@@ -1879,7 +1900,7 @@ export async function rollWeatherNow(formationId, { by = null } = {}) {
  *
  * @param {string} formationId
  * @param {{miles?: number|null, hours?: number|null, hexes?: number|null, notes?: string, edits?: import("../lib/throw-dialog.mjs").ThrowEdits, rations?: {food?: string, water?: string}}} [day] `edits` is what a hand changed on End day's board, and `rations` a cut of what each mouth may have
- * @returns the log entry written, or null when the formation is gone
+ * @returns the log entry written, with what the meals came to as `told` where there is anything to tell, or null when the formation is gone
  */
 export async function endDay(formationId, { miles = null, hours = null, hexes = null, notes = "", edits = {}, rations = {} } = {}) {
   let entry = null;
@@ -1898,7 +1919,7 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
     const t = storedTravelOf(rec);
     // The day is logged as the party read it (the country resolved); the
     // record keeps only what it stored.
-    entry = composeLogEntry(travelOf(rec), { miles, hours, hexes, notes, worldTime: game.time?.worldTime ?? null });
+    entry = composeLogEntry(underRoof(travelOf(rec)), { miles, hours, hexes, notes, worldTime: game.time?.worldTime ?? null });
     advancedToday = t.day.secondsAdvanced ?? 0;
     // The finished day carries how it was fed, set before the entry is stored.
     if (provisions) {
@@ -1921,5 +1942,5 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
   if (!record) return null;
   const jump = untilNextDawn() ?? Math.max(0, DAY_SECONDS - advancedToday);
   if (jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
-  return entry;
+  return withTold(entry, provisions ? toldOf(provisions) : []);
 }

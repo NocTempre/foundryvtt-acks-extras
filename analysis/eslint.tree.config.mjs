@@ -140,6 +140,13 @@ const TYPED_DICE = [
   { selector: `TemplateElement[value.raw=${DICE}]`, message: PRINTED_DICE },
 ];
 
+const DOCUMENTS = "A field that picks a document is a socket, never a drop down (scripts/lib/select-socket.mjs). Give its option the document's uuid: `uuid` in an option object, `data-uuid` in markup";
+/** @type {Refusal[]} */
+const DROP_DOWNS = [
+  { selector: "ObjectExpression:has(> Property[key.name='value'][value.property.name=/^_?id$/]):has(> Property[key.name='label'][value.property.name='name']):not(:has(> Property[key.name='uuid']))", message: DOCUMENTS },
+  { selector: "TemplateLiteral[quasis.0.value.raw=/<option [^>]*value=.$/]:not(:has(> TemplateElement[value.raw=/data-uuid=/])):matches(:has(> MemberExpression[property.name=/^_?id$/]), :has(> CallExpression[arguments.0.property.name=/^_?id$/])):matches(:has(> MemberExpression[property.name='name']), :has(> CallExpression[arguments.0.property.name='name']))", message: DOCUMENTS },
+];
+
 const CATALOG_KIND = "A catalog file holds literals only: no function, call, import, spread, template or expression, so nothing in it computes a figure";
 const CATALOG_NUMBER = "A catalog file holds no number: every figure read off a page arrives through the importer (.claude/rules/ip-doctrine.md)";
 /** @type {Refusal[]} */
@@ -181,17 +188,17 @@ export default [
       "import-x/no-unresolved": ["error", { ignore: ["^/"] }],
     },
   },
-  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...TYPED_DICE] } },
+  { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
   { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
-  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...TYPED_DICE] } },
+  { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
   // The library itself, and two whose actions await `loadLibrary` before each read.
-  { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...TYPED_DICE] } },
-  { files: ["scripts/lib/stock-dice.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED] } },
-  { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...TYPED_DICE, ...MAP_READERS, ...BOOK_ROLES] } },
+  { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
+  { files: ["scripts/lib/stock-dice.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS] } },
+  { files: ["scripts/importer/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS, ...BOOK_ROLES] } },
   // A book's own folder, and the registry that declares the ids.
-  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...TYPED_DICE, ...MAP_READERS] } },
+  { files: ["scripts/importer/books/**/*.mjs", "scripts/importer/books.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...NOTICES, ...SPOKEN, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...MAP_READERS] } },
   // The table catalog's data files (`scripts/lib/rules/catalog.mjs` builds the codecs from them).
-  { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...TYPED_DICE, ...CATALOG] } },
+  { files: ["scripts/lib/rules/catalog/**/*.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE, ...CATALOG] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED] } },
   { files: ["tools/importer/compile-cookbook.mjs"], rules: { "no-restricted-syntax": ["error", COMPUTED, ...BOOK_ROLES] } },
   { files: ["tools/**/*.mjs", ".claude/**/*.mjs", "analysis/*.mjs"], languageOptions: { globals: readable(globals.tools) } },

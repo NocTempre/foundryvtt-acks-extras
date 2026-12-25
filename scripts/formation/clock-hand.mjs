@@ -19,7 +19,7 @@ const loc = (key) => game.i18n.localize(`ACKS-FORMATION.travel.clock.${key}`);
 export const maySetClock = () => game.user.can("SETTINGS_MODIFY");
 
 /**
- * The clock line of the Sky section: the date and hour in the words of the
+ * The clock line of the Sky tab: the date and hour in the words of the
  * calendar on screen, and what this seat may press.
  * @returns {{label: string, canSet: boolean, theirs: boolean, canType: boolean}}
  */

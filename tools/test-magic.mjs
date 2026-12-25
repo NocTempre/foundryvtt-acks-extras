@@ -977,6 +977,12 @@ await ta("the policy refuses a creature no row names, and a count over the row's
 
 await ta("a row with no ref is an open pick, and a row stating no amount sets no limit", () => {
   const open = castSpell({ rows: [summonRow({ ref: "", amount: 3 })] }).spell;
+  const strong = (/** @type {number} */ hd, /** @type {string[]} */ types) => ({ ...creature({ uuid: "s", name: "Strong" }), type: "monster", system: { hp: { hd: `${hd}d8` } }, getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => (key === "extras" ? { types } : undefined) });
+  const most = (/** @type {object} */ row) => (/** @type {object} */ source, /** @type {number} */ count, user = PLAYER_SEAT) => summonRefusal({ user, spell: castSpell({ rows: [{ type: "summon", ...row }] }).spell, source, count, cast: { casterLevel: 5 } }, NO_LOOKUPS);
+  const inAll = most({ max: { kind: "perLevel", base: 2, per: 2 }, maxHd: true });
+  assert.deepEqual([inAll(strong(3, []), 3), inAll(strong(3, []), 4), inAll(strong(11, []), 1), inAll(strong(11, []), 1, GM_SEAT)], [null, "badCount", "badCount", null], "a ceiling in Hit Dice is as many as fit in it whole");
+  const some = most({ hdCap: { kind: "flat", flat: 4 }, vsKinds: ["plant"] });
+  assert.deepEqual([some(strong(4, ["plant"]), 1), some(strong(5, ["plant"]), 1), some(strong(4, ["ooze"]), 1), some(strong(4, []), 1)], [null, "notNamed", "notNamed", null], "one too strong or of another type is not called, and one with no type is no bar");
   const ask = (spell, count, source = creature()) => summonRefusal({ user: PLAYER_SEAT, spell, source, count }, NO_LOOKUPS);
   assert.equal(ask(open, 3), null, "any creature fits an open row");
   assert.equal(ask(open, 4), "badCount", "but its amount still bounds the count");
@@ -2050,6 +2056,42 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
     const under = does("target", "hdUnder", "7");
     assert.deepEqual([limits(does("save", "saveNone"), under), limits(does("save", "saveNone"), does("target", "hdTotal", "7")), limits(under, does("target", "sphere", "8")), limits(under, does("target", "sphere", "8"), does("target", "onlyTypeAsked"), does("target", "alsoUndead"), does("target", "fewestFirst"), does("save", "saveWorseAlone", "3")), limits(does("target", "alsoUndead"), does("target", "onlyMoral")), limits(under, does("save", "saveNegatesFrom", "7"))], [["conditionHeld"], [], [], ["hdUnder", "alsoUndead", "fewestFirst", "saveWorseAlone"], [], ["saveNegatesFrom"]]);
   });
+  t("a cure mends the living by touch or gives way to ending paralysis, and its reverse is thrown for and saved against", () => {
+    const heal = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => ({ school: "healing", rows, bonus: null });
+    const cure = does("effect", "healsLevel", "3d3, 0.5");
+    const made = composeSpell(heal(cure, does("target", "creatures", "1"), does("range", "near", "0"), does("duration", "instant"), does("save", "saveNone")));
+    assert.deepEqual([made.effects.map(({ type, roll, rollBonus, pick }) => [type, roll, rollBonus, pick]), made.target?.["filters"], made.range?.["shape"], made.save?.category, made.byHand], [[["heal", "3d3", { kind: "perLevel", base: 0.5, per: 0.5, round: "down" }, "_healsLevel"], ["conditionRemove", undefined, undefined, "_healsLevel"]], ["living"], "touch", "none", []]);
+    const [again, ...rest] = composeSpell(heal(cure, does("duration", "roundsLevel", "1"))).effects;
+    assert.deepEqual([again?.["recur"], again?.["recurTarget"], again?.["pick"], rest], ["eachRound", "pick", undefined, []], "a cure that comes again each round is no choice of two");
+    const mixed = composeSpell(heal(cure, does("effect", "restoresLife")));
+    assert.deepEqual([mixed.target?.["filters"], mixed.effects.map(({ type }) => type)], [undefined, ["heal", "conditionRemove", "heal"]], "the dead can be raised beside a cure for the living");
+    const harm = composeSpell(heal(does("effect", "harms", "3d3", { kind: "acidic" }), does("target", "creatures", "2"), does("target", "attack"), does("range", "near", "0"), does("save", "saveHalf")));
+    assert.deepEqual([harm.effects.map(({ roll, value, delivery }) => [roll, value, delivery]), Object.hasOwn(harm.effects[0] ?? {}, "throwDice"), harm.save?.category], [[["3d3", { kind: "flat", flat: 2 }, "melee"]], false, "death"]);
+    const saved = (/** @type {string} */ piece, /** @type {string} */ kind) => composeSpell(heal(does("effect", piece, "", { kind }), does("save", "saveNegates"))).save?.category;
+    assert.deepEqual([saved("afflicts", ""), saved("conditionNow", "diseased"), saved("conditionNow", "blinded"), saved("slays", "")], ["spell", "spell", "death", "death"]);
+    const reverse = [does("target", "attack"), does("save", "saveNegates")];
+    assert.deepEqual([offLimits(heal(cure, ...reverse)), offLimits(heal(does("effect", "slays"), ...reverse))], [["attack", "saveNegates"], []]);
+  });
+  t("an illusion is told and doubted later, and what hides a creature ends as its rows say", () => {
+    const cast = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => ({ school: "illusion", rows, bonus: null });
+    const hide = does("effect", "conceals", "", { kind: "hidden" });
+    const hush = does("effect", "silences", "", { kind: "sneaking" });
+    const seen = composeSpell(cast(does("effect", "feigns"), does("target", "cube", "7, 7, 7"), does("range", "feetLevel", "35"), does("duration", "concentrationRounds", "6"), does("duration", "endsStruck"), does("save", "saveNegates")));
+    assert.deepEqual([seen.effects.map(({ type, note, saveEffect }) => [type, note, saveEffect]), seen.range, seen.duration, seen.save?.effect, seen.save?.category], [[["illusion", "feigns", undefined], ["limitation", "endsStruck", "none"], ["limitation", "saveNegates", "none"]], { shape: "distancePerLevel", value: 35, unit: "feet" }, { shape: "concentrationPlus", concentration: "mobile", plus: { value: 6, unit: "rounds" } }, "special", "spell"], "what the cast cannot watch is told");
+    const veiled = composeSpell(cast(hide, does("target", "creatures", "1"), does("range", "near", "0"), does("duration", "days", "2"), does("duration", "endsAttacking"), does("duration", "endsCasting"), does("save", "saveBoon")));
+    assert.deepEqual([veiled.effects.map(({ conditions, endsOn }) => [conditions, endsOn]), veiled.range?.["shape"], veiled.save?.effect, veiled.byHand], [[[["hidden"], ["attack", "cast"]]], "touch", "none", []]);
+    const heard = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => [composeSpell(cast(hush, ...rows))].flatMap(({ effects, target, range }) => [effects[0]?.["conditions"], target?.["model"], target?.["count"], range?.["shape"]]);
+    assert.deepEqual([heard(does("target", "cube", "7, 7, 7"), does("range", "self")), heard(does("target", "anyWithin", "1, 8"), does("range", "near", "0")), heard(does("target", "creaturesWithin", "70, 8"), does("range", "feet", "35"))], [[["sneaking", "deafened"], "area", { kind: "flat", flat: null }, "self"], [["sneaking"], "area", { kind: "flat", flat: null }, "self"], [["sneaking"], "creature", { kind: "flat", flat: 70 }, "distance"]], "only a ground with no sound deafens");
+    const at = (/** @type {string} */ to) => ({ to });
+    const both = composeSpell(cast(hide, does("effect", "haunts"), does("save", "saveBoon", "", at("conceals")), does("save", "saveNegates", "", at("haunts")), does("range", "self", "", at("conceals")), does("range", "feet", "35", at("haunts"))));
+    assert.deepEqual([both.save?.effect, both.byHand], ["special", ["haunts", "saveNegates", "feet"]], "the reach of a second effect is told");
+    const apart = composeSpell(cast(does("effect", "feigns"), hide, does("target", "cube", "7, 7, 7", at("feigns")), does("target", "creatures", "1", at("conceals")), does("duration", "turns", "3", at("feigns")), does("duration", "days", "2", at("conceals"))));
+    assert.ok(apart.byHand.includes("days"), "the time of an effect that is told is told with it");
+    assert.deepEqual([offLimits(cast(hide, does("save", "saveBoon"), does("source", "sourceSome"))), offLimits(cast(does("effect", "haunts"), does("save", "saveBoon"), does("source", "sourceSome")))], [[], ["saveBoon", "sourceSome"]]);
+    const harm = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => offLimits({ school: "healing", rows: [does("effect", "harms", "3d3", { kind: "acidic" }), does("range", "feet", "35"), ...rows], bonus: null });
+    assert.deepEqual([harm(), harm(does("target", "attack")), harm(does("target", "attack"), does("target", "attackNone"))], [["harms"], [], ["attack", "attackNone"]]);
+    assert.deepEqual(composeSpell({ school: "healing", rows: [does("effect", "slays"), does("target", "creatures", "1")], bonus: null }).target?.["filters"], ["living"]);
+  });
   t("writing a build keeps the rows it did not write, and one of its own edited by hand", () => {
     const composed = compose(bolt, does("effect", "ignites"), does("save", "saveNone"));
     const spell = { type: "", elements: ["water"], target: { model: "self" }, save: { category: "wands" }, effects: [{ key: "own", type: "heal", origin: "" }, { key: "_damageLevel", type: "damage", roll: "9d9", origin: "" }, { key: "_gone", type: "damage", origin: "build" }] };
@@ -2058,16 +2100,93 @@ t("a cast is sensed as far back as the hours given, newest first, unless hidden 
     assert.deepEqual(applyBuild(spell, composed, { parts: ["effects"], clear: true }).change.effects?.map(({ key, origin }) => [key, origin]), [["_damageLevel", "build"], ["_ignites", "build"]]);
     assert.deepEqual(Object.keys(applyBuild(spell, composed, { parts: ["save"] }).change), ["save"]);
   });
+  t("what moves a willing creature asks no save, and an unwilling one saves or is said to be willing at the cast (JJ 354-355)", () => {
+    const cast = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => ({ school: "movement", rows, bonus: null });
+    const said = (/** @type {ReturnType<typeof cast>} */ build) => [composeSpell(build)].flatMap(({ effects, target, range, save }) => [effects.map(({ type, appliesTo, saveEffect, lasts }) => [type, appliesTo, saveEffect, lasts].join(":")), target?.["model"], range?.["shape"], save?.effect]);
+    const aloft = does("effect", "flies", "77");
+    const push = does("effect", "moves", "35");
+    const one = does("target", "willing", "1");
+    const unwilling = does("target", "unwilling");
+    const resisted = does("save", "saveUnwilling");
+    const weighs = does("target", "weightMost");
+    const told = "limitation:target:none:";
+    assert.deepEqual(said(cast(aloft, one, does("range", "near", "0"), does("duration", "turnsLevel", "3"), does("save", "saveBoon"))), [["movement:recipient:none:duration"], "recipient", "touch", "none"]);
+    assert.deepEqual(said(cast(does("effect", "strikesAgain"), one, does("range", "self"), does("duration", "rounds", "8"))), [["capability:self:none:duration"], "self", "self", undefined]);
+    assert.deepEqual(said(cast(push, one, unwilling, weighs, does("range", "feet", "55"), does("duration", "instant"), resisted)), [["movement:target:negates:instant", "movement:recipient:none:instant", told], "creature", "distance", "negates"]);
+    assert.deepEqual(said(cast(does("effect", "teleports", "55"), one, does("range", "feet", "55"), does("duration", "instant"), resisted)), [["teleport:recipient:none:instant"], "recipient", "distance", "none"], "a save for the unwilling is none where all are willing");
+    assert.deepEqual(said(cast(does("effect", "climbs"), one, does("duration", "turns", "8")))[0], ["movement:recipient:none:duration", "grants:recipient:none:duration", "modifies:recipient:none:duration"]);
+    const asked = composeSpell(cast(does("effect", "climbs"), aloft, one, unwilling, does("duration", "turns", "8"), resisted)).effects;
+    assert.deepEqual(asked.map(({ key, type, pick, pickOption }) => [String(key), type, pick, pickOption].join(":")), ["_climbs:movement:will:unwilling", "_climbsOr:movement:will:willing", "_climbsAnd1:grants:will:willing", "_climbsAnd2:modifies:will:willing", "_flies:movement:will:unwilling", "_fliesOr:movement:will:willing"], "one choice stands for every effect");
+    const at = (/** @type {string} */ to) => ({ to });
+    const two = composeSpell(cast(aloft, push, weighs, does("target", "willing", "1", at("flies")), does("target", "willing", "2", at("moves")), does("target", "unwilling", "", at("moves")), does("duration", "turns", "8", at("flies")), does("duration", "rounds", "4", at("moves")), does("duration", "sustained", "", at("moves")), does("save", "saveNoneUnwilling", "", at("moves"))));
+    assert.deepEqual([two.target?.["model"], two.byHand.includes("sustained"), two.effects.some(({ note }) => note === "moves: saveNoneUnwilling")], ["creature", true, true], "what holds for the second effect alone is told");
+    const laden = composeSpell(cast(does("effect", "fliesLaden"), aloft, one, unwilling, resisted, does("target", "objects", "", at("fliesLaden"))));
+    assert.deepEqual(laden.effects.filter(({ type, pick }) => type === "limitation" && pick), [], "words ask nothing of the caster");
+    assert.deepEqual([offLimits(cast(aloft, one, does("range", "self"), unwilling, does("target", "objects"), resisted)), offLimits(cast(aloft, one, unwilling, does("target", "objects"), does("target", "creaturesAlone")))], [["unwilling", "objects", "saveUnwilling"], ["creaturesAlone", "unwilling"]]);
+    const held = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow} */ time) => [composeSpell(cast(push, one, weighs, time, does("duration", "sustained")))].flatMap(({ duration, byHand }) => [duration, byHand.includes("sustained")]);
+    assert.deepEqual(held(does("duration", "turnsLevel", "3")), [{ shape: "concentrationMax", concentration: "mobile", value: 3, unit: "turns", maxPerLevel: true }, false]);
+    assert.deepEqual(held(does("duration", "turnsPlusLevel", "8, 3")), [{ shape: "basePlusPerLevel", value: 8, unit: "turns", plus: { value: 3, unit: "turns" } }, true]);
+    assert.deepEqual([offLimits(cast(push, one)), offLimits(cast(aloft, one, weighs, does("effect", "teleportErrs", "", { times: true }), does("target", "attackUnwilling"), resisted, does("duration", "instant"), does("source", "sourceMoves"))), offLimits(cast(push, one, unwilling, weighs, resisted, does("source", "sourceMoves"))), offLimits(cast(does("effect", "rests"), one, does("target", "creaturesAlone")))], [["moves"], ["attackUnwilling", "saveUnwilling", "weightMost", "teleportErrs", "instant", "sourceMoves"], [], ["creaturesAlone"]]);
+  });
+  t("what protects a creature is laid on it with no save, and what takes away or keeps off may be saved against (JJ 356-357)", () => {
+    const cast = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => ({ school: "protection", rows, bonus: null });
+    const one = does("target", "willing", "1");
+    const lasts = does("duration", "turns", "9");
+    const resisted = does("save", "saveNegates");
+    const some = (/** @type {string} */ piece, /** @type {string} */ numbers, /** @type {string} */ kind) => ({ ...does("effect", piece, numbers), kind });
+    const rowsOf = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => composeSpell(cast(...rows)).effects.map(({ key, type, appliesTo, saveEffect, value, attackKinds, forWhat, damage, refs, conditions, vsKinds, anyOf }) => /** @type {(string | number | undefined)[]} */ ([key, type, appliesTo, saveEffect, /** @type {{flat?: number} | undefined} */ (value)?.flat, attackKinds, forWhat, damage, refs, conditions, vsKinds, anyOf && "scoped"]).filter((part) => part !== undefined).join(":"));
+    assert.deepEqual(rowsOf(does("effect", "armorMissile", "17, 13"), one, does("range", "self"), lasts), ["_armorMissile:modifier:self:none:17:missile,thrown", "_armorMissileAnd1:modifier:self:none:13:melee"]);
+    const held = (/** @type {string} */ kind) => ({ ...does("effect", "savesOnly", "2, 5", { times: true }), kind });
+    assert.deepEqual([rowsOf(does("effect", "bonusSave", "9"), held("death, blast"), one, lasts), rowsOf(does("effect", "bonusSave", "9"), held(""), one, lasts)], [["_bonusSave:modifier:recipient:none:9:death", "_bonusSaveSave2:modifier:recipient:none:9:blast"], ["_bonusSave:modifier:recipient:none:"]], "with no saves chosen the bonus has no figure");
+    assert.deepEqual(rowsOf(does("effect", "bonusAc", "9"), does("effect", "onlyEvil", "", { times: true }), one, lasts), ["_bonusAc:modifier:recipient:none:9:scoped"]);
+    assert.deepEqual(rowsOf(does("effect", "immuneLevels", "1, 3"), some("immuneType", "", "blast"), some("immuneSpell", "7", "def.spell.x"), some("immuneSpell", "7", "Item.x"), some("immuneEffect", "", "prone"), one, lasts).map((line) => line.split(":").slice(1).join(":")), ["immunity:recipient:none:kw:spell-level-1,kw:spell-level-2,kw:spell-level-3", "immunity:recipient:none:kw:spell-blast", "immunity:recipient:none:def.spell.x", "capability:recipient:none", "immunity:recipient:none:prone"]);
+    const offered = composeSpell(cast(some("resistsEnergy", "", "cold, fire"), one, lasts)).effects;
+    assert.deepEqual(offered.map(({ damage, pick, pickOption }) => [damage, pick, pickOption]), [[["cold"], "_resistsEnergy", "cold"], [["fire"], "_resistsEnergy", "fire"]]);
+    assert.deepEqual([rowsOf(some("wardsKind", "", "undead"), one, lasts, resisted), rowsOf(some("wardsKind", "", ""), one, lasts)], [["_wardsKind:ward:recipient:negates:undead"], ["_wardsKind:limitation:target:none"]], "a ward against no kind is words, not a ward against all");
+    const ending = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => [composeSpell(cast(does("effect", "dispels"), one, ...rows))].flatMap(({ effects, target, save, byHand }) => [[effects[0]?.["type"], effects[0]?.["appliesTo"]].join(":"), target?.["model"], save?.category, byHand]);
+    assert.deepEqual([ending(does("duration", "instant"), resisted), ending(does("duration", "instant")), ending(does("duration", "instant"), does("save", "saveNone")), ending(lasts)], [["dispel:target", "creature", "spell", []], ["dispel:recipient", "recipient", undefined, []], ["dispel:target", "creature", "none", []], ["capability:recipient", "recipient", undefined, ["dispels"]]], "a dispelling that waits is the table's");
+    const ring = composeSpell(cast(does("effect", "spellward"), one, does("target", "around", "35"), does("range", "near", "0"), does("duration", "concentration"), does("duration", "still")));
+    assert.deepEqual([ring.effects[0]?.["appliesTo"], ring.target?.["model"], ring.range?.["shape"], ring.duration], ["area", "area", "touch", { shape: "concentration", concentration: "stationary" }]);
+    assert.deepEqual(composeSpell(cast(does("effect", "armor", "17"), one, lasts, does("duration", "still"))).byHand, ["still"]);
+    assert.deepEqual([offLimits(cast(does("effect", "armor", "17"), one, resisted, does("duration", "instant"), does("duration", "endsDropped"), held("death"))), offLimits(cast(does("effect", "dispels"), does("target", "willingStep", "1, 2, 7"), does("duration", "instant"), resisted, does("save", "saveWorseAlone", "3")))], [["saveNegates", "savesOnly", "instant", "endsDropped"], []]);
+  });
+  t("a summoning's rows say how many come, of what, and how they are held, and its page's formats set the source it is priced by (JJ 358-359)", () => {
+    const cast = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => ({ school: "summoning", rows, bonus: null });
+    const mod = (/** @type {string} */ piece, numbers = "", kind = "") => ({ ...does("effect", piece, numbers, { times: true }), kind });
+    const strong = mod("hdMost", "7");
+    const held = [mod("controlsHeld"), mod("attacks")];
+    const said = (/** @type {import("../scripts/magic/spell-cost.mjs").BuildRow[]} */ ...rows) => composeSpell(cast(...rows)).effects.filter(({ type }) => type === "summon").map(({ key, amount, roll, max, maxHd, hdCap, vsKinds, ref, summonFormat, control, controlEnd }) => [key, amount, roll, /** @type {{per?: number} | undefined} */ (max)?.per, maxHd, /** @type {{flat?: number} | undefined} */ (hdCap)?.flat, vsKinds, ref, summonFormat, control, controlEnd].join(":"));
+    assert.deepEqual([said(does("effect", "callsSome", "9"), strong, ...held), said(does("effect", "callsRolled", "3d5"), mod("onlyType", "", "plant"), mod("cooperates")), said(does("effect", "callsHdTimes", "3.5"), mod("onlyMonster", "", "Actor.a, Actor.b"), mod("resents"), does("target", "arrives"))], [
+      ["_callsSome:9::::7:::conjuration:obedient:hostile"],
+      ["_callsRolled::3d5::::plant::summoning:cooperative:gone"],
+      ["_callsHdTimes:::3.5:true:::Actor.a:calling:obedient:gone", "_callsHdTimesAnd2:::3.5:true:::Actor.b:calling:obedient:gone"],
+    ]);
+    const loose = composeSpell(cast(does("effect", "calls"), mod("onlyMonster"), mod("controlsHeld"), does("duration", "perpetual"), does("save", "saveNegates")));
+    assert.deepEqual([loose.byHand, loose.target?.["model"], loose.save?.effect], [["onlyMonster", "controlsHeld", "saveNegates"], "special", "special"], "a creature with no name, a hold with no end and the creature's own save are the table's");
+    assert.deepEqual(composeSpell(cast(does("effect", "calls"), strong, { ...mod("hdMost", "9"), key: "b", label: "again" })).byHand, ["again"], "the first of two caps holds, and the other is told");
+    const lasting = (/** @type {string} */ piece, /** @type {string} */ figure) => composeSpell(cast(does("effect", "calls"), does("duration", piece, figure))).duration;
+    assert.deepEqual([lasting("weeks", "5"), lasting("untilTask", "7")], [{ shape: "fixed", value: 5, unit: "weeks" }, { shape: "fixed", value: 7, unit: "months" }]);
+    const called = [does("effect", "calls"), strong, mod("onlyMonster", "", "Actor.a"), mod("castTurns", "1"), mod("commandsSpeech"), mod("cooperates"), does("target", "arrives"), does("duration", "days", "1")];
+    const conjured = [does("effect", "calls"), strong, ...held, does("target", "appears"), does("duration", "turns", "9")];
+    const sent = [does("effect", "calls"), strong, mod("resents"), mod("commandsMind"), does("target", "appears"), does("duration", "weeks", "5")];
+    const from = (/** @type {string[]} */ ...pieces) => pieces.map((piece) => does("source", piece));
+    assert.deepEqual([
+      offLimits(cast(...called, ...from("sourceDivine", "divineCall"))), offLimits(cast(...called, mod("limitDay"), ...from("sourceEldritch", "sourceFlyers"))), offLimits(cast(...called, does("save", "saveNegates"), ...from("sourceArcane", "unformedArcane"))),
+      offLimits(cast(...conjured, ...from("sourceDivine", "divineCall"))), offLimits(cast(...conjured, mod("abilitiesMost"), { ...mod("hdMost", "9"), label: "again" }, ...from("sourceArcane", "sourceFlyers"))),
+      offLimits(cast(...sent, mod("limitDay"), ...from("sourceArcane"))), offLimits(cast(...sent, mod("limitLonger"), ...from("sourceDivine", "divineSummons"))), offLimits(cast(does("effect", "calls"), mod("attacks"))), offLimits(cast(...called, mod("limitElement"), ...from("sourceArcane"))),
+    ], [[], ["limitDay"], [], ["sourceDivine", "divineCall"], ["again", "sourceFlyers"], ["sourceArcane"], [], ["calls", "attacks"], ["limitElement"]]);
+  });
   t("every piece writes rows the editor knows, a row of several choices splits, and the shipped charts name pieces of their own part", () => {
     for (const [name, piece] of Object.entries(PIECES)) {
+      for (const extra of piece.beside?.(piece.numbers.map(() => 1), ["prone", "dazed"]) ?? []) assert.ok(Object.hasOwn(V.EFFECT_TYPES, String(extra["type"])), name);
       const made = piece.row?.(piece.numbers.map(() => 1), ["prone"]);
       if (made) assert.ok(Object.hasOwn(V.EFFECT_TYPES, String(made["type"])), name);
       for (const key of [`piece.${name}`, ...piece.numbers.map((part) => `number.${part}`)]) assert.ok(lang[`ACKS-MAGIC.build.${key}`], key);
     }
     const split = (/** @type {{piece: string, numbers?: string, kind?: string}} */ chosen) => variantsOf(chosen).map(({ piece, numbers, kind, of }) => [piece, numbers, kind, of].join(":"));
-    assert.deepEqual([split({ piece: "damageLevel", numbers: "1d3, 1d5" }), split({ piece: "conditionHeld", kind: "prone, dazed" }), split({ piece: "sphere", numbers: "9" }), split({ piece: "conditionNow, conditionEnds", kind: "prone" }), split({ piece: "miles, milesLevel", numbers: "70, 30" }), split({ piece: "turnsRolled", numbers: "3d3, 5d5" }), split({ piece: "hdRolled", numbers: "3d3, 40" })], [["damageLevel:1d3::1d3", "damageLevel:1d5::1d5"], ["conditionHeld::prone:prone", "conditionHeld::dazed:dazed"], ["sphere:9::"], ["conditionNow::prone:conditionNow", "conditionEnds::prone:conditionEnds"], ["miles:70::miles", "milesLevel:30::milesLevel"], ["turnsRolled:3d3::3d3", "turnsRolled:5d5::5d5"], ["hdRolled:3d3, 40::"]]);
+    assert.deepEqual([split({ piece: "damageLevel", numbers: "1d3, 1d5" }), split({ piece: "conditionHeld", kind: "prone, dazed" }), split({ piece: "sphere", numbers: "9" }), split({ piece: "conditionNow, conditionEnds", kind: "prone" }), split({ piece: "miles, milesLevel", numbers: "70, 30" }), split({ piece: "turnsRolled", numbers: "3d3, 5d5" }), split({ piece: "hdRolled", numbers: "3d3, 40" }), split({ piece: "heals, harmsFlat", numbers: "3d3+2, 8" })], [["damageLevel:1d3::1d3", "damageLevel:1d5::1d5"], ["conditionHeld::prone:prone", "conditionHeld::dazed:dazed"], ["sphere:9::"], ["conditionNow::prone:conditionNow", "conditionEnds::prone:conditionEnds"], ["miles:70::miles", "milesLevel:30::milesLevel"], ["turnsRolled:3d3::3d3", "turnsRolled:5d5::5d5"], ["hdRolled:3d3, 40::"], ["heals:3d3+2::heals", "harmsFlat:8::harmsFlat"]]);
     for (const [part, id] of Object.entries(BUILD_PARTS)) {
-      const rows = ["blast", "death", "detection", "enchantment"].flatMap((type) => /** @type {{rows: {set: {piece: string, kind: string}}[]}} */ (/** @type {unknown} */ (TABLE_EXTRACTIONS.customSpells.tables[`${type}${id}`])).rows);
+      const rows = ["blast", "death", "detection", "enchantment", "healing", "illusion", "movement", "protection", "summoning"].flatMap((type) => /** @type {{rows: {set: {piece: string, kind: string}}[]}} */ (/** @type {unknown} */ (TABLE_EXTRACTIONS.customSpells.tables[`${type}${id}`])).rows);
       for (const [name, kinds] of rows.flatMap(({ set }) => splitList(set.piece).map((/** @type {string} */ piece) => /** @type {const} */ ([piece, splitList(set.kind)])))) {
         assert.equal(PIECES[name]?.part, part, `${id}: ${name}`);
         const known = /** @type {Record<string, object>} */ ({ condition: V.CONDITION_KEYS, filter: vocabChoices("targetFilter") })[PIECES[name].kind ?? ""];

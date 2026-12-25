@@ -34,7 +34,7 @@ const PEOPLES = Object.freeze({ human: 175, dwarf: 212, elf: 244, kobold: 277, g
 /** The Revised Rulebook's contribution for `battles`, `{docId: {pages, tables}}`. */
 export const battleExtractions = {
   battles: {
-    pages: "RR 463-471",
+    pages: "RR 430, 435, 463-471",
     tables: {
       ratingGrid: {
         ...GRID,
@@ -54,6 +54,15 @@ export const battleExtractions = {
       throwProse: { ...PROSE, printedPage: 464, locate: "Fighting the Battle", values: [
         int("missile", "battle rating of the missile units? that remain in the zone\\. the target value for the attack throws is (\\d+)"),
         int("melee", "battle rating of the non-missile units? that remain in the zone\\. the target value for the attack throws is (\\d+)"),
+      ] },
+      unitProse: { ...PROSE, printedPage: 435, locate: "Units", values: [
+        int("unitMen", "may have up to (\\d+) man-sized creatures"),
+        int("unitLarge", "man-sized creatures, (\\d+) large"),
+        int("unitGigantic", "huge creatures, (\\d+) gigantic"),
+      ] },
+      calamityProse: { ...PROSE, printedPage: 430, locate: "routing from a battle", column: { xMax: 300 }, values: [
+        int("calamityLost", "suffering (\\d+)% or greater casualties"),
+        int("calamityMore", "at once, there is an? -(\\d+) penalty on the die roll per calamity"),
       ] },
       attackGrid: { ...GRID, printedPage: 465, locate: "Attack Throw Modifiers", column: { xMin: 72, xMax: 300, yMin: 415, yMax: 470 }, labelMaxX: 282, rows: lines({ count: 4 }), cellColumns: [cell("value", { x: 283, w: 16 })] },
       groundProse: { ...PROSE, printedPage: 465, locate: "Attack Throw Modifiers", values: [printed("ground", "advantageous terrain ([-–−]?\\d+)")] },
@@ -83,6 +92,7 @@ export const battleExtractions = {
         int("routedHurt", "each unit that was routed, \\d+% of its troops \\(rounded up\\) are crippled or dead, while another (\\d+)%"),
         int("deserted", "(\\d+)% of the victorious army.s routed"),
         int("taken", "(\\d+)% of a defeated army.s routed"),
+        { key: "restWeeks", findRe: "return to their unit in (\\w+) weeks?", group: 1, take: "wordInt" },
         printed("winnerOfficer", "officers of the victorious army, apply a [^.]*?net modifier of ([-–−+]?\\d+)"),
         printed("loserOfficer", "officers of the defeated army, apply a [^.]*?net modifier of ([-–−+]?\\d+)"),
       ] },

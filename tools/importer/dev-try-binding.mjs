@@ -28,7 +28,7 @@ const BINDERS = {
   conditions: () => import("../../scripts/importer/conditions-binding.mjs").then((m) => m.assembleConditionTables),
   foraging: () => import("../../scripts/importer/foraging-binding.mjs").then((m) => m.assembleForagingTables),
   searching: () => import("../../scripts/importer/searching-binding.mjs").then((m) => m.assembleSearchingTables),
-  cityTravel: () => import("../../scripts/importer/city-travel-binding.mjs").then((m) => m.assembleCityTravelTables),
+  cityTravel: () => import("../../scripts/importer/transforms/city-perils.mjs").then((m) => m.assembleCityTables),
   flight: () => import("../../scripts/importer/flight-binding.mjs").then((m) => m.assembleFlightTables),
   formation: () => import("../../scripts/importer/formation-binding.mjs").then((m) => m.assembleFormationTables),
   travel: () => import("../../scripts/importer/travel-binding.mjs").then((m) => m.assembleTravelTables),

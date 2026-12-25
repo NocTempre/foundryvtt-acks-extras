@@ -141,3 +141,20 @@ test("Keep a gladiator school", { annotation: { type: "replaces", description: "
     for (const uuid of await flints()) if (!before.has(uuid)) await ledger.track(uuid, "Actor");
   }
 });
+
+test("Ask the crowd and sponsor games", { annotation: { type: "replaces", description: "guide:location#ask-the-crowd-and-sponsor-games" } }, async ({ judge, ledger }) => {
+  const patron = await ledger.create("Actor", { name: "The Patron", type: "character" });
+  await ledger.create("Item", { name: "Gold Pieces", type: "money", system: { coppervalue: 100, quantity: 500 } }, { parent: patron.uuid });
+  const first = { id: "reedbout00000001", a: { name: "Reed" }, b: { name: "Sedge" }, ends: "crowd" };
+  const town = await ledger.create("Actor", { name: "The Ring", type: "acks-extras.location", system: { games: { heading: "The Ring", card: [first], sponsoring: { plan: { who: patron.uuid } } } } });
+  const fighters = [];
+  for (const name of ["Flint", "Bramble"]) {
+    const { uuid } = await ledger.create("Actor", { name, type: "character", system: { details: { level: 0 } } });
+    fighters.push({ id: `reed${name.toLowerCase()}`.padEnd(16, "0"), uuid });
+  }
+  await ledger.create("Actor", { name: "The Yard", type: "acks-extras.location", system: { parentUuid: town.uuid, school: { fighters, terms: { worth: 100, rent: 50 } } } });
+  await openSheet(judge, town.uuid);
+  await walkGuide(judge, "location", "ask-the-crowd-and-sponsor-games");
+  await stored(judge, town.uuid, "system.games.card.0.losers.0.verdict").toBe("spared");
+  await stored(judge, town.uuid, "system.games.card.1.sponsor").toBe(patron.uuid);
+});

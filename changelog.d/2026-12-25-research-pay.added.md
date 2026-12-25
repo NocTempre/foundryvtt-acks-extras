@@ -1,0 +1,1 @@
+- **Pay takes a research project's material cost from the researcher's purse** (Actors sidebar tab → a place's sheet → **Research** tab, beside **Material paid at start**). A right click pays another sum, and what is paid in kind is still typed in the box.

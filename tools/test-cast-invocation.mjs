@@ -167,6 +167,12 @@ t("a spell's target and save figures are read at the level too, a range stays a 
   assert.deepEqual(item.flags, before);
 });
 
+t("a cast names its kinds and its level, as an immunity to spells asks for them, and a spell with neither names nothing", () => {
+  const named = (/** @type {object} */ extra, /** @type {object} */ system) => castGateExtrasOf(spell([], extra, { system }), NO_TWIN).spell;
+  assert.deepEqual(named({ schools: ["Blast"] }, { lvl: 3 }), { id: null, provides: ["kw:spell-blast", "kw:spell-level-3"] });
+  assert.equal(named({}, { lvl: 0 }), null);
+});
+
 t("a figure keyed on the invocation level never asks for a caster level, and one keyed on the class level still does", () => {
   assert.equal(levelNeeded({ target: { count: rungs([1, 2]) }, save: { exemptBelowHd: rungs([1, 2]) } }, [heal({ value: rungs([1, 2]) })]), false);
   assert.equal(levelNeeded({}, [heal({ value: { kind: "conditional", on: "level", breakpoints: [{ atLevel: 1, value: 2 }] } })]), true);

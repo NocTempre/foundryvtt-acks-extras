@@ -145,13 +145,18 @@ export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(Ite
     // frame the scroller, which is not a part, and ApplicationV2 restores
     // scroll per part, so the part's `scrollable: [""]` below would stop
     // working. The scroller lives in styles/formation.css, in the trap sheet's block.
-    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet", "acks-extras-panes", "acks-extras-win--prompt"],
-    position: { height: "auto" },
+    classes: ["acks-ui", "acks-extras", "acks-extras-trap-sheet", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
   };
 
+  static TABS = {
+    primary: { tabs: [{ id: "trigger" }, { id: "effect" }, { id: "catches" }, { id: "description" }], initial: "trigger", labelPrefix: "ACKS-FORMATION.traps.tab" },
+  };
+
   static PARTS = {
+    head: { template: `modules/${MODULE_ID}/templates/formation/trap-head.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
     form: { template: `modules/${MODULE_ID}/templates/formation/trap-item.hbs`, scrollable: [""] },
     figures: { template: `modules/${MODULE_ID}/templates/formation/trap-figures.hbs` },
   };

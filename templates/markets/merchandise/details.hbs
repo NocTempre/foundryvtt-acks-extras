@@ -1,0 +1,40 @@
+{{!-- What the good is and where it comes from: a page of the merchandise sheet. --}}
+<section class="tab acks-extras-page acks-extras-page--columns {{tabs.details.cssClass}}" data-group="primary" data-tab="details">
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.identity'}}</legend>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.key'}}</label>
+      <input type="text" name="system.key" value="{{system.key}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.key'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.tier'}}</label>
+      <select name="system.tier" {{#unless editable}}disabled{{/unless}}>
+        {{#each tierChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.tier'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.container'}}</label>
+      <input type="text" name="system.container" value="{{system.container}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.container'}}</p>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.source'}}</legend>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.sourceBook'}}</label>
+      <input type="text" name="system.source.book" value="{{system.source.book}}" placeholder="{{sourcePlaceholder.book}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.sourcePage'}}</label>
+      <input type="text" name="system.source.page" value="{{system.source.page}}" placeholder="{{sourcePlaceholder.page}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.sourcePage'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.requiresPower'}}</label>
+      <input type="text" name="system.requiresPower" value="{{system.requiresPower}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.requiresPower'}}</p>
+    </div>
+  </fieldset>
+</section>

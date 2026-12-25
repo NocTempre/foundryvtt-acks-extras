@@ -8,7 +8,7 @@
  */
 import { htmlText, stripSecrets } from "../../lib/secrets.mjs";
 import { figuresOf } from "./figures.mjs";
-import { listAt, meanOdds, workedOdds } from "./logic.mjs";
+import { listAt, meanOdds, unfought, workedOdds } from "./logic.mjs";
 
 /** @typedef {import("./fields.mjs").Games} Games */
 /** @typedef {import("./fields.mjs").GameList} GameList */
@@ -147,7 +147,7 @@ async function fromElsewhere(drawing, list, row, depth) {
    */
   const together = (key) => (parts.length === 1 && parts[0] ? parts[0][key] : { name: drawing.join(parts.map((part) => part[key].name)), img: parts[0]?.[key].img ?? "", uuid: "" });
   return {
-    kind: list.name, a: together("a"), b: together("b"), oddsA: row.oddsA ?? odds.a, oddsB: row.oddsB ?? odds.b,
+    ...unfought(list.ends), kind: list.name, a: together("a"), b: together("b"), oddsA: row.oddsA ?? odds.a, oddsB: row.oddsB ?? odds.b,
     value: row.value ?? (known ? parts.reduce((sum, part) => sum + (part.value ?? 0), 0) * row.times : null),
     prize: list.prize, fix: Math.max(row.house ? (drawing.games.fix ?? 0) : 0, ...parts.map((part) => part.fix)),
   };
@@ -163,7 +163,7 @@ async function fromElsewhere(drawing, list, row, depth) {
  */
 async function fromResult(drawing, list, result, depth) {
   const row = drawing.games.rows.find((one) => one.list === list.id && one.at === result.range[0]);
-  const bare = { kind: list.name, oddsA: 1, oddsB: 1, value: null, prize: list.prize, fix: 0 };
+  const bare = { ...unfought(list.ends), kind: list.name, oddsA: 1, oddsB: 1, value: null, prize: list.prize, fix: 0 };
   if (!row) return { ...bare, a: await sideOf(result), b: { name: "", img: "", uuid: "" } };
   if (row.again) return fromElsewhere(drawing, list, row, depth);
   if (taken(drawing.used, row)) return null;
@@ -183,7 +183,7 @@ async function fromResult(drawing, list, result, depth) {
 async function drawBout(drawing, list, depth = 0) {
   if (list.fighters) {
     const [a, b] = [await someone(drawing, list.tableUuid, list.fresh), await someone(drawing, list.tableUuid, list.fresh)];
-    return a && b ? { kind: list.name, a, b, ...openingOdds(a, b, drawing.games), value: null, prize: list.prize, fix: 0 } : null;
+    return a && b ? { ...unfought(list.ends), kind: list.name, a, b, ...openingOdds(a, b, drawing.games), value: null, prize: list.prize, fix: 0 } : null;
   }
   const table = await tableOf(list.tableUuid);
   for (let i = 0; table?.results.size && i < TRIES; i++) {

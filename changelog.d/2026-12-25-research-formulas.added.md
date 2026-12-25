@@ -1,0 +1,1 @@
+- **A character's formulas are listed** on the character sheet's **Magic** tab, under **Formulas**. Research adds to the list, and a spell, an item or a construct dropped on it adds a formula found or bought (RR 393-394).

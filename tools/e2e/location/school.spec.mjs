@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator, id: string) => Promise<unknown>} tab
  * @property {(page: Page, type: string) => Promise<{ uuid: string, name: string }[]>} actorRows
  */
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, opens, card, stored, shut, tab, actorRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -113,7 +113,7 @@ test("a Judge runs a school from the first trainee to the ring and the month's b
     await expect(row).toContainText("1 : 0");
 
     const send = await opens(win.locator('[data-action="sendToGames"]'));
-    await send.locator('select[name="ring"]').selectOption({ label: ring.name });
+    await pickFrom(send.locator('select[name="ring"]'), { label: ring.name });
     await send.locator('input[name="foe"]').fill("Bramble");
     await send.locator('input[name="death"]').check();
     await expect(send.locator('input[name="rent"]')).toHaveValue("100");

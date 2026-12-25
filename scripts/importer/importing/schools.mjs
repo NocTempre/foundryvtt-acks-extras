@@ -53,7 +53,7 @@ async function fightersOf(stated) {
     const person = await personOf(npc);
     const known = await nameOf(nickname);
     if (person && known && !person.getFlag(MODULE_ID, "ringRecord")) await person.setFlag(MODULE_ID, "ringRecord", { won: 0, lost: 0, nickname: known });
-    const row = { uuid: person?.uuid ?? "", name: await nameOf(name), style: "", state: /** @type {const} */ ("ready"), unfit: false, ready: null, worth: null, rent: await figure(rent), prize: await figure(prize), fights: [], booked: { place: "", bout: "", rent: 0, prize: 0, death: false } };
+    const row = { uuid: person?.uuid ?? "", name: await nameOf(name), style: "", state: /** @type {const} */ ("ready"), unfit: false, ready: null, worth: null, rent: await figure(rent), prize: await figure(prize), fights: [], booked: { place: "", bout: "", rent: 0, prize: 0, death: false }, last: { bout: "", rent: 0 } };
     const heads = count ? (await figure(count)) ?? 1 : 1;
     rows.push(...Array.from({ length: heads }, () => ({ id: foundry.utils.randomID(), ...row })));
   }

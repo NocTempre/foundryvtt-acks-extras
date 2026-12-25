@@ -356,7 +356,7 @@ export class LegacyApp extends RulesMixin(HandlebarsApplicationMixin(Application
       canWill: actor.isOwner,
       actorName: actor.name,
       player: user ? { id: user.id, name: user.name } : null,
-      players: namable.map((u) => ({ id: u.id, name: u.name, selected: u.id === user?.id })),
+      players: namable.map((u) => ({ id: u.id, uuid: u.uuid, name: u.name, selected: u.id === user?.id })),
       fund: totals.fund,
       funerals: totals.funerals,
       fallen,

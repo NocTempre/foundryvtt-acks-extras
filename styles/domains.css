@@ -1,7 +1,7 @@
 /* The domain sheet, in the character sheet's frame as the party sheet draws
-   it: the band in the window header; the art row (the chips and tags beside
-   the rails of the land and of the month); the pill tab row; and one panel
-   per tab, each a part of its own.
+   it: the band in the window header; the frame (the facts, then the row of
+   sums); the pages' groups down the side with the open group's tabs as pills;
+   and one panel per page, each a part of its own.
 
    The vendored design system dresses `.acks-ui` headings, fields, buttons and
    the window header at up to (0,3,1) and wins a tie, so every selector opens
@@ -13,7 +13,7 @@
    [""]`), so a tab keeps its place across the re-render every change causes,
    while the frame and the tab row hold still above it. The content box
    scrolls only when the frame alone outgrows a short window. The sheet keeps
-   no width floor: the art row and each rail wrap instead. */
+   no width floor: the frame's rows wrap instead. */
 
 /* --- The frame: window chrome. The band IS the header. --------------------- */
 
@@ -138,7 +138,7 @@
   color: var(--acks-ink);
 }
 
-/* --- The frame: the art row -------------------------------------------------- */
+/* --- The frame: the facts and the sums -------------------------------------------------- */
 
 .acks-extras-domain-sheet__frame {
   flex: none;
@@ -146,21 +146,29 @@
   flex-direction: column;
 }
 
-.acks-extras-domain-sheet__art-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--acks-sp-4) var(--acks-sp-5);
-  padding: var(--acks-sp-4) var(--acks-sp-4) var(--acks-sp-3);
+/* Four facts in a row, a label over its control, then the row of sums. */
+.acks-extras-domain-sheet__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11em, 1fr));
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding: var(--acks-sp-3) var(--acks-sp-4) var(--acks-sp-2);
 }
 
-.acks-extras-domain-sheet__reading {
-  flex: 1 1 16em;
-  min-width: 0;
+.acks-extras-domain-sheet__fact {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--acks-sp-2);
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-label {
+  flex: 0 0 11em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-sheet__fact > .acks-extras-domain-label {
+  flex: none;
 }
 
 /* A chip names an actor, or the record's word for one, and takes a drop. */
@@ -168,12 +176,10 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-2);
-  max-width: 100%;
-  padding: var(--acks-sp-1) var(--acks-sp-3);
+  flex: 1;
+  padding: 0 var(--acks-sp-2);
   border: var(--acks-rule-hair) solid var(--acks-spot);
   color: var(--acks-spot);
-  font-size: var(--acks-fs-label);
-  line-height: 1.2;
 }
 
 .acks-extras-domain-sheet__chip.is-empty {
@@ -182,15 +188,8 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras-domain-sheet__chip-role {
-  flex: none;
-  font-size: var(--acks-fs-fine);
-  letter-spacing: var(--acks-caps-tracking, 0.08em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-ink-soft);
-}
-
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-sheet__chip-name {
+  flex: 1;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -205,7 +204,7 @@
   color: var(--acks-ink-soft);
 }
 
-.acks-extras.acks-extras-domain-sheet.application button.acks-extras-domain-sheet__chip-name {
+.acks-extras.acks-extras-domain-sheet.application :is(button, input).acks-extras-domain-sheet__chip-name {
   width: auto;
   height: auto;
   min-height: 0;
@@ -213,8 +212,10 @@
   padding: 0;
   border: none;
   background: transparent;
-  font-size: inherit;
   text-align: start;
+}
+
+.acks-extras.acks-extras-domain-sheet.application button.acks-extras-domain-sheet__chip-name {
   text-decoration: underline dotted;
   cursor: pointer;
 }
@@ -239,61 +240,22 @@
   background: var(--acks-tint);
 }
 
-.acks-extras-domain-sheet__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-}
-
-.acks-extras-domain-sheet__tag {
-  padding: var(--acks-sp-1) var(--acks-sp-3);
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  color: var(--acks-spot);
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-fine);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-medium));
-  letter-spacing: var(--acks-caps-tracking, 0.08em);
-  text-transform: var(--acks-caps);
-  line-height: 1.2;
-  white-space: nowrap;
-}
-
-.acks-extras-domain-sheet__tag.is-unset {
-  border-style: dashed;
-  border-color: var(--acks-extras-empty-ink);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__hint {
-  margin: 0;
-  font-size: var(--acks-fs-fine);
-  font-style: italic;
-  color: var(--acks-ink-soft);
-}
-
-/* The rails: the land above the month, each cell a press that opens the tab
-   its figure is kept on. */
-.acks-extras-domain-sheet__rails {
-  flex: 1 1 22em;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-2);
-}
-
+/* The row of sums, each cell a press that opens the page its figure is kept
+   on; the treasury at its end is typed here. */
 .acks-extras-domain-sheet__rail {
   display: flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
+  padding: 0 var(--acks-sp-4) var(--acks-sp-3);
 }
 
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell {
-  flex: 1 1 5.5em;
+  flex: 1 1 auto;
   min-width: 0;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: 0 var(--acks-sp-2);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: space-between;
   width: auto;
   height: auto;
   min-height: 0;
@@ -309,6 +271,33 @@
   cursor: pointer;
 }
 
+.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell.is-field {
+  cursor: auto;
+}
+
+.acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell.is-field input {
+  flex: 1;
+  width: 5em;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: 0 var(--acks-sp-1);
+}
+
+.acks-extras-domain-sheet__cell-value {
+  white-space: nowrap;
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-size: var(--acks-fs-h3);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  color: var(--acks-ink);
+}
+
+.acks-extras-domain-sheet__cell.is-field > .acks-extras-domain-sheet__cell-value {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__cell:hover {
   border-color: var(--acks-spot);
 }
@@ -321,21 +310,7 @@
 }
 
 .acks-extras-domain-sheet__cell-glyph {
-  grid-row: 1;
-  grid-column: 1;
   font-size: var(--acks-fs-label);
-}
-
-.acks-extras-domain-sheet__cell-value {
-  grid-row: 1;
-  grid-column: 2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: var(--acks-fs-h3);
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  color: var(--acks-ink);
 }
 
 .acks-extras-domain-sheet__cell-mark {
@@ -346,9 +321,10 @@
 }
 
 .acks-extras-domain-sheet__cell-name {
-  grid-row: 2;
-  grid-column: 1 / -1;
-  overflow-wrap: break-word;
+  font-family: var(--acks-font-body);
+  font-weight: var(--acks-weight-medium);
+  letter-spacing: normal;
+  text-transform: none;
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
@@ -429,12 +405,6 @@
   min-width: 0;
 }
 
-/* What only the Judge sees is dashed. */
-.acks-extras-domain-sheet__block.is-judge {
-  padding: var(--acks-sp-3);
-  border: var(--acks-rule-hair) dashed var(--acks-spot);
-}
-
 .acks-extras.acks-extras-domain-sheet.application .acks-extras-domain-sheet__block-title {
   margin: 0;
   padding: 0 0 var(--acks-sp-1);
@@ -446,6 +416,42 @@
   letter-spacing: var(--acks-caps-tracking, 0.08em);
   text-transform: var(--acks-caps);
   color: var(--acks-ink-soft);
+}
+
+/* Two short tables that answer each other, side by side while there is room. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--acks-sp-4);
+  align-items: start;
+}
+
+/* What waits for the ruler: a mark, what it is, and its press at the row's end. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-needs {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-needs > li {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  margin: 0;
+  padding: var(--acks-sp-1) 0;
+  border-block-end: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-domain-needs > li > i {
+  flex: none;
+  width: 1.3em;
+  text-align: center;
+  color: var(--acks-spot);
+}
+
+.acks-extras-domain-needs__text {
+  flex: 1;
+  min-width: 0;
 }
 
 .acks-extras-domain-sheet__actions {
@@ -476,8 +482,8 @@
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
-  gap: var(--acks-sp-1) var(--acks-sp-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20em), 1fr));
+  gap: var(--acks-sp-1) var(--acks-sp-5);
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field {
@@ -492,12 +498,6 @@
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-field > select {
   flex: 1 1 auto;
   min-width: 0;
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-label {
-  flex: 0 0 8em;
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hint {
@@ -519,22 +519,6 @@
   font-style: italic;
 }
 
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-glance {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: var(--acks-sp-1) var(--acks-sp-3);
-  margin: 0;
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-glance dt {
-  font-size: var(--acks-fs-label);
-  color: var(--acks-ink-soft);
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-glance dd {
-  margin: 0;
-}
-
 /* --- Tables ------------------------------------------------------------------- */
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table {
@@ -547,11 +531,30 @@
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table select {
   width: 100%;
   min-width: 3em;
+  padding-inline: var(--acks-sp-1);
 }
 
-/* A heading of two words takes two lines, so its column leaves the names their room. */
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table th {
-  white-space: normal;
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table input[type="number"] {
+  text-align: end;
+}
+
+/* A project's workers: their name needs the room, their figures do not. */
+.acks-extras-site__crew td:first-child {
+  inline-size: 40%;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table td {
+  vertical-align: middle;
+}
+
+/* Every heading of a table stands on one line, so none is taller than its neighbours. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-table thead th {
+  white-space: nowrap;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-hexes input[type="text"] {
+  flex: 1 1 10em;
+  min-width: 0;
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table td:first-child input[type="text"] {
@@ -597,11 +600,6 @@
   width: 5em;
 }
 
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-hexes input[type="text"] {
-  flex: 1 1 10em;
-  min-width: 0;
-}
-
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-check {
   display: inline-flex;
   align-items: center;
@@ -620,22 +618,6 @@
   border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
 }
 
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  margin-bottom: var(--acks-sp-1);
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header h4 {
-  margin: 0;
-  border: 0;
-}
-
-.acks-extras.acks-extras-domain-sheet .acks-extras-domain-group > header .acks-extras-ctl {
-  margin-left: auto;
-}
-
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-group__next {
   margin: var(--acks-sp-1) 0;
 }
@@ -650,11 +632,20 @@
   font-size: var(--acks-fs-label);
 }
 
-/* A project's workers: their name needs the room, their figures do not. */
+/* A worker is named, not counted. */
 .acks-extras-site__crew select.acks-input {
   text-align: start;
 }
 
-.acks-extras-site__crew td:first-child {
-  inline-size: 40%;
+/* The Vagaries window: an army's campaign beside what is in force on it. */
+.acks-extras-vagaries__panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
+  gap: var(--acks-sp-3);
+  align-items: start;
+}
+
+/* A date takes the width of a pick. */
+.acks-extras-vagaries__panes .acks-extras-foray__fields input[type="text"].acks-input {
+  inline-size: 11em;
 }

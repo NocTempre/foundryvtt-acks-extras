@@ -1,7 +1,7 @@
 // @ts-check
 /* global Item, game */
 /**
- * Importing runtime: what a keyed place holds (`../transforms/place-things.mjs`), written to the place's Things here list.
+ * Importing runtime: what a keyed place holds (`../transforms/place-things.mjs`), written to the place's Things list.
  * Coin, common gear and a good tied to the library are the library's documents; any other good, a magic item and a trap
  * are items made once under `<place id>-t<n>`, each stamped as a part of its place (`templatePart`).
  *
@@ -118,7 +118,7 @@ const trapItem = (place, thing, trap) => ownItem(place, "Traps", { name: thing.n
     trigger: trap.trigger,
     level: 1,
     levels: [{
-      ...emptyTier(), text: trap.text, resolution: trap.save ? RESOLUTIONS.save : RESOLUTIONS.automatic, onSuccess: ON_SUCCESS.none,
+      ...emptyTier(), text: trap.text, resolution: trap.save ? RESOLUTIONS.save : RESOLUTIONS.automatic, onSuccess: trap.half ? ON_SUCCESS.half : ON_SUCCESS.none,
       saveKey: trap.save, damageFormula: trap.damage, rider: trap.rider,
     }],
   },

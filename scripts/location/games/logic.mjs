@@ -15,6 +15,28 @@ import { tenths } from "../../lib/util.mjs";
 /** The two sides' keys. */
 export const SIDES = /** @type {const} */ (["a", "b"]);
 
+/** What becomes of a contest's loser: nothing the games follow, whatever the crowd says, or death. */
+export const ENDS = /** @type {const} */ (["", "crowd", "death"]);
+/** What moves the crowd's throw, each blank until typed. */
+export const CROWD_FIGURES = /** @type {const} */ (["ordinary", "performance", "arms", "win", "loss", "maneuver", "good", "bad", "broke", "cheated"]);
+/** What putting games on is worked out from, each blank until typed. */
+export const SPONSOR_FIGURES = /** @type {const} */ (["perFamily", "rent", "rentVeteran", "deathTimes", "roundTo", "prisoner", "championAt", "gap", "mostDay"]);
+/** What a sponsor's money goes on. */
+export const KINDS = /** @type {const} */ (["ordinary", "veteran", "champion", "creature", "prisoner"]);
+
+/**
+ * What a contest holds of its ending before it is fought.
+ * @param {string} [ends]
+ * @returns {Pick<Bout, "ends" | "sponsor" | "cost" | "paid" | "losers">}
+ */
+export const unfought = (ends = "") => ({ ends, sponsor: "", cost: 0, paid: 0, losers: [] });
+
+/**
+ * The actors of one side.
+ * @param {import("./fields.mjs").Side} side
+ */
+export const membersOf = ({ uuid, members = [] }) => (members.length > 0 ? members : [uuid].filter(Boolean));
+
 /** @param {string} side */
 export const otherSide = (side) => (side === "a" ? "b" : "a");
 

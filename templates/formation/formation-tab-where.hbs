@@ -1,0 +1,40 @@
+{{!-- A journey's Where page. The truth (the shadow's hex while an episode keeps one, else the party token's) stands beside the
+      belief (the party token's): the believed plate is dashed and gold while the two differ, and the compass names the way from the belief to the
+      truth. Shift the truth moves the shadow one hex and leaves the belief standing; its middle cell rolls the face blind. A GM seat's only part: the sheet never configures it for a player, so nothing in it reaches a player's DOM. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.where.active}} active{{/if}}" data-group="primary" data-tab="where">
+  <section class="acks-extras-party-sheet__section" data-section="where">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.where"}}</h2>
+    {{#with travel.judge.where as |where|}}
+    <div class="acks-extras-where">
+      <div class="acks-extras-where__plate">
+        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" where.truth}}
+        <p class="acks-extras-where__caption">{{localize "ACKS-FORMATION.where.true"}}</p>
+      </div>
+      <div class="acks-extras-where__plate">
+        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" where.belief}}
+        <p class="acks-extras-where__caption{{#if where.differ}} is-differ{{/if}}">{{localize "ACKS-FORMATION.where.believed"}}</p>
+      </div>
+      <div class="acks-extras-where__side">
+        {{#if where.compass}}
+        <p class="acks-extras-where__compass"><i class="fa-solid fa-compass" inert></i> {{localize "ACKS-FORMATION.where.compassBadge" dir=where.compass.label}}</p>
+        {{else}}
+        <p class="hint">{{localize "ACKS-FORMATION.where.same"}}</p>
+        {{/if}}
+        {{#if where.pad}}
+        <p class="acks-extras-where__shift">{{localize "ACKS-FORMATION.where.shift"}}</p>
+        <div class="acks-extras-where__pad" role="group" aria-label="{{localize 'ACKS-FORMATION.where.shift'}}">
+          {{#each where.pad}}
+          {{#if empty}}
+          <span class="acks-extras-where__cell is-empty" inert></span>
+          {{else}}
+          <button type="button" class="acks-extras-where__cell{{#if roll}} is-roll{{/if}}" data-action="shiftTruth" data-direction="{{direction}}"
+                  aria-label="{{label}}" data-tooltip="{{label}}">{{#if roll}}<i class="fa-solid fa-dice" inert></i>{{else}}{{short}}{{/if}}</button>
+          {{/if}}
+          {{/each}}
+        </div>
+        {{/if}}
+      </div>
+    </div>
+    {{/with}}
+  </section>
+</div>

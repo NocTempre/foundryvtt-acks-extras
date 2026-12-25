@@ -27,13 +27,13 @@ export const GENERATOR_SCOPES = Object.freeze({ all: "below", top: "one" });
  * The variants a family offers, each with whether its option carries an encounter line. A variant
  * with no line is listed and marked, and a press on it is refused with the reason.
  * @param {Actor|null} family the template, loaded whole
- * @returns {{key: string, label: string, hasLine: boolean, lairChance: number|null}[]} `lairChance` is the figure the line states, null where it states none
+ * @returns {{key: string, label: string, img: string, hasLine: boolean, lairChance: number|null}[]} `lairChance` is the figure the line states, null where it states none
  */
 export function variantsOf(family) {
   return (variantAxisOf(family)?.options ?? []).map((o) => {
     const encounter = o.flags?.[MODULE_ID]?.extras?.encounter ?? null;
     const chance = encounter?.lairChance;
-    return { key: o.key, label: o.label || o.key, hasLine: Boolean(encounter), lairChance: chance === null || chance === undefined || chance === "" || !Number.isFinite(Number(chance)) ? null : Number(chance) };
+    return { key: o.key, label: o.label || o.key, img: o.art ?? "", hasLine: Boolean(encounter), lairChance: chance === null || chance === undefined || chance === "" || !Number.isFinite(Number(chance)) ? null : Number(chance) };
   });
 }
 

@@ -4,8 +4,8 @@
  * decides the order; this is the half that touches documents): the natural die, the researcher's formulas, the
  * components bucket's rows, the result written by kind and the card.
  *
- * - a known item reaches the researcher through lib's `deliverDrop`, a known spell joins their repertoire
- *   (`spellPayload`, skipped where they already carry it) and an identification marks the item fully identified
+ * - a known item reaches the researcher through lib's `deliverDrop`, a spell or a study is written by
+ *   `research-books.mjs` and an identification marks the item fully identified
  *   through `markIdentified` and lifts its mask as the markets' own identification does;
  * - a subject no document answers to (a novel spell or item) becomes a blank document filled with what the project
  *   knows (its name, picture and a spell's level), opened for the Judge to finish;
@@ -21,7 +21,9 @@
  * Every heavy import is taken where it is used, so the model's suites load this file without the world.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC } from "./constants.mjs";
-import { FORMULAS_KEY, STORED_KEY, PLACEMENT, PROJECT_KIND, powerRowFit, powerRowValue, componentPolicy, cleanFormulas, withFormula, withStored, subjectFits } from "./research-project.mjs";
+import { STORED_KEY, PLACEMENT, PROJECT_KIND, powerRowFit, powerRowValue, componentPolicy, withFormula, withStored } from "./research-project.mjs";
+import { formulaKind, subjectFits, writesSubject } from "./research-kinds.mjs";
+import { formulasOf, recordedFormulas, subjectTypeOf, typeAsSubject, writeFormulas } from "./research-formulas.mjs";
 import { kindOfRow, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
@@ -34,6 +36,9 @@ import { postInChatMode } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { changedOf, savedThrow, throwSources } from "./research-throw.mjs";
 import { isCreatureKind } from "./research-creature.mjs";
+import { failBandOf } from "./research-fail-band.mjs";
+import { owedLines } from "./research-order.mjs";
+import { finishStudy, keepSpell, spellLines } from "./research-books.mjs";
 import { efficientEntries, timesOf } from "./research-experiment.mjs";
 import { aftermathCard, aftermathDice, createdCreature, creatureLine, madeItem, readCreationTables, throwTable } from "./research-aftermath.mjs";
 
@@ -41,17 +46,13 @@ import { aftermathCard, aftermathDice, createdCreature, creatureLine, madeItem, 
 const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
 const loc = makeLoc(RESEARCH_PREFIX);
 
+export { formulasOf, subjectTypeOf };
+
 /** A document of a uuid, loading a compendium's if need be; null for none. */
 const resolveAsync = (uuid) => (uuid ? fromUuid(uuid).catch(() => null) : Promise.resolve(null));
 
-/** A researcher's recorded formulas, cleaned. */
-export const formulasOf = (uuid) => cleanFormulas(resolve(uuid)?.flags?.[MODULE_ID]?.[FLAG_MAGIC]?.[FORMULAS_KEY]);
-
 /** A subject's cookbook id, "" where the document has none or does not resolve. */
 export const cookbookOf = (uuid) => cookbookId(resolve(uuid));
-
-/** The type of a subject's document, null where it names none that resolves. */
-export const subjectTypeOf = (uuid) => resolve(uuid)?.type ?? null;
 
 /**
  * What a ritual values a component document by: null for a document that is no component, else `{xp, effects}` where the
@@ -136,33 +137,6 @@ export async function takeEffectNow(project) {
 }
 
 /**
- * The class power whose imported Outcome row narrows the failing band of the holder's research throws (JJ p. 316): the
- * capability an imported entry answers to, the name a hand-made ability answers to, and the library definition whose
- * rows a holder copied before the row was imported falls back on. Kept apart from `PROFICIENCY_QUERIES`, which the
- * travel throws iterate.
- */
-export const FLAWLESS_PRECISION = Object.freeze({ token: "kw:flawlessprecision", pattern: /flawless\s*precision/i, defId: "def.power.flawlessPrecision" });
-
-/**
- * The failing band the researcher's own ability narrows a research throw to, from the imported Outcome row of the power
- * (the holder's own row, else the library definition's): `{naturalMax, label, cite}`, or null for a researcher who holds
- * none or whose row is not read. A row's `naturalMax` is the natural result at or below which the throw fails.
- * @param {string} uuid the researcher's actor uuid
- */
-export async function failBandOf(uuid) {
-  const actor = resolve(uuid) ?? (await resolveAsync(uuid));
-  if (!actor) return null;
-  const { byCookbookIdAsync } = await import("../lib/library.mjs");
-  await byCookbookIdAsync("Item", FLAWLESS_PRECISION.defId, { original: true });
-  const { proficiencyRows } = await import("../lib/typed-modifiers.mjs");
-  const found = proficiencyRows(actor, FLAWLESS_PRECISION);
-  if (!found) return null;
-  const fits = (r) => r?.type === "outcome" && r.trigger === "naturalBand" && Number.isInteger(r.naturalMax) && r.naturalMax >= 1;
-  const row = found.rows.find(fits) ?? found.library.find(fits) ?? null;
-  return row ? { naturalMax: row.naturalMax, label: found.label, cite: found.cite } : null;
-}
-
-/**
  * The writers and the card, in the shape `projectOps`'s `deps.outcome` takes.
  * @param {{chatMode?: string|null}} [o] `chatMode`: the chat message mode of the seat that asked, for a Finish relayed here
  */
@@ -172,7 +146,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
     savedChange: savedThrow,
     subject: async (project) => {
       const doc = await resolveAsync(project.subject.uuid);
-      return doc?.documentName === (isCreatureKind(project.kind) ? "Actor" : "Item") ? { type: doc.type, cookbookId: cookbookId(doc) } : null;
+      return doc?.documentName === (isCreatureKind(project.kind) ? "Actor" : "Item") ? { type: typeAsSubject(doc), cookbookId: cookbookId(doc) } : null;
     },
     entries: (project) => projectEntries(project, { settle: true }),
     formulas: async (uuid) => formulasOf(uuid),
@@ -191,15 +165,8 @@ export function outcomeDeps({ chatMode = null } = {}) {
       const got = await deliverDrop(actor, doc);
       return { name: doc.name, actor: actor.name, ids: [...got.created, ...got.updated].map((i) => i.id) };
     },
-    addSpell: async (project) => {
-      const { doc, actor } = await parties(project);
-      const { foldName } = await import("../lib/spell-sources.mjs");
-      const held = [...actor.items].some((i) => i.type === doc.type && foldName(i.name) === foldName(doc.name));
-      if (held) return { name: doc.name, actor: actor.name, held: true };
-      const { spellPayload } = await import("./repertoire.mjs");
-      const made = await actor.createEmbeddedDocuments("Item", [spellPayload(doc)]);
-      return { name: doc.name, actor: actor.name, ids: (made ?? []).map((i) => i.id) };
-    },
+    addSpell: async (project) => keepSpell(project, (await parties(project)).doc),
+    study: async (project) => finishStudy(project, (await parties(project)).doc),
     identify: async (project) => {
       const { doc, actor } = await parties(project);
       const { markIdentified } = await import("../lib/item-model.mjs");
@@ -223,8 +190,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
     },
     recordFormula: async (project, entry) => {
       const actor = resolve(project.researcher);
-      const entries = withFormula(formulasOf(project.researcher), { kind: project.kind, name: project.subject.name, project: project.id, ...entry });
-      await actor.update({ [`flags.${MODULE_ID}.${FLAG_MAGIC}.${FORMULAS_KEY}`]: entries });
+      await writeFormulas(actor, withFormula(recordedFormulas(project.researcher), { kind: formulaKind(project.kind), name: project.subject.name, project: project.id, ...entry }));
       return { name: project.subject.name, actor: actor.name };
     },
     /** Apply the settlement and spend what it handed back for a power row from the researcher's ledger. */
@@ -276,7 +242,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
       await ChatMessage.create({ content, speaker: actor ? ChatMessage.getSpeaker({ actor }) : undefined });
     },
     /** The outcome as one card through lib's roll card, posted in the poster's chat message mode. */
-    card: async ({ project, plan, result, rolled, written, failed, settled, made, aftermath }) => {
+    card: async ({ location, project, plan, result, rolled, written, failed, settled, made, aftermath }) => {
       const { renderRollCard } = await import("../lib/roll-card.mjs");
       const actor = resolve(project.researcher);
       const name = project.subject.name || loc(`kind.${project.kind}`);
@@ -284,10 +250,13 @@ export function outcomeDeps({ chatMode = null } = {}) {
       // A Finish with no throw carries no die, total or target, and its outcome strip says how it was made.
       const parts = result.noThrow ? [] : throwSources(plan, project);
       const lines = [];
+      let newFormula = false;
       if (result.auto) lines.push(loc("card.auto", { cite: loc("cite.prose") }));
       for (const w of written) {
+        if (w.what === "formula" && !plan.formula.known) newFormula = true;
         if (w.what === "identify") lines.push(loc("card.identified", { name: w.name }));
-        else if (w.what === "spell") lines.push(w.held ? loc("card.spellHeld", { name: w.name, actor: w.actor }) : loc("card.spellAdded", { name: w.name, actor: w.actor }));
+        else if (w.what === "read") lines.push(loc("card.read", { name: w.name, actor: w.actor }));
+        else if (w.learned !== undefined) lines.push(...spellLines(w));
         else if (w.what === "item") lines.push(loc("card.itemDelivered", { name: w.name, actor: w.actor }));
         else if (w.what === "blank") lines.push(loc("card.blank", { name: w.name }));
         else if (w.what === "formula") lines.push(loc("card.formula", { name: w.name, actor: w.actor }));
@@ -296,6 +265,7 @@ export function outcomeDeps({ chatMode = null } = {}) {
         else if (w.what === "ritual") lines.push(loc("card.ritualCast", { name: w.name }));
       }
       if (settled && (settled.spent || settled.marked || settled.power.some((p) => p?.ok))) lines.push(loc("card.settled", { spent: settled.spent + settled.power.filter((p) => p?.ok).length, marked: settled.marked }));
+      if (result.success) lines.push(...owedLines(location, project, newFormula));
       for (const f of failed) lines.push(loc("card.failed", { what: loc(`card.what.${f.what}`) }));
       const outcome = { outcome: result.success ? loc("card.success") : loc("card.failure"), emphasis: result.success ? "success" : "failure" };
       const row = result.noThrow
@@ -343,8 +313,8 @@ export function canFinish(location, id) {
   if (!project) return false;
   const may = (doc, action) => doc?.canUserModify?.(game.user, action) === true;
   const subject = resolve(project.subject?.uuid);
-  if (project.kind !== PROJECT_KIND.identify && (!subject || !subjectFits(project.kind, subject.type))) return false;
+  if (project.kind !== PROJECT_KIND.identify && (!subject || !subjectFits(project.kind, typeAsSubject(subject)))) return false;
   if (!may(location, "update") || !may(resolve(project.researcher), "update")) return false;
-  if (project.kind === PROJECT_KIND.identify && !may(subject, "update")) return false;
+  if (writesSubject(project.kind) && !may(subject, "update")) return false;
   return (project.bucket ?? []).filter((row) => !kindOfRow(row.uuid)).every((row) => may(resolve(row.uuid), "delete"));
 }

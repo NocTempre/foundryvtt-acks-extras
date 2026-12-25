@@ -610,7 +610,7 @@ class Playthrough {
     await expect.poll(async () => (await asks.count()) > 0 || moved(), { timeout: 30_000 }).toBe(true);
     if ((await asks.count()) > 0) {
       const choice = asks.locator("select");
-      if ((await choice.count()) > 0) await choice.selectOption({ index: 0 });
+      if ((await choice.count()) > 0) await helpers.pickFrom(choice, { index: 0 });
       await asks.locator('button[data-action="yes"], button[data-action="ok"], button[type="submit"]').first().click();
     }
     await expect.poll(moved, { message: "the party comes out at the other end", timeout: 30_000 }).toBe(true);
@@ -946,11 +946,11 @@ class Playthrough {
     }, [this.members.map(({ id }) => id), keys]);
     expect(holder, "a member who carries the key").not.toBe("");
     const sheet = await openSheet(page, this.party.uuid);
-    await tab(sheet, "mode");
+    await tab(sheet, "plan");
     const row = sheet.locator(`[data-plan-actor="${holder}"]`);
     await row.locator("[data-pick]").selectOption(`doorKey|${lock}`);
     await row.locator('[data-action="planLock"]').click();
-    await sheet.locator('[data-action="advanceRound"]').click();
+    await sheet.locator('[data-tab="plan"] [data-action="advanceRound"]').click();
     await expect.poll(opened, { message: "the lock is open" }).toBe(true);
     await shut(sheet);
     this.tally("unlocked");
@@ -974,14 +974,14 @@ class Playthrough {
     await pot.locator('li[data-card-id] [data-action="flip"]').first().click();
     await pot.locator('li[data-card-id] [data-action="take"]').first().click();
     const ask = dialog(page, label("ACKS-TREASURE.take.title"));
-    await ask.locator('select[name="actor"]').selectOption(this.members[this.#taker++ % this.members.length]?.uuid ?? "");
+    await helpers.pickFrom(ask.locator('select[name="actor"]'), this.members[this.#taker++ % this.members.length]?.uuid ?? "");
     await ask.locator('[data-action="ok"]').click();
     await expect.poll(() => this.purses(), { message: "the reward is in the party's purses" }).toBe(before + gp * COPPER_IN_GOLD);
     await shut(pot);
     this.tally("paid");
   }
 
-  /** Set off a place's traps that wait for a hand, each on the next member, from its Things here tab. */
+  /** Set off a place's traps that wait for a hand, each on the next member, from its Things tab. */
   async spring(/** @type {Place} */ place, /** @type {Thing[]} */ traps) {
     const sheet = await openSheet(this.page, place.uuid);
     await tab(sheet, "things");
@@ -993,7 +993,7 @@ class Playthrough {
       const before = await messages(this.page);
       await press.click();
       const ask = dialog(this.page, S("keying.spring.title"));
-      await ask.locator("select").selectOption({ index: n % this.members.length });
+      await helpers.pickFrom(ask.locator("select"), { index: n % this.members.length });
       await ask.locator('button[data-action="ok"]').click();
       await expect.poll(() => messages(this.page), { message: "the trap's card" }).toBeGreaterThan(before);
       await expect(ask).toHaveCount(0);
@@ -1002,7 +1002,7 @@ class Playthrough {
     await shut(sheet);
   }
 
-  /** Use every fixture of a place that does something, by the Judge's hand on its Things here tab, a member after another. */
+  /** Use every fixture of a place that does something, by the Judge's hand on its Things tab, a member after another. */
   async use(/** @type {Place} */ place, /** @type {Thing[]} */ fixtures) {
     const sheet = await openSheet(this.page, place.uuid);
     await tab(sheet, "things");
@@ -1012,7 +1012,7 @@ class Playthrough {
       const before = await messages(this.page);
       await sheet.locator(`[data-thing-id="${fixture.id}"] [data-action="keyUse"]`).click();
       const ask = dialog(this.page, S("keying.use.title"));
-      await ask.locator("select").selectOption({ index: n % this.members.length });
+      await helpers.pickFrom(ask.locator("select"), { index: n % this.members.length });
       await ask.locator('button[data-action="ok"]').click();
       // The table's card, then the Judges'.
       await expect.poll(() => messages(this.page), { message: "the use's cards" }).toBeGreaterThanOrEqual(before + 2);
@@ -1031,14 +1031,14 @@ class Playthrough {
       await card.click();
     } else {
       const sheet = await openSheet(page, this.party.uuid);
-      await tab(sheet, "mode");
+      await tab(sheet, "plan");
       await sheet.locator('[data-action="searchHere"]').click();
     }
     const win = page.locator(SEARCH);
     const choose = dialog(page, S("choose.title"));
     await expect(win.or(choose).first()).toBeVisible({ timeout: 60_000 });
     if ((await choose.count()) > 0) {
-      await choose.locator("select").selectOption(place.uuid);
+      await helpers.pickFrom(choose.locator("select"), place.uuid);
       await choose.locator('button[data-action="ok"]').click();
       await expect(win).toBeVisible({ timeout: 60_000 });
     }
@@ -1087,6 +1087,7 @@ class Playthrough {
       return sum;
     }, stated.filter((hold) => hold.kind === "item" && hold.uuid));
     const before = await this.purses();
+    await tab(win, "found");
     const pot = await opens(open);
     await expect(pot.locator("li.is-unfound"), "cards nobody found").toHaveCount(0);
     for (const act of ["flip", "take"]) {

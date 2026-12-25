@@ -94,6 +94,16 @@ function poolSlot(system) {
   return pool?.tableUuid ? [[pool, "tableUuid", "uuid", "pool"]] : [];
 }
 
+/** @typedef {Record<string, unknown>} Slotted */
+
+/** @type {(system: unknown) => unknown[][]} The slots of what a place's unrest names: its lairs, its tables, its sleeper and those who rise with it. */
+function unrestSlots(system) {
+  const { unrest } = /** @type {{unrest?: {noise?: {lairs?: Slotted[]}, kept?: Slotted, waking?: Slotted & {minds?: Slotted[]}, sleeper?: Slotted & {wakes?: Slotted[], doors?: Slotted[]}}}} */ (system);
+  const { noise, kept, waking, sleeper } = unrest ?? {};
+  return [...(noise?.lairs ?? []), kept, waking, ...(waking?.minds ?? []), sleeper, ...(sleeper?.wakes ?? []), ...(sleeper?.doors ?? [])]
+    .flatMap((holder) => (holder?.["uuid"] ? [[holder, "uuid", "uuid", "unrest"]] : []));
+}
+
 /** @type {(system: unknown, to: (uuid: string) => string) => void} Points what a place's notes embed of its parent at what `to` answers. */
 function swapParent(system, to) {
   const place = /** @type {Nested} */ (system);
@@ -124,7 +134,7 @@ function slotsOf(type, data) {
     if (str(data?.system?.description)) out.push([data.system, "description", "text", "description"]);
   } else if (type === "Actor") {
     const sys = data?.system ?? {};
-    out.push(...parentSlot(sys), ...poolSlot(sys));
+    out.push(...parentSlot(sys), ...poolSlot(sys), ...unrestSlots(sys));
     for (const key of ACTOR_UUIDS) if (str(sys[key])) out.push([sys, key, "uuid", key]);
     for (const [list, keys] of ACTOR_ROWS) {
       for (const row of Array.isArray(sys[list]) ? sys[list] : []) {

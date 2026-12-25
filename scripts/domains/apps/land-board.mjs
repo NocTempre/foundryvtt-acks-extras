@@ -6,8 +6,10 @@
  * and the press on a card that raises a domain's classification (RR 340).
  */
 import { ARRIVALS, CLASSIFICATIONS, DOMAIN_KINDS, LANG_PREFIX, PEOPLES } from "../constants.mjs";
+import { LAND_WAYS } from "../land-logic.mjs";
 import { sharedOut } from "../month-logic.mjs";
-import { RAISE, daysToAdminister, familyRoom, followersOf, hexLimitOf, monthSet, shiftOf } from "../month.mjs";
+import { askMuster } from "./levy-board.mjs";
+import { MUSTER, RAISE, daysToAdminister, familyRoom, followersOf, hexLimitOf, monthSet, shiftOf } from "../month.mjs";
 import { bindCardButtons } from "../../lib/card-buttons.mjs";
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
@@ -40,6 +42,7 @@ export function landView(domain) {
   const { land, arrivals } = domain.system;
   const days = daysToAdminister(domain);
   return {
+    howOptions: choices(LAND_WAYS, land.how, "how"),
     kindOptions: choices(DOMAIN_KINDS, land.kind, "kind"),
     peopleOptions: choices(PEOPLES, land.people, "people"),
     shift: String(shiftOf(domain)),
@@ -123,6 +126,11 @@ export function installLand() {
     const root = elementOf(html);
     if (!root || !game.user.isGM) return;
     bindCardButtons(root, {
+      [`[data-action="${MUSTER}"]`]: async (button) => {
+        const { domain: uuid = "", from = "", gp = "" } = button.dataset;
+        const domain = /** @type {DomainActor | null} */ (docOf(uuid));
+        if (domain) await askMuster(domain, { gp: numOrNull(gp), from });
+      },
       [`[data-action="${RAISE}"]`]: async (button) => {
         const domain = /** @type {DomainActor | null} */ (docOf(button.dataset["domain"] ?? ""));
         const { to = "" } = button.dataset;

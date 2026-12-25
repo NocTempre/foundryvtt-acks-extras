@@ -13,7 +13,17 @@
     "meta": {
       "market": "mkt5",
       "place": "adventure",
-      "gateToll": "city"
+      "gateToll": "city",
+      "treasureTax": {
+        "page": 144,
+        "crop": {
+          "x0": 0,
+          "y0": 100,
+          "x1": 612,
+          "y1": 620
+        },
+        "fenceRefuses": "lawful"
+      }
     },
     "assists": {
       "nameBox": {

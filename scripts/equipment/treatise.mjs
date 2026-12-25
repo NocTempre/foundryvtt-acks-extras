@@ -3,10 +3,9 @@
 /**
  * A treatise (RR p. 146): what it is on and its rank are set on its board, and
  * who has read it is kept with them. Using one that its bearer has not read
- * marks it read; using it after makes the proficiency's throw again. That throw
- * is the ability's own, so a treatise of a lower rank than the reader's names
- * the rank and leaves the throw to be made from the ability, at that target.
- * Nothing here spends the time reading takes.
+ * marks it read; using it after makes the proficiency's throw again, at the
+ * lower of the reader's rank and the treatise's. The days reading takes are a
+ * research project's (`magic/research-study.mjs`).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { heldAbility, rankOf } from "../lib/capabilities.mjs";
@@ -50,9 +49,43 @@ function treatiseOf(item) {
  * @returns {string | null}
  */
 export function treatiseLine(thing) {
-  const book = treatiseOf(/** @type {Item.Implementation} */ (thing));
+  const book = treatiseOf(/** @type {never} */ (thing));
   if (book === null) return null;
   return book.subject === "" ? loc("unset") : loc("line", { subject: book.subject, rank: String(book.rank) });
+}
+
+/**
+ * The ability a treatise is on, as its reader holds it, and their rank in it.
+ * @param {Treatise} book
+ * @param {Actor.Implementation} actor
+ */
+function studyOf(book, actor) {
+  const subject = book.subject.toLowerCase();
+  const held = /** @type {Item.Implementation | null} */ (/** @type {unknown} */ (heldAbility(/** @type {never} */ (actor), null, (/** @type {string} */ name) => name.trim().toLowerCase() === subject)));
+  return { held, own: held ? rankOf(/** @type {never} */ (actor), /** @type {never} */ (held)) : 0 };
+}
+
+/**
+ * A treatise's subject and rank, and its reader's own rank in it.
+ * @param {unknown} thing an item
+ * @param {unknown} reader
+ * @returns {{subject: string, rank: number, own: number} | null} null for any other item
+ */
+export function treatiseFor(thing, reader) {
+  const book = thing ? treatiseOf(/** @type {never} */ (thing)) : null;
+  if (book === null) return null;
+  const own = reader && book.subject !== "" ? studyOf(book, /** @type {never} */ (reader)).own : 0;
+  return { subject: book.subject, rank: book.rank, own };
+}
+
+/**
+ * Mark a treatise read by a character.
+ * @param {Item.Implementation} item
+ * @param {Actor.Implementation} actor
+ */
+export async function markRead(item, actor) {
+  const book = treatiseOf(item);
+  if (book && actor.id && !book.readers.includes(actor.id)) await keepEntry(item, KEY, { ...book, readers: [...book.readers, actor.id] });
 }
 
 /**
@@ -103,27 +136,25 @@ export async function useTreatise(thing, { event = null } = {}) {
     notifyGuidance("warn", loc("unset"));
     return false;
   }
-  const subject = book.subject.toLowerCase();
-  const held = /** @type {Item.Implementation | null} */ (/** @type {unknown} */ (heldAbility(/** @type {never} */ (actor), null, (/** @type {string} */ name) => name.trim().toLowerCase() === subject)));
-  const own = held ? rankOf(/** @type {never} */ (actor), /** @type {never} */ (held)) : 0;
+  const { held, own } = studyOf(book, /** @type {never} */ (actor));
   const ranks = { name: actor.name, subject: book.subject, rank: String(book.rank), own: String(own) };
   if (!book.readers.includes(actor.id)) {
-    await keepEntry(item, KEY, { ...book, readers: [...book.readers, actor.id] });
+    await markRead(item, /** @type {never} */ (actor));
     await postInChatMode({
       content: renderRollCard({ title: item.name, subtitle: actor.name, note: loc("readNow", ranks), lines: [loc("ranks", ranks)], footnote: loc("cite"), bare: true }),
       speaker: ChatMessage.getSpeaker({ actor }),
     });
     return true;
   }
-  if (held === null || book.rank < own) {
-    notifyGuidance("warn", loc(held === null ? "notHeld" : "lowerRank", ranks));
+  if (held === null) {
+    notifyGuidance("warn", loc("notHeld", ranks));
     return false;
   }
   const { rollAbility } = await import("../abilities/ability-rolls.mjs");
-  const made = await rollAbility(held);
+  const made = await rollAbility(held, undefined, book.rank < own ? { rank: book.rank } : {});
   if (!made) return false;
   await postInChatMode({
-    content: renderRollCard({ title: item.name, subtitle: actor.name, note: loc("again", ranks), lines: [], footnote: loc("activity"), bare: true }),
+    content: renderRollCard({ title: item.name, subtitle: actor.name, note: loc("again", ranks), lines: [loc("ranks", ranks)], footnote: loc("activity"), bare: true }),
     speaker: ChatMessage.getSpeaker({ actor }),
   });
   return true;

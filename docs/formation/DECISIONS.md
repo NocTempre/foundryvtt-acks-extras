@@ -1838,3 +1838,31 @@ The owner: "setup door types as objects, then figure out how to apply them to do
 **Built.** `acks-extras.door`, an Item sub-type after the trap's, in a socket of the door window. A map's recipe lists `doors` (`importer/door-dots.mjs`): a dot, the type, and what that one door is (locked, stuck, open, double). An entry with no dot is the map's general rule, and a dot overrides it. "If you use closest can use some noise to protect the IP": each dot is moved once at random before it is first saved, and the recipe check refuses one whose nearest door is not clear.
 
 **Chosen in the building, not by the owner.** A helper's Strength penalty lends nothing where the type adds each helper's own bonus. A door is found standing open only while it is shut and not held. A door held by magic is marked locked and nothing more.
+
+## 2026-12-25 — Sewer sludge is a Region behavior, and its window opens as a save is owed
+
+The owner approved the tool as drawn: the sewers' picture, and a row for each person. "Too much vertical stacking, not using enough tabs to organize etc" was said of another window; the session holds it here too, so the picture stands beside three tabs and not above one list.
+
+**The session's reading of AX3 p. 64, not the owner's words.** The party token's place counts the turns. A covered mouth lengthens the time between saves. Whoever the fumes hold owes no second save, and rest away from the sludge ends it. The undead and constructs do not breathe. Falling prone in the sludge owes a secret save; swallowing it sickens with none. The sickness follows the world's clock, and each day's failed save leaves a minor scar.
+
+**Left to the Judge.** The slower charge and run are told in the window and not enforced. The save at the edge of a ledge is made by hand, and a Region covers ledge and channel alike, so the Judge lifts the penalty from whoever keeps to the ledge.
+
+## 2026-12-25 — The party sheet's first page is one page to a subject
+
+The owner, of the windows that stack: "Too much vertical stacking, not using enough tabs to organize etc", and of the five worst: "They all need redone".
+
+**Chosen in the building, not by the owner.** What stood below each other on the mode's tab stands on tabs of its own under Expedition (Turn plan, Crossing, Day, Movement or Course, Stores, Streets, Night, Base), and a new group, Surroundings, holds what the party reads of the land (Country, Points, Forage, Sky; Waters and Wind aboard). `MODE_PAGES` (`frame-view.mjs`) names each mode's. The mode's own tab keeps its presses and the strip. The clock's presses stand at the Turn plan's foot too, since the plan is what they resolve.
+
+**Supersedes in part** 2026-11-29, "The Camp tab stands while a camp does": with no camp the night's rows are the Night tab's; Water at hand and the traps stay the Day tab's. The Night tab goes while a camp stands, so they are still in one place.
+
+**Cost.** Set a member's plan and press what the strip draws, and the tab is changed between them.
+
+## 2026-12-25 — Going without is worn by the character, and a dungeon day ends
+
+The owner, of food and water: "It's going to need a full audit of the rules it touches and how they are applied", and of what it found, by card: "All of it, the party first".
+
+**Built.** A day begun starving or parched is charged before the ration ends it (JJ 38), found by the round that knew the book and not the code. `survival-marks.mjs` is the one writer of a body's survival state: the rungs are conditions, and the Constitution owed is one managed effect. What is owed is kept by its cause (`conBy`), so food never returns what thirst took (RR 276-277). A delve's day is closed by the same End day as a march. Standing water is drunk where it stands and fills the vessels. A stack divided shares the water left by its count and leaves the opened ration where it was. A barrel is water when its page's size is read and nothing is packed in it. Finds weigh what the imported `ration` says.
+
+**Chosen in the building, not by the owner.** No Constitution left is told to the Judge and does nothing. Refill warns and never blocks. What the cold took comes back with a full day's food once the body is warm, which the page does not say. A total typed by hand is taken off thirst first, then cold, then hunger. Aboard a vessel only the Judge's box counts as water. A delve's lights, spells and wandering monsters over the night are left to the Judge. Finds already in a pack keep the weight they have.
+
+**Cost.** A vessel's weight does not fall as it empties.

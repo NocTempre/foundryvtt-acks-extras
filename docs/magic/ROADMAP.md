@@ -21,7 +21,7 @@ questions, ruled"): 2 and 4a before 1b.
   advances, since two clocks would then age one spell. A points or gnosis caster
   keeps the pool strip until its engine lands.
 - **From level 6.** Not built: beholding and earshot warnings, the
-  perpetual cap, triggered starts, and teleport. Rituals come with research
+  perpetual cap, triggered starts, and where a teleport lands. Rituals come with research
   (part 5).
 - **4a — Magic items.** An item's powers cast spells (`magic/item-power.mjs`).
   Not built: plain bonuses while worn from a Journal or Tome row (the register's
@@ -36,14 +36,18 @@ questions, ruled"): 2 and 4a before 1b.
 - **1b — Foundation: the math.** The Build tab prices a custom spell from the
   Judges Journal's charts (`magic/spell-cost.mjs`). A row's piece
   (`magic/spell-pieces.mjs`) writes its effect rows. Not built: pieces for the charts
-  of the types but Blast, Death, Detection and Enchantment; in the cast itself, slowed movement, gusts, damage to
+  of the types but Blast, Death, Detection, Enchantment, Healing, Illusion, Movement, Protection and Summoning; in the cast itself, slowed movement, a speed doubled, one more attack, a token moved or teleported, the weight
+  a spell may move, a throw against the unwilling alone, a target changed while it lasts, gusts, damage to
   structures, a delayed trigger, an area that scatters or stands round a creature hit,
   a throw as a fighter, in pairs or on a natural 20, earshot, an area that spares some,
   a creature raised only where a save fails, what a corpse to be raised must have been,
   a maximum of hit points lost, a Hit Dice pool or a count of creatures thrown for, the fewest Hit Dice first,
   a later save by the creature's Intellect or Hit Dice, a slumber no blow ends,
+  a wound to the body made or mended, a cure each round that ends paralysis instead, a cure's reverse beside it, an undead harmed by a cure,
+  an illusion that attacks, how many duplicates stand, a spell ended when its bearer speaks or moves or when an illusion is struck or touched, two ranges in one spell,
   two effects held to different kinds of creature, a save against being detected, a limit of casts
-  a day or week, and an invisible creature shown to the caster alone; AXIOMS 18 as a second producer of the
+  a day or week, a cap on special abilities, a summoned creature's own save, an invisible creature shown to the caster alone, blows and missiles turned aside, a spell held off or ended
+  as it reaches a warded place, a caster who must stand still, a guard spent by its first use, and an immunity against evil alone; AXIOMS 18 as a second producer of the
   charts; HFH ch. 8's eldritch source column; a magic type's source factors
   offered beside the printed sources; the printed worked builds imported onto
   their spells.
@@ -90,9 +94,11 @@ questions, ruled"): 2 and 4a before 1b.
   proficiency-granting effect does in use; and the appendices (item generation,
   traits, corruption, weapon development, potion miscibility, monsters).
 - **5 — Research.** What remains: a visible link on the researcher's sheet;
-  components and compounds; rituals learned (casting one is built); XP, a
-  breakthrough's included; material paid is recorded and charges no coin; the
-  spellcasting-services bridge; and a sanctum's apprentices (RR p. 386). The lore advantage of an experiment is recorded and changes
+  components and compounds; XP, a
+  breakthrough's included; the
+  spellcasting-services bridge; a sanctum's apprentices (RR p. 386); an
+  assistant's own project under a researcher's supervision, with the levels it
+  asks for (RR p. 390); and what a treatise adds to a library's value (RR p. 146). The lore advantage of an experiment is recorded and changes
   nothing. A sacrificed character's value reads the XP
   award for its level from a table that is not imported, so the Judge's value
   box is the only way such a victim yields (DECISIONS, ruling 226).
@@ -125,15 +131,6 @@ questions, ruled"): 2 and 4a before 1b.
   the `spend()` that runs core's `_useSpell` (docs/lib/API.md, the cast seam), and
   the cast card. Both show on every cast, so a Judge sees the spell twice;
   folding the module's card into the system's, or suppressing one, is not built.
-- **Research tables outside rulings 219 and 227.** The cost of researching a
-  spell per level, the item-creation cost table by effect type, and the ritual
-  repertoire table are not imported. M-i read only the rows those two rulings
-  name, and nothing reads these three yet.
-- **Research throw bonuses the page prints as figures.** A sample studied
-  while the item is made, and a research proficiency's rank (RR ch. 8,
-  "Creating Magic Items" and "Proficiencies and Powers"), each add to the
-  research throw by a printed size. Neither is imported or read; when built,
-  the size is a register row and the throw names it as a part.
 - **A range ring while summons are placed.** Board 21 of the cast canvas (approved by the owner, "Build it now", then moved out of the 2026-11-19 minor: "no new surfaces") draws a dashed ring of the spell's range around the caster's token while the seat clicks the summons' points, with a counting banner. The range check itself is built (lib `pickPlacement`); the ring is not. The rulings are [DECISIONS.md](DECISIONS.md), "Summons join the spell cast".
 - **A caster stashed in a party that is in a fight summons by click.** A summoning joins its caster's party only while the party is in no fight. A caster still stashed in a party that is in a fight has its cast placed by click, and a spell that states a range is refused to a Player for want of a caster token to measure from.
 - **The Magic tab's summon row counts the scene in view.** Creatures held in a party read 0 from a scene the party's token does not stand on, on the standing figure and on the joined one.

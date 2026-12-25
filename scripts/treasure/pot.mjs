@@ -603,6 +603,7 @@ export function findsFor(user = game.user) {
       const members = partyFigures(pile)?.members ?? [];
       return {
         potId: pile.id,
+        uuid: pile.uuid,
         name: pile.name,
         partyId: potPartyId(pile),
         mayDivide: mayDivide(pile, user),

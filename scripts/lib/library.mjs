@@ -670,7 +670,7 @@ export const creatureByCookbookId = async (id, options = {}) =>
  * built with it, so a reader that matches on a stamp declares it here.
  */
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
-  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.extras.category`, `flags.${MODULE_ID}.extras.powerValue`, `flags.${MODULE_ID}.kit`, "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]),
+  Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.extras.category`, `flags.${MODULE_ID}.extras.powerValue`, `flags.${MODULE_ID}.kit`, `flags.${MODULE_ID}.spell.type`, `flags.${MODULE_ID}.spell.lists`, "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]),
   Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
   RollTable: Object.freeze([`flags.${MODULE_ID}.cookbook.id`]),
   Adventure: Object.freeze([`flags.${MODULE_ID}.cookbook`]),

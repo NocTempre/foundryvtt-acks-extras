@@ -18,6 +18,7 @@ import { headOf } from "./camp-head.mjs";
 import { mouthsOf, restsAwake } from "./formation-model.mjs";
 import { healerChoices } from "./healers.mjs";
 import { sheltered } from "./provision-day.mjs";
+import { underRoof } from "./travel.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
 import { exposureBites, heatBurden } from "../lib/survival.mjs";
@@ -41,10 +42,11 @@ function hoursBite(t, fx) {
 /**
  * The context of the night rows.
  * @param {object} formation
- * @param {object} t  a `travelOf` result
+ * @param {object} travel  a `travelOf` result
  * @param {{isGM: boolean, gmConnected: boolean}} seat
  */
-export function campHeadsView(formation, t, { isGM, gmConnected }) {
+export function campHeadsView(formation, travel, { isGM, gmConnected }) {
+  const t = underRoof(travel);
   const loc = makeLoc(LANG_PREFIX);
   const fx = weatherEffects(conditionsOf(t.weather ?? {}), { terrain: t.ground });
   // A day of rest alone heals, so the column stands on one, with a healer in the party.

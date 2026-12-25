@@ -1,0 +1,7 @@
+{{!-- The price a hand may type over in the Buy and Sell windows (`apps/terms-fields.mjs`). --}}
+{{#if terms.editable}}
+<div class="form-group">
+  <label>{{localize "ACKS-MARKETS.terms.unit"}}</label>
+  <input type="number" name="unitGp" value="{{terms.unitGp}}" min="0" step="any" data-tooltip="{{terms.unitTip}}">
+</div>
+{{/if}}

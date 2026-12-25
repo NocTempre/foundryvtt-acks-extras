@@ -21,10 +21,11 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   isOrganisationRow, organisationPlan, organisationData, owedRelations, controlledRegions, isStrengthGridRow, strengthPlan,
-  strengthFromGrid, aimsData, cutText, memberTerms, relationNote, senateData, writtenRows,
+  strengthFromGrid, aimsData, dealingsData, cutText, memberTerms, relationNote, senateData, writtenRows,
 } from "../../scripts/importer/faction-binding.mjs";
 import { differsFromBook } from "../../scripts/importer/clear-unused-logic.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { lineCreatureOf } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { districtPlaceId, isDistrictOverview, isPoiEntry } from "../../scripts/importer/poi-binding.mjs";
 import { FACTION_INKS, FACTION_KINDS, FACTION_TYPE, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
@@ -154,7 +155,17 @@ check("nothing planned, nothing owed", owedRelations(undefined, undefined, facti
   check("an aim is its words, when it comes up and its page, and one the page no longer reads so is left out",
     aimsData(node, organisationPlan("bk", { organisation: { aims: [{ text: source, when: cutOf("read2", tie, "They are paid for it"), hidden: true }, { text: { ...source, key: "x" } }] } }).aims),
     [{ text: "The Wardens guard the Carters.", when: "They are paid for it", page: "BK p.9", hidden: true }]);
+  check("a creature's printed label is cut as it stands", cutText({ fields: { read1: "Osric, Mill Bailiff" } }, { field: "read1", at: [7, 19], key: printKey("Mill Bailiff") }), "Mill Bailiff");
   check("words that are not the ones cut are left out", cutText({ fields: { read1: { title: "Bailiff Osric" } } }, title), "");
+  const terms = "They pay \u{2212}1,200.5 gp or 12+ for oil.";
+  const page = { fields: { read1: [{ text: terms }] } };
+  const [oil, pay, over] = ["oil", "\u{2212}1,200.5 gp", "12+"].map((words) => cutOf("read1", terms, words, "BK p.9"));
+  check("dealings are the cut words, a figure is its number, and a line the page no longer reads is left out",
+    dealingsData(page, { services: [{ does: "buy", text: oil, percent: over }, { does: "carry", text: { ...oil, key: "x" } }], duties: [{ text: oil, figure: over, hidden: true }],
+      joining: { fee: pay, target: over, dice: "reaction", table: "bk.fate", parts: [{ kind: "asked", label: oil, value: pay }], outcomes: [{ at: 1, does: "admit" }] } }),
+    { services: [{ does: "buy", text: "Oil", percent: 12, page: "BK p.9" }], duties: [{ text: "Oil", figure: "12+", hidden: true, page: "BK p.9" }],
+      joining: { fee: -1200.5, target: 12, page: "BK p.9", dice: "2d6", parts: [{ kind: "asked", label: "Oil", value: -1200.5 }], outcomes: [{ at: 1, does: "admit" }] } });
+  check("a body with no way in is given none", dealingsData(page, {}), { services: [], duties: [] });
   check("a person keeps the cut and the count of the row", organisationPlan("bk", { organisation: { leader: { id: "bk.warden", title, count: "read3" } } }).members,
     [{ id: "bk.warden", hidden: false, title, count: "read3" }]);
   check("a tie is noted by its own sentence and page", relationNote(node, { source }, "BK p.4"), "The Wardens guard the Carters. (BK p.9)");
@@ -375,6 +386,22 @@ for (const [rowId, e] of rows) {
   }
   for (const m of organisationPlan("ax3", e, ax3.entries).members) {
     check(`${rowId} keeps ${m.id} as the row spells them`, m.hidden, spelled.get(m.id) ?? false);
+  }
+}
+
+/* AX1 and AX5 name creatures too: the book's own, or one a room's stat line is the whole of (`lineCreatureOf`). */
+/** @typedef {Record<string, {kind: string, fields: Record<string, unknown>, occupantRefs?: Record<string, string|null>}>} Held */
+for (const code of ["ax1", "ax5"]) {
+  /** @type {unknown} */
+  const cookbook = JSON.parse(readFileSync(join(here, "..", "..", "cookbook", `${code}.json`), "utf8"));
+  const { entries: held } = /** @type {{entries: Held}} */ (cookbook);
+  for (const [id, e] of Object.entries(held).filter(([, row]) => isOrganisationRow(row))) {
+    const plan = /** @type {{members: {id: string}[], aims: object[], relations: {to: string}[]}} */ (organisationPlan(code, e, held));
+    ok(`${id} rosters people and creatures the import makes`, plan.members.every((m) => {
+      const line = lineCreatureOf(m.id);
+      return ["kind.npc", "kind.monsterLegacy"].includes(held[m.id]?.kind) || (line && `occupants.${line.index}.name` in held[line.place].fields && !held[line.place].occupantRefs?.[line.index]);
+    }));
+    ok(`${id} says what it wants and is tied to other bodies of the book`, plan.aims.length > 0 && plan.relations.every((r) => r.to !== id && isOrganisationRow(held[r.to])));
   }
 }
 

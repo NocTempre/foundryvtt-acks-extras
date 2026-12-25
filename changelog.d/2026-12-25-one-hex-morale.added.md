@@ -1,0 +1,1 @@
+- **Morale shows what the people's level does** (Actors tab → a domain → Month → Morale): bandits, levies, recruitment, vassals' loyalty and spies. Bandits count as an army in the land, and may bring a challenger, when the month is run (RR 350-351).

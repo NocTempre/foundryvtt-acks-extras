@@ -38,6 +38,7 @@ import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic
 import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
+import { bindFormulaList } from "../magic/formula-list.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, xpBar, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
@@ -919,6 +920,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       ["overrides", () => this.#markOverriddenInputs()],
       ["runRows", () => bindItemRunRows(this.element)],
       ["disguise", () => bindDisguiseSection(this)],
+      ["formulas", () => { bindFormulaList(this); }],
     ]);
   }
 

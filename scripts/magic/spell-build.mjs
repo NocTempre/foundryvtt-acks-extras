@@ -8,7 +8,7 @@
  * A second press writes what the rows do at the cast (`spell-pieces.mjs`) as
  * the spell's own effect rows and shape, each still edited where it always was.
  */
-import { MODULE_ID, FLAG_SPELL, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, FLAG_SPELL, LANG_PREFIX, SPELL_TYPE } from "./constants.mjs";
 import { magicSets, refuseUnloaded } from "./rules.mjs";
 import { BUILD_PARTS, levelOfPoints, priceBuild } from "./spell-cost.mjs";
 import { PIECES, WRITTEN, applyBuild, composeSpell, limitsPage, offLimits, ownRows, piecesOf, variantsOf } from "./spell-pieces.mjs";
@@ -16,6 +16,7 @@ import SpellExtras from "./spell-extras.mjs";
 import { effectRowView } from "./describe.mjs";
 import { coreFieldsFrom, splitList } from "./spell-logic.mjs";
 import { CONDITION_KEYS, DAMAGE_TYPES, choicesOf } from "../lib/vocab.mjs";
+import { MONSTER_TYPES } from "../monsters/config.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { optTable } from "../lib/tables.mjs";
@@ -37,17 +38,39 @@ const BUILD_PATH = `flags.${MODULE_ID}.${FLAG_SPELL}.build`;
 
 const CONDITIONS = () => /** @type {Record<string, string>} */ (choicesOf(CONDITION_KEYS));
 /**
- * What a kind of piece names, as the module's own list of it; an element is typed, as the spell's are.
- * @type {Record<string, () => Record<string, string>>}
+ * Every way to choose so many of a list.
+ * @param {string[]} list
+ * @param {number} count
+ * @returns {string[][]}
  */
-const KINDS = { damage: () => /** @type {Record<string, string>} */ (choicesOf(DAMAGE_TYPES)), condition: CONDITIONS, filter: () => vocabChoices("targetFilter") };
-/** The creature a build row names, by its imported id or its uuid. */
-const creatureOf = (/** @type {string} */ ref) => /** @type {{uuid: string, name: string} | null} */ (/** @type {unknown} */ (ref ? (cookbookRow("Actor", ref) ?? fromUuidSync(/** @type {never} */ (ref), { strict: false })) : null));
+const chosenOf = (list, count) => (count < 1 ? [[]] : list.flatMap((one, i) => chosenOf(list.slice(i + 1), count - 1).map((rest) => [one, ...rest])));
+/** Each set of so many saving throws, as one choice. */
+function saveSets(/** @type {string} */ numbers) {
+  const { none: _none, ...saves } = vocabChoices("saveCategory");
+  const [count = ""] = splitList(numbers);
+  return Object.fromEntries(chosenOf(Object.keys(saves), Number(count) || 1).map((set) => [set.join(", "), set.map((key) => saves[key]).join(", ")]));
+}
+/**
+ * What a kind of piece names, as the module's own list of it; an element is typed, as the spell's are.
+ * @type {Record<string, (numbers: string) => Record<string, string>>}
+ */
+const KINDS = { save: saveSets, spellType: () => vocabChoices("spellType"), creatureType: () => /** @type {Record<string, string>} */ (choicesOf(MONSTER_TYPES)), damage: () => /** @type {Record<string, string>} */ (choicesOf(DAMAGE_TYPES)), condition: CONDITIONS, filter: () => vocabChoices("targetFilter") };
+/**
+ * The kinds that are documents: what each sits in a socket as, and what its socket takes.
+ * @type {Record<string, {type: string, legend: string, refusal: string, takes: (doc: {documentName?: string, type?: string}) => boolean}>}
+ */
+const HELD = {
+  creature: { type: "Actor", legend: "kind.creature", refusal: "creatureRefused", takes: ({ documentName }) => documentName === "Actor" },
+  spell: { type: "Item", legend: "kind.spell", refusal: "spellRefused", takes: ({ documentName, type }) => documentName === "Item" && type === SPELL_TYPE },
+};
+/** The document a build row names, by its imported id or its uuid. */
+const heldBy = (/** @type {string} */ ref, type = "Actor") => /** @type {{uuid: string, name: string} | null} */ (/** @type {unknown} */ (ref ? (cookbookRow(type, ref) ?? fromUuidSync(/** @type {never} */ (ref), { strict: false })) : null));
 const choiceLabel = (/** @type {() => Record<string, string>} */ choices, /** @type {string} */ key) => choices()[key] ?? key;
 
 /** @typedef {import("./spell-cost.mjs").BuildPart} BuildPart */
 /** @typedef {import("./spell-cost.mjs").BuildRow} BuildRow */
 /** @typedef {import("./spell-cost.mjs").SpellBuild} SpellBuild */
+/** @typedef {import("./spell-pieces.mjs").Piece} Piece */
 /** @typedef {{label?: string, baseCost?: string, factor?: string, baseCostFigure?: number | null, baseCostTimes?: boolean, factorFigure?: number | null, spellBuildPoints?: number | null, piece?: string, numbers?: string, kind?: string}} ChartRow */
 /** @typedef {{id: string, label: string, figure: number | null, times: boolean, group: string, piece: string, numbers: string, kind: string}} ChartOption */
 /** @typedef {{lists?: {level?: number | null}[], build: SpellBuild}} SpellData */
@@ -75,7 +98,7 @@ function pointsPerLevel() {
 function variantLabel(/** @type {string} */ of) {
   if (Object.hasOwn(PIECES, of)) return loc(`piece.${of}`);
   if (Object.hasOwn(TARGET_FILTERS, of)) return vocabLabel("targetFilter", of);
-  return Object.hasOwn(CONDITION_KEYS, of) ? choiceLabel(CONDITIONS, of) : (creatureOf(of)?.name ?? of);
+  return Object.hasOwn(CONDITION_KEYS, of) ? choiceLabel(CONDITIONS, of) : (heldBy(of)?.name ?? of);
 }
 
 /**
@@ -97,8 +120,10 @@ function chartOptions(school, part) {
       continue;
     }
     const priced = { figure: (effect ? row.baseCostFigure : row.factorFigure) ?? null, times: !effect || row.baseCostTimes === true, group };
+    // A cost of so many for each level of a spell has no figure until the spell is named, so what it prints is the piece's number.
+    const each = PIECES[row.piece ?? ""]?.kind === "spell" ? { numbers: /[\d.]+/u.exec(printed)?.[0] ?? "" } : {};
     // A row that offers one of several pieces, dice, conditions or creatures is a choice for each.
-    for (const [i, { of, ...does }] of variantsOf(row).entries()) options.push({ ...priced, ...does, id: i ? `${id}:${i}` : id, label: of ? loc("variant", { label, of: variantLabel(of) }) : label });
+    for (const [i, { of, ...does }] of variantsOf(row).entries()) options.push({ ...priced, ...does, ...each, id: i ? `${id}:${i}` : id, label: of ? loc("variant", { label, of: variantLabel(of) }) : label });
   }
   return options;
 }
@@ -131,7 +156,13 @@ function grouped(options) {
 
 /** The id an import stamped on a document, "" for one made by hand. */
 const importedId = (/** @type {unknown} */ doc) => (doc ? cookbookId(/** @type {never} */ (doc)) : "");
-const creatureKey = (/** @type {string} */ key) => `creature-${key}`;
+const heldKey = (/** @type {string} */ key) => `held-${key}`;
+/** A row priced by the level of the spell it names (JJ p. 356), once that is known. */
+const pricedBy = (/** @type {BuildRow} */ { piece, numbers, figure }, /** @type {unknown} */ doc) => {
+  const level = numOrNull(/** @type {{system?: {lvl?: number}}} */ (doc)?.system?.lvl);
+  const each = numOrNull(splitList(numbers)[0]);
+  return PIECES[piece]?.kind === "spell" && level !== null && each !== null ? level * each : figure;
+};
 
 /**
  * The socket of each part's chart, by part; a part whose chart was not imported has none.
@@ -145,7 +176,7 @@ function chartSockets(sheet) {
 }
 
 /**
- * Wire the tab's sockets: each part's chart, and the creature of each row that animates one.
+ * Wire the tab's sockets: each part's chart, and the document of each row that names one.
  * @param {BuildSheet} sheet
  * @param {HTMLElement} element
  */
@@ -153,13 +184,15 @@ function bindBuild(sheet, element) {
   /** @type {Record<string, import("../lib/document-socket.mjs").Socket>} */
   const sockets = {};
   for (const { view, socket } of chartSockets(sheet).values()) sockets[view.key] = socket;
-  for (const { key } of dataOf(sheet.item).build.rows) {
-    sockets[creatureKey(key)] = {
-      takes: ({ documentName }) => documentName === "Actor",
-      refusal: loc("creatureRefused"),
+  for (const { key, piece } of dataOf(sheet.item).build.rows) {
+    const held = HELD[PIECES[piece]?.kind ?? ""];
+    if (!held) continue;
+    sockets[heldKey(key)] = {
+      takes: held.takes,
+      refusal: loc(held.refusal),
       write: async (uuid, doc) => {
         await sheet.submit();
-        await writeRows(sheet.item, (rows) => rows.map((row) => (row.key === key ? { ...row, kind: importedId(doc) || uuid } : row)));
+        await writeRows(sheet.item, (rows) => rows.map((row) => (row.key === key ? { ...row, kind: importedId(doc) || uuid, figure: pricedBy(row, doc) } : row)));
       },
     };
   }
@@ -171,10 +204,11 @@ function bindBuild(sheet, element) {
  * @param {BuildRow} row
  * @param {boolean} editable
  */
-function pieceView({ key, part, piece, kind }, editable) {
+function pieceView({ key, part, piece, numbers, kind }, editable) {
   const names = piecesOf(part);
   const read = names.includes(piece) ? PIECES[piece] : undefined;
-  const known = KINDS[read?.kind ?? ""]?.() ?? null;
+  const known = KINDS[read?.kind ?? ""]?.(numbers) ?? null;
+  const held = HELD[read?.kind ?? ""];
   const kinds = known && kind && !Object.hasOwn(known, kind) ? { ...known, [kind]: splitList(kind).map((/** @type {string} */ one) => choiceLabel(() => known, one)).join(", ") } : known;
   return {
     pieces: Object.fromEntries(names.map((name) => [name, loc(`piece.${name}`)])),
@@ -183,8 +217,8 @@ function pieceView({ key, part, piece, kind }, editable) {
     asksNumbers: Boolean(read?.numbers.length),
     numberNames: (read?.numbers ?? []).map((name) => loc(`number.${name}`)).join(", "),
     kindLabel: read?.kind ? loc(`kind.${read.kind}`) : "",
-    // A creature is a document, so it sits in a socket of its own.
-    creature: read?.kind === "creature" ? socketView({ key: creatureKey(key), legend: loc("kind.creature"), uuid: kind && (creatureOf(kind)?.uuid ?? kind), editable }) : null,
+    // A document sits in a socket of its own.
+    held: held ? socketView({ key: heldKey(key), legend: loc(held.legend), uuid: kind && (heldBy(kind, held.type)?.uuid ?? kind), editable }) : null,
     kinds,
   };
 }
@@ -233,16 +267,17 @@ async function writeRows(item, change) {
 }
 
 /**
- * The dice and the bonus a level of an imported spell's row, for a piece whose chart prints neither; blank where the spell is not imported.
- * @param {{id: string, key: string} | undefined} like
- * @returns {Promise<string>}
+ * The dice, the bonus a level and the damage types of an imported spell's row, for a piece whose chart leaves any of them out; blank where the spell is not imported.
+ * @param {Piece["like"]} like
+ * @returns {Promise<{numbers: string, kind: string}>}
  */
-async function likeNumbers(like) {
+async function likeRow(like) {
   const spell = like && (await byCookbookIdAsync("Item", like.id));
-  if (!spell) return "";
+  if (!spell) return { numbers: "", kind: "" };
   const { effects = [] } = /** @type {import("./spell-pieces.mjs").SpellFlag} */ (/** @type {unknown} */ (dataOf(spell)));
-  const row = /** @type {{roll?: string, rollBonus?: {per?: number | null}} | undefined} */ (effects.find(({ key }) => key === like.key));
-  return row?.roll ? [row.roll, row.rollBonus?.per ?? ""].join(", ") : "";
+  if (!like.key) return { numbers: "", kind: [...new Set(effects.flatMap(({ damage }) => (Array.isArray(damage) ? damage.map(String) : [])))].join(", ") };
+  const row = /** @type {{roll?: string, rollBonus?: {per?: number | null}, value?: {flat?: number | null}, damage?: Iterable<string>} | undefined} */ (effects.find(({ key }) => key === like.key));
+  return { numbers: row?.roll ? [row.roll, row.rollBonus?.per ?? ""].join(", ") : String(row?.value?.flat ?? ""), kind: [...(row?.damage ?? [])].join(", ") };
 }
 
 /** The choice a row typed by hand starts from. */
@@ -264,7 +299,8 @@ async function addRow(sheet, target) {
   // An effect's modifier works on the effect chosen before it, each being priced apart (JJ p. 341).
   const before = part === "effect" && times ? dataOf(sheet.item).build.rows.findLast((row) => row.part === "effect" && !row.times)?.key : "";
   const { label, figure, piece, numbers, kind } = option ?? BLANK_CHOICE;
-  const row = { key: foundry.utils.randomID(), part, label, figure, times, to: before ?? "", piece, numbers: numbers === "" ? await likeNumbers(PIECES[piece]?.like) : numbers, kind };
+  const like = await likeRow(PIECES[piece]?.like);
+  const row = { key: foundry.utils.randomID(), part, label, figure, times, to: before ?? "", piece, numbers: numbers || like.numbers, kind: kind || like.kind };
   await writeRows(sheet.item, (rows) => [...rows, row]);
 }
 

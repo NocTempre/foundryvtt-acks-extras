@@ -21,9 +21,10 @@
  * - The HUD redraws after a press and whenever one of the actor's items changes,
  *   so `active` follows the state the Judge's window wrote.
  */
-import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
+import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { itemRunOf, itemRunUsedUp, litCountOf, useHasBoard } from "./item-run-logic.mjs";
 import { stackCountOf, referredName } from "./item-model.mjs";
+import { stockImgsOf } from "./scene-art.mjs";
 import { elementOf, makeLoc } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -107,20 +108,6 @@ export function itemRunHudControls(items, { owns = (item) => item.isOwner === tr
   return found.sort((a, b) => a.order - b.order).map((entry) => entry.control);
 }
 
-/** @typedef {{getDefaultArtwork?: (data: {type?: string | undefined}) => {img?: string | null} | null | undefined, DEFAULT_ICON?: string | null}} ItemClassArt */
-
-/**
- * The pictures that mean "no picture of its own" for an item: the one the importer mints gear with, the system's default for the item's type and Foundry's.
- * @param {HudItem} item
- * @returns {string[]}
- */
-function stockImgsOf(item) {
-  const klass = /** @type {ItemClassArt} */ (/** @type {unknown} */ (CONFIG.Item.documentClass));
-  /** @type {(string | null | undefined)[]} */
-  const imgs = [MINTED_ITEM_IMG, klass.getDefaultArtwork?.({ type: item.type })?.img, klass.DEFAULT_ICON];
-  return imgs.flatMap((img) => (typeof img === "string" && img !== "" ? [img] : []));
-}
-
 /**
  * The canvas's HUD layer, or undefined while there is no canvas. An actor's items answer `use`,
  * which `patches/item-use.mjs` puts on the item class and the system's types do not list.
@@ -199,7 +186,7 @@ function draw(hud, html) {
   const root = elementOf(html);
   if (!actor || !root) return;
   for (const old of root.querySelectorAll(`.${CONTROL_CLASS}`)) old.remove();
-  const controls = itemRunHudControls(actor.items, { defaultImgsOf: stockImgsOf });
+  const controls = itemRunHudControls(actor.items, { defaultImgsOf: (item) => stockImgsOf(CONFIG.Item.documentClass, item.type) });
   if (!controls.length) return;
   const column = root.querySelector(".col.right") ?? root;
   for (const control of controls) column.appendChild(buildButton(hud, actor, control));

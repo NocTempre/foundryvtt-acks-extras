@@ -396,12 +396,13 @@ export async function readGroup(domain, row) {
  * @param {Encounter} row
  * @returns {Part[]}
  */
-export function reactionOf({ system }, row) {
+export function reactionOf(domain, row) {
+  const { system } = domain;
   const { adjustments, figures } = tablesNow();
   const ruler = /** @type {Actor.Stored | null} */ (docOf(system.rulerUuid));
   const { garrisonBr } = system.incursions;
   return reactionParts({
-    morale: system.morale.current ?? system.morale.base ?? 0,
+    morale: domainMonth(domain).before,
     alignment: system.alignment || (actorAlignment(ruler) ?? ""),
     theirs: row.alignment,
     outmatched: row.br !== null && garrisonBr !== null && row.br > garrisonBr,
@@ -576,7 +577,7 @@ export async function pillage(domain, row, said = {}) {
   const flight = flightOf(domain, families - spoils.lost, strongholdValueOf(left).total, said["fled"]);
   const { update, places } = familiesAfter(domain, { peasants: spoils.lost + flight.fled, urban: spoils.lostUrban });
   const morale = await shakenMorale(domain, said.morale ?? 0 - (plunder.moralePenalty ?? 0), throwOne);
-  await domain.update(/** @type {never} */ ({ ...update, "system.structures": left, ...(morale.after === null ? {} : { "system.morale.current": morale.after }) }));
+  await domain.update(/** @type {never} */ ({ ...update, "system.structures": left, ...(morale.after === null ? {} : { "system.morale.current": morale.after - morale.drift }) }));
   for (const { place, families: stay } of places) await place.update(/** @type {never} */ ({ "system.market.urbanFamilies": stay }));
   const line = (/** @type {string} */ key, /** @type {number} */ value, /** @type {string} */ how = "") => ({ name: loc(`spoils.${key}`), detail: how, total: gpText(value) });
   const thrown = (/** @type {string} */ key, /** @type {string | undefined} */ formula) => loc("card.face", { formula: shown(formula), face: String(faces[key] ?? 0) });
@@ -600,14 +601,14 @@ export async function pillage(domain, row, said = {}) {
  * @param {DomainActor} domain
  * @param {number} penalty
  * @param {(formula: string) => Promise<number>} throwOne
- * @returns {Promise<{after: number | null, line: string}>}
+ * @returns {Promise<{after: number | null, drift: number, line: string}>}
  */
 async function shakenMorale(domain, penalty, throwOne) {
-  const { modifiers, before, base, repressed, tables } = domainMonth(domain);
+  const { modifiers, before, drift, base, repressed, tables } = domainMonth(domain);
   const natural = tables["moraleRoll"] ? await throwOne("2d6") : null;
-  if (natural === null) return { after: null, line: loc("card.noMorale") };
+  if (natural === null) return { after: null, drift, line: loc("card.noMorale") };
   // The raid's own penalty stands in for the month's mark that it was pillaged.
   const modifier = penalty + modifiers.filter((part) => part.key !== "pillaged").reduce((n, part) => n + part.value, 0);
   const after = moraleAfter({ natural, modifier, current: before, base, repressed, tables });
-  return { after, line: loc("card.morale", { natural: String(natural), modifier: signed(modifier), before: signed(before), after: signed(after ?? before) }) };
+  return { after, drift, line: loc("card.morale", { natural: String(natural), modifier: signed(modifier), before: signed(before), after: signed(after ?? before) }) };
 }

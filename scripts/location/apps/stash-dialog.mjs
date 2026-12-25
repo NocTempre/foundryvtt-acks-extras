@@ -135,7 +135,7 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
   const chooser
     = characters.length > 1
       ? `<div class="acks-location-pick-actor"><label>${loc("storage.fromCharacter")}
-           <select name="source">${characters.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select>
+           <select name="source">${characters.map((/** @type {{id: string, uuid: string, name: string}} */ c) => `<option value="${c.id}" data-uuid="${c.uuid}">${esc(c.name)}</option>`).join("")}</select>
          </label></div>`
       : "";
   const payLines = paying

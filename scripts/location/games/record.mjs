@@ -1,14 +1,16 @@
 // @ts-check
+/* global CONFIG */
 /**
- * A fighter's record in the ring: contests won and lost, and the nickname the
- * crowd knows it by. It is kept on the fighter's own actor, so it follows from
+ * A fighter's record in the ring: contests won and lost, the nickname the
+ * crowd knows it by, and whether that is meant well. It is kept on the fighter's own actor, so it follows from
  * one place's games to another's.
  */
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { automationOn } from "../../lib/automations.mjs";
 import { docOf, makeLoc, toNum } from "../../lib/util.mjs";
+import { SIDES, membersOf } from "./logic.mjs";
 
-/** @typedef {{won: number, lost: number, nickname: string}} RingRecord */
+/** @typedef {{won: number, lost: number, nickname: string, repute: string}} RingRecord `repute` is "good", "bad" or "" */
 /** @typedef {import("./fields.mjs").Bout} Bout */
 
 const FLAG = "ringRecord";
@@ -22,8 +24,8 @@ const loc = makeLoc(GAMES_PREFIX);
  */
 export function recordOf(actor) {
   const flags = /** @type {Record<string, Record<string, Partial<RingRecord>> | undefined>} */ (actor?.flags ?? {});
-  const { won, lost, nickname = "" } = flags[MODULE_ID]?.[FLAG] ?? {};
-  return { won: toNum(won), lost: toNum(lost), nickname };
+  const { won, lost, nickname = "", repute = "" } = flags[MODULE_ID]?.[FLAG] ?? {};
+  return { won: toNum(won), lost: toNum(lost), nickname, repute };
 }
 
 /**
@@ -70,6 +72,20 @@ export async function countFight(uuid, won) {
  */
 export async function countBout({ a, b, winner }) {
   if (!b.name) return;
-  await countFight(a.uuid, winner === "a");
-  await countFight(b.uuid, winner === "b");
+  for (const side of SIDES) for (const uuid of membersOf({ a, b }[side])) await countFight(uuid, winner === side);
 }
+
+const deathMark = () => CONFIG.specialStatusEffects.DEFEATED || "dead";
+
+/**
+ * Whether a fighter's actor is marked slain.
+ * @param {string} uuid
+ */
+export const isFallen = (uuid) => fighterAt(uuid)?.statuses.has(deathMark()) === true;
+
+/**
+ * Mark a fighter's actor as slain, or take the mark off again.
+ * @param {Actor.Stored} actor
+ * @param {boolean} [active]
+ */
+export const markFallen = (actor, active = true) => actor.toggleStatusEffect(deathMark(), { active, overlay: true });

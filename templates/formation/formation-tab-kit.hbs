@@ -56,7 +56,7 @@
       </select>
       <select data-pick="lightBearer" aria-label="{{localize 'ACKS-FORMATION.app.lightBearerLabel'}}" data-tooltip="">
         {{#each bearerOptions}}
-        <option value="{{this.id}}">{{this.name}}</option>
+        <option value="{{this.id}}" data-uuid="{{this.uuid}}">{{this.name}}</option>
         {{/each}}
       </select>
       <button type="button" data-action="addLight"{{#unless isGM}} data-tooltip="{{localize 'ACKS-FORMATION.app.lightAskTip'}}"{{/unless}}>
@@ -107,7 +107,7 @@
       <input type="number" data-pick="spellTurns" min="1" aria-label="{{localize 'ACKS-FORMATION.app.spellTurnsLabel'}}" placeholder="{{localize 'ACKS-FORMATION.app.spellTurns'}}" />
       <select data-pick="spellCaster" aria-label="{{localize 'ACKS-FORMATION.app.spellCasterLabel'}}" data-tooltip="">
         {{#each spellCasters}}
-        <option value="{{this.id}}">{{this.name}}</option>
+        <option value="{{this.id}}" data-uuid="{{this.uuid}}">{{this.name}}</option>
         {{/each}}
       </select>
       <button type="button" data-action="addSpell" data-tooltip="{{localize 'ACKS-FORMATION.app.trackSpellHint'}}">

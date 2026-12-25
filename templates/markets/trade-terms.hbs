@@ -1,23 +1,22 @@
-{{!-- The figures a hand may type over in the Buy and Sell windows (`apps/terms-fields.mjs`). --}}
-{{#if terms.editable}}
-<div class="form-group">
-  <label>{{localize "ACKS-MARKETS.terms.unit"}}</label>
-  <input type="number" name="unitGp" value="{{terms.unitGp}}" min="0" step="any" data-tooltip="{{terms.unitTip}}">
-</div>
-{{/if}}
+{{!-- The Judge's figures for the merchant in the Buy and Sell windows (`apps/terms-fields.mjs`). --}}
 {{#if isGM}}
-<div class="form-group">
-  <label>{{localize "ACKS-MARKETS.purchase.merchantRanks"}}</label>
-  <input type="number" name="merchantRanks" value="0" min="0" max="3" step="1">
-</div>
-<div class="form-group">
-  <label>{{localize "ACKS-MARKETS.purchase.merchantCha"}}</label>
-  <input type="number" name="merchantCha" value="" min="-3" max="3" step="1" data-tooltip="ACKS-MARKETS.purchase.merchantChaCite">
+<div class="acks-extras-frame__rule">
+  <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.terms.header"}}</span>
 </div>
 <p class="hint">{{localize "ACKS-MARKETS.purchase.merchantHint"}}</p>
-<div class="form-group">
-  <label>{{localize "ACKS-MARKETS.terms.bargain"}}</label>
-  <input type="number" name="bargainBy" value="{{terms.bargainBy}}" step="1" data-tooltip="ACKS-MARKETS.terms.bargainTip">
+<div class="acks-extras-markets-terms is-even">
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.purchase.merchantRanks"}}</label>
+    <input type="number" name="merchantRanks" value="0" min="0" max="3" step="1">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.purchase.merchantCha"}}</label>
+    <input type="number" name="merchantCha" value="" min="-3" max="3" step="1" data-tooltip="ACKS-MARKETS.purchase.merchantChaCite">
+  </div>
+  <div class="form-group">
+    <label>{{localize "ACKS-MARKETS.terms.bargain"}}</label>
+    <input type="number" name="bargainBy" value="{{terms.bargainBy}}" step="1" data-tooltip="ACKS-MARKETS.terms.bargainTip">
+  </div>
 </div>
 <label class="checkbox"><input type="checkbox" name="keepBargain"> {{localize "ACKS-MARKETS.terms.keep"}}</label>
 {{/if}}

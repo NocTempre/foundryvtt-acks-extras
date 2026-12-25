@@ -1,8 +1,8 @@
 {{!-- One side of the ledger: the named lines, each a rate per family and a
       flat figure for peasants and for settlements, then the other lines.
-      Context: {title, lines, others, othersArray, lock, canEdit}. --}}
+      Tribute,
+      duties and the total follow them. Context: {lines, others, othersArray, lock, canEdit, revenue}. --}}
 <div class="acks-extras-domain-sheet__block">
-  <h3 class="acks-extras-domain-sheet__block-title">{{localize title}}</h3>
   <table class="acks-table acks-extras-domain-table acks-extras-domain-lines">
     <thead>
       <tr>
@@ -19,38 +19,68 @@
       {{#each lines}}
       <tr class="{{#unless amount.set}}is-unset{{/unless}}">
         <td>{{label}}</td>
-        <td class="acks-nums"><input type="number" step="any" name="{{path}}.peasantPer" value="{{line.peasantPer}}" {{@root.lock}}
-                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantPer'}}" /></td>
-        <td class="acks-nums"><input type="number" step="any" name="{{path}}.urbanPer" value="{{line.urbanPer}}" {{@root.lock}}
-                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanPer'}}" /></td>
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.peasantPer" value="{{line.peasantPer}}" placeholder="{{amount.rates.peasant}}" {{@root.lock}}
+                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantPer'}}"></td>
+        <td class="acks-nums"><input type="number" step="any" name="{{path}}.urbanPer" value="{{line.urbanPer}}" placeholder="{{amount.rates.urban}}" {{@root.lock}}
+                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanPer'}}"></td>
         <td class="acks-nums"><input type="number" step="any" name="{{path}}.peasantGp" value="{{line.peasantGp}}" {{@root.lock}}
-                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantGp'}}" /></td>
+                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.peasantGp'}}"></td>
         <td class="acks-nums"><input type="number" step="any" name="{{path}}.urbanGp" value="{{line.urbanGp}}" {{@root.lock}}
-                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanGp'}}" /></td>
+                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.urbanGp'}}"></td>
         <td class="acks-nums">
           <span data-tooltip="{{#if amount.worked}}ACKS-DOMAINS.tip.lineWorked{{else}}ACKS-DOMAINS.tip.line{{/if}}">{{totalShown}}</span>
           {{#if amount.unknown}}<i class="fa-solid fa-circle-question" data-tooltip="{{localize 'ACKS-DOMAINS.hint.unknownFamilies'}}"></i>{{/if}}
         </td>
         <td><input type="text" name="{{path}}.note" value="{{line.note}}" {{@root.lock}}
-                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.note'}}" /></td>
+                   aria-label="{{label}}: {{localize 'ACKS-DOMAINS.field.note'}}"></td>
       </tr>
       {{/each}}
       {{#each others}}
       <tr>
         <td colspan="5">
-          <input type="hidden" name="system.{{../othersArray}}.{{index}}.id" value="{{id}}" />
+          <input type="hidden" name="system.{{../othersArray}}.{{index}}.id" value="{{id}}">
           <input type="text" name="system.{{../othersArray}}.{{index}}.label" value="{{label}}" {{@root.lock}}
-                 aria-label="{{localize 'ACKS-DOMAINS.field.line'}}" placeholder="{{localize 'ACKS-DOMAINS.sheet.otherLine'}}" />
+                 aria-label="{{localize 'ACKS-DOMAINS.field.line'}}" placeholder="{{localize 'ACKS-DOMAINS.sheet.otherLine'}}">
         </td>
         <td class="acks-nums">
           <input type="number" step="any" name="system.{{../othersArray}}.{{index}}.gp" value="{{gp}}" {{@root.lock}}
-                 aria-label="{{localize 'ACKS-DOMAINS.field.gp'}}" />
+                 aria-label="{{localize 'ACKS-DOMAINS.field.gp'}}">
         </td>
         <td class="row-actions">
           {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="{{../othersArray}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
         </td>
       </tr>
       {{/each}}
+      {{#if revenue}}
+      <tr>
+        <td colspan="5">{{localize "ACKS-DOMAINS.field.tributeIn"}}</td>
+        <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.tributeIn">{{@root.ledger.tributeIn.shown}}{{#if @root.ledger.tributeIn.unknown}}+{{/if}}</td>
+        <td class="acks-extras-domain-hint">{{@root.month.tributeLost}}</td>
+      </tr>
+      {{#if @root.ledger.banditsShown}}
+      <tr><td colspan="5">{{localize "ACKS-DOMAINS.month.figure.bandits"}}</td><td class="acks-nums">{{@root.ledger.banditsShown}}</td><td class="acks-extras-domain-hint" data-cited="{{@root.month.banditsCite}}">{{@root.month.banditsCite}}</td></tr>
+      {{/if}}
+      <tr class="acks-extras-domain-total">
+        <td colspan="5">{{localize "ACKS-DOMAINS.field.totalRevenue"}}</td><td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.revenue">{{@root.ledger.revenueShown}}</td><td></td>
+      </tr>
+      {{else}}
+      <tr>
+        <td colspan="5">{{localize "ACKS-DOMAINS.field.tributeOut"}}</td>
+        <td class="acks-nums">
+          {{#if @root.ledger.tributeOwed}}
+          <input type="number" min="0" step="any" name="system.tributeGp" value="{{@root.system.tributeGp}}" placeholder="{{@root.month.tributeWorked}}" {{@root.lock}}
+                 aria-label="{{localize 'ACKS-DOMAINS.field.tributeOut'}}">
+          {{else}}—{{/if}}
+        </td>
+        <td class="acks-extras-domain-hint">{{#unless @root.ledger.tributeOwed}}{{localize "ACKS-DOMAINS.hint.noLiege"}}{{/unless}}</td>
+      </tr>
+      {{#each @root.month.duties}}
+      <tr><td colspan="5">{{localize "ACKS-DOMAINS.field.duty"}}: {{label}}</td><td class="acks-nums">{{gp}}</td><td class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.duty"}}</td></tr>
+      {{/each}}
+      <tr class="acks-extras-domain-total">
+        <td colspan="5">{{localize "ACKS-DOMAINS.field.totalExpenses"}}</td><td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.expenses">{{@root.ledger.expensesShown}}</td><td></td>
+      </tr>
+      {{/if}}
     </tbody>
   </table>
   <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.lines"}}</p>

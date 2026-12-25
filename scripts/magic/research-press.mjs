@@ -3,17 +3,18 @@
  * A magic research throw made for something other than a project: attuning to a
  * dungeon, blessing a domain's fields, consecrating its ruler (RR 387, 422). It
  * reads what a project's throw reads: the ladder's target for the caster's
- * level, the Intellect bonus, the failing band and the caster's saved change.
+ * level, the Intellect bonus, what the caster's own abilities add, the failing band and the caster's saved change.
  */
 import { signed } from "../lib/frame-model.mjs";
 import { askThrow, asksBoard, editedThrow } from "../lib/throw-dialog.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
-import { failBandOf } from "./research-outcome-live.mjs";
-import { intBonusOf, levelOf } from "./research-project-live.mjs";
+import { failBandOf } from "./research-fail-band.mjs";
+import { aidThrow } from "./research-aids.mjs";
+import { aidsOf, intBonusOf, levelOf } from "./research-people.mjs";
 import { isAutoFail, readResearchTables } from "./research-tables.mjs";
-import { RESEARCH_THROW, savedThrow } from "./research-throw.mjs";
+import { RESEARCH_THROW, aidParts, savedThrow } from "./research-throw.mjs";
 import { SACRIFICE_DIE } from "./sacrifice.mjs";
 
 const PRESS_PREFIX = `${LANG_PREFIX}.press`;
@@ -34,8 +35,9 @@ function factsOf(actor, against) {
   const target = readResearchTables().ladder.rungs.find((rung) => rung.level === level)?.throw ?? null;
   const int = intBonusOf(actor.uuid) ?? 0;
   const penalty = against?.penalty ?? 0;
-  const parts = [loc("level", { n: String(level ?? "—") }), int === 0 ? "" : loc("int", { n: signed(int) }), penalty === 0 ? "" : `${against?.why ?? ""} ${signed(0 - penalty)}`];
-  return { modifier: int - penalty, target, source: parts.filter(Boolean).join(", ") };
+  const aids = aidsOf({ kind: "" }, actor.uuid);
+  const parts = [loc("level", { n: String(level ?? "—") }), int === 0 ? "" : loc("int", { n: signed(int) }), ...aidParts(aids), penalty === 0 ? "" : `${against?.why ?? ""} ${signed(0 - penalty)}`];
+  return { modifier: int + aidThrow(aids) - penalty, target, source: parts.filter(Boolean).join(", ") };
 }
 
 /**

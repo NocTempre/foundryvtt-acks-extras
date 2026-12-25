@@ -7,7 +7,7 @@
  * figures the tests type (a depth, a band) are the tests' own. Every document
  * here is the test's and is swept at its end.
  */
-import { test, expect, live, label, openSheet, stored, blocked, tipPages, tipWords } from "../fixtures.mjs";
+import { tab, test, expect, live, label, openSheet, stored, blocked, tipPages, tipWords } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -54,6 +54,7 @@ test("the level strip says each level's state in words and follows the level on 
   await expect(step(win, "currentBlank", 2)).toHaveAttribute("aria-current", "step");
   await expect(step(win, "filled", 3)).toHaveCount(1);
   await expect(summary(win, 2, 4)).toBeVisible();
+  await tab(win, "effect");
   await win.locator('textarea[name="system.levels.1.text"]').fill("a second line");
   await win.locator('textarea[name="system.levels.1.text"]').blur();
   await stored(judge, trap.uuid, "system.levels.1.text").toBe("a second line");
@@ -91,6 +92,7 @@ test("a pit's damage line carries the world's fall and spike dice with the page 
   await expect(line).toHaveText(/\d/u);
 
   // An unspiked pit names no spikes, and keeps the fall's figure and page.
+  await tab(win, "effect");
   await win.locator('input[name="system.levels.0.spiked"]').uncheck();
   await stored(judge, trap.uuid, "system.levels.0.spiked").toBe(false);
   await expect.poll(async () => (await tip()).length).toBe(2);

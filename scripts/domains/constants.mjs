@@ -45,5 +45,8 @@ export const PEOPLES = Object.freeze(["dwarf", "elf"]);
 /** What a vassal sends its lord in parts. */
 export const ARRIVALS = Object.freeze(["coin", "troops"]);
 
+/** What a ruler can have on the way to join: the domain's own people by kind, and mercenaries found across the realm (RR 427-433). */
+export const LEVIES = Object.freeze(["conscript", "militia", "clanhold", "mercenary"]);
+
 /** What a ruler did about the domain's worship this month; blank is nothing. */
 export const MONTH_RELIGIONS = Object.freeze(["", "introduced", "maintained"]);

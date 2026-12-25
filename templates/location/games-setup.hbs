@@ -1,5 +1,6 @@
-{{!-- The setup of a place's games (scripts/location/apps/games-setup.mjs): a form that saves as it is typed in. --}}
+{{!-- The setup of a place's games (scripts/location/apps/games-setup.mjs): a form that saves as it is typed in, a tab for each part of the job. --}}
 <div>
+  <section class="tab {{tabs.bill.cssClass}}" data-group="primary" data-tab="bill">
   <fieldset>
     <legend>{{localize "ACKS-LOCATION.games.billHead"}}</legend>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.heading"}}</label><div class="form-fields"><input type="text" name="heading" value="{{games.heading}}"></div></div>
@@ -10,6 +11,9 @@
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.leftAt"}}</label><div class="form-fields"><range-picker name="leftAt" min="0" max="100" step="1" value="{{games.leftAt}}"></range-picker></div></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.rightAt"}}</label><div class="form-fields"><range-picker name="rightAt" min="0" max="100" step="1" value="{{games.rightAt}}"></range-picker></div><p class="hint">{{localize "ACKS-LOCATION.games.atHint"}}</p></div>
   </fieldset>
+  </section>
+  <section class="tab {{tabs.day.cssClass}}" data-group="primary" data-tab="day">
+  <div class="acks-extras-frame__cols is-2">
   <fieldset>
     <legend>{{localize "ACKS-LOCATION.games.dayHead"}}</legend>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.count"}}</label><div class="form-fields"><input type="text" name="count" value="{{games.count}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.countHint"}}</p></div>
@@ -29,12 +33,16 @@
     {{> "modules/acks-extras/templates/lib/bucket.hbs" shift}}
     <p class="hint">{{localize "ACKS-LOCATION.games.shiftHint"}}</p>
   </fieldset>
+  </div>
+  </section>
+  <section class="tab {{tabs.lists.cssClass}}" data-group="primary" data-tab="lists">
   {{#each lists}}
   <fieldset data-list="{{id}}">
     <legend>{{name}}</legend>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.listName"}}</label><div class="form-fields"><input type="text" name="lists.{{index}}.name" value="{{name}}"></div></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.share"}}</label><div class="form-fields"><input type="number" min="0" step="1" name="lists.{{index}}.share" value="{{share}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.shareHint"}}</p></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.prize"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="lists.{{index}}.prize" value="{{prize}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.bout.prizeHint"}}</p></div>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.ends"}}</label><div class="form-fields"><select name="lists.{{index}}.ends">{{selectOptions @root.endsChoices selected=ends}}</select></div><p class="hint">{{localize "ACKS-LOCATION.games.endsHint"}}</p></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fighters"}}</label><div class="form-fields"><input type="checkbox" name="lists.{{index}}.fighters"{{#if fighters}} checked{{/if}}></div><p class="hint">{{localize "ACKS-LOCATION.games.fightersHint"}}</p></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.fresh"}}</label><div class="form-fields"><input type="checkbox" name="lists.{{index}}.fresh"{{#if fresh}} checked{{/if}}></div></div>
     {{> "modules/acks-extras/templates/lib/bucket.hbs" socket}}
@@ -59,4 +67,48 @@
   </fieldset>
   {{/each}}
   <div class="section-actions"><button type="button" class="inline-add" data-action="addList"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addList"}}</button></div>
+  </section>
+  <section class="tab {{tabs.crowd.cssClass}}" data-group="primary" data-tab="crowd">
+  <div class="acks-extras-frame__cols is-2">
+    <fieldset>
+      <legend>{{localize "ACKS-LOCATION.games.crowdSays"}}</legend>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" crowd.socket}}
+      {{#if crowd.results.length}}
+      <table class="acks-table acks-table--compact">
+        <thead><tr><th scope="col">{{localize "ACKS-LOCATION.games.result"}}</th><th scope="col">{{localize "ACKS-LOCATION.games.means"}}</th></tr></thead>
+        <tbody>
+          {{#each crowd.results}}
+          <tr><td>{{range}}. {{text}}</td><td><select name="meant.{{at}}" aria-label="{{localize 'ACKS-LOCATION.games.means'}}: {{range}}">{{selectOptions @root.crowd.verdicts selected=verdict}}</select></td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+      <p class="hint">{{localize "ACKS-LOCATION.games.crowdTableHint"}}</p>
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "ACKS-LOCATION.games.crowdMoves"}}</legend>
+      <p class="hint">{{localize "ACKS-LOCATION.games.crowdMovesHint"}}</p>
+      <div class="acks-extras-frame__cols is-2">
+      {{#each crowd.figures}}
+      <div class="form-group stacked"><label>{{label}}</label><div class="form-fields"><input type="number" step="any" name="crowd.{{key}}" value="{{value}}"></div></div>
+      {{/each}}
+      </div>
+    </fieldset>
+  </div>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.xpHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.xpBy"}}</label><div class="form-fields"><select name="xpBy">{{selectOptions xpByChoices selected=games.xpBy}}</select></div><p class="hint">{{localize "ACKS-LOCATION.games.xpByHint"}}</p></div>
+  </fieldset>
+  </section>
+  <section class="tab {{tabs.sponsor.cssClass}}" data-group="primary" data-tab="sponsor">
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.sponsorHead"}}</legend>
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.sponsorOpen"}}</label><div class="form-fields"><input type="checkbox" name="sponsoring.open"{{#if games.sponsoring.open}} checked{{/if}}></div><p class="hint">{{localize "ACKS-LOCATION.games.sponsorOpenHint"}}</p></div>
+    <div class="acks-extras-frame__cols is-2">
+      {{#each sponsorFigures}}
+      <div class="form-group stacked"><label>{{label}}</label><div class="form-fields"><input type="number" step="any" min="0" name="sponsoring.{{key}}" value="{{value}}"></div><p class="hint">{{hint}}</p></div>
+      {{/each}}
+    </div>
+  </fieldset>
+  </section>
 </div>

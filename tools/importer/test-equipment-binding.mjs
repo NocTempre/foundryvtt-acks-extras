@@ -100,7 +100,7 @@ withDays(stamp, 7);
 check("withDays joins the stamp's other figures", stamp.flags[MODULE_ID].cookbook.read.days === 7 && stamp.flags[MODULE_ID].cookbook.read.capacity === 4 && stamp.flags[MODULE_ID].cookbook.id === "x");
 
 // The entry's `statedFigures` give the positions; each figure is read from its span and left out where the span does not hold.
-const { readStatedFigures } = await import("../../scripts/importer/text-spans.mjs");
+const { readStatedFigures, statedFiguresProblems } = await import("../../scripts/importer/text-spans.mjs");
 const span = (text, word, from = 0) => { const i = text.indexOf(word, from); return [i, i + word.length]; };
 const vesselAt = (text, { holds, daily, perDay }) => {
   const head = text.indexOf(holds[0]);
@@ -128,6 +128,13 @@ check("a span over a word that is no figure, or over a figure of nothing, reads 
   && vesselAt("A sack for grain. Holds 40 ounces, a day's drink.", { holds: ["grain", "ounces"], daily: ["40", "ounces"] }) === undefined);
 check("an entry that states no figure, or none that holds over the text, reads nothing",
   Object.keys(readStatedFigures(undefined, plain)).length === 0 && Object.keys(readStatedFigures({ weight: { at: [0, 4], unit: [5, 10] } }, plain)).length === 0);
+const tub = "A tub. A 9-gallon tub weighs a lot.";
+const tubSpans = { holds: { at: span(tub, "9"), unit: span(tub, "gallon") } };
+check("a vessel whose page states no day's need reads what it holds alone", JSON.stringify(readStatedFigures(tubSpans, tub).vessel) === JSON.stringify({ holds: { amount: 9, unit: "gallon" } }));
+check("a count of the day with no day's need is refused", statedFiguresProblems(tubSpans, tub).length === 0 && statedFiguresProblems({ ...tubSpans, perDay: span(tub, "9") }, tub).length === 1);
+const { assembleRation } = await import("../../scripts/importer/transforms/ration.mjs");
+check("a day's ration is weighed in sixths of a stone, a figure not read left out",
+  JSON.stringify(assembleRation({ rationProse: { foodTop: 1, foodUnder: 4, waterTop: 2, waterGallons: 5 } })) === JSON.stringify({ ration: { foodWeight6: 1.5, waterGallons: 5 } }) && Object.keys(assembleRation({})).length === 0);
 const priced = "Price 5gp. It weighs 2 stone and deals 1d6 damage.";
 const own = readStatedFigures({ cost: { gp: span(priced, "5") }, weight: { at: span(priced, "2"), unit: span(priced, "stone") }, damage: span(priced, "1d6") }, priced);
 check("a price, a weight and a damage die each read from their span, the weight in sixths", own.cost === 5 && own.weight6 === 12 && own.damage === "1d6");

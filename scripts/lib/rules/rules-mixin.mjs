@@ -51,6 +51,21 @@ import { isFailed, isOutline, PartWaits } from "./part-waits.mjs";
  * @property {number | undefined} RULES_SETTLE_MS
  */
 
+/**
+ * Make what stands in place of a tab page a tab page too, so a page that waits or failed never shows under another tab.
+ * @param {{tabGroups: Record<string, string | null>, constructor: object}} app
+ * @param {string} partId a page's part has its tab's id
+ * @param {HTMLElement} element
+ */
+function standAsPage(app, partId, element) {
+  const groups = /** @type {{TABS?: Record<string, {tabs: {id: string}[]}>}} */ (app.constructor).TABS ?? {};
+  const group = Object.keys(groups).find((name) => groups[name]?.tabs.some((tab) => tab.id === partId));
+  if (!group) return;
+  Object.assign(element.dataset, { group, tab: partId });
+  element.classList.add("tab");
+  element.classList.toggle("active", app.tabGroups[group] === partId);
+}
+
 /** The element of a window a press is refused inside while the window is busy: the header's controls are not. */
 const CONTENT = ".window-content";
 
@@ -153,10 +168,12 @@ export function RulesMixin(Base) {
        * @param {RulesRenderOptions} options
        */
       this._attachPartListeners = (partId, element, options) => {
-        if (isOutline(element) || isFailed(element)) return;
-        waits.bindNow(() => {
-          _attachPartListeners.call(this, partId, element, options);
-        });
+        if (isOutline(element) || isFailed(element)) standAsPage(this, partId, element);
+        else {
+          waits.bindNow(() => {
+            _attachPartListeners.call(this, partId, element, options);
+          });
+        }
       };
       /**
        * @param {foundry.applications.api.ApplicationV2.RenderContext} context

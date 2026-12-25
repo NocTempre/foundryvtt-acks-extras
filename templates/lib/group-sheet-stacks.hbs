@@ -1,5 +1,5 @@
-{{!-- The group sheet's kit strip, stacks and drop hint as a window part (scripts/lib/apps/group-sheet.mjs). Waits on the wage tables, the kits and the stacks' creature lines; `partNotImported` stands where they did not load. Every selector of its own is scoped under .acks-lib-group-sheet. --}}
-<div class="acks-lib-group-part">
+{{!-- The group sheet's kit strip, stacks and drop hint. Waits on the wage tables, the kits and the stacks' creature lines; `partNotImported` stands where they did not load. --}}
+<section class="tab acks-extras-page {{tabs.stacks.cssClass}}" data-group="primary" data-tab="stacks">
   {{#if partNotImported}}<p class="hint">{{partNotImported}}</p>{{else}}
   {{!-- What a feature says of the whole group's stacks (the group-kits service): a
         line and its press. Drawn for the group's owner. --}}
@@ -164,4 +164,4 @@
     </p>
   {{/if}}
   {{/if}}
-</div>
+</section>

@@ -135,7 +135,7 @@ export async function hijinksView(syndicate, editable) {
     tribute: tribute.length > 0 ? loc(collected ? "tributeDone" : "tributeDue", { gp: gpText(tributeOf(syndicate).gp) }) : "",
     rows: system.hijinks.map((row) => hijinkView(row)),
     arrests: system.arrests.map((row) => arrestView(row)),
-    kindOptions: kinds.map((kind) => ({ value: kind.id, label: kind.name })),
+    kindOptions: kinds.map(({ id, name }) => ({ value: id, label: name })),
     memberOptions: [{ value: UNNAMED, label: loc("crew.unnamed") }, ...people.map((row) => ({ value: row.uuid, label: docOf(row.uuid)?.name ?? row.name }))],
   };
 }

@@ -1,0 +1,42 @@
+// @ts-check
+/**
+ * One region of a book's page as a picture a tool draws, cut from the Judge's
+ * own copy. Empty where the book is not open or the page gives none, so a tool
+ * stands without its picture.
+ */
+import { ctx } from "./state.mjs";
+
+/** @typedef {{page: number, crop?: object | undefined, box?: object, size?: object}} StatedPicture */
+/** @typedef {{sessionDocs?: Map<string, {doc?: object}>, uploadBookPicture?: (doc: object, picture: object) => Promise<{path?: string}>}} Session */
+
+/**
+ * @param {string} bookId
+ * @param {string} tool the tool the picture is for, which its file is named after
+ * @param {StatedPicture} picture
+ * @returns {Promise<string>} the kept file's path
+ */
+export async function bookPicture(bookId, tool, { page, ...place }) {
+  /** @type {unknown} */
+  const held = ctx;
+  const { sessionDocs, uploadBookPicture } = /** @type {Session} */ (held ?? {});
+  const doc = sessionDocs?.get(bookId)?.doc;
+  if (!doc || !uploadBookPicture) return "";
+  const { path } = await uploadBookPicture(doc, { stem: `${bookId}-${tool}-${page}`, page, ...place }).catch(() => ({ path: "" }));
+  return path ?? "";
+}
+
+/** @typedef {{system: {market?: {goods?: {treasureTax?: {picture?: string}}} | null}, update: (data: object) => Promise<unknown>}} MarketPlace */
+
+/**
+ * Give a market that taxes treasure its city's picture, where it holds none.
+ * @param {unknown} bookId
+ * @param {unknown} held the market's place
+ * @param {unknown} profile what its record states, a `treasureTax` picture among it
+ */
+export async function pictureMarket(bookId, held, profile) {
+  const { treasureTax } = /** @type {{treasureTax?: StatedPicture | null}} */ (profile);
+  const place = /** @type {MarketPlace} */ (held);
+  if (!treasureTax || place.system.market?.goods?.treasureTax?.picture) return;
+  const picture = await bookPicture(String(bookId), "market", { page: treasureTax.page, crop: treasureTax.crop });
+  if (picture) await place.update({ "system.market.goods.treasureTax.picture": picture });
+}

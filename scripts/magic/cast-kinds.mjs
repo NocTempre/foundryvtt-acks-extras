@@ -56,6 +56,19 @@ const endsSpells = (row) => row.lasts === "instant" && row.appliesTo !== "self";
 /** A record kind a saving throw governs: a curse or a change of form a creature resists. */
 const savedRecordKind = Object.freeze({ ...recordKind(notSelf), resisted: () => true });
 
+/**
+ * The entry of a kind that helps or moves a creature: a recipient's record with no save, and one on a target whose row says its save avoids it.
+ * One that is over at once has an entry with no record where `sends` says so, since the target may still save against it.
+ * @param {(row: {lasts?: string, appliesTo?: string, saveEffect?: string}) => boolean} [sends]
+ */
+function carryingKind(sends = () => false) {
+  const saves = (/** @type {{appliesTo?: string, saveEffect?: string}} */ row) => row.appliesTo === "target" && row.saveEffect === "negates";
+  return Object.freeze({ ...recordKind((row) => toRecipient(row) || saves(row)), place: (/** @type {Parameters<typeof sends>[0]} */ row) => (sends(row) ? "rowAndLine" : placeOfRecord(row)), resisted: saves });
+}
+
+/** Does this row move a creature at once? */
+const movesNow = (/** @type {{lasts?: string, appliesTo?: string, saveEffect?: string}} */ row) => row.lasts === "instant" && (toRecipient(row) || (row.appliesTo === "target" && row.saveEffect === "negates"));
+
 /** The weapons an actor carries that are not already marked destroyed. */
 export const liveWeapons = (actor) => [...(actor?.items ?? [])].filter((i) => i?.type === "weapon" && !isDestroyed(i));
 
@@ -158,8 +171,9 @@ export const APPLY_KINDS = Object.freeze({
   // Ends the spells standing on a target: a row aimed at one that acts at once opens an entry, and a row that lasts is a record like the others.
   dispel: Object.freeze({ ...recordKind(toRecipient), place: (/** @type {{lasts?: string, appliesTo?: string}} */ row) => (endsSpells(row) ? "row" : placeOfRecord(row)), resisted: () => true }),
   // What a recipient can do or how it moves or sees for as long as the spell lasts: the record names the spell and keeps its clock.
-  capability: recordKind(toRecipient),
-  movement: recordKind(toRecipient),
+  capability: carryingKind(),
+  movement: carryingKind(movesNow),
+  teleport: carryingKind(movesNow),
   sense: recordKind(toRecipient),
   createObject: recordKind(toRecipient),
   wall: recordKind(toRecipient),

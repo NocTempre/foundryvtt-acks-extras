@@ -9,17 +9,18 @@
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import * as gamesRecords from "../transforms/games-records.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
-import { ctx, data, stampForEntry } from "./state.mjs";
+import { bookPicture } from "./book-pictures.mjs";
+import { data, stampForEntry } from "./state.mjs";
 import { createDoc, importedActor, targetFolder } from "./target.mjs";
 
 /** @typedef {import("../../location/games/fields.mjs").Games} Games */
 /** @typedef {import("../../location/games/fields.mjs").GameList} GameList */
 /** @typedef {import("../transforms/games-records.mjs").Cell} Cell */
 /** @typedef {{entry: string, field: string, para: number, word: number}} Said where a passage prints a figure */
-/** @typedef {{page: number, box: object, size: object, at?: number}} Picture */
+/** @typedef {{page: number, box?: object, size?: object, crop?: object, at?: number}} Picture a placed picture by its box and size, or a part of the page as printed by its `crop` */
 /** @typedef {{entry: string, field: string, para: number, name: number[], prize?: number, share?: number}} StatedList a list the prose describes: the words that name it, its prize and how many of a hundred contests are its */
 /** @typedef {{types?: string, tables?: string[], fighters?: {field: string, title: string, group: string}, lists?: StatedList[], volunteers?: boolean, count?: Said, budget?: Said, fix?: Said, visitRoll?: Said, visitAt?: Said, pictures?: Record<string, Picture>}} StatedGames */
-/** @typedef {{cite?: string, games?: StatedGames, bouts?: import("../transforms/games-records.mjs").StatedBout[]}} Row */
+/** @typedef {{cite?: string, games?: StatedGames, unrest?: import("./unrest.mjs").StatedUnrest, bouts?: import("../transforms/games-records.mjs").StatedBout[]}} Row */
 /** @typedef {{uuid: string}} Linked */
 /** @typedef {{system: {games: Games}, update: (data: object) => Promise<unknown>}} Place */
 
@@ -51,6 +52,20 @@ async function read(id) {
 const cellsOf = (fields, name) => /** @type {Cell[]|undefined} */ (foundry.utils.getProperty(fields, name)) ?? [];
 
 /**
+ * The cells the press read of one field of an entry.
+ * @param {string} entry
+ * @param {string} field
+ */
+export const cellsOfEntry = async (entry, field) => cellsOf(await read(entry), field);
+
+/**
+ * The texts of every paragraph of a field.
+ * @param {string} entry
+ * @param {string} field
+ */
+export const passagesOf = async (entry, field) => (await cellsOfEntry(entry, field)).map(({ text }) => text);
+
+/**
  * The text of one paragraph.
  * @param {{entry: string, field: string, para: number}} said
  */
@@ -80,7 +95,7 @@ async function tabled(bookId, { types = "", tables = [] }, tableOf) {
     const { bouts = [] } = rowsOfBook(bookId)[table] ?? {};
     for (const one of bouts.flatMap((bout) => [...(bout.a ?? []), ...(bout.b ?? [])])) if (one.table && !uuids.has(one.table)) uuids.set(one.table, (await tableOf(one.table))?.uuid ?? "");
     const id = ids.get(table) ?? "";
-    lists.push({ id, name: shares[i]?.text ?? "", share: shares[i]?.share ?? 1, prize: null, tableUuid: (await tableOf(table))?.uuid ?? "", fighters: false, fresh: true });
+    lists.push({ id, name: shares[i]?.text ?? "", share: shares[i]?.share ?? 1, prize: null, tableUuid: (await tableOf(table))?.uuid ?? "", fighters: false, fresh: true, ends: "" });
     const known = { listOf: (/** @type {string} */ other) => ids.get(other) ?? "", uuidOf: (/** @type {string} */ other) => uuids.get(other) ?? "" };
     rows.push(...gamesRecords.rowsOf(cellsOf(await read(table), "rows"), bouts, id, known).map((row) => ({ id: foundry.utils.randomID(), ...row })));
   }
@@ -137,7 +152,7 @@ async function described(stated, tableUuid) {
   for (const one of stated) {
     const text = await passage(one);
     const figure = (/** @type {number | undefined} */ at) => (at === undefined ? null : gamesRecords.figureOf(gamesRecords.wordsAt(text, [at])));
-    lists.push({ id: foundry.utils.randomID(), name: gamesRecords.wordsAt(text, one.name), share: figure(one.share), prize: figure(one.prize), tableUuid, fighters: true, fresh: false });
+    lists.push({ id: foundry.utils.randomID(), name: gamesRecords.wordsAt(text, one.name), share: figure(one.share), prize: figure(one.prize), tableUuid, fighters: true, fresh: false, ends: "" });
   }
   // The list with no share printed takes what the others leave.
   const left = Math.max(0, HUNDRED - lists.reduce((sum, { share }) => sum + (share ?? 0), 0));
@@ -169,14 +184,9 @@ async function figuresOf(stated) {
 export async function picturesOf(bookId, pictures, held, stem = "games") {
   /** @type {Record<string, string | number>} */
   const patch = {};
-  /** @type {unknown} */
-  const session = ctx;
-  const { sessionDocs, uploadBookPicture } = /** @type {{sessionDocs?: Map<string, {doc?: object}>, uploadBookPicture?: (doc: object, picture: object) => Promise<{path?: string}>}} */ (session ?? {});
-  const doc = sessionDocs?.get(bookId)?.doc;
-  if (!doc || !uploadBookPicture) return patch;
-  for (const [key, { page, box, size, at = MIDDLE }] of Object.entries(pictures)) {
+  for (const [key, { at = MIDDLE, ...picture }] of Object.entries(pictures)) {
     if (held[key]) continue;
-    const { path } = await uploadBookPicture(doc, { stem: `${bookId}-${stem}-${page}`, page, box, size }).catch(() => ({ path: "" }));
+    const path = await bookPicture(bookId, stem, picture);
     if (!path) continue;
     patch[key] = path;
     if (key === "left" || key === "right") patch[`${key}At`] = at;

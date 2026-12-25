@@ -31,7 +31,7 @@ import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/e
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-import { cutText } from "../../scripts/importer/faction-binding.mjs";
+import { cutText, cutsIn } from "../../scripts/importer/faction-binding.mjs";
 import { statCellProblems, statedFiguresProblems, figureTexts, probeOf, FIGURE_FIELDS, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
@@ -228,10 +228,9 @@ for (const file of bookFiles) {
     if (kind === "kind.organisation") {
       // An organisation is a name read off the page and the paragraph that
       // introduces it; who it seats, holds and rosters is ids, checked by lint.
-      /** @typedef {{field: string, at: [number, number], key: string}} Cut */
-      const { leader, members = [], relations = [], aims = [], senators = [] } = /** @type {{leader?: {title?: Cut}, members?: {title?: Cut, count?: string}[], relations?: {source?: Cut}[], aims?: {text: Cut, when?: Cut}[], senators?: {name: Cut, party: Cut}[]}} */ (organisation);
+      const { members = [] } = /** @type {{members?: {count?: string}[]}} */ (organisation);
       const read = /** @type {Record<string, unknown>} */ (f);
-      const cuts = [leader?.title, ...members.map((m) => m.title), ...relations.map((r) => r.source), ...aims.flatMap((a) => [a.text, a.when]), ...senators.flatMap((s) => [s.name, s.party])].filter(Boolean);
+      const cuts = cutsIn(organisation);
       const lost = cuts.filter((cut) => !cutText({ fields: read }, cut)).length + members.filter((m) => m.count && !Number.isInteger(read[m.count])).length;
       if (!nameOk || !f.name?.title || f.anchor?.ok === false || !words || lost) {
         fail(`descWords=${words} anchor=${f.anchor ? (f.anchor.ok ? "ok" : "MISMATCH") : "none"} cutsLost=${lost}`);

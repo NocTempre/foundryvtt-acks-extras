@@ -250,23 +250,29 @@ export async function promoteVassal(liege, rowId, { label } = {}) {
  * Found a settlement for a domain: a world location with a market, held by
  * the domain at once as a settlement. The seat must own the domain and be
  * allowed to create actors.
- * @param {object} [market] the market to give it; the location model's empty one where omitted
+ * @param {unknown} domain a domain
+ * @param {{name?: string, market?: object | null}} [given] `market` is the market to give it; the location model's empty one where omitted
  * @returns {Promise<{ok: boolean, place?: Actor, reason?: string, other?: Actor}>} `hold`'s refusal where the hold fails
  */
 export async function foundSettlement(domain, { name = "", market = null } = {}) {
+  /** @type {object} */
+  const marketData = market ?? (await import("../location/data/location-data.mjs")).emptyMarket();
+  return foundPlace(/** @type {Actor} */ (domain), { name: name || game.i18n.localize(`${LANG_PREFIX}.sheet.newSettlement`), role: "settlement", img: SETTLEMENT_IMG, system: { market: marketData } });
+}
+
+/**
+ * Make a place and hold it for a domain at once, with the refusals of `foundSettlement`.
+ * @param {Actor} domain
+ * @param {{name: string, role: string, img: string, system?: object}} place
+ * @returns {Promise<{ok: boolean, place?: Actor, reason?: string, other?: Actor}>}
+ */
+export async function foundPlace(domain, { name, role, img, system = {} }) {
   if (!isDomain(domain)) return { ok: false, reason: "notDomain" };
   if (!domain.isOwner) return { ok: false, reason: "notOwner" };
   if (!game.user.can("ACTOR_CREATE")) return { ok: false, reason: "noCreate" };
-  const marketData = market ?? (await import("../location/data/location-data.mjs")).emptyMarket();
-  const place = await Actor.create({
-    name: name || game.i18n.localize(`${LANG_PREFIX}.sheet.newSettlement`),
-    type: LOCATION_TYPE,
-    img: SETTLEMENT_IMG,
-    system: { market: marketData },
-    ...creatorOwns(),
-  });
+  const place = await Actor.create(/** @type {never} */ ({ name, type: LOCATION_TYPE, img, system, ...creatorOwns() }));
   if (!place) return { ok: false, reason: "notCreated" };
-  const held = await hold(domain, place, { role: "settlement" });
+  const held = await hold(domain, place, { role });
   return held.ok ? { ok: true, place } : { ...held, place };
 }
 

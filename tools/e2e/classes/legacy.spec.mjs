@@ -12,12 +12,17 @@
  * at its end; the entries a test records on the Player's ledger are struck by
  * the test, and the start rows a start leaves cannot be struck from any window.
  */
-import { test, expect, live, blocked, label, openSheet, opens, tab, shut, card, coin, stored, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, shut, card, coin, stored, playerIds, tagOf, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
+
 const replaces = { annotation: { type: "replaces", description: "classes-legacy" } };
 const OBSERVER = 2;
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const L = (key, data) => label(`ACKS-CLASSES.legacy.${key}`, data);
 /** An invented amount for a record, an invented purse, an invented estate, and an experience far above any grant. */
 const GP = 1000;
@@ -27,18 +32,21 @@ const PRIOR_XP = 10_000_000;
 const ENTRIES = "flags.acks-extras.legacy.entries";
 const STARTS = "flags.acks-extras.legacy.starts";
 const SEP = "\u{1}";
-/** The start of a card's text before the first figure or name it fills in. */
-const lead = (key, data) => L(key, { xp: SEP, player: SEP, ...data }).split(SEP)[0];
+/** @type {(key: string, data?: Record<string, string | number>) => string} The start of a card's text before the first figure or name it fills in. */
+const lead = (key, data) => L(key, { xp: SEP, player: SEP, ...data }).split(SEP, 1)[0] ?? "";
 
-/** A character with `xp`, owned by the user `owner` (or observed, where `observer`), holding `gp` of gold in one row where it is not null. */
+/**
+ * A character with `xp`, owned by the user `owner` (or observed, where `observer`), holding `gp` of gold in one row where it is not null.
+ * @returns {Promise<Doc>}
+ */
 async function hero(ledger, name, { owner = null, observer = null, base = 0, xp = 0, gp = null } = {}) {
   const ownership = { default: base, ...(owner ? { [owner]: OWNER } : {}), ...(observer ? { [observer]: OBSERVER } : {}) };
-  const actor = await ledger.create("Actor", { name, type: "character", system: { details: { xp: { value: xp } } }, ownership });
+  const actor = /** @type {Doc} */ (await ledger.create("Actor", { name, type: "character", system: { details: { xp: { value: xp } } }, ownership }));
   if (gp !== null) await ledger.create("Item", { name: "Gold", type: "money", system: { coppervalue: 100, quantity: gp } }, { parent: actor.uuid });
   return actor;
 }
 
-/** A character's Legacy window on a seat, opened from the Class tab's chip with the sheet put away. */
+/** @type {(page: Page, actor: Doc) => Promise<Locator>} A character's Legacy window on a seat, opened from the Class tab's chip with the sheet put away. */
 async function legacyWindow(page, actor) {
   const sheet = await openSheet(page, actor.uuid);
   await tab(sheet, "class");
@@ -115,13 +123,13 @@ test("a player starts a successor from the legacy, the grant the window offers i
   const option = asNext.locator(`select[name="prior"] option[value="${dead.uuid}"]`);
   await expect(option).toHaveCount(1);
   // The option's face states the grant: the successor ends holding exactly that.
-  const [head, tail] = L("priorOption", { name: dead.name, xp: PRIOR_XP, grant: SEP }).split(SEP);
-  const shown = (await option.textContent()).trim();
+  const [head = "", tail = ""] = L("priorOption", { name: dead.name, xp: PRIOR_XP, grant: SEP }).split(SEP);
+  const shown = ((await option.textContent()) ?? "").trim();
   expect(shown.startsWith(head) && shown.endsWith(tail)).toBe(true);
   const grant = Number(shown.slice(head.length, shown.length - tail.length));
   expect(grant).toBeGreaterThan(0);
 
-  await asNext.locator('select[name="prior"]').selectOption(dead.uuid);
+  await pickFrom(asNext.locator('select[name="prior"]'), dead.uuid);
   await control(asNext, "start").click();
   await stored(judge, next.uuid, "system.details.xp.value").toBe(grant);
   await stored(judge, `User.${ids.player}`, STARTS).toEqual(expect.arrayContaining([expect.objectContaining({ actorUuid: next.uuid, priorName: dead.name, xp: grant })]));
@@ -141,7 +149,7 @@ test("a funeral and the settling of a will are the Judge's presses: the Player's
 
   // The owner writes the will from the Player's window; the window then draws no funeral and no Settle, over a will that names an heir.
   const asPlayer = await legacyWindow(player, dead);
-  await asPlayer.locator('select[name="heir"]').selectOption(heir.uuid);
+  await pickFrom(asPlayer.locator('select[name="heir"]'), heir.uuid);
   await asPlayer.locator('input[name="estate"]').fill(String(ESTATE));
   await control(asPlayer, "saveWill").click();
   await stored(judge, dead.uuid, "flags.acks-extras.will").toMatchObject({ heirUuid: heir.uuid, heirName: heir.name, estateGp: ESTATE });
@@ -167,7 +175,7 @@ test("a character the Player only observes feeds the Player's ledger, and its Le
   const asJudge = await legacyWindow(judge, foreign);
 
   // The Judge names the Player for it and records a reserve entry on it.
-  await asJudge.locator('select[name="player"]').selectOption(ids.player);
+  await pickFrom(asJudge.locator('select[name="player"]'), String(ids.player));
   await control(asJudge, "setPlayer").click();
   await stored(judge, foreign.uuid, "flags.acks-extras.legacyPlayer").toBe(ids.player);
   await expect(control(asJudge, "record", "reserve")).toBeEnabled();

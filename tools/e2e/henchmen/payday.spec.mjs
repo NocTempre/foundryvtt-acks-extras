@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  */
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, tab, dialog, coin, stored, advanceMonths, shut, sidebarTab } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -75,7 +75,7 @@ test("payday bills the wage typed on the sheet", { annotation: [{ type: "replace
   await tab(beastSheet, "henchman");
   await beastSheet.locator('[data-action="serveAsHenchman"]').click();
   const attach = dialog(judge, label("ACKS-MONSTERS.henchman.servePrompt"));
-  await attach.locator('select[name="managerId"]').selectOption(employer.id);
+  await pickFrom(attach.locator('select[name="managerId"]'), employer.id);
   await attach.getByRole("button", { name: label("ACKS-MONSTERS.henchman.serve") }).click();
   await beastSheet.locator('input[name="system.retainer.wage"]').fill(String(wageMonster));
   await beastSheet.locator('input[name="system.retainer.wage"]').blur();

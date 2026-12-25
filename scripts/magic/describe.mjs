@@ -156,7 +156,7 @@ function rowReading(row, nameOf) {
 
 function readEffect(e, { nameOf } = {}) {
   const kind = label(V.EFFECT_TYPES, e.type);
-  const /** @type {{value?: Parameters<typeof valueText>[0], max?: Parameters<typeof valueText>[0], healKind?: string}} */ figures = e;
+  const /** @type {{value?: Parameters<typeof valueText>[0], max?: Parameters<typeof valueText>[0], hdCap?: Parameters<typeof valueText>[0], healKind?: string}} */ figures = e;
   const n = valueText(figures.value);
   switch (e.type) {
     case "modifier": {
@@ -185,9 +185,10 @@ function readEffect(e, { nameOf } = {}) {
       }
       // `max` is the count's ceiling at the caster level (a level value, read as `value` is).
       const ceiling = valueText(figures.max);
+      const cap = valueText(figures.hdCap);
       return {
         kind,
-        text: `${[vocabLabel("summonFormat", e.summonFormat), e.amount ? `${e.amount}×` : "", ceiling ? `up to ${ceiling}` : "", creature, n ? `${n} HD` : "", vocabLabel("controlKind", e.control)]
+        text: `${[vocabLabel("summonFormat", e.summonFormat), e.amount ? `${e.amount}×` : "", ceiling ? `up to ${ceiling}${e.maxHd ? " HD in all" : ""}` : "", [...(e.vsKinds ?? [])].join(" or "), creature, cap ? `of ${cap} HD at most` : "", n ? `${n} HD` : "", vocabLabel("controlKind", e.control)]
           .filter(Boolean)
           .join(" ")}${qualifier(e)}`,
       };
@@ -204,7 +205,7 @@ function readEffect(e, { nameOf } = {}) {
     case "susceptibility":
       return {
         kind,
-        text: `${subject(e)}${[list(e.damage), list(e.effects), list(e.conditions)].filter(Boolean).join("; ") || "—"}${qualifier(e)}`,
+        text: `${subject(e)}${[list(e.damage), list(e.effects), list(e.conditions)].filter(Boolean).join("; ") || (e.note ? "" : "—")}${qualifier(e)}`,
       };
     case "sense":
       return { kind, text: `${subject(e)}${label(V.SENSE_TYPES, e.sense) || label(V.VISION_TYPES, e.vision)}${e.range ? ` ${e.range}'` : ""}${qualifier(e)}` };
@@ -218,7 +219,7 @@ function readEffect(e, { nameOf } = {}) {
       return { kind, text: `${e.forWhat ? `${e.forWhat} ` : ""}throw ${n}+${qualifier(e)}` };
     case "limitation":
     case "capability":
-      return { kind, text: e.restriction || e.note || e.condition || "—" };
+      return { kind, text: `${e.restriction || e.note || e.condition || "—"}${e.attackKinds?.length ? ` (${list(e.attackKinds)})` : ""}` };
     default: {
       // The tracked-only spell kinds (wall, illusion, teleport, …) read as
       // their kind, their subject, their value, the effects a row holds back

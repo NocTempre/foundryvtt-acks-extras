@@ -23,11 +23,11 @@ monster of your own open:
 
    *The full sheet on the shared frame: the band, the rails, and the tabs.*
 
-3. Open the **Lore → Ecology** tab.
+3. Open the **Lore → Encounters** tab.
 
    ![](../releases/v11.13.0/monsters-count-units.png)
 
-   *The Ecology tab: what is met in each place, each with its noun, count and
+   *The Encounters tab: what is met in each place, each with its noun, count and
    unit.*
 
 The portrait beside the name leads to the full block too. To have one monster
@@ -87,8 +87,9 @@ block is where its body form, carrying load and training live.
 - **Defenses** holds immunities, resistances, susceptibilities, the
   silver flaw, and what the creature casts as. The **Spells** tab is on for any
   creature that carries a spell.
-- **Ecology** holds habitat, number appearing (leave a unit blank when the count
-  is bodies), lair chance and treasure.
+- **Encounters** holds the number appearing (leave a unit blank when the count
+  is bodies) and lair chance. **Life cycle**, **Treasure**, **Training** and
+  **Economy** hold what their names say.
 - **Animal**, on an animal only, holds body form, carrying load and training.
 - **Service** holds core's retainer fields and the manager picker, and while the
   creature serves, the panel a hireling's sheet shows
@@ -234,7 +235,7 @@ An imported creature, and each variant of an imported family, carries a
 **recipe**: the parts a group of it is made of, as the import read them. Every
 change in the recipe editor is written as it is made. A changed part wears a
 yellow edge whose tooltip says what the import read. Without permission to edit
-the document the window only reads. On a monster's full sheet, **Ecology** tab:
+the document the window only reads. On a monster's full sheet, **Encounters** tab:
 
 1. Press **Organisation…**.
 2. Press **Add a part**.
@@ -362,7 +363,7 @@ A group with an employer is a hired unit, paid from the employer's wages
 ([a hired unit](henchmen.md#keep-a-retinue)); the list holds the characters you
 own. With a character of your own in place of Oswin, on the group's sheet:
 
-1. Pick **Oswin** under **Employer**.
+1. Open the **Unit** tab. Pick **Oswin** under **Employer**.
 
 A generated stack's row in a hired unit shows its wage a month for each body, with
 the regular and elite figures and their pages on its tooltip.

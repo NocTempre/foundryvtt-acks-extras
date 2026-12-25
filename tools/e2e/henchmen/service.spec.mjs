@@ -8,7 +8,7 @@
  * the figure it shows. Every document here is the test's own and is swept at
  * its end.
  */
-import { test, expect, live, label, openSheet, tab, dialog, opens, shut, sidebarTab, blocked, tagOf, tipPages, tipWords } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, tab, dialog, opens, shut, sidebarTab, blocked, tagOf, tipPages, tipWords, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -82,7 +82,7 @@ test("a monster's Share row names the imported treasure share and the imported e
   await tab(sheet, "henchman");
   await sheet.locator('[data-action="serveAsHenchman"]').click();
   const prompt = dialog(judge, label("ACKS-MONSTERS.henchman.servePrompt"));
-  await prompt.locator('select[name="managerId"]').selectOption(employer.id);
+  await pickFrom(prompt.locator('select[name="managerId"]'), employer.id);
   await prompt.getByRole("button", { name: label("ACKS-MONSTERS.henchman.serve") }).click();
 
   const row = shareRow(sheet);

@@ -29,7 +29,7 @@ import { henchmenSets } from "./rules.mjs";
 
 /**
  * What a stack's wage reads of a stack: its service kind and the label of its template.
- * @typedef {{service?: {type?: string, veteran?: boolean, special?: string | null, wageTyped?: number | null} | null, template?: {label?: string} | null}} WageStack
+ * @typedef {{service?: {type?: string, veteran?: boolean, special?: string | null, wageTyped?: number | null, unpaid?: boolean, home?: boolean} | null, template?: {label?: string} | null}} WageStack
  */
 
 /** The beastman tables a stack's wage falls back on, as `troopWage` takes them, with the pages the row's tip names. */
@@ -66,6 +66,8 @@ export const unitWageTables = () => {
 export function bodyWageFigure(stack, read) {
   const worked = workedWage(stack, read);
   const typed = stack.service?.wageTyped;
+  // Troops who serve without wages, and those sent home, bill nothing; what their kind earns stays beside it (RR 432-433).
+  if (!Number.isFinite(typed) && (stack.service?.unpaid === true || stack.service?.home === true)) return { ...worked, each: 0, worked: worked.each };
   return Number.isFinite(typed) ? { ...worked, each: Number(typed), worked: worked.each } : worked;
 }
 
@@ -118,7 +120,7 @@ const hiredCard = (card) =>
   Boolean(card.system?.unit?.employerUuid) || groupAncestors(card).some((uuid) => Boolean(fromUuidSync(uuid)?.system?.unit?.employerUuid));
 
 /** The version the stored figure is at: the figure keeper recomputes a card stored at an older one. */
-const WAGE_FIGURE_VERSION = 3;
+const WAGE_FIGURE_VERSION = 4;
 
 /** The stacks' wage figure; see the file header. */
 class UnitWageFigure extends StoredFigure {

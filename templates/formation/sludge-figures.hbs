@@ -1,0 +1,10 @@
+{{!-- The figures the window goes by, the Region's own; typed here they are written there. --}}
+<section class="tab acks-extras-sludge-page {{tab.cssClass}}" data-group="primary" data-tab="figures">
+  <p class="hint">{{#if placed}}{{localize "ACKS-FORMATION.sludge.figuresHint"}}{{else}}{{localize "ACKS-FORMATION.sludge.figuresNowhere"}}{{/if}} {{cite}}</p>
+  <div class="acks-extras-sludge-figures">
+    {{#each figures}}
+    <div class="form-group"><label for="{{@root.partId}}-{{key}}">{{label}}</label><input type="number" id="{{@root.partId}}-{{key}}" name="{{key}}" step="any" value="{{value}}" {{disabled (not @root.placed)}}></div>
+    {{/each}}
+    <div class="form-group"><label for="{{partId}}-onset">{{localize "ACKS-FORMATION.sludge.FIELDS.onset.label"}}</label><input type="text" id="{{partId}}-onset" name="onset" value="{{onset}}" {{disabled (not placed)}}></div>
+  </div>
+</section>

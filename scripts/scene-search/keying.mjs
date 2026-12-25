@@ -42,7 +42,7 @@ import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { selectedDoor } from "../formation/doors.mjs";
 import { dropOnPlace } from "../formation/region-place-row.mjs";
 import { crossingEdits, crossingOf } from "./keying-crossing-logic.mjs";
-import { KEYING_REFUSAL, ROOT, editsFor, railOf, tabOf, withoutReveals } from "./keying-logic.mjs";
+import { KEYING_REFUSAL, ROOT, editsFor, railOf, railPageIds, tabOf, withoutReveals } from "./keying-logic.mjs";
 import { effectsOf, sceneOfPlace, setChestLock, useSetOf, useThing } from "./handling.mjs";
 import { lockOf, lockedShut, useOf, useSpent } from "./handling-logic.mjs";
 import { HOLD } from "./holds-logic.mjs";
@@ -51,10 +51,11 @@ import { derivedInputs, plateNamesOf } from "./session.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
- * The Things here tab's body and the rail it holds. A window that draws either
+ * The Things tab's body and the rail it holds. A window that draws either
  * lists them as its PART's `templates`, which core loads before the part renders.
  */
 export const KEYING_TEMPLATES = Object.freeze([
+  "templates/generic/tab-navigation.hbs",
   `modules/${MODULE_ID}/templates/scene-search/keying-tab.hbs`,
   `modules/${MODULE_ID}/templates/scene-search/keying-rail.hbs`,
 ]);
@@ -133,12 +134,27 @@ export async function railFor(entries, key, redraw = null) {
   return { ...rail, crossing: crossingOf(entry, { ...(await crossingInputs(entry)), t: say }) };
 }
 
+/** The tab group of the column that keys one entry, kept by the window beside its own tabs. */
+const RAIL_GROUP = "rail";
+
+/**
+ * The tab row of the column that keys one entry, as core's tab template reads it. The page open for one entry stays open for the next that has it.
+ * @param {{tabGroups: Record<string, string|null>}} app the window
+ * @param {string[]} ids the pages, in order
+ */
+export function railTabs(app, ids) {
+  const held = app.tabGroups[RAIL_GROUP] ?? "";
+  const open = ids.includes(held) ? held : (ids[0] ?? null);
+  app.tabGroups[RAIL_GROUP] = open;
+  return Object.fromEntries(ids.map((id) => [id, { id, group: RAIL_GROUP, active: id === open, cssClass: id === open ? "active" : "", label: say(`${ROOT}page.${id}`) }]));
+}
+
 /* -------------------------------------------- */
 /*  The tab                                      */
 /* -------------------------------------------- */
 
 /**
- * Give the place sheet's context its Things here tab: the place's things and
+ * Give the place sheet's context its Things tab: the place's things and
  * what the map says, and the rail of the one opened. A seat that is not a Judge
  * gets none.
  * @param {ActorSheet} sheet the place's sheet
@@ -152,11 +168,12 @@ export async function prepareKeyingTab(sheet, context) {
   const names = plateNamesOf(entries);
   const tab = tabOf(entries, names, say, (token) => capabilityLabel(token, sheet));
   const key = tab.things.some((row) => row.key === opened.get(sheet)) ? opened.get(sheet) : null;
+  const rail = await railFor(entries, key, sheet);
   context.keying = {
     ...tab,
     kinds: ADDED_KINDS.map((kind) => ({ kind, label: say(`${ROOT}tab.add.${kind}`) })),
     things: tab.things.map((row) => ({ ...row, open: row.key === key })),
-    rail: await railFor(entries, key, sheet),
+    rail: rail && { ...rail, pages: railTabs(sheet, railPageIds(rail)) },
     count: tab.things.length,
   };
 }
@@ -211,11 +228,11 @@ export const KEYING_RAIL_ACTIONS = {
   keyUseDoor: onUseDoor,
 };
 
-/** The Things here tab's actions: the rail's and the row that opens it. */
+/** The Things tab's actions: the rail's and the row that opens it. */
 export const KEYING_ACTIONS = { keyingOpen: onOpenThing, keyingAdd: onAddThing, ...KEYING_RAIL_ACTIONS };
 
 /**
- * Take a drop on the Things here tab: an Item some kind of thing accepts
+ * Take a drop on the Things tab: an Item some kind of thing accepts
  * becomes that thing at this place, through the same kind table the map's
  * drops use. Anything else is the sheet's own (goods go to the place's goods).
  * @param {ActorSheet} sheet the place's sheet

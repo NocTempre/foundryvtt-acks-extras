@@ -1,8 +1,8 @@
 {{!-- The Base part (`base-view.mjs`): who keeps the party's base, the stores
       left there and who has gone back for something. A camp or a deployed
       wagon is the same base; with none, one button sets one up. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.base.active}} active{{/if}}" data-group="primary" data-tab="base" data-section="base">
 {{#if base}}
-<section class="acks-extras-party-sheet__section" data-section="base">
   <div class="acks-extras-frame__rule">
     <b class="acks-extras-frame__rule-title">{{#if base.name}}{{localize "ACKS-FORMATION.base.titled" name=base.name}}{{else}}{{localize "ACKS-FORMATION.base.title"}}{{/if}}</b>
     {{#if base.light}}<span class="acks-tag">{{base.light}}</span>{{/if}}
@@ -10,6 +10,7 @@
   </div>
   {{#if base.stands}}
   {{#if base.missing}}<p class="hint" role="status">{{localize "ACKS-FORMATION.base.missing"}}</p>{{/if}}
+  <div class="acks-extras-columns">
   {{#each base.keepers}}
   <div class="acks-extras-frame__row">
     <button type="button" class="acks-extras-regard__face" data-action="baseOpen" data-actor-id="{{actorId}}" aria-label="{{localize 'ACKS-INFLUENCE.regard.open' name=name}}"><img src="{{img}}" alt=""></button>
@@ -45,6 +46,7 @@
     {{#if owned}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseBring" data-actor-id="{{actorId}}">{{localize "ACKS-FORMATION.base.bringNow"}}</button>{{/if}}
   </div>
   {{/each}}
+  </div>
   <div class="acks-extras-regard__foot">
     {{#if (and base.place seat.ownsMember)}}
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseStay">{{localize "ACKS-FORMATION.base.stay"}}</button>
@@ -65,5 +67,5 @@
     {{#if (and base.canSetUp seat.ownsMember)}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="baseSetUp"><i class="fa-solid fa-campground" inert></i> {{localize "ACKS-FORMATION.base.setUp"}}</button>{{/if}}
   </div>
   {{/if}}
-</section>
 {{/if}}
+</section>

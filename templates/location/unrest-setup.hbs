@@ -1,0 +1,70 @@
+{{!-- The figures behind a place's unrest (scripts/location/apps/unrest-window.mjs): a form that saves as it is typed in. --}}
+<section class="tab acks-extras-unrest-page is-setup{{#if tabs.setup.active}} active{{/if}}" data-group="primary" data-tab="setup">
+  {{> "modules/acks-extras/templates/location/unrest-art.hbs" img=pictures.setup icon="fa-bell" art="setup"}}
+  <div class="acks-extras-unrest-main">
+    <div class="acks-extras-unrest-sides">
+      <div>
+        <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.carries"}}</h3><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addSetup" data-kind="levels"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addLevel"}}</button></header>
+        {{#if levels.length}}
+        <table class="acks-table acks-table--compact">
+          <thead><tr>
+            <th scope="col">{{localize "ACKS-LOCATION.unrest.noise"}}</th>
+            <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.near"}}</th>
+            <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.farther"}}</th>
+            <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.farthest"}}</th>
+            <th scope="col" class="is-act" data-tooltip="ACKS-LOCATION.unrest.drawsTip">{{localize "ACKS-LOCATION.unrest.draws"}}</th>
+            <th scope="col" class="is-act"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+          </tr></thead>
+          <tbody>
+            {{#each levels as |level|}}
+            <tr data-id="{{id}}">
+              <td><input type="text" name="level.{{id}}.name" value="{{name}}" aria-label="{{localize 'ACKS-LOCATION.unrest.name'}}"></td>
+              {{#each steps}}
+              <td class="acks-nums"><span class="acks-extras-unrest-step"><input type="number" min="0" step="any" name="level.{{level.id}}.steps.{{@index}}.feet" value="{{feet}}" placeholder="{{localize 'ACKS-LOCATION.unrest.feetShort'}}" aria-label="{{localize 'ACKS-LOCATION.unrest.withinFeet'}}"><input type="number" min="0" step="1" name="level.{{level.id}}.steps.{{@index}}.needs" value="{{needs}}" placeholder="{{localize 'ACKS-LOCATION.unrest.needsShort'}}" aria-label="{{localize 'ACKS-LOCATION.unrest.wakesOn'}}"></span></td>
+              {{/each}}
+              <td><input type="checkbox" name="level.{{id}}.draws"{{#if draws}} checked{{/if}} aria-label="{{localize 'ACKS-LOCATION.unrest.draws'}}"></td>
+              <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="dropSetup" data-kind="levels" data-tooltip="ACKS-LOCATION.unrest.takeOut" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+        <div class="acks-extras-unrest-fields">
+          <label><span>{{localize "ACKS-LOCATION.unrest.barrier"}}</span><input type="number" min="0" step="any" name="noise.barrier" value="{{unrest.noise.barrier}}"></label>
+          <label><span>{{localize "ACKS-LOCATION.unrest.every"}}</span><input type="number" min="0" step="1" name="kept.every" value="{{unrest.kept.every}}"></label>
+          <label><span>{{localize "ACKS-LOCATION.unrest.arriveIn"}}</span><input type="text" name="kept.arrive" value="{{unrest.kept.arrive}}"></label>
+          <label><span>{{localize "ACKS-LOCATION.unrest.cap"}}</span><input type="number" min="0" step="1" name="waking.cap" value="{{unrest.waking.cap}}"></label>
+        </div>
+        <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.gettingOut"}}</h3><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addSetup" data-kind="ways"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addWay"}}</button></header>
+        {{#if ways.length}}
+        <table class="acks-table acks-table--compact">
+          <thead><tr><th scope="col">{{localize "ACKS-LOCATION.unrest.wayOut"}}</th><th scope="col">{{localize "ACKS-LOCATION.unrest.takes"}}</th><th scope="col">{{localize "ACKS-LOCATION.unrest.doorType"}}</th><th scope="col" class="is-act"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th></tr></thead>
+          <tbody>
+            {{#each ways}}
+            <tr data-id="{{id}}"><td>{{name}}</td><td>{{takes}}</td><td>{{type}}</td>
+              <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="editWay" data-tooltip="ACKS-LOCATION.unrest.editWay" aria-label="{{localize 'ACKS-LOCATION.unrest.editWay'}}"><i class="fa-solid fa-pen" inert></i></button><button type="button" class="acks-extras-ctl" data-action="dropSetup" data-kind="ways" data-tooltip="ACKS-LOCATION.unrest.takeOut" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button></td></tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+        {{> "modules/acks-extras/templates/location/unrest-list.hbs" minds}}
+      </div>
+      <div>
+        <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.causes"}}</h3><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addSetup" data-kind="causes"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.add"}}</button></header>
+        {{#if setCauses.length}}
+        <table class="acks-table acks-table--compact">
+          <thead><tr><th scope="col">{{localize "ACKS-LOCATION.unrest.cause"}}</th><th scope="col" class="is-loud">{{localize "ACKS-LOCATION.unrest.noise"}}</th><th scope="col" class="is-act"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th></tr></thead>
+          <tbody>
+            {{#each setCauses}}
+            <tr data-id="{{id}}"><td><input type="text" name="cause.{{id}}.name" value="{{name}}" aria-label="{{localize 'ACKS-LOCATION.unrest.cause'}}"></td>
+              <td><select name="cause.{{id}}.level" aria-label="{{localize 'ACKS-LOCATION.unrest.noise'}}">{{#each levels}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+              <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="dropSetup" data-kind="causes" data-tooltip="ACKS-LOCATION.unrest.takeOut" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button></td></tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{/if}}
+      </div>
+    </div>
+  </div>
+  <footer class="form-footer"><p class="acks-extras-unrest-cites">{{cites.noise}} {{cites.encounters}}</p></footer>
+</section>

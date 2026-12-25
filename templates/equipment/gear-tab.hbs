@@ -36,7 +36,7 @@
       </div>
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.main"}}</span>
         <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main" aria-label="{{ws.aria.main}}"{{#unless eq.editable}} disabled{{/unless}}>
-          {{#each ws.main.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
+          {{#each ws.main.options}}<option value="{{id}}" data-uuid="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
       </label>
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.off"}}</span>
@@ -44,7 +44,7 @@
         <select class="acks-input" aria-label="{{ws.aria.off}}" disabled><option selected>{{localize "ACKS-EQUIPMENT.weaponSwitch.bothHands"}}</option></select>
         {{else}}
         <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off" aria-label="{{ws.aria.off}}"{{#unless eq.editable}} disabled{{/unless}}>
-          {{#each ws.off.options}}<option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
+          {{#each ws.off.options}}<option value="{{id}}" data-uuid="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
         {{/if}}
       </label>

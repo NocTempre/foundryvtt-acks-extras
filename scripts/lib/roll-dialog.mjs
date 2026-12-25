@@ -92,7 +92,7 @@ export function situationalTerm(bonus) {
  * takes its state from its own source, not from the answer), `hint` is the line
  * under it.
  *
- * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string, locked?: boolean}} DialogField
+ * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, uuid?: string, mark?: boolean}>, hint?: string, locked?: boolean}} DialogField
  */
 
 /**
@@ -104,7 +104,7 @@ function controlHtml(field) {
   const name = esc(field.name);
   const value = field.value ?? "";
   if (field.kind === "select") {
-    const options = (field.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.value === String(value) ? " selected" : ""}>${esc(o.label)}</option>`);
+    const options = (field.options ?? []).map((o) => `<option value="${esc(o.value)}"${o.uuid ? ` data-uuid="${esc(o.uuid)}"` : ""}${o.value === String(value) ? " selected" : ""}>${esc(o.label)}</option>`);
     return `<select name="${name}">${options.join("")}</select>`;
   }
   if (field.kind === "checkbox") {

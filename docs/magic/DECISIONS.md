@@ -2865,3 +2865,58 @@ is a choice of two. A time to cast is written on the spell. Words that hold one 
 **Enchantment, the same day.** What follows is the session's (JJ 348-349). A state no condition names (forgetting, stupor) is a record that
 a dispelling ends, never a curse. The save is the one the library's own spells ask for the condition (RR 199-248). A later save is told,
 for its interval turns on the creature. Without its row for the undead a build is held to the living. A penalty to the save is the spell's own modifier, off until the caster turns it on.
+
+## 2026-12-25 — Copying, practising and reading are research projects counted in pages or days
+
+What follows is the session's (RR 146, 181-182, 390, 397). **Decided.** A formula copied, a spell practised and a treatise read
+are kinds of research project: the same record, days and Finish, due in pages or days, with no cost, facility or throw. A spell
+researched or copied lands in the spell book, outside the repertoire, and practice adds it; before, research put it straight in the
+repertoire. A ritual learned lands in the repertoire. Only a full repertoire offers the socket of the spell to replace, and nothing
+is refused for it. A spell kept in the spell book is its own formula, so the Magic tab's Formulas list holds only the others.
+**Rejected.** A study window beside the Research tab: a second record of days for the same work.
+**Cost.** A spell already added by an earlier version's research stays where it is.
+**Healing, the same day.** What follows is the session's (JJ 350-351). Each row is a choice of the cure or its reverse. A cure of damage may end
+paralysis instead, as every such cure in the library does (RR 213, 227); it is for the living, is not thrown for, and at touch range is a touch. A curse or a
+disease is saved against as a spell, any other reverse as death (RR 213-243). A printed build whose points pass its level spent a breakthrough (JJ 341).
+
+## 2026-12-25 — A held spell shows where the party plays, and never slows it
+
+The owner: "Can I get an indicator for holding concentration on spells?" and "I'm not confident it is adjusting explore speed
+correctly". What follows is the session's (RR 192-193, 263). **Decided.** The caster's token always wears the held spell's icon; the
+party's token wears it in a violet frame; the party sheet counts the holders on its rail and names the spell on the member's line.
+Exploring is a pace a holder keeps, so a held spell changes no speed. Hurrying is warned of with both speeds, and so are a day's
+travel and any step under a stationary hold; none ends it. **Rejected.** Ending the hold: how far a holder may go is the page's figure, and no import reads it yet.
+
+**Illusion, the same day.** What follows is the session's (JJ 352-353). What an illusion shows is told on the card, as in the library's own
+spells; its save is thrown when a creature has cause to doubt it, against Spells (RR 197-250). Unseen is hidden and unheard is sneaking, laid by touch; in an
+area with no sound its creatures are deafened too (RR 231, 232, 237). A blow that lands, or a failed save, is what ends a spell "if attacked" (RR 231).
+Of several effects with ranges of their own the first gives the spell its range and the others are told. A reversed cure that slays or strikes a condition is for the living.
+
+**Movement, the same day.** What follows is the session's (JJ 354-355). A creature is willing unless the build lets in the unwilling, who save against Spells
+(RR 197-256); the caster says at the cast which the targets are. What helps or moves a creature is a record on it for its time, and its words go on the card, as in
+the library's own spells. A teleport, or a push that is over at once, writes nothing: its entry says whether the save avoided it, and the table moves the token. The
+library's Telekinesis, Arcane Shift and Teleportation ask that save now too. Climbing gives the proficiency and the sure throw of RR 251. The five effects only a
+creature can have take nothing off for sparing objects, which is a reading of the page's footnote; a target moved by the caster's will needs a row for its weight.
+
+**Protection, the same day.** What follows is the session's (JJ 356-357). A guard is laid on with no save; only a ward, a dispelling or a sundered item
+is saved against, against Spells (RR 212). A guard whose figure or kind the build leaves out is words, never a guard against everything. A row of several damage types
+is one the caster picks from at the cast. Every cast now carries its spell's level, so an immunity to spells of some levels holds against any spell. A dispelling that lasts
+is a record and words, as in the library's Anti-Magic Sphere (RR 201). One spell a guard turns away is put in a socket, and its level sets the price.
+
+## 2026-12-25 — A place holds several libraries, each with who may use it
+
+What follows is the session's (RR 391, AX3 146-148, 154, 157-158). **Decided.** The libraries and workrooms are a list beside the
+place's one value of each kind, which stays open to all. A project reads the best room its researcher may use unless one is named on
+it, and shares its value only with the researchers who read the same room. The people a place's text puts in its library are not
+counted. Who holds the place answers for membership, and the terms of membership are the faction's own fields. A room's formulas
+are a rule over the world's arcane spells, not a list of links, so a spell added later is on the shelves. Dues are paid by a press;
+the copy and the share are lines on the result card.
+**Rejected.** A room for each library as a place of its own: a researcher would have to be moved between places to read a better one.
+**Cost.** A rank printed as a word alone gets its level only where an imported class bears the title; otherwise the level is blank.
+
+**Summoning, the same day.** What follows is the session's (JJ 358-359). The rows are the library's own: a creature that arrives by itself is a calling, one held by
+concentration a conjuration, any other a summoning, and an actively hostile one turns on its caster when the hold ends (RR 206). The most Hit Dice, the type and
+the Hit Dice in all are fields of a summon row, so any spell may use them; a creature past them is refused like one the row does not name, and a count in Hit Dice is as many as fit whole.
+The save is the summoned creature's, and is told. A build that keeps none of the page's three formats is named where its source row does not say so. The page
+bars a daily limit on a calling and prints one with it, so that row is named too. Of two rows of one
+choice the first holds. A conjuration's least range and time are figures of the page, so no build is measured against them.

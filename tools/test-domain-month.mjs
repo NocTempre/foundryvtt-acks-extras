@@ -6,7 +6,8 @@
  * the importer.
  */
 import assert from "node:assert/strict";
-import { baseMoraleParts, growthLimit, growthRolls, heldChange, moraleAfter, moraleModifiers, PEASANTS, sharedOut, strongholdMinimum, tributeOwed, tributeShare } from "../scripts/domains/month-logic.mjs";
+import { classByDistance, falseValue, improvementOf, priceOf, surveyTarget, wornBy } from "../scripts/domains/land-logic.mjs";
+import { baseMoraleParts, challengerLevel, growthLimit, growthRolls, heldChange, moraleAfter, moraleEffects, moraleModifiers, moraleSteps, PEASANTS, withinMorale, sharedOut, strongholdMinimum, tributeOwed, tributeShare } from "../scripts/domains/month-logic.mjs";
 import { passed, test as t } from "./suite.mjs";
 
 const TABLES = {
@@ -26,7 +27,10 @@ const TABLES = {
     monthly: { repress1Gp: 2, repress1: 3, repress2Gp: 4, repress2: 5, repressPerGp: 2, worshipIntroduced: -6, worshipMaintained: -3, administered: 2, pillaged: -7 },
     result: { bands: [{ max: 3 }, { min: 4, max: 6 }, { min: 7, max: 9 }, { min: 10, max: 12 }, { min: 13 }], shift1: 2, shift2: 1, shift3: 1, shift4: 1, shift5: 2, naturalLow: 2, naturalLowShift: 3, naturalHigh: 12, naturalHighShift: 3, floor: -5, ceiling: 5 },
   },
-  moraleEffects: {},
+  moraleEffects: { lower: { familiesPerBanditRung2: 5, levyMoraleRung3: -7, recruitRung2: -6, challengerRung2: 13, challengerAuthority: 2 }, upper: { levyMoraleRung9: 5, spyRung9: -3 } },
+  moraleLevels: { rows: [{ score: 2, level: "glad" }, { score: -2, level: "sour" }, { score: 0, level: "calm" }] },
+  landRules: { price: { acreGp: 7, hexSqMiles: 2 }, nearness: { civilized: 11, borderlands: 33 }, improve: { costGp: 900, stepGp: 2, mostGp: 5, ceilingGp: 13 } },
+  landSurvey: { hills: 17 },
 };
 const month = (/** @type {Record<string, unknown>} */ inputs) => Object.fromEntries(moraleModifiers(/** @type {never} */ ({ calamity: null, ...inputs }), /** @type {never} */ ({ garrison: null, liturgy: null, tax: null, tithe: null }), TABLES).map((part) => [part.key, part.value]));
 const base = (/** @type {Record<string, unknown>} */ domain) => Object.fromEntries(baseMoraleParts(/** @type {never} */ ({ level: null, cha: 0, leadership: false, rulerAlignment: "", alignment: "", classification: "civilized", income: 0, garrisonPer: null, strongholdGp: 0, minimumGp: null, tables: TABLES, ...domain })).map((part) => [part.key, part.value]));
@@ -70,6 +74,38 @@ t("base morale adds the ruler, the walls, the land, the troops and the faith", (
   assert.deepEqual(base({ cha: 1, leadership: true, classification: "outlands", garrisonPer: 5, rulerAlignment: "chaotic", alignment: "lawful" }), { charisma: 1, leadership: 2, outlands: -7, troops: 3, faith: -9 });
   assert.equal(base({ classification: "outlands", garrisonPer: 8 })["troops"], 6);
   assert.deepEqual([1000, 700, 400, 100].map((strongholdGp) => base({ strongholdGp, minimumGp: 1000 })["stronghold"]), [undefined, -1, -4, -8]);
+});
+
+t("land has a price and a class by its distance, and none of either without the page", () => {
+  assert.deepEqual([priceOf(3, TABLES), priceOf(3, {})], [26_880, null]);
+  assert.deepEqual([classByDistance(11, TABLES), classByDistance(12, TABLES), classByDistance(34, TABLES), classByDistance(null, TABLES)], ["civilized", "borderlands", "outlands", "outlands"]);
+  assert.deepEqual([surveyTarget("hills", TABLES), surveyTarget("swamp", TABLES), surveyTarget(null, TABLES)], [17, null, null]);
+});
+
+t("a survey gone wrong never tells the truth, and no land is worth less than nothing by it", () => {
+  assert.deepEqual([falseValue(4, 6), falseValue(6, 6), falseValue(1, 1)], [4, 5, 2]);
+});
+
+t("a tract is improved up to its own limit or the land's, whichever comes first", () => {
+  const left = (/** @type {number | null} */ landValue, /** @type {number | null} */ improvement) => improvementOf({ landValue, improvement }, TABLES)?.left;
+  assert.deepEqual([left(3, null), left(3, 4), left(11, null), left(11, 2), left(null, 9)], [5, 1, 2, 0, 0]);
+});
+
+t("unpaid upkeep wears the first structures first, and none below nothing", () => {
+  const worn = (/** @type {number} */ unpaid) => wornBy([{ costGp: 100, wornGp: 40 }, { costGp: 50 }, { costGp: null }], unpaid).map((row) => row.wornGp ?? 0);
+  assert.deepEqual([worn(0), worn(30), worn(80), worn(500)], [[40, 0, 0], [70, 0, 0], [100, 20, 0], [100, 50, 0]]);
+});
+
+t("bandits weigh as an army, and a challenger nobody meets pillages", () => {
+  assert.deepEqual([month({ banditMonths: 1, occupiedMonths: 0 }), month({ banditMonths: 2, occupiedMonths: 0 }), month({ banditMonths: 9, occupiedMonths: 0, challenger: true })], [{}, { banditry: -2 }, { challenger: -7 }]);
+});
+
+t("a level of morale does what the page gives it, and nothing where it gives none", () => {
+  const { recruit, challengerPct, mayLevy } = moraleEffects(2, TABLES);
+  assert.deepEqual([recruit, challengerPct, mayLevy, moraleEffects(9, TABLES).levyMorale, moraleEffects(9, TABLES).spies, moraleEffects(5, TABLES).recruit], [-6, 13, false, 5, -3, 0]);
+  assert.deepEqual(moraleSteps(TABLES).map(({ level }) => level), ["sour", "calm", "glad"]);
+  assert.deepEqual([challengerLevel(300, TABLES), challengerLevel(5000, TABLES), moraleSteps({})], [4, null, []]);
+  assert.deepEqual([withinMorale(9, TABLES), withinMorale(-9, TABLES), withinMorale(3, TABLES), withinMorale(9, {})], [5, -5, 3, 9]);
 });
 
 t("repression helps by the gold spent on each family", () => {

@@ -1,0 +1,18 @@
+{{!-- The other names and kinds the good answers to: a page of the merchandise sheet. --}}
+<section class="tab acks-extras-page {{tabs.names.cssClass}}" data-group="primary" data-tab="names">
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.names'}}</legend>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.aliases'}}</label>
+      <string-tags name="system.aliases" value="{{listValues.aliases}}" {{#unless editable}}disabled{{/unless}}></string-tags>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.lootKinds'}}</label>
+      <string-tags name="system.lootKinds" value="{{listValues.lootKinds}}" {{#unless editable}}disabled{{/unless}}></string-tags>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.itemCategories'}}</label>
+      <string-tags name="system.itemCategories" value="{{listValues.itemCategories}}" {{#unless editable}}disabled{{/unless}}></string-tags>
+    </div>
+  </fieldset>
+</section>

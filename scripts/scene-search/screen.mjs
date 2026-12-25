@@ -12,12 +12,13 @@
  * onto an entry or a check; both end in `assignSceneCheck`, which a player's seat
  * declares to the Judge for their own characters only.
  *
- * On the Judge's seat pressing an entry's name opens it in the right column, in
- * place of what was found: what still waits there, a body's parts, and the
- * keying rail (`keying.mjs`, the partial the place sheet's Things here tab
+ * What is still to look into, what was found, what is looked through, the notes
+ * and what happened are a page each. On the Judge's seat pressing an entry's name
+ * opens it in a column beside the first: what still waits there, a body's parts, and the
+ * keying rail (`keying.mjs`, the partial the place sheet's Things tab
  * shares). A player's names are text.
  *
- * The window scrolls at its columns; `.window-content` scrolls only where the
+ * The window scrolls at its pages and columns; `.window-content` scrolls only where the
  * window is too short for the board's floor (`styles/scene-search.css`).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
@@ -49,7 +50,9 @@ import { drawVenom } from "./venom.mjs";
 import { harvestPart, moveBody, moveChance, partKinds, partRefusals, partsAsTaken, partsKnown, seatParts, setScenePart, venomOf } from "./harvest.mjs";
 import { resolveSceneRound } from "./round.mjs";
 import { LAYER, REFUSAL } from "./constants.mjs";
-import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor } from "./keying.mjs";
+import { railPageIds } from "./keying-logic.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
+import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor, railTabs } from "./keying.mjs";
 import { placeOfSession, plateNamesOf, readSession, readWorld, refImageOf, writeEntryState } from "./session.mjs";
 import { ROOT, buildScreen, firstOpenLayer, memberDragData, memberDropOf } from "./screen-logic.mjs";
 import { ROLL_FLAG, sceneReasonText } from "./words.mjs";
@@ -59,6 +62,8 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The socket action that tells the table's other seats the Judge showed the scene. */
 const SHOWN_ACTION = "sceneSearchShown";
+
+const TEMPLATES = `modules/${MODULE_ID}/templates/scene-search`;
 
 /** The window id every scene screen takes before its party's id is added. */
 const WINDOW_ROOT = "acks-extras-scene-search";
@@ -128,19 +133,14 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   #reopened = [];
 
-  /** Whether the list of what happened stands open. */
-  #logOpen = false;
-
   constructor(options = {}) {
     super({ ...options, id: options.id ?? screenWindowId(options.partyId) });
     this.#partyId = options.partyId;
   }
 
   static DEFAULT_OPTIONS = {
-    // no-scroll: this window scrolls at its entries and party columns inside the
-    // body part, not at `.window-content`. The shared contract would make
-    // `.window-content` the scroller, which is no part, so the part's retained
-    // scroll position below would stop working on a window that draws again on
+    // no-scroll: this window scrolls at its pages, each a part, not at
+    // `.window-content`, so a page keeps its place on a window that draws again on
     // every change to the search.
     classes: ["acks-ui", "acks-extras", "acks-extras-scene-search", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--wide", "acks-extras-win--tall"],
     window: { title: `${ROOT}title`, icon: "fa-solid fa-magnifying-glass" },
@@ -172,11 +172,29 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     },
   };
 
+  /** The bar and the party over every page, the tab row, and one part to a page, its id the tab's. */
   static PARTS = {
-    body: {
-      template: `modules/${MODULE_ID}/templates/scene-search/screen.hbs`,
-      templates: [...KEYING_TEMPLATES, `modules/${MODULE_ID}/templates/scene-search/screen-aside.hbs`],
-      scrollable: [".acks-extras-ss-entries", ".acks-extras-ss-aside"],
+    bar: { template: `${TEMPLATES}/screen/bar.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    search: {
+      template: `${TEMPLATES}/screen/search.hbs`,
+      templates: [...KEYING_TEMPLATES, `${TEMPLATES}/screen-aside.hbs`],
+      scrollable: [".acks-extras-ss-entries", ".acks-extras-ss-aside .tab.active"],
+    },
+    ...Object.fromEntries(["found", "done", "notes", "log"].map((id) => [id, { template: `${TEMPLATES}/screen/${id}.hbs`, scrollable: [""] }])),
+  };
+
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "search", icon: "fa-solid fa-magnifying-glass" },
+        { id: "found", icon: "fa-solid fa-sack-dollar" },
+        { id: "done", icon: "fa-solid fa-check" },
+        { id: "notes", icon: "fa-solid fa-book" },
+        { id: "log", icon: "fa-solid fa-list" },
+      ],
+      initial: "search",
+      labelPrefix: `${ROOT}tab`,
     },
   };
 
@@ -240,11 +258,15 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const kinds = [{ key: "", label: say(`${ROOT}part.noKind`) }, ...partKinds()];
     /** @type {(part: import("./harvest-logic.mjs").Part, field: "anyone"|"ruined"|"done") => object} */
     const flag = (part, field) => ({ field, on: part[field], label: say(`${ROOT}part.${field}Flag`), tip: field === "ruined" && part.ruinedBy ? part.ruinedBy : say(`${ROOT}part.${field}Tip`) });
+    const isBody = entry.source === "body";
+    const rail = isBody ? null : await railFor(entries, entry.key, this);
+    const pages = railTabs(this, [...(isBody ? ["body"] : []), ...(parts.length ? ["parts"] : []), ...(rail ? railPageIds(rail) : []), "waiting"]);
     return {
       key: entry.key,
       name: names.get(entry.key) ?? "",
       lots,
-      body: entry.source === "body" ? { venom: venomOf(entry) !== null, moves: moveChance(0) !== null && parts.some((part) => !part.body && !part.done) } : null,
+      pages,
+      body: isBody ? { venom: venomOf(entry) !== null, moves: moveChance(0) !== null && parts.some((part) => !part.body && !part.done) } : null,
       parts: parts.length
         ? {
             known: partsKnown(entry),
@@ -257,7 +279,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
             })),
           }
         : null,
-      rail: entry.source === "body" ? null : await railFor(entries, entry.key, this),
+      rail: rail && { ...rail, pages },
     };
   }
 
@@ -269,19 +291,28 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     context.isGM = game.user.isGM;
     // Ending follows Foundry's permission on the party actor that holds the session, not the Judge's seat.
     context.canEnd = open && Boolean(getPartyActor(this.formation)?.canUserModify(game.user, "update"));
-    return context;
+    const model = open ? await this.#model() : null;
+    return Object.assign(context, model, { tabs: this.#pagesShown(model) });
   }
 
   /**
-   * The screen's model: the session, the members, the entries and their checks.
-   * @override
-   * @param {string} _partId
-   * @param {{open?: boolean}} shared
+   * The tabs of the pages that have something on them: none before the scene is shown, and what is looked through and the notes once there are any.
+   * @param {{waiting?: boolean, done?: object[], finds?: {rows: object[]}[], gmNotes?: string}|null} model
    */
-  async _prepareRulesPart(_partId, shared) {
-    const context = { ...shared };
-    const read = context.open ? readSceneSearch(this.#partyId) : null;
-    if (!read) return context;
+  #pagesShown(model) {
+    if (!model || model.waiting) return {};
+    const absent = new Set([model.done?.length ? "" : "done", model.gmNotes ? "" : "notes"]);
+    if (absent.has(this.tabGroups.primary ?? "")) this.tabGroups.primary = "search";
+    const tabs = Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id));
+    /** @type {Record<string, number>} */
+    const counts = { found: (model.finds ?? []).reduce((sum, { rows }) => sum + rows.length, 0), done: model.done?.length ?? 0 };
+    return Object.fromEntries(tabs.map(([id, tab]) => [id, counts[id] ? { ...tab, label: `${game.i18n.localize(tab.label)} ${counts[id]}` } : tab]));
+  }
+
+  /** The screen's model: the session, the members, the entries and their checks. */
+  async #model() {
+    const read = readSceneSearch(this.#partyId);
+    if (!read) return null;
     const members = this.#members();
     const isGM = game.user.isGM;
     const { entries } = read;
@@ -330,12 +361,11 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     /** @type {Actor|null} */
     const place = this.keyingPlace();
     const notes = isGM ? place?.system.gmNotes : "";
-    return Object.assign(context, model, {
+    return {
+      ...model,
       aside: isGM ? await this.#asideFor(entries, names, potView) : null,
       gmNotes: place && notes ? await enrichFor(place, notes) : "",
-      logOpen: this.#logOpen,
-      open: true,
-    });
+    };
   }
 
   /**
@@ -389,7 +419,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   }
 
   /**
-   * The drag of a member tile, the drops onto an entry and its rails, and the keying rail's fields, on the body's fresh root.
+   * The drag of a member tile, the drops onto an entry and its rails, and the keying rail's fields, on each part's fresh root.
    * @override
    * @param {string} partId
    * @param {HTMLElement} element
@@ -397,7 +427,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (game.user.isGM) {
+    if (game.user.isGM && partId === "search") {
       bindKeyingRail(this);
       const aside = element.querySelector(".acks-extras-ss-aside");
       if (aside) {
@@ -406,9 +436,6 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         });
       }
     }
-    element.querySelector("[data-log]")?.addEventListener("toggle", (event) => {
-      this.#logOpen = event.currentTarget.open;
-    });
     for (const tile of element.querySelectorAll("[data-member-drag]")) {
       tile.addEventListener("dragstart", (event) => {
         event.dataTransfer?.setData("text/plain", memberDragData(tile.dataset.actorId));
@@ -430,6 +457,12 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
         else if (game.user.isGM) void this.#hideDrop(event, dropEntry, dropLayer);
       });
     }
+  }
+
+  /** @override */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    keyboardTabs(this.element);
   }
 
   /** @override */
@@ -667,7 +700,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
    * @param {HTMLElement} target
    */
   static async #onMoveBody(event, target) {
-    const box = /** @type {HTMLInputElement|null|undefined} */ (target.closest("fieldset")?.querySelector("[data-move-feet]"));
+    const box = /** @type {HTMLInputElement|null|undefined} */ (target.closest(".tab")?.querySelector("[data-move-feet]"));
     let chance = moveChance(numOrNull(box?.value) ?? 0);
     if (chance === null) return;
     if (asksBoard(event)) {

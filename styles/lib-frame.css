@@ -713,6 +713,7 @@
   min-width: calc(14px * var(--acks-extras-k));
   height: calc(14px * var(--acks-extras-k));
   padding: 0 var(--acks-sp-1);
+  margin-block: calc(-1 * var(--acks-sp-2));
   margin-inline-start: var(--acks-sp-2);
   background: var(--acks-extras-given-solid);
   color: var(--acks-extras-given-solid-ink);

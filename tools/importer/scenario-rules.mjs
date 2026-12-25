@@ -1,8 +1,10 @@
 /**
- * Register rules for a book's numbered scenarios, for roster links and for the
+ * Register rules for a book's numbered scenarios, for roster links, for a body's dealings and for the
  * words of a label, over every row at once (`rows`: id -> row). Pure: no file system, so a suite
  * holds each rule to invented rows. `lint-register.mjs` runs them.
  */
+import { OUTCOMES, PART_KINDS, SERVICES, WAIT_UNITS } from "../../scripts/factions/dealings-logic.mjs";
+import { ALIGNMENTS } from "../../scripts/lib/vocab.mjs";
 import { pointInRing } from "../../scripts/importer/scene-binding.mjs";
 import { isRoomRow } from "./reference-lib.mjs";
 
@@ -222,20 +224,24 @@ const LABELLED_KINDS = new Set([
 ].map((k) => `kind.${k}`));
 
 /** The words such a row's label may hold: words that would do their job in any book. No word that makes one thing that one is added. */
-const LABEL_WORDS = new Set(`accompaniments acks adult adventure adventurers adventures after amateur amphitheater and animal appetizers area arena assignments background banquet before
-  behind being benefits blame blamed book borderlands bout bouts breaking bridge buildings carousing cause causes caves characteristics characters cigars city
-  class clearance cliff cloak column compromising content contract conversion course creatures cult cultures curse daily death demand demon design dessert
-  details district dom domain door drinks dungeon dynamic effects encounters entertainment environments epic equipment essays event events exploration exploring
-  extra festival fight fights files fire floor forest forgotten fort further gain gambling game games generated generic gift gladiator gladiators goblins grave
-  great grid ground hall history horn house how identity incapacitation information inhabitants inns inspirations interest introduction irritating item judge key
-  kinds ladies lady lair lairs lake level link lizardman lizardmen loc location locations main map market mechanics meditations members menu mkt modifier
-  modifiers monsters motivations mummy musical mutations new notable note notes npc occupants old optional ordinary org organisation organisations orphan
-  outcomes outline overview owner palace part parties party patron patrons people per performance petitioner pit place places placing plan plate players plaza
-  poem poi points pool popular powerful pre prices priest professional prose race random reaction reason region regional research residents result rise rival
-  river roll rooms route ruin ruined ruins rule rumor rumors scenario seat section setting settlement sewer shapechanger shows sides site sites skill social
-  special sporting starting strength summary summoned table tables tavern taverns temple terrain territory the theatrical timeline tomb top tower town travel
-  treasure truth truths type undercity underground unsettling upper using value veteran vetting victims volcanic wall wandering whereabouts who wilderness woken
-  world zone`.split(/\s+/v));
+const LABEL_WORDS = new Set(`about accompaniments acks adjusting adult adventure adventurers adventures after amateur amphitheater and animal appetizers area arena artisan assignments
+  awakening background banquet beastman before behind being benefits blame blamed book borderlands bout bouts breaking bridge building buildings business
+  carousing cause causes caves characteristics characters cigars city class clearance cleric cliff cloak column compromising construction content contract
+  conversion cot councilors counting course creatures cult cultures curse daily death demand demon depots design dessert details district districts dom domain
+  door drinks dungeon duties dynamic ecclesiastic effects encounters entering entertainer entertainment environments epic equipment essays event events
+  exploration exploring extra festival fight fighter fights files fire floor food for forces forest forgotten fort forts further gain gambling game games garrisons
+  generated generic geography gift gladiator gladiatorial gladiators goblins grave great grid ground hall history horn hosteller house how huge identity
+  incapacitation information inhabitants inner inns inside inspirations interest introduction investment irritating item judge key kinds laborer ladies lady
+  lair lairs lake large legions level light link lizardman lizardmen loc location locations mage magician main map market markets mechanics meditations medium
+  members menu mercantile mercenary merchant merchants military mkt modifier modifiers monsters moorage motivations mummy musical mutations new notable note
+  notes npc occupant occupants old optional order ordinary org organisation organisations orphan other outcomes outer outline overview owner palace part
+  parties party patron patrons people per performance petitioner pit place places placing plan plate players plaza poem poi points pool popular port powerful
+  pre presentation prices priest professional prose race random reaction reason region regional research residents result rise rival river roll roof rooms
+  route ruin ruined ruins rule rumor rumors sale scenario schools seat secret section selling setting settlement sewer shapechanger shows sides site sites
+  size skill sludge small social special specialist sporting stabling standard starting street streets strength style summary summoned table tables tavern
+  taverns temple terrain territory the theatrical thief this timeline tolls tomb top tower town townhouse travel treasure tribe tribes truth truths type types
+  undercity underground unsettling upper using value veteran vetting victims volcanic wall walls wandering watchtowers whereabouts who wilderness woken world
+  years zone`.split(/\s+/v));
 
 /**
  * Labels no printed proper name stands in: every word of the id, the name, `meta.group` and `meta.title` of a row in
@@ -256,4 +262,40 @@ export function labelProblems(rows) {
     }
   }
   return out;
+}
+
+/** @typedef {Record<string, unknown>} Bag an authored block, read key by key */
+/** @typedef {Record<string, ReadonlyArray<string> | string>} Rules by key, the words it may be or the kind of thing it holds */
+/** @type {Record<string, Rules>} What each part of a body's dealings may hold: one of this module's words, or the kind of thing named here. */
+const DEALING_KEYS = {
+  services: { does: SERVICES, text: "cut", note: "cut", percent: "cut", friendPercent: "cut", alignment: Object.keys(ALIGNMENTS), classes: "words", hidden: "tick" },
+  duties: { text: "cut", figure: "cut", hidden: "tick" },
+  joining: { who: "cut", fee: "cut", wait: "cut", waitUnit: WAIT_UNITS, dice: "dice", target: "cut", title: "cut", table: "id", hidden: "tick" },
+  parts: { kind: PART_KINDS, label: "cut", key: "words", alignment: Object.keys(ALIGNMENTS), rank: "count", each: "tick", value: "cut" },
+  outcomes: { at: "count", does: OUTCOMES, wait: "cut", waitUnit: WAIT_UNITS },
+};
+
+/**
+ * A body's dealings: every word and figure cut from the page, and the rest in this module's own vocabulary.
+ * @param {Bag} body
+ * @param {string} id
+ * @param {(value: unknown) => boolean} isCut
+ * @param {(value: unknown) => boolean} isId
+ */
+export function dealingProblems(body, id, isCut, isId) {
+  /** @type {Record<string, (value: unknown) => boolean>} */
+  const kinds = {
+    cut: isCut, id: isId, dice: (value) => value === "reaction" || isCut(value), tick: (value) => value === true,
+    count: (value) => Number.isInteger(value) && Number(value) > 0, words: (value) => typeof value === "string" && value !== "",
+  };
+  const rowsOf = (/** @type {Bag[] | undefined} */ value) => (Array.isArray(value) ? value : []);
+  const { services, duties, joining = {} } = /** @type {{services?: Bag[], duties?: Bag[], joining?: Bag & {parts?: Bag[], outcomes?: Bag[]}}} */ (body);
+  const { parts, outcomes, ...terms } = joining;
+  const lists = /** @type {[string, Bag[]][]} */ ([["services", rowsOf(services)], ["duties", rowsOf(duties)], ["joining", [terms]], ["parts", rowsOf(parts)], ["outcomes", rowsOf(outcomes)]]);
+  const isWrong = (/** @type {string} */ name) => (/** @type {[string, unknown]} */ [key, value]) => {
+    const rule = DEALING_KEYS[name]?.[key];
+    return !(typeof rule === "string" ? kinds[rule]?.(value) : rule?.includes(/** @type {string} */ (value)));
+  };
+  return lists.flatMap(([name, rows]) => rows.flatMap((row) => Object.entries(row)).filter(isWrong(name))
+    .map(([key]) => `${id}: organisation ${name}.${key} is not a cut of the page, nor a word this module knows there`));
 }

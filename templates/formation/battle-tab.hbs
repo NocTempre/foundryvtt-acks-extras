@@ -43,6 +43,7 @@
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="battleForay" data-tooltip="ACKS-FORMATION.battle.forayTip">{{localize "ACKS-FORMATION.battle.foray"}}</button>{{/if}}
       {{#if pursues}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="battlePursue" data-tooltip="ACKS-FORMATION.battle.pursueTip">{{localize "ACKS-FORMATION.battle.pursue"}}</button>{{/if}}
       {{#if counts}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleCount" data-tooltip="ACKS-FORMATION.battle.countTip">{{localize "ACKS-FORMATION.battle.count"}}</button>{{/if}}
+      {{#if owes}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleLosses" data-tooltip="ACKS-FORMATION.battle.lossesTip">{{localize "ACKS-FORMATION.battle.losses"}}</button>{{/if}}
       {{#unless assault}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleMeet" data-tooltip="ACKS-FORMATION.battle.meetTip">{{localize "ACKS-FORMATION.battle.meet"}}</button>{{/unless}}
     </div>
 
@@ -103,6 +104,7 @@
       </table>
       {{/if}}
       <div class="acks-extras-foray__acts">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleBring" data-tooltip="ACKS-FORMATION.battle.bringTip"><i class="fa-solid fa-flag" inert></i> {{localize "ACKS-FORMATION.battle.bring"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddUnits" data-tooltip="ACKS-FORMATION.battle.addUnitsTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addUnits"}}</button>
         <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddHero" data-tooltip="ACKS-FORMATION.battle.addHeroTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addHero"}}</button>
         {{#if assault}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="battleAddEngine" data-tooltip="ACKS-FORMATION.battle.addEngineTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.battle.addEngine"}}</button>{{/if}}

@@ -1,0 +1,53 @@
+{{!-- The Training tab: what it takes to train the creature, and the training under way. --}}
+<div class="content flexcol acksm-content acksm-content--captions">
+
+  <fieldset>
+    <legend>{{localize "ACKS-MONSTERS.section.training"}}</legend>
+    <div class="flexrow">
+    <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.trainingMonths"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.trainingMonths" value="{{extras.secondary.trainingMonths}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.trainingModifier"}}</label>
+          <div class="form-fields"><input type="number" name="{{x}}.secondary.trainingModifier" value="{{extras.secondary.trainingModifier}}"></div></div>
+        <label class="acksm-cb"><input type="checkbox" name="{{x}}.secondary.untrainable" {{#if extras.secondary.untrainable}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.untrainable"}}</label>
+    </div>
+  </fieldset>
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.taming.legend"}}</legend>
+      {{#if taming.standing}}<p class="acksm-hint">{{taming.standing}}</p>{{/if}}
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.trainer"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.trainer">{{selectOptions taming.people selected=taming.record.trainer blank=""}}</select></div></div>
+        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.goalHint"><label>{{localize "ACKS-MONSTERS.taming.field.goal"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.goal">{{selectOptions taming.goals selected=taming.record.goal blank=""}}</select></div></div>
+        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.kindHint"><label>{{localize "ACKS-MONSTERS.taming.field.kind"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.kind">{{selectOptions taming.kinds selected=taming.record.kind blank=""}}</select></div></div>
+        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.bondHint"><label>{{localize "ACKS-MONSTERS.taming.field.bond"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.bond">{{selectOptions taming.bonds selected=taming.record.bond blank=""}}</select></div></div>
+      </div>
+      <div class="flexrow acksm-wrap">
+        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.tame" {{#if taming.record.tame}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.tame"}}</label>
+        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.alone" {{#if taming.record.alone}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.alone"}}</label>
+        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.charmed" {{#if taming.record.charmed}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.charmed"}}</label>
+      </div>
+      <div class="flexrow">
+        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.limitHint"><label>{{localize "ACKS-MONSTERS.taming.field.limit"}}</label>
+          <div class="form-fields"><input type="number" step="1" min="0" name="{{taming.path}}.limit" value="{{taming.record.limit}}" data-dtype="Number"></div></div>
+        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.tricksHint"><label>{{localize "ACKS-MONSTERS.taming.field.tricks"}}</label>
+          <div class="form-fields"><input type="text" name="{{taming.path}}.tricks" value="{{taming.record.tricks}}"></div></div>
+        {{#if taming.roles}}
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.role"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.role">{{selectOptions taming.roles selected=taming.record.role blank=""}}</select></div></div>
+        {{/if}}
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.handler"}}</label>
+          <div class="form-fields"><select name="{{taming.path}}.handler">{{selectOptions taming.people selected=taming.record.handler blank=""}}</select></div></div>
+      </div>
+      {{#if editable}}
+      <div class="flexrow">
+        <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="tameOrTrain" data-tooltip="ACKS-MONSTERS.taming.pressTip">{{localize "ACKS-MONSTERS.taming.press"}}</button>
+        <button type="button" class="acks-btn acks-btn--sm acks-btn--roll" data-action="takeInHand" data-tooltip="ACKS-MONSTERS.taming.meetTip">{{localize "ACKS-MONSTERS.taming.meet"}}</button>
+      </div>
+      {{/if}}
+    </fieldset>
+
+</div>

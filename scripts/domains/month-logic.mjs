@@ -9,10 +9,10 @@
 /** @typedef {Record<string, unknown>} Tables  The `domain` document's tables by id. */
 /** @typedef {{peasant: number | null, urban: number | null}} Sides  A figure for the peasants and one for the settlements. */
 /** @typedef {{id: string, name: string, uuid: string, families: number, investmentGp: number}} Settlement */
-/** @typedef {{landValue: number | null, improvement: number | null, families: number, count: number | null}} Tract */
+/** @typedef {{landValue: number | null, improvement: number | null, families: number, count: number | null, label?: string, revealed?: boolean}} Tract */
 /** @typedef {{key: string, value: number, note?: number}} Part  One term of a sum, by its lang key; `note` is a figure its words name. */
 /** @typedef {{pop: string, key: string, sign: 1 | -1, formula: string}} GrowthRoll  One throw that changes one population: "peasant" or a settlement's id. */
-/** @typedef {{adventured: boolean, administered: boolean, repressGp: number | null, occupiedMonths: number, pillaged: boolean, religion: string, calamity: number | null, investGp: number | null, urbanInvestGp: number | null, blessedGp: number | null, sacred: number | null, sacredMonths: number, growthBands: number | null, oversaw?: boolean}} MonthInputs  What the Judge says of the month. */
+/** @typedef {{adventured: boolean, administered: boolean, repressGp: number | null, occupiedMonths: number, banditMonths?: number, challenger?: boolean, pillaged: boolean, religion: string, calamity: number | null, investGp: number | null, urbanInvestGp: number | null, blessedGp: number | null, sacred: number | null, sacredMonths: number, growthBands: number | null, oversaw?: boolean, vagaryMorale?: number | null}} MonthInputs  What the Judge says of the month. */
 
 /** The population of the territory, beside the settlements' own ids. */
 export const PEASANTS = "peasant";
@@ -30,6 +30,9 @@ function at(table, ...path) {
   const got = reach(table, path);
   return typeof got === "number" && Number.isFinite(got) ? got : null;
 }
+
+/** A figure at a path of an imported table, null where there is none. */
+export const figureAt = at;
 
 /**
  * Whatever stands at a path.
@@ -288,6 +291,26 @@ function personalAuthority(level, income, tables) {
   return at(table, `level${Math.min(Math.max(0, level), highest)}`, "byIncome", String(Math.max(0, band)));
 }
 
+/**
+ * The least level whose personal authority reaches a figure against an income, null with no table or none that does.
+ * @param {number} income
+ * @param {number | null} wanted
+ * @param {Tables} tables
+ * @returns {number | null}
+ */
+export function levelOfAuthority(income, wanted, tables) {
+  const levels = Object.keys(tables["personalAuthority"] ?? {}).flatMap((key) => /^level(?<n>\d+)$/u.exec(key)?.groups?.["n"] ?? []).map(Number).toSorted((a, b) => a - b);
+  return wanted === null ? null : levels.find((level) => (personalAuthority(level, income, tables) ?? -Infinity) >= wanted) ?? null;
+}
+
+/**
+ * The least level at which a challenger's personal authority reaches what the page gives them (RR 350), null with no table.
+ * @param {number} income
+ * @param {Tables} tables
+ * @returns {number | null}
+ */
+export const challengerLevel = (income, tables) => levelOfAuthority(income, at(tables["moraleEffects"], "lower", "challengerAuthority"), tables);
+
 /** Which printed row a ruler's alignment against the domain's reads (RR 347), by `ruler>domain`. */
 const FAITH_ROWS = Object.freeze(/** @type {Record<string, string>} */ ({
   "neutral>chaotic": "neutralRulerChaoticDomain",
@@ -354,15 +377,18 @@ export function moraleModifiers(inputs, spent, tables) {
   const m = reach(tables["moraleRoll"], ["monthly"]);
   /** @type {[string, number | null][]} */
   const parts = [["garrison", perGp(spent.garrison, null, null, at(m, "garrisonShortGp"), at(m, "garrisonShort"))]];
-  if (inputs.pillaged) parts.push(["pillaged", at(m, "pillaged")]);
-  else if (inputs.occupiedMonths > 1) parts.push(["occupied", occupation(inputs.occupiedMonths, tables)]);
+  const bandits = inputs.banditMonths ?? 0;
+  const held = Math.max(inputs.occupiedMonths, bandits);
+  // Bandits count as an army in the domain, and a challenger nobody meets pillages it (RR 351).
+  if (inputs.pillaged || inputs.challenger) parts.push([inputs.pillaged ? "pillaged" : "challenger", at(m, "pillaged")]);
+  else if (held > 1) parts.push([bandits > inputs.occupiedMonths ? "banditry" : "occupied", occupation(held, tables)]);
   parts.push(["repressed", repression(inputs.repressGp ?? 0, m)]);
   for (const key of /** @type {const} */ (["liturgy", "tax"])) parts.push([key, perGp(spent[key], at(m, `${key}AboveGp`), at(m, `${key}Above`), at(m, `${key}BelowGp`), at(m, `${key}Below`))]);
   if (spent.tithe !== null && spent.tithe <= 0) parts.push(["tithe", at(m, "tithesUnpaid")]);
   if (inputs.religion === "introduced") parts.push(["introduced", at(m, "worshipIntroduced")]);
   if (inputs.religion === "maintained") parts.push(["maintained", at(m, "worshipMaintained")]);
   if (inputs.administered) parts.push(["administered", at(m, "administered")]);
-  parts.push(["calamity", inputs.calamity]);
+  parts.push(["calamity", inputs.calamity], ["vagary", inputs.vagaryMorale ?? null]);
   return parts.flatMap(([key, value]) => (value === null || value === 0 ? [] : [{ key, value }]));
 }
 
@@ -425,8 +451,19 @@ export function moraleAfter({ natural, modifier, current, base, repressed, table
   else if (rung < TOWARDS_BASE) next -= shift;
   else if (rung === TOWARDS_BASE) next += Math.sign(base - current) * Math.min(shift, Math.abs(base - current));
   else next += shift;
-  const ceiling = Math.min(at(result, "ceiling") ?? Infinity, repressed ? at(tables["peace"], "occupation", "repressionCap") ?? Infinity : Infinity);
-  return Math.min(ceiling, Math.max(at(result, "floor") ?? -Infinity, next));
+  const capped = repressed ? Math.min(next, at(tables["peace"], "occupation", "repressionCap") ?? Infinity) : next;
+  return withinMorale(capped, tables);
+}
+
+/**
+ * A current morale kept between the lowest and the highest there is (RR 348).
+ * @param {number} score
+ * @param {Tables} tables
+ * @returns {number}
+ */
+export function withinMorale(score, tables) {
+  const result = reach(tables["moraleRoll"], ["result"]);
+  return Math.min(at(result, "ceiling") ?? Infinity, Math.max(at(result, "floor") ?? -Infinity, score));
 }
 
 /**
@@ -442,6 +479,18 @@ export function moraleRung(score, tables) {
 }
 
 /**
+ * The morale levels (RR 350), the lowest first; none where they are not imported.
+ * @param {Tables} tables
+ * @returns {{score: number, level: string}[]}
+ */
+export function moraleSteps(tables) {
+  return rows(tables["moraleLevels"]).flatMap((row) => {
+    const score = at(row, "score");
+    return score === null ? [] : [{ score, level: words(row, "level") }];
+  }).toSorted((a, b) => a.score - b.score);
+}
+
+/**
  * The share of land, service, tax and trade revenue bandits cost at a rung (RR 350).
  * @param {number} rung
  * @param {Tables} tables
@@ -452,6 +501,21 @@ export function banditShare(rung, tables) {
   const each = at(lower, `familiesPerBanditRung${rung}`);
   if (each !== null && each > 0) return 1 / each;
   return Math.min(1, at(lower, `banditsPerFamilyRung${rung}`) ?? 0);
+}
+
+/** @typedef {{share: number, mayLevy: boolean, levyMorale: number, recruit: number, vassal: number, spies: number, challengerPct: number}} MoraleEffects */
+
+/**
+ * What a rung does beside its coin and its growth (RR 350-351): the share of families turned bandit, whether troops may
+ * be levied and at what morale, the modifiers of recruitment, of vassals' loyalty and of spies, and each month's chance of a challenger.
+ * @param {number} rung
+ * @param {Tables} tables
+ * @returns {MoraleEffects}
+ */
+export function moraleEffects(rung, tables) {
+  const said = (/** @type {string} */ key) => ["lower", "upper"].map((half) => at(tables["moraleEffects"], half, `${key}Rung${rung}`)).find((n) => n !== null) ?? 0;
+  const share = banditShare(rung, tables);
+  return { share, mayLevy: share === 0, levyMorale: said("levyMorale"), recruit: said("recruit"), vassal: said("vassal"), spies: said("spy"), challengerPct: said("challenger") };
 }
 
 /* ------------------------- growth ------------------------- */

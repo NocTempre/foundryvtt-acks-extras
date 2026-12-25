@@ -38,15 +38,16 @@ const template = fs.readFileSync("templates/location/location-sheet.hbs", "utf8"
 /*  The tab decision, cut out of the source      */
 /* -------------------------------------------- */
 
-const ALL_TABS = ["contents", "notes", "recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "things", "gmSettings", "gmView"];
+const ALL_TABS = ["contents", "notes", "recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures", "storage", "research", "library", "things", "gmSettings", "gmMarket", "gmClasses", "gmPeoples", "gmSlander", "gmView", "gmLedger"];
+const OWNER_PAGES = ["gmSettings", "gmMarket", "gmClasses", "gmPeoples"];
 const MARKET_TABS = JSON.parse((/const MARKET_TABS = (\[[^\]]*\]);/.exec(source))[1]);
 const head = source.indexOf("#prepareVisibleTabs(context) {");
 assert.ok(head > 0, "the tab decision was found");
 const body = source.slice(head + "#prepareVisibleTabs(context) {".length, source.indexOf("\n  }\n", head));
-const decide = new Function("game", "MARKET_TABS", `return function (context) {${body}\n}`);
+const decide = new Function("game", "MARKET_TABS", "roomCount", `return function (context) {${body}\n}`);
 
 /** A seat's tab ids for a place: `level` is the seat's permission level on it, `isGM` its role. */
-function tabsFor({ isGM = false, level = "NONE", hasMarket = true } = {}) {
+function tabsFor({ isGM = false, level = "NONE", hasMarket = true, rooms = 0 } = {}) {
   const need = { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 };
   const actor = { testUserPermission: (user, want) => Boolean(user.isGM) || need[level] >= need[want] };
   const user = { isGM };
@@ -59,11 +60,11 @@ function tabsFor({ isGM = false, level = "NONE", hasMarket = true } = {}) {
   };
   // What `_prepareContext` puts in the context before it asks.
   const context = { hasMarket, canSeeStorage: actor.testUserPermission(user, "OBSERVER") };
-  return Object.keys(decide({ user }, MARKET_TABS).call(sheet, context));
+  return Object.keys(decide({ user }, MARKET_TABS, () => rooms).call(sheet, context));
 }
 
-const JUDGE_TABS = new Set(["things", "gmView"]);
-const playerTabs = ALL_TABS.filter((id) => !["storage", "gmSettings"].includes(id) && !JUDGE_TABS.has(id));
+const JUDGE_TABS = new Set(["things", "gmSlander", "gmView", "gmLedger"]);
+const playerTabs = ALL_TABS.filter((id) => !["storage", "library", ...OWNER_PAGES].includes(id) && !JUDGE_TABS.has(id));
 
 ok("a Judge's seat has every tab, in the sheet's order", () => {
   assert.deepEqual(tabsFor({ isGM: true, level: "NONE" }), ALL_TABS);
@@ -74,12 +75,12 @@ ok("a Judge's seat gets the sheet's own tab map back whole", () => {
   const user = { isGM: true };
   const mine = { isEditable: true, actor: { isOwner: true }, tabGroups: { primary: "contents" }, _prepareTabs: () => Object.fromEntries(ALL_TABS.map((id) => [id, { id, active: id === "contents", cssClass: id === "contents" ? "active" : "", label: id }])) };
   const expected = mine._prepareTabs();
-  assert.deepEqual(decide({ user }, MARKET_TABS).call(mine, { hasMarket: true, canSeeStorage: true }), expected);
+  assert.deepEqual(decide({ user }, MARKET_TABS, () => 0).call(mine, { hasMarket: true, canSeeStorage: true }), expected);
   for (const id of MARKET_TABS) delete expected[id];
-  assert.deepEqual(decide({ user }, MARKET_TABS).call(mine, { hasMarket: false, canSeeStorage: true }), expected);
+  assert.deepEqual(decide({ user }, MARKET_TABS, () => 0).call(mine, { hasMarket: false, canSeeStorage: true }), expected);
   // A locked pack's place is not editable even for a Judge, who still owns it: Settings shows, its fields disabled by core.
   const locked = { ...mine, isEditable: false };
-  assert.ok("gmSettings" in decide({ user }, MARKET_TABS).call(locked, { hasMarket: true, canSeeStorage: true }), "a Judge keeps Settings on a locked pack's place");
+  assert.ok("gmSettings" in decide({ user }, MARKET_TABS, () => 0).call(locked, { hasMarket: true, canSeeStorage: true }), "a Judge keeps Settings on a locked pack's place");
 });
 
 ok("an owner has Storage and Settings, and keeps Things and GM View out", () => {
@@ -89,7 +90,7 @@ ok("an owner has Storage and Settings, and keeps Things and GM View out", () => 
 ok("an observer has Storage and neither Settings nor a Judge tab", () => {
   const tabs = tabsFor({ level: "OBSERVER" });
   assert.ok(tabs.includes("storage"));
-  for (const id of [...JUDGE_TABS, "gmSettings"]) assert.ok(!tabs.includes(id), id);
+  for (const id of [...JUDGE_TABS, ...OWNER_PAGES]) assert.ok(!tabs.includes(id), id);
 });
 
 ok("a seat with LIMITED sees no Storage, no Settings and no Judge tab", () => {
@@ -100,6 +101,10 @@ ok("a seat with LIMITED sees no Storage, no Settings and no Judge tab", () => {
 ok("a place with no market drops the market tabs and keeps Storage for an observer", () => {
   const tabs = tabsFor({ level: "OBSERVER", hasMarket: false });
   assert.deepEqual(tabs, ["contents", "notes", "storage", "research"]);
+});
+
+ok("a place's libraries show to its owner always, and to another seat once there is one", () => {
+  assert.deepEqual([{ level: "OWNER" }, { level: "OBSERVER" }, { level: "OBSERVER", rooms: 1 }].map((seat) => tabsFor(seat).includes("library")), [true, false, true]);
 });
 
 ok("no role test deletes the Storage or Settings tab beside the ownership one", () => {
@@ -158,7 +163,7 @@ ok("Take shows on the rows the context lets through and on no other", () => {
 
 ok("a Judge's render keeps every Judge tab and Storage control", () => {
   const sections = sectionsOf(judge());
-  for (const id of ["storage", "gmSettings", ...JUDGE_TABS]) assert.ok(sections.includes(id), id);
+  for (const id of ["storage", ...OWNER_PAGES, ...JUDGE_TABS]) assert.ok(sections.includes(id), id);
   const html = judge();
   assert.match(html, /data-action="openManager"/);
   assert.match(html, /data-action="houseRetrievable"/);
@@ -170,7 +175,7 @@ ok("a Judge's render keeps every Judge tab and Storage control", () => {
 /*  The Settings body and the controls that write per seat */
 /* -------------------------------------------- */
 
-const OWNER_TABS = ["contents", "notes", "recruitment", "storage", "research", "gmSettings"];
+const OWNER_TABS = ["contents", "notes", "recruitment", "storage", "research", ...OWNER_PAGES];
 const slanderRows = [{ index: 0, subject: { scope: "all", uuid: "" }, npcName: "Rumour", note: "n" }];
 const occupantRows = [{ uuid: "Actor.npc1", name: "Guard", kind: "npc", kindLabel: "NPC", derived: false, hidden: false }];
 const placeRows = [
@@ -407,9 +412,9 @@ ok("an item dropped from a compendium files under the house for the place's owne
   assert.equal(warnings.length, 1);
 });
 
-ok("the Judge's tab bodies keep their order: Things, Storage, Settings, GM View", () => {
+ok("the Judge's tab bodies keep their order: Things, Storage, Settings and the market's pages, then the Judge's own", () => {
   const sections = sectionsOf(judge());
-  const order = ["things", "storage", "gmSettings", "gmView"].map((id) => sections.indexOf(id));
+  const order = ["things", "storage", ...OWNER_PAGES, "gmSlander", "gmView", "gmLedger"].map((id) => sections.indexOf(id));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.ok(order.every((i) => i >= 0));
 });

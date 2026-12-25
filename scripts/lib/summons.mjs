@@ -1084,7 +1084,7 @@ export async function promptSummon(summoner) {
   const spells = [...summoner.items].filter((i) => i.type === "spell").sort((a, b) => a.name.localeCompare(b.name));
   const spellField = spells.length
     ? `<div class="form-group"><label>${esc(loc("spell"))}</label><select name="spell"><option value="">—</option>${spells
-      .map((i) => `<option value="${esc(i.id)}">${esc(i.name)}</option>`)
+      .map((i) => `<option value="${esc(i.id)}" data-uuid="${esc(i.uuid)}">${esc(i.name)}</option>`)
       .join("")}</select></div>`
     : "";
   const form = await DialogV2.prompt({

@@ -1,7 +1,6 @@
-{{! The Sky section of a journey, the same on the Wilderness and the At sea tab: the clock, the season, the day's weather and what it does. }}
+{{! The Sky tab of a journey, the same on land and at sea: the clock, the season, the day's weather and what it does. }}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.sky.active}} active{{/if}}" data-group="primary" data-tab="sky" data-section="sky">
 {{#if travel.skyShown}}
-<section class="acks-extras-party-sheet__section" data-section="sky">
-  <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.sky"}}</h2>
   {{#with travel.weather.clock}}
   <div class="acks-extras-formation-clock">
     <strong data-tooltip="{{localize 'ACKS-FORMATION.travel.clock.hint'}}">{{label}}</strong>
@@ -96,5 +95,7 @@
   {{#each travel.wheels}}
   <p class="acks-extras-formation-travel-wheels"><i class="fa-solid fa-triangle-exclamation"></i> {{name}} — {{reason}}</p>
   {{/each}}
-</section>
+{{else}}
+<p class="hint">{{localize "ACKS-FORMATION.frame.untold"}}</p>
 {{/if}}
+</section>

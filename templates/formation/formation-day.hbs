@@ -1,12 +1,10 @@
-{{! The Day section of a journey, the same on the Wilderness and the At sea tab; the day's kind is a march's, so it is left out at sea. }}
+{{! The Day tab of a journey, the same on land and at sea; the day's kind is a march's, so it is left out at sea. }}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.day.active}} active{{/if}}" data-group="primary" data-tab="day" data-section="day">
 {{#if seat.ownsMember}}
-<section class="acks-extras-party-sheet__section" data-section="day">
-  <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.day"}}</h2>
   {{! The day board: the kind as three tiles, the boxes beside it (a filled box
       names its activity and offers Take off, an empty one its picker), then the
       day's other declarations, then Confirm — a word to the table, never a lock. }}
   {{#unless travel.sea}}
-  <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.travel.dayBoard"}}</h3>
   <div class="acks-extras-movement-tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.dayKind.group'}}">
     {{#each travel.dayKinds}}
     <button type="button" class="acks-extras-movement-tile{{#if pressed}} is-on{{/if}}" data-action="dayKind" data-kind="{{key}}"
@@ -54,22 +52,6 @@
         {{#each travel.hourOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
       </select>
     </label>
-    {{! Water at hand, the traps and the night's rows are the Camp tab's while a
-        camp stands, each declaration with the marker that makes it a written
-        answer; with no camp they are drawn here, so each input is in the form
-        once at any time. }}
-    {{#unless campNight.standing}}
-    <input type="hidden" name="travel.camp.declared" value="1">
-    <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
-      <input type="checkbox" name="travel.camp.water" {{checked travel.camp.water}}>
-      {{localize "ACKS-FORMATION.travel.camp.water"}}
-    </label>
-    {{#if travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
-    <input type="hidden" name="travel.day.declared" value="1">
-    <label data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}
-      <input type="number" min="0" step="1" name="travel.day.traps" value="{{travel.traps}}">
-    </label>
-    {{/unless}}
   </div>
   <div class="acks-extras-day-confirm">
     {{#if travel.dayConfirm.confirmed}}
@@ -81,14 +63,12 @@
     {{/if}}
     <span class="hint" role="status">{{travel.dayConfirm.text}}</span>
   </div>
-  {{#unless campNight.standing}}
-  {{> "modules/acks-extras/templates/formation/formation-camp-heads.hbs"}}
-  {{/unless}}
   {{#if travel.winding}}
   <p class="hint acks-extras-formation-travel-winding"
      data-tooltip="{{localize 'ACKS-FORMATION.travel.windingHint'}}">
     {{localize "ACKS-FORMATION.travel.winding" hexes=travel.winding}}
   </p>
   {{/if}}
-</section>
 {{/if}}
+  {{#unless campNight.standing}}{{> "modules/acks-extras/templates/formation/formation-camp-party.hbs"}}{{/unless}}
+</section>

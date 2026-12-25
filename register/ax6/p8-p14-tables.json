@@ -40,5 +40,20 @@
       },
       "rollAt": { "page": 14, "box": { "x0": 332, "x1": 356, "y0": 96, "y1": 108 } }
     }
+  },
+  {
+    "id": "ax6.awakeningReaction",
+    "kind": "kind.rolltable",
+    "book": "ax6",
+    "name": "Awakening Reaction",
+    "anchor": { "hash": "1paw8hp" },
+    "pages": [12],
+    "meta": { "group": "Adventure Tables" },
+    "assists": {
+      "nameExpect": { "page": 12, "box": { "x0": 326, "x1": 420, "y0": 200, "y1": 212 }, "hash": "1paw8hp" },
+      "grid": { "page": 12, "y0": 215, "y1": 260, "dieX0": 324, "dieX1": 356, "cellX0": 370, "cellX1": 578, "claimDie": true },
+      "rollAt": { "page": 12, "box": { "x0": 322, "x1": 345, "y0": 312, "y1": 324 } },
+      "details": { "by": "name", "regions": [{ "page": 12, "x0": 322, "x1": 578, "y0": 354, "y1": 476 }] }
+    }
   }
 ]

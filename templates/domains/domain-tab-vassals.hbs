@@ -1,0 +1,34 @@
+{{!-- The vassal domains: actors that name this one their liege. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.vassals.active}} active{{/if}}" data-group="primary" data-tab="vassals">
+  <div class="acks-extras-domain-sheet__block">
+    <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.hint.vassalDomains"}}</p>
+    {{#if vassalDomains.length}}
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-DOMAINS.field.vassal"}}</th>
+          <th>{{localize "ACKS-DOMAINS.field.ruler"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.families"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.tribute"}}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each vassalDomains}}
+        <tr data-uuid="{{uuid}}">
+          <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button></td>
+          <td>{{ruler}}</td>
+          <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalFamilies">{{families}}</td>
+          <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalTribute">{{tributeShown}}</td>
+          <td class="row-actions">
+            {{#if canRelease}}<button type="button" class="acks-extras-ctl" data-action="releaseVassal" data-tooltip="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}" aria-label="{{localize 'ACKS-DOMAINS.hint.releaseVassal'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="acks-empty">{{localize "ACKS-DOMAINS.sheet.vassalDomainsEmpty"}}</p>
+    {{/if}}
+  </div>
+</div>

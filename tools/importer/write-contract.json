@@ -82,6 +82,8 @@
         "scripts/importer/importing/games.mjs",
         "scripts/importer/importing/place-pools.mjs",
         "scripts/importer/importing/schools.mjs",
+        "scripts/importer/importing/libraries.mjs",
+        "scripts/importer/importing/unrest.mjs",
         "scripts/importer/adventure-binding.mjs"
       ],
       "hand": {

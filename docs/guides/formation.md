@@ -86,7 +86,7 @@ mode (**Dungeon**, **Wilderness** or **City**, that mode's actions at its head),
 a camp stands, **Camp**.
 **People** has the marching order (**Order**, **Train** or **Company**),
 **Skills** and **Standing**, **Gear** the party's kit and, on your seat alone,
-**Judge** your own page. The chevron folds them away, leaving the frame, remembered per party. Each tab scrolls on
+**Judge** your own pages. The chevron folds them away, leaving the frame, remembered per party. Each tab scrolls on
 its own and keeps its place, and the window follows the type size setting.
 
 ### Roll a save and fold the tabs
@@ -108,7 +108,7 @@ End day), which the Judge's client runs and announces; **Turn** and **Round**
 ask the Judge, and a line says so. An owner of every member can deal experience,
 the party's owner edits its description, and a Trusted one its image. The
 encounter throw, journey search, Pause, Tweaks, Ownership, Undo, Hunted here and
-the Judge tab stay yours; hit points only read there, and mouths and light still
+the Judge pages stay yours; hit points only read there, and mouths and light still
 open their tabs.
 
 ## Deploying, and which way the column points
@@ -259,11 +259,16 @@ with day or night and the hours left to dusk or dawn. The clock runs as the
 miles are spent: torches and tracked spells burn down on the road exactly as
 they do underground.
 
+The rest of the day stands on tabs of its own, one subject to a tab: **Day**,
+**Movement**, **Stores**, **Night** and **Base** beside Wilderness under
+**Expedition**, and **Country**, **Points**, **Forage** and **Sky** under
+**Surroundings**.
+
 What the order is crossing is read off the map under the party token. The
-Wilderness tab's **Country** section shows it as four cards — the **ground**,
+**Surroundings → Country** tab shows it as four cards — the **ground**,
 the **road**, whether the party is **following** a river or a route it already
 knows, and the **territory** — with the table its encounters draw on beneath
-them; on your seat the **Sky** section reads the **climate** the same way. Each
+them; on your seat the **Sky** tab reads the **climate** the same way. Each
 answer comes from the hex the token stands in, as the battlemap's **Country
 brush** painted it and the roads and rivers you drew cross it (see [Painting the
 country](battlemap.md#painting-the-country)); where the map says nothing, from
@@ -280,7 +285,7 @@ mark at its middle. A square grid draws the square; a map with no grid draws a
 square one grid unit across. The drawing is not a button: the picture itself is
 changed from the sheet tools.
 
-Your own word goes in **The Judge's hand**, on the Judge tab: one select for
+Your own word goes on **Judge → Judge's hand**: one select for
 each of the six — ground, encounter table, territory, climate, road and
 following — with what the map reads there written beside it. A choice there
 stands over the map until cleared. A card your word overrides wears an
@@ -290,7 +295,7 @@ clear of its own. A ground you give takes the encounter table with it, unless
 you name a table too. A route the party already knows is declared there by you
 alone, because nothing on the map draws one.
 
-**Movement** heads with who is setting the party's pace and on what, how many
+The **Expedition → Movement** tab heads with who is setting the party's pace and on what, how many
 ride, are carried and walk, and the pace, whose tooltip gives each member's. A
 gold chip says when a faster ride is there to take. Below it are five tiles — on
 foot, mounted, by vehicle, flying and by vessel. Without your touching them the
@@ -330,9 +335,9 @@ day** (a dedicated march, a forced march, or a day in camp), the **ancillary
 hours** you give to travel, foraging, hunting, searching or rest (how many a day
 kind leaves you is an imported figure), and the hour's own word, the world
 clock's or yours. An hour given to travel adds an hour to the day's march. With
-no camp standing the Day section also takes the party's declarations: how many
-**traps** the order managed today, **Water at hand**, and the night's rows,
-described below. While a camp stands they are on the Camp tab.
+no camp standing the Day tab also takes the party's declarations: how many
+**traps** the order managed today, and **Water at hand**. While a camp stands
+they are on the Camp tab.
 
 The sky's season is read from the world calendar where it can be: the
 **Calendar seasons** setting, in Game Settings, lists the generator's
@@ -361,7 +366,7 @@ penalties names the weather on its own line.
 
 ### Choose how the party moves
 
-1. Press **On foot**. You see **Set for the group**.
+1. Open the **Expedition → Movement** tab. Press **On foot**. You see **Set for the group**.
 
    ![](../releases/v11.13.0/formation-movement.png)
 
@@ -378,9 +383,9 @@ penalties names the weather on its own line.
 ### Declare the day
 
 1. Press **Pause the clock**. Press **Resume the clock**.
-2. Type `1` under **Traps managed**. Tick **Water at hand**.
+2. Open the **Expedition → Day** tab. Type `1` under **Traps managed**. Tick **Water at hand**.
 
-**End day**, at the head of the Wilderness tab, closes the day: it feeds the
+**End day**, at the head of the Wilderness tab and of the Dungeon tab, closes the day: it feeds the
 order and takes what it fed out of the packs (see The camp), walks every body's
 hunger, thirst and exposure one step, writes the miles and hours actually walked
 into the log, and moves the calendar to the next dawn. It owes an encounter
@@ -418,7 +423,7 @@ anything, for when the token has to be moved and the party has not.
 
 ### Move the world's clock
 
-1. Press **+1 hour**. Press **−1 hour**.
+1. Open the **Surroundings → Sky** tab. Press **+1 hour**. Press **−1 hour**.
 2. Press **+1 day**. Press **−1 day**.
 
    ![](../releases/v2026.11.14/formation-weather.png)
@@ -429,7 +434,7 @@ anything, for when the token has to be moved and the party has not.
 
 ### Give your own word for the country
 
-1. Open the **Judge** tab. Pick **Hills** under **Ground**.
+1. Open the **Judge → Judge's hand** tab. Pick **Hills** under **Ground**.
 2. Pick **Paved road** under **Road**.
 
    ![](../releases/v11.4.0/formation-judges-hand.png)
@@ -444,7 +449,7 @@ anything, for when the token has to be moved and the party has not.
 
 ### The camp
 
-The **Camp** section, after Day on the Wilderness tab, is what the party is
+The **Expedition → Stores** tab is what the party is
 living on: how many days of food and water the packs hold across the mouths in
 the order, and who is going short. Food and water are **pooled** — one member's
 rations feed the whole order — and dealt by a policy you choose in Game Settings
@@ -454,7 +459,7 @@ and water to the players too.
 
 **Make camp**, beside **End day** on the Wilderness tab (and on the City tab
 while the party is holed up), puts the members who can sleep to sleep around the
-party token, or inside it where one cell spans miles. The Camp section lists who
+party token, or inside it where one cell spans miles. The Camp tab lists who
 is asleep, with the Judge's **Wake**, **Sleep** and **Wake all**; a member who
 is down stays out of the camp. **End day** while camped is the night, **Break
 camp** wakes and gathers everyone and closes nothing, and moving the party token
@@ -465,11 +470,12 @@ first (a stack has none), then out of the rest of the order's in marching-grid
 order. Food leaves a pack as units: a ration worth several days is eaten a day
 at a time, and an emptied stack stays on the sheet at zero. Water leaves the
 vessels: each keeps what is left in it, an emptied vessel stays in the pack, and
-the days of water in the Camp section are what the vessels hold now. What is
+the days of water on the Stores tab are what the vessels hold now. What is
 left in a vessel can be typed on the item (the **Left, days** field under
-**Provision** on its **Details** tab). Water found by foraging is a stack
+**Provision** on its **Details** tab). A barrel with nothing packed in it is a vessel. Water found by foraging is a stack
 counted in the days found, no vessel: drinking lowers its quantity as eating
-lowers found food, and Vessels and Refill leave it alone. The **Supplies** press
+lowers found food, and Vessels and Refill leave it alone. With **Water at hand**, or
+following a river, End day has everyone drink there and fills the vessels. The **Supplies** press
 and End day spend through one routine and the press marks the member or stack it
 fed, so one the press fed for the day is not fed again when you end it, and one
 it fed only part of a day is dealt only the rest.
@@ -485,16 +491,16 @@ name that reads as one (a ration, a waterskin) on a good of type item, or the
 **Provides** control on its **Details** tab, which works on any good and also
 says the opposite for an item that only looks like one. A vessel may hold only
 part of a person's day, so the days of water are the sum of what the vessels
-hold, not a count of vessels. The **Food** and **Water** figures in the Camp
-section show their parts in a tooltip: each item carried, its size and where the
+hold, not a count of vessels. The **Food** and **Water** figures on the Stores
+tab show their parts in a tooltip: each item carried, its size and where the
 size was read, and the people it is shared across. When a day's supply cannot
 give everyone a whole day, an even share deals a full portion, a half portion or
-none, nothing between.
+none, nothing between; of water, a share under a half is still drunk and counts as such.
 
 **Vessels** lists every water vessel a member carries, with what is left of it
 (or *empty*, or the page that prints its size where it has none). **Refill**,
 beside the caption, fills every sized vessel carried by a member you own; a
-Judge owns every member. What is left is also set on the item's **Details** tab.
+Judge owns every member. It says so when no water is marked near, and fills them still. What is left is also set on the item's **Details** tab.
 
 **Going without** lists every member with a hunger rung and a thirst rung. The
 seat that owns a member gets a menu for each rung and can set it by hand; any
@@ -502,17 +508,21 @@ other seat reads the word. A rung set by hand wears a small *set by hand* mark,
 and the next **End day** that steps that ladder goes on from the rung set and
 takes the mark off. Hunger does not step down on short commons, only when the
 body is fed, so a hunger rung set high stays until then. Exposure and
-Constitution lost show at the end of each member's row.
+**CON lost**, a field you can type in, stand at the end of each member's row. The
+rungs are conditions on the member's token, and the Constitution lost is an effect
+that lowers the score on the sheet until it is given back. When none is left, a card
+tells the Judge, and nothing else happens to the member. Two boxes in the automations
+form (**Settings tab → Game Settings → ACKS II — Extras**) turn off the marks and the drinking.
 
 **The night** is one row a head, on the **Camp** tab, which stands from Make
-camp until Break camp, and in the Wilderness tab's Day section while no camp
+camp until Break camp, and on the **Night** tab in its place while no camp
 stands. A marching day is not automatically a day spent unprotected, so the
 module does not assume one: each head's row holds the **Hours in the open** and
 the marks **At the fire**, **Wet**, **Sleeps in armour**, **Without sleep** and
 **Steals while foraging**. The module reads each member's kit for shelter. In
 mild weather the hours field is greyed, because there is nothing to count. A
-seat changes the rows it owns; the Judge changes all. **Water at hand** stays
-above the rows, the party's word that water needs no throw; following a river
+seat changes the rows it owns; the Judge changes all. **Water at hand**, on the
+Day or the Camp tab, is the party's word that water needs no throw; following a river
 says so by itself. **Sleeps in armour** has each such sleeper throw, and the
 night's rest card says who slept badly and how many rounds each needs to don
 their kit.
@@ -524,7 +534,7 @@ The night's rest card shows what the care added.
 A right click on **End day** opens the night's own rolls first: each sleeper in
 armour's throw and each body's day of rest, to change for one night or to save.
 
-**Night light**, on the Wilderness tab under Sky, is what a night encounter is
+**Night light**, on the **Surroundings → Sky** tab, is what a night encounter is
 seen by: a full moon, a half moon or starlight. A party that shows a light after
 dark, or rests by a fire, is seen at any distance. With none set the card reads
 the night as by day and says so. The card also names who is asleep.
@@ -535,16 +545,16 @@ the night as by day and says so. The card also names who is asleep.
 
    ![](../releases/v2026.11.29/formation-camp-section.png)
 
-   *The Camp section after Make camp.*
+   *The Camp tab after Make camp.*
 
 2. Press **Break camp**. You see **Make camp**.
 3. Press **End day**.
 
-**Work the country**, at the head of the Wilderness tab, rolls whatever the
+**Work the country**, at the head of the Wilderness tab and at the foot of the **Surroundings → Forage** tab, rolls whatever the
 day's hours were spent on: foraging for food, water and firewood, or hunting.
 What is found is deposited on the people who found it, and every attempt is
 reported — including the ones that turned up nothing. The party's water is
-thrown by a member you pick: in the **Camp** section, where two or more members
+thrown by a member you pick: on the Forage tab, where two or more members
 may throw, **Water thrown by** lists them, the best marked *(best)* and, for the
 Judge, each one's own throw beside the name. The pick applies to the next Work
 the country and is not kept, and the chat card says who threw. Left on *The
@@ -552,7 +562,7 @@ party's best*, the best throws as before.
 
 **Search an hour**, the magnifying glass among the quick tools, spends one of
 the day's set-aside hours looking, runs the clock an hour, and owes an encounter
-throw whatever it finds. **Something here**, at the foot of Points of interest,
+throw whatever it finds. **Something here**, at the foot of the **Surroundings → Points** tab,
 is how the hour is answered: *From the stock* reads the hex's own stock (below);
 *Yes* and *No* are your word, and the stock is left alone. **Looking for**
 narrows the search to one point the party has not yet found, or to *Elsewhere* —
@@ -574,7 +584,7 @@ back leaves them where they were. The section names the world-clock day the hex
 was stocked, so an old stock is plain to see. Nothing restocks a hex by itself:
 **Restock** replaces the stock with its finds and its survey, and asks first.
 
-The **Points of interest** section of the Wilderness tab lists each point with
+The **Surroundings → Points** tab lists each point with
 its kind, whether this party has found it, and three buttons: **Found**, **Make
 it a place** (a location actor and a hidden token at the hex's centre, revealed
 when the party has found it) and **Remove**. Once the hex is stocked, **Add a
@@ -634,7 +644,7 @@ weighed on it. The natural result that fails whatever the bonus comes with the
 rules tables; until it is imported the total alone decides, and the card says
 so.
 
-**Navigation, quietly**, on the Judge tab, says where the day stands: owed at
+**Judge → Navigation** says where the day stands: owed at
 the day's first step off the road, thrown today, or nothing owed while the party
 follows a road or a route. Beneath it are the last ten throws, newest first: the
 day, the hex, the throw against its target, and whether the party kept its way.
@@ -643,7 +653,7 @@ and counts as the day's.
 
 ### Make the throw by hand
 
-1. Open the **Judge** tab. Press **Throw now**.
+1. Open the **Judge → Navigation** tab. Press **Throw now**.
 
 ### Getting lost
 
@@ -656,20 +666,20 @@ it; on a hex map every drag moves it by the same steps, hex for hex, from
 wherever it stands. An episode opens only while you are viewing the party's
 scene. When you are not, the card says so and offers **Begin the lost episode**,
 which opens it once you are viewing the scene with nothing asked: the marker
-starts under the party token, and the truth is yours to shift from the Judge tab
-as they walk on. **They strayed…** on the Judge tab opens an episode on your own
+starts under the party token, and the truth is yours to shift from **Judge →
+Where they are** as they walk on. **They strayed…** on **Judge → Astray** opens an episode on your own
 word, and asks for the face they wandered off by or rolls it.
 
 ### Declare them astray, and end it
 
 Once the party's token has moved on the hex map of the journey:
 
-1. Open the **Judge** tab. Press **They strayed…**. You see **Which way did they wander?**.
+1. Open the **Judge → Astray** tab. Press **They strayed…**. You see **Which way did they wander?**.
 2. Press **Roll for it**. You see **They realise**.
 
    ![](../releases/v11.4.0/formation-where-they-are.png)
 
-   *The Judge tab with the party astray and unaware of it.*
+   *The Judge's page with the party astray and unaware of it.*
 
 3. Press **They realise**. You see **They turn back**.
 
@@ -685,7 +695,7 @@ thrown for the marker's hex, by that hex's table and at its cadence, and it
 searches and surveys there (see *This hex*). What the players see is drawn where
 they believe they are.
 
-**Where they are**, on the Judge tab, shows both. The **True** plate is the
+**Judge → Where they are** shows both. The **True** plate is the
 marker's hex and the **Believed** plate the party token's; while they differ,
 the believed plate is dashed and gold, and a badge names the direction the truth
 lies in. **Shift the truth** moves the marker one hex toward any of the six
@@ -693,7 +703,7 @@ directions, or toward a face rolled blind from the middle cell, and the players
 see nothing move: it is how the party comes to stand somewhere other than where
 it believes.
 
-**What the party is shown**, on the same tab, decides what the players' sheet
+**What the party is shown**, on **Judge → What they see**, decides what the players' sheet
 says of their position. **The believed hex**, the default, draws and reads the
 hex the party token stands in. **Unknown country** blanks it: the players'
 picture is an empty frame, no hex is named, and the Country section says
@@ -703,7 +713,7 @@ are thrown the same either way.
 
 Each later day's throw is still made and ends nothing by itself: a success while
 they are astray offers **They realise they are lost** on its card. When they
-realise, by that press or by **They realise** on the Judge tab, the imagined
+realise, by that press or by **They realise** on that page, the imagined
 ground closes over and the players are told the last few days were not where
 they thought, though not where they went. Finding a known landmark puts the
 country they really crossed onto the map.
@@ -716,7 +726,7 @@ tab, with **Move the party onto it** and **Remove the marker**.
 
 ### In the city
 
-The City tab replaces the journey board. Under *The city* it holds the **pace**,
+The City tab replaces the journey board. The **Expedition → Streets** tab holds the **pace**,
 whether the party is on the **avenues** or in the **alleys**, how well it knows
 **the way**, and **the hour**, which reads the world clock unless you override
 it. The lines beneath say what the board has worked out: what the clock reads,
@@ -726,18 +736,18 @@ next incident is read from.
 ### Set the party in a city
 
 1. Pick **In the city** under **Mode**. Open the **Expedition → City** tab.
-2. Pick **Meandering** under **Pace**. Pick **Alleys** under **Streets**.
+2. Open the **Expedition → Streets** tab. Pick **Meandering** under **Pace**. Pick **Alleys** under **Streets**.
 
    ![](../releases/v11.4.0/formation-tabs-by-mode.png)
 
    *The tabs in a city, on the City tab.*
 
 3. Pick **Walked this route before** under **The way**. Pick **After dark** under **The hour**.
-4. Tick **Hunted here**.
+4. Open the **Expedition → City** tab. Tick **Hunted here**.
 
    ![](../releases/v2026.11.14/formation-city.png)
 
-   *The City tab: the pace, the streets, how well the way is known and the hour.*
+   *In the city: the pace, the streets, how well the way is known and the hour.*
 
 **A city is walked across, not clicked through.** Moving the party's token marks
 turns off exactly as they are in a dungeon — so a turn in the streets costs a
@@ -851,7 +861,7 @@ Either tool pressed twice stacks nothing: the existing district is opened.
 map like any actor arrives as a marker: its name on hover, no bars, nobody's
 side, no eyes, and a house for a picture until you give it one. It cannot join a
 marching order and it is not counted among the map's tenants. With the party
-standing beside it the City tab says **At** it, with a button to open the place,
+standing beside it the Streets tab says **At** it, with a button to open the place,
 and a player can leave goods at the shop they are standing outside.
 
 **A quarter can have a place of its own.** On a district's sheet **The quarter's
@@ -1121,7 +1131,7 @@ with no throw; a spike, or *Wedged*, holds it (RR p. 267).
   holding the basher, and the notice names them; a basher no formation holds
   spends nothing.
 
-A door beside the party is also a choice in the Dungeon tab's Turn plan
+A door beside the party is also a choice on the Turn plan tab
 ([below](#the-turn-plan)). The door's keys, lock modifier and failed tries are
 set under **The lock** in its window.
 
@@ -1138,8 +1148,9 @@ In the door's window:
 ## The Dungeon tab
 
 The party sheet's first tab in a dungeon has the clock's actions at its head
-([The party sheet](#the-party-sheet) says who presses them), then the Turn plan
-and The crossing.
+([The party sheet](#the-party-sheet) says who presses them) and the turn's
+figures under them. The Turn plan, the Crossing and the Base are the tabs beside
+it.
 
 ### The turn plan
 
@@ -1152,7 +1163,7 @@ whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
 
 ### Lock a choice and spend turns
 
-1. Open the **Expedition → Dungeon** tab. Pick **Rest** under **What Ilsa Varne does this turn**.
+1. Open the **Expedition → Turn plan** tab. Pick **Rest** under **What Ilsa Varne does this turn**.
 2. Press **Lock** on **Ilsa Varne**. You see **Keep watch**.
 
    ![](../releases/v2026.11.29/formation-turn-plan.png)
@@ -1186,8 +1197,8 @@ whether the turn is a rest. A multi-turn choice reads *n of m turns left*, then
 due. **Round** resolves only the choices that last a round (**Listen**, **Hasty
 Search**, **Bash Door**, **Bash open**, **Use a key**, a hasty pick, **Spike**,
 a battering of one round, a one-round ability throw); any it did not reach
-resolve at the next Turn or Rest a turn. **Search here**, at the foot of the
-section, opens the [scene search](scene-search.md) where the party stands, for a
+resolve at the next Turn or Rest a turn. The three stand at the plan's foot as
+well. **Search here**, beside them, opens the [scene search](scene-search.md) where the party stands, for a
 seat that owns a member.
 
 A player's refused lock is not made: the reason shows in a toast and under the
@@ -1213,7 +1224,7 @@ crossing with that place's figures ([Searching a scene](scene-search.md)).
 
 ### Begin and end a crossing
 
-1. Open the **Expedition → Dungeon** tab. Pick **Sheer surface** under **Crossing**.
+1. Open the **Expedition → Crossing** tab. Pick **Sheer surface** under **Crossing**.
 2. Press **Begin**. Type `30` under **Length (ft)**.
 3. Tick **Rope fixed**.
 
@@ -1266,7 +1277,7 @@ hit points.
 ## Dealing out experience
 
 The **Rewards** window, opened from the star among the party sheet's quick
-tools, has an Experience section that divides an adventure's total between the
+tools, has an **Experience** tab that divides an adventure's total between the
 party and shows the division before it is given. Only a seat that owns every
 member sees the star. While *Deal experience from the formation* is on in Game
 Settings, the system party sheet's own Deal XP button is hidden in favour of
@@ -1302,7 +1313,7 @@ Whether a hireling is a henchman, a mercenary or a specialist is read from the
 system sheet rather than hired through a market, and the experience division
 follows a change made there.
 
-Its **Treasure** section divides a pot: with the party's open **Pot** picked and
+Its **Treasure** and **Shares** tabs divide a pot: with the party's open **Pot** picked and
 each lot's worth and holder and each member's share set, **Divide treasure**
 pours the coin by share and settles the rest between members. A Judge has to be
 connected to move a pot's cards; with no pot, the figures under **Also holds**
@@ -1573,7 +1584,7 @@ under its row. In a fight the party deploys around the scout.
 
 ## A base on a delve
 
-The **Base** part of the **Dungeon** tab leaves guards and gear behind while the party goes on. **Set up a base** asks
+The **Expedition → Base** tab leaves guards and gear behind while the party goes on. **Set up a base** asks
 for a name, one of the party's wagons or a plain camp, and who stays. The base stands beside the party as a token of its
 own. A wagon deployed from its own sheet or from the Train is the same base.
 

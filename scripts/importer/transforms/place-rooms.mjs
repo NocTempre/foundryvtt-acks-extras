@@ -2,16 +2,16 @@
 /**
  * Stage 2 transform: the rooms of an entry that describes several (`meta.room`), and who stands in each. A room's row
  * states its `occupants`: the printed `index` of a stat line of the entry, with `count` a span of the entry's text that
- * holds how many, or `dice` a span of the line's printed count, and `of` the entry that prints the line where another does. It opens no book, matches no word and links nothing by name.
+ * holds how many, or `dice` a span of the line's printed count, `note` a span of the text that says when they are there, and `of` the entry that prints the line where another does. It opens no book, matches no word and links nothing by name.
  */
 import { noteBlank } from "../blank-reads.mjs";
-import { countOfSpan, descriptionText, diceExpression } from "../text-spans.mjs";
+import { amountOf, descriptionText, diceExpression, spanText } from "../text-spans.mjs";
 
 /** @typedef {[number, number]} Span */
-/** @typedef {{index: number, count?: Span, dice?: Span, of?: string}} Stated */
+/** @typedef {{index: number, count?: Span, dice?: Span, note?: Span, of?: string}} Stated */
 /** @typedef {{meta?: {parent?: string, roster?: string[]}, occupants?: Stated[], occupantsInText?: object[]}} RoomRow */
 /** @typedef {{occupants?: Record<string, unknown>, description?: {text?: string}[]}} EntryFields the entry's executed fields */
-/** @typedef {{index: number, name: {text: string}, stats: {hp?: number, text?: string, proficiencies?: string[]}|null, quantity: number|null, formula: string, hp: number[]}} Occupant */
+/** @typedef {{index: number, name: {text: string}, stats: {hp?: number, text?: string, proficiencies?: string[]}|null, quantity: number|null, formula: string, hp: number[], note: string}} Occupant */
 
 /** The cookbook ids of the rooms. */
 const ROOMS = new Set([
@@ -50,6 +50,13 @@ const ROOMS = new Set([
   "jj.scenario6-1-r11", "jj.scenario6-1-r12", "jj.scenario6-1-r13", "jj.scenario6-1-r14",
   "ax4.part2-17-r1", "ax4.part2-17-r2", "ax4.part2-17-r3", "ax4.part2-17-r4", "ax4.part2-17-r5", "ax4.part2-17-r6", "ax4.part2-17-r7",
   "ax4.part2-17-r8", "ax4.part2-17-r9", "ax4.part2-21-r1", "ax4.part2-21-r2", "ax4.part2-21-r3", "ax4.part3-23a-r1", "ax4.part3-23a-r2", "ax4.part3-23a-r3",
+  "ax5.map1-A8C-r1", "ax5.map1-A8C-r2", "ax5.map1-A8C-r3", "ax5.map1-A8C-r4", "ax5.map3-C5A-r1", "ax5.map3-C5A-r2", "ax5.map3-C5A-r3",
+  "ax5.map3-C5A-r4", "ax5.map3-C5A-r5", "ax5.map3-C5B-r1", "ax5.map3-C5B-r2", "ax5.map3-C5B-r3", "ax5.map3-C5B-r4", "ax5.map3-C5C-r1",
+  "ax5.map3-C5C-r2", "ax5.map3-C5D-r1", "ax5.map3-C5D-r2",
+  "ax6.areaA27-rh", "ax6.areaA27-rw1", "ax6.areaA27-rw2", "ax6.areaA27-rw3", "ax6.areaA27-rw4", "ax6.areaA27-rw5", "ax6.areaA27-re1",
+  "ax6.areaA27-re2", "ax6.areaA27-re3", "ax6.areaA27-re4", "ax6.areaA27-re5", "ax6.areaB5-rh", "ax6.areaB5-rw1", "ax6.areaB5-rw2", "ax6.areaB5-rw3",
+  "ax6.areaB5-rw4", "ax6.areaB5-rw5", "ax6.areaB5-rw6", "ax6.areaB5-rw7", "ax6.areaB5-re1", "ax6.areaB5-re2", "ax6.areaB5-re3", "ax6.areaB5-re4",
+  "ax6.areaB5-re5", "ax6.areaB5-re6", "ax6.areaB5-re7", "ax6.areaB12-rv", "ax6.areaB12-rs", "ax6.areaB14-rv", "ax6.areaB14-rs",
 ]);
 
 /** @type {(id: string) => boolean} Whether a cookbook id is a room listed here. */
@@ -68,26 +75,39 @@ export const occupantsByEntry = ({ meta, occupants = [] }) => Map.groupBy(occupa
 /** @type {(text: string, from: number, to: number) => string|null} */
 const rollAt = diceExpression;
 
+/** @type {(text: string, span: Span) => number|null} The whole number a span of the text holds, in figures or words. */
+const wholeAt = (text, span) => {
+  const amount = amountOf(text, span);
+  return Number.isInteger(amount) ? amount : null;
+};
+
+/** @type {(text: string, span: Span) => string|null} The words a span of the text holds, null where it holds none. */
+const noteAt = (text, span) => {
+  const words = spanText(text, span)?.trim() ?? "";
+  return words === "" ? null : words;
+};
+
 /**
  * One stated occupant read over its entry, with what does not prove named and left blank.
  * @param {Stated} stated
  * @param {EntryFields} fields
  * @returns {{occupant: Occupant|null, problems: string[]}}
  */
-function occupantAt({ index, count, dice }, { occupants = {}, description = [] }) {
+function occupantAt({ index, count, dice, note }, { occupants = {}, description = [] }) {
   const name = /** @type {{text: string}|undefined} */ (occupants[`${index}.name`]);
   if (!name?.text) return { occupant: null, problems: [`occupant ${index} is no stat line of the entry`] };
   // A Roll takes a hyphen where the page prints a minus.
   const cell = occupants[`${index}.count`];
   const printed = typeof cell === "string" ? cell.replaceAll("−", "-") : "";
-  const quantity = count ? countOfSpan(descriptionText(description), count) : null;
+  const text = descriptionText(description);
+  const quantity = count ? wholeAt(text, count) : null;
   const formula = dice ? rollAt(printed, dice[0], dice[1]) : null;
   const stats = /** @type {Occupant["stats"]} */ (occupants[`${index}.stats`] ?? null);
-  const problems = [
-    ...(count && quantity === null ? [`occupant ${index}: its count holds no amount`] : []),
-    ...(dice && formula === null ? [`occupant ${index}: its dice hold no roll`] : []),
-  ];
-  return { occupant: { index, name, stats, quantity, formula: formula ?? "", hp: stats?.hp === undefined ? [] : [stats.hp] }, problems };
+  const said = note ? noteAt(text, note) : null;
+  /** @type {[Span|undefined, unknown, string][]} */
+  const reads = [[count, quantity, "count holds no amount"], [dice, formula, "dice hold no roll"], [note, said, "note holds no words"]];
+  const problems = reads.flatMap(([span, value, fault]) => (span && value === null ? [`occupant ${index}: its ${fault}`] : []));
+  return { occupant: { index, name, stats, quantity, formula: formula ?? "", hp: stats?.hp === undefined ? [] : [stats.hp], note: said ?? "" }, problems };
 }
 
 /**

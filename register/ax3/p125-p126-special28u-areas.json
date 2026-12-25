@@ -42,12 +42,12 @@
       "space": "ax3.special28u",
       "parent": "ax3.special28u"
     },
-    "occupantRefs": {"0": "mm.lizardman"}
+    "occupantNotes": {"0": [199, 333]}, "occupantRefs": {"0": "mm.lizardman"}
   },
   {"id": "ax3.special28u-2", "kind": "kind.location", "book": "ax3", "name": "Special Location 28u 2", "anchor": {"hash": "gjsnjz", "as": "runin"}, "pages": [126], "meta": {"space": "ax3.special28u", "parent": "ax3.special28u"}, "things": [
       {"kind": "container", "name": [279, 282], "hidden": true, "holds": [{"coin": "cp", "at": [288, 290]}, {"good": [296, 302], "at": [294, 295], "cost": {"gp": [304, 306]}}, {"good": [322, 332], "cost": {"gp": [334, 336]}}]}
     ],
-    "occupantRefs": {"0": null}},
+    "occupantNotes": {"0": [423, 500]}, "occupantRefs": {"0": null}},
   {
     "id": "ax3.special28u-3",
     "kind": "kind.location",

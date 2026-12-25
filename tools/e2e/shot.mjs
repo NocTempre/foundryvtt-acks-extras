@@ -57,6 +57,7 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
   if (!root?.matches(".acks-extras:has(> .window-header)") || root.matches(".minimized")) return found;
   const LEAST = 24;
   const HALF = 2;
+  const SUBJECTS = 3;
   const frame = root.getBoundingClientRect();
   const shown = (/** @type {string} */ what, from = root) => [...from.querySelectorAll(what)].filter((each) => each.getClientRects().length > 0);
   const named = (/** @type {Element} */ each) => each.getAttribute("aria-label") ?? (each.textContent.trim() || (each.getAttribute("name") ?? each.className));
@@ -68,6 +69,16 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
     const tabs = shown("[data-tab]", strip).map((tab) => tab.getBoundingClientRect());
     if (tabs.some(({ top }) => top > (tabs[0]?.bottom ?? top) - 1)) found.faults.push("tabs stand in more than one row");
     if (strip.scrollWidth > strip.clientWidth + 1) found.faults.push("tabs scroll sideways");
+  }
+  const linesOf = (/** @type {Element} */ each) => {
+    const words = document.createRange();
+    words.selectNodeContents(each);
+    const middles = [...words.getClientRects()].filter(({ width }) => width > 1).map(({ top, bottom }) => (top + bottom) / HALF);
+    return middles.toSorted((a, b) => a - b).filter((at, i, all) => i === 0 || at - (all[i - 1] ?? at) > LEAST / HALF / HALF).length;
+  };
+  for (const row of shown(".window-content :is(thead tr, .acks-extras-scale)")) {
+    const lines = [...row.children].filter((each) => each.textContent.trim() !== "").map(linesOf);
+    if (new Set(lines).size > 1) found.notes.push(`uneven lines in one row: ${row.textContent.trim().replaceAll(/\s+/gu, " ")}`);
   }
   for (const pane of shown(".window-content, .window-content .tab.active")) if (/auto|scroll/u.test(getComputedStyle(pane).overflowX) && pane.scrollWidth > pane.clientWidth + 1) found.faults.push("the page scrolls sideways");
   for (const foot of shown(".form-footer")) if (foot.getBoundingClientRect().bottom > frame.bottom + 1) found.faults.push("the footer is below the window's edge");
@@ -81,6 +92,11 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
     const [pane] = panes;
     if (pane && top + height / HALF + pane.scrollTop > pane.getBoundingClientRect().bottom) found.notes.push(`below the fold: ${named(each)}`);
     if (panes.length > 1) found.notes.push(`in a scroller inside a scroller: ${named(each)}`);
+  }
+  // The same count the template check makes (`acks/stacked` in analysis/html-validate.config.mjs), with every partial drawn.
+  for (const page of shown(".window-content .tab.active")) {
+    const heads = shown("h1, h2, h3, h4, h5, h6, legend, summary", page).filter((head) => head.closest(".tab") === page && !head.closest("li, tr"));
+    if (heads.length > SUBJECTS) found.notes.push(`${String(heads.length)} subjects stacked on ${page.getAttribute("data-tab") ?? "a page"}`);
   }
   return found;
 });

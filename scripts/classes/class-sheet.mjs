@@ -49,12 +49,28 @@ import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { describedPart } from "../lib/bundles.mjs";
+import { ShownRows } from "../lib/shown-rows.mjs";
 import { TabGroupsMixin } from "../lib/tab-groups.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
-const TAB_IDS = ["overview", "builder", "progression", "awards", "casting", "paths", "templates", "inventory"];
+/** The builder's pages, each a part of its own under its tab's id; all but the first wait for the builder to be on. */
+const BUILDER_TABS = ["builder", "buildMagic", "buildSkills", "buildTrades", "buildPowers"];
+
+const TAB_IDS = ["overview", "combat", "description", ...BUILDER_TABS, "progression", "saves", "attack", "ladders", "awards", "paths", "casting", "spells", "inventory", "powers", "skills", "languages", "templates"];
+
+/** The builder's running count, at the head of each of its pages. */
+const BUILDER_SUM = `modules/${MODULE_ID}/templates/classes/class-builder-sum.hbs`;
+
+/** @type {Record<string, object>} The builder's parts, by tab id. */
+const BUILDER_PARTS = Object.fromEntries(BUILDER_TABS.map((id) => [id, {
+  template: `modules/${MODULE_ID}/templates/classes/class-${id === "builder" ? "sheet-builder" : id.replace("build", "builder-").toLowerCase()}.hbs`,
+  templates: [BUILDER_SUM],
+  // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
+  classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
+  scrollable: [""],
+}]));
 
 /** Core's tab bar, the markup the module's ability sheets render through their `tabs` part. */
 const TAB_NAV_PARTIAL = "templates/generic/tab-navigation.hbs";
@@ -160,7 +176,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
   });
 
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-classes-sheet", "acks-extras-win--sheet", "acks-extras-win--tall"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
@@ -173,6 +189,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       templateOpen: ClassSheet.#onTemplateOpen,
       templateUnbind: ClassSheet.#onTemplateUnbind,
       listSpellDelete: ClassSheet.#onListSpellDelete,
+      showRow: ClassSheet.#onShowRow,
     },
   };
 
@@ -183,22 +200,19 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     tabs: { template: TAB_NAV_PARTIAL },
     form: {
       template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
-      scrollable: [".acks-extras-classes-body"],
-    },
-    builder: {
-      template: `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
-      // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
-      classes: ["tab", "acks-extras-classes-tabpane", "acks-extras-classes-builder-part"],
+      templates: [`modules/${MODULE_ID}/templates/lib/row-list.hbs`],
       scrollable: [""],
     },
+    ...BUILDER_PARTS,
   };
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
-    { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.overview", tabs: ["overview", "builder"] },
-    { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "awards", "paths"] },
-    { id: "magic", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting"] },
-    { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "templates"] },
+    { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.overview", tabs: ["overview", "combat", "description"] },
+    { id: "builder", icon: "fa-gears", label: "ACKS-LIB.tabGroup.builder", tabs: BUILDER_TABS },
+    { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "saves", "attack", "ladders", "awards", "paths"] },
+    { id: "magic", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
+    { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "powers", "skills", "languages", "templates"] },
   ];
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
@@ -208,6 +222,31 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
   /** Training writes land in order: each edit rewrites the effect the last one left. */
   #trainingLane = serialLane();
+
+  /** The template and the ladder shown beside their lists. */
+  #shown = new ShownRows();
+
+  /**
+   * @this {ClassSheet}
+   * @param {PointerEvent} _event
+   * @param {HTMLElement} target
+   */
+  static #onShowRow(_event, target) {
+    this.#shown.show(this.element, target);
+  }
+
+  /**
+   * The builder's later pages have a tab only while the builder is on; their parts stand empty until then.
+   * @override
+   * @param {string} group
+   */
+  _prepareTabs(group) {
+    const on = Boolean(this.item.system.builder?.enabled);
+    if (!on && BUILDER_TABS.slice(1).includes(this.tabGroups[group])) this.tabGroups[group] = "builder";
+    /** @type {Record<string, unknown>} */
+    const tabs = super._prepareTabs(group);
+    return on ? tabs : Object.fromEntries(Object.entries(tabs).filter(([id]) => !BUILDER_TABS.slice(1).includes(id)));
+  }
 
   /** @override */
   async _prepareContext(options) {
@@ -340,12 +379,14 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     context.levels = (sys.levels ?? []).map((row, index) => ({ index, ...row }));
     context.saves = (sys.saves ?? []).map((row, index) => ({ index, ...row }));
     context.attack = (sys.attack ?? []).map((row, index) => ({ index, ...row }));
-    context.ladders = (sys.ladders ?? []).map((ladder, index) => ({
+    /** @type {{index: number, key: string, label: string, values: unknown}[]} */
+    const ladderRows = (sys.ladders ?? []).map((ladder, index) => ({
       index,
       key: ladder.key,
       label: ladder.label,
       values: ladderRungs(ladder.values ?? []),
     }));
+    context.ladders = this.#shown.mark("ladders", ladderRows, (ladder) => (ladder.label === "" ? ladder.key : ladder.label));
 
     // --- languages (RR §I.10): what the class speaks, and how many it may
     // still choose. The race's own list adds to this at grant time. ---
@@ -439,7 +480,8 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
     // --- templates ---
     await warmTemplateBundles(sys.templates);
-    context.templatesEdit = (sys.templates ?? []).map((t, index) => {
+    /** @type {{rollMin?: number, rollMax?: number, name: string}[]} */
+    const templateRows = (sys.templates ?? []).map((t, index) => {
       const bundleDoc = t.bundle ? fromUuidSync(t.bundle) : null;
       const leftovers = [
         ...(t.abilities ?? []).map((a) => a.name || a.ref),
@@ -484,6 +526,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
         })),
       };
     });
+    context.templatesEdit = this.#shown.mark("templates", templateRows, (row) => [[row.rollMin, row.rollMax].filter((n) => n != null).join("–"), row.name].filter(Boolean).join(" "));
     const tableDoc = sys.templateTable ? fromUuidSync(sys.templateTable) : null;
     context.templateTable = tableDoc ? { name: tableDoc.name, uuid: tableDoc.uuid } : null;
 
@@ -544,7 +587,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
    */
   _prepareRulesPart(partId, context) {
     const item = /** @type {import("./builder-panel.mjs").ClassItem} */ (this.item);
-    if (partId !== "builder" || !item.system.builder?.enabled) return Promise.resolve(context);
+    if (!BUILDER_TABS.includes(partId) || !item.system.builder?.enabled) return Promise.resolve(context);
     return Promise.resolve({ ...context, ...settledFigures(item, item.system.builder) });
   }
 
@@ -673,7 +716,6 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
   /**
    * Bind the part's editors and drop zones; the inventory ACCEPTS ability items and nothing is offered.
-   * The builder pane is a tab pane, and so is the outline that stands in for it while its tables load, so a tab press shows and hides either.
    * @override
    * @param {string} partId
    * @param {HTMLElement} element
@@ -682,10 +724,6 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
     if (this.isEditable) this.#bindEditors(element);
-    if (partId !== "builder") return;
-    element.dataset["group"] = "primary";
-    element.dataset["tab"] = "builder";
-    element.classList.toggle("active", this.tabGroups["primary"] === "builder");
   }
 
   /** @param {HTMLElement} element one part of the sheet */

@@ -1,0 +1,128 @@
+{{!-- The location sheet's Libraries tab (scripts/magic/library-tab.mjs `prepareLibraryTab`), laid out as the
+      Research tab is: a list of the members and the place's rooms beside the one picked there. The members show
+      what the organisation whose ground it is asks of them and what each owes. A room shows its figures and
+      whether the person picked may use it, then one page at a time (the sheet's `library` tab group): its
+      formulas, with the Copy socket that starts a copying project, who may use it, and the room itself. A
+      control a player acts through carries `data-research-control`, as on the Research tab. --}}
+<div class="acks-extras-research acks-extras-rooms">
+  <div class="acks-extras-research__panes">
+  <section class="acks-extras-research__side" aria-label="{{localize "ACKS-MAGIC.rooms.legend"}}">
+    {{#if library.editable}}<button type="button" class="acks-btn acks-btn--secondary" data-action="addRoom"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-MAGIC.rooms.add"}}</button>{{/if}}
+    <ul class="acks-extras-research__list">
+      <li><button type="button" class="acks-extras-research__row acks-extras-pick{{#if library.membersShown}} is-on{{/if}}" data-action="showRoom" data-research-control data-pick-members aria-current="{{#if library.membersShown}}true{{else}}false{{/if}}"><span class="acks-extras-research__pname">{{localize "ACKS-MAGIC.rooms.members"}}</span></button></li>
+      {{#each library.rooms}}
+      <li><button type="button" class="acks-extras-research__row acks-extras-pick{{#if shown}} is-on{{/if}}" data-action="showRoom" data-research-control data-room="{{id}}" aria-current="{{#if shown}}true{{else}}false{{/if}}">
+        <span class="acks-extras-research__pname">{{#if shut}}<i class="fa-solid fa-lock" inert></i> {{/if}}{{name}}</span>
+        <span class="acks-extras-research__cap">{{caption}}</span>
+      </button></li>
+      {{/each}}
+    </ul>
+    {{#unless library.rooms.length}}<p class="acks-extras-research__cap">{{localize "ACKS-MAGIC.rooms.none"}}</p>{{/unless}}
+  </section>
+
+  {{#if library.membersShown}}
+  <section class="acks-extras-research__project" aria-label="{{localize "ACKS-MAGIC.rooms.members"}}">
+    {{#if library.order}}{{#with library.order}}
+    <h3 class="acks-extras-research__legend"><span>{{legend}}</span>{{#if editable}}<button type="button" class="acks-extras-ctl" data-action="editTerms" aria-label="{{editLabel}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>{{/if}}</h3>
+    <div class="acks-extras-research__fields">
+      {{#each lines}}<div class="acks-extras-research__field"><span>{{label}}</span><span class="acks-extras-rooms__told">{{text}}</span></div>{{/each}}
+    </div>
+    {{/with}}{{else}}<p class="acks-empty">{{localize "ACKS-MAGIC.rooms.noOrder"}}</p>{{/if}}
+    {{#if library.people.length}}
+    <table class="acks-table acks-table--compact acks-extras-research__table" aria-label="{{localize "ACKS-MAGIC.rooms.people"}}">
+      <thead><tr><th scope="col">{{localize "ACKS-MAGIC.rooms.name"}}</th><th scope="col">{{localize "ACKS-MAGIC.rooms.standing"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MAGIC.rooms.casterLevel"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MAGIC.rooms.owed"}}</th><td></td></tr></thead>
+      <tbody>
+        {{#each library.people}}
+        <tr data-person="{{uuid}}">
+          <td><img class="acks-extras-research__face" src="{{img}}" alt="" inert> {{name}}</td>
+          <td>{{standing}}</td>
+          <td class="acks-nums">{{level}}</td>
+          <td class="acks-nums">{{owed}}</td>
+          <td class="acks-extras-research__end">{{#if pay}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="payDues" data-research-control data-payer="{{uuid}}" aria-label="{{pay.aria}}" data-tooltip-text="{{pay.tip}}"><i class="fa-solid fa-coins" inert></i> {{pay.label}}</button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}<p class="acks-empty">{{localize "ACKS-MAGIC.rooms.nobody"}}</p>{{/if}}
+  </section>
+  {{/if}}
+
+  {{#with library.room}}
+  <article class="acks-extras-research__project acks-extras-leaves" data-room-id="{{id}}">
+    <header class="acks-extras-research__ph">
+      {{#if editable}}<input type="text" class="acks-input acks-extras-research__subject" data-room-field="name" value="{{name}}" aria-label="{{localize 'ACKS-MAGIC.rooms.name'}}">
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="removeRoom" aria-label="{{localize 'ACKS-MAGIC.rooms.remove'}}">{{localize "ACKS-MAGIC.rooms.removeShort"}}</button>
+      {{else}}<span class="acks-extras-research__pname">{{name}}</span>{{/if}}
+    </header>
+
+    <div class="acks-extras-tiles">
+      {{#each tiles}}
+      <span class="acks-extras-tile" tabindex="0" data-tooltip-text="{{tip}}">
+        <i class="acks-extras-tile__glyph fa-solid {{glyph}}" inert></i>
+        <span class="acks-extras-tile__value acks-nums">{{text}}</span>
+        <span class="acks-extras-tile__name">{{label}}</span>
+      </span>
+      {{/each}}
+    </div>
+
+    {{#if reader}}
+    <div class="acks-extras-research__tags"><span class="acks-tag is-{{reader.tone}}" data-tooltip-text="{{reader.tip}}" tabindex="0"><i class="fa-solid {{reader.glyph}}" inert></i> {{reader.text}}</span></div>
+    {{/if}}
+
+    {{> "templates/generic/tab-navigation.hbs" tabs=@root.library.pages verticalTabs=false}}
+
+    {{#if @root.library.pages.formulas}}
+    <section class="tab acks-extras-research__page {{@root.library.pages.formulas.cssClass}}" data-group="library" data-tab="formulas">
+      <div class="acks-extras-research__fields">
+        {{#if readers}}
+        <div class="acks-extras-research__field"><span>{{localize "ACKS-MAGIC.rooms.actingFor"}}</span>
+          <span class="acks-extras-research__pills" role="group" aria-label="{{localize 'ACKS-MAGIC.rooms.actingFor'}}">
+            {{#each readers}}<button type="button" class="acks-extras-research__pill" data-action="showReader" data-research-control data-reader="{{uuid}}" aria-pressed="{{picked}}">{{name}}</button>{{/each}}
+          </span>
+        </div>
+        {{/if}}
+      </div>
+      {{#if copy}}{{> "modules/acks-extras/templates/lib/bucket.hbs" copy}}{{/if}}
+      {{#if stockText}}<p>{{stockText}}</p>{{/if}}
+      {{#if extra}}{{> "modules/acks-extras/templates/lib/bucket.hbs" extra}}{{/if}}
+    </section>
+    {{/if}}
+
+    <section class="tab acks-extras-research__page {{@root.library.pages.access.cssClass}}" data-group="library" data-tab="access">
+      {{#if editable}}
+      <div class="acks-extras-research__fields">
+        <label class="acks-extras-research__field"><span>{{membersLabel}}</span><input type="checkbox" data-room-field="members"{{#if members}} checked{{/if}}></label>
+        <label class="acks-extras-research__field" data-tooltip-text="{{localize 'ACKS-MAGIC.rooms.levelTip'}}"><span>{{localize "ACKS-MAGIC.rooms.level"}}</span><input type="number" class="acks-input acks-input--num" min="1" step="1" data-room-field="level" value="{{level}}"></label>
+      </div>
+      {{else}}<p>{{who}}</p>{{/if}}
+      {{#if named}}{{> "modules/acks-extras/templates/lib/bucket.hbs" named}}{{/if}}
+      {{#if access.length}}
+      <table class="acks-table acks-table--compact acks-extras-research__table" aria-label="{{localize "ACKS-MAGIC.rooms.people"}}">
+        <thead><tr><th scope="col">{{localize "ACKS-MAGIC.rooms.name"}}</th><th scope="col">{{localize "ACKS-MAGIC.rooms.use"}}</th></tr></thead>
+        <tbody>{{#each access}}<tr><td><img class="acks-extras-research__face" src="{{img}}" alt="" inert> {{name}}</td><td><span class="acks-tag is-{{line.tone}}" data-tooltip-text="{{line.tip}}" tabindex="0"><i class="fa-solid {{line.glyph}}" inert></i> {{line.text}}</span></td></tr>{{/each}}</tbody>
+      </table>
+      {{/if}}
+    </section>
+
+    {{#if editable}}
+    <section class="tab acks-extras-research__page {{@root.library.pages.room.cssClass}}" data-group="library" data-tab="room">
+      <div class="acks-extras-research__fields">
+        <label class="acks-extras-research__field"><span>{{localize "ACKS-MAGIC.rooms.kind"}}</span><select class="acks-input" data-room-field="key">{{#each kinds}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+        <label class="acks-extras-research__field" data-tooltip-text="{{valueTip}}"><span>{{localize "ACKS-MAGIC.rooms.value"}}</span><input type="number" class="acks-input acks-input--num" min="0" step="any" data-room-field="gp" value="{{gp}}"></label>
+        {{#if holdsFormulas}}
+        <label class="acks-extras-research__field"><span>{{localize "ACKS-MAGIC.rooms.from"}}</span><input type="number" class="acks-input acks-input--num" min="1" step="1" data-room-field="stock.from" value="{{stock.from}}"></label>
+        <label class="acks-extras-research__field"><span>{{localize "ACKS-MAGIC.rooms.to"}}</span><input type="number" class="acks-input acks-input--num" min="1" step="1" data-room-field="stock.to" value="{{stock.to}}"></label>
+        <div class="acks-extras-research__field"><span>{{localize "ACKS-MAGIC.rooms.types"}}</span>
+          <span class="acks-extras-research__pills" role="group" aria-label="{{localize 'ACKS-MAGIC.rooms.types'}}">
+            {{#each types}}<button type="button" class="acks-extras-research__pill" data-action="toggleRoomType" data-type="{{key}}" aria-pressed="{{pressed}}">{{label}}</button>{{/each}}
+          </span>
+        </div>
+        {{/if}}
+      </div>
+      <p class="acks-hint">{{cite}}</p>
+    </section>
+    {{/if}}
+  </article>
+  {{/with}}
+  </div>
+</div>

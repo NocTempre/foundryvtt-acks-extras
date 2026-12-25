@@ -10,11 +10,13 @@
 import { LANG_PREFIX } from "../constants.mjs";
 import { vassalsOf } from "../domains.mjs";
 import { daysOwed, incursionSet, throwIncursions } from "../incursions.mjs";
-import { openDomainMonth, runMonths } from "../month.mjs";
+import { domainMonth, openDomainMonth, runMonths } from "../month.mjs";
+import { pressPeace } from "../peace.mjs";
 import { pressVagary } from "../vagaries.mjs";
 import { rolledThisMonth, pressFavor } from "./favor-board.mjs";
 import { pressThrow } from "./incursion-board.mjs";
 import { pressMonth } from "./month-board.mjs";
+import { openVagaries } from "./vagaries-window.mjs";
 import { rollAction } from "../../lib/throw-dialog.mjs";
 import { docOf, makeLoc } from "../../lib/util.mjs";
 
@@ -41,7 +43,7 @@ function realmOf(domain) {
 }
 
 /** @param {DomainActor} domain */
-const moraleOf = ({ system: { morale } }) => morale.current ?? morale.base ?? 0;
+const moraleOf = (domain) => domainMonth(domain).before;
 
 /**
  * Whether the domain answers to a lord, linked or only named.
@@ -61,12 +63,12 @@ const owedText = (domain) => (domain.system.incursions.method === "periodic" ? l
  */
 export function realmMonthView(domain) {
   return realmOf(domain).map((row) => {
-    const { month, morale } = row.system;
+    const { month } = row.system;
     const { run, behind } = openDomainMonth(row);
     return {
       uuid: row.uuid,
       name: row.name,
-      morale: morale.current ?? morale.base ?? "—",
+      morale: moraleOf(row),
       lord: hasLord(row),
       favor: loc(rolledThisMonth(row) ? "done" : "owed"),
       recruiting: month.recruiting,
@@ -118,6 +120,16 @@ const onColumn = (column) => rollAction(/** @type {(this: {actor: DomainActor, s
 export const REALM_ACTIONS = {
   realmFavors: onColumn("favors"),
   realmVagaries: onColumn("vagaries"),
+  domainPeace: rollAction(/** @type {(this: {actor: DomainActor, submit: () => Promise<unknown>}, event: Event) => Promise<void>} */ (async function peacePress(event) {
+    if (!game.user.isGM) return;
+    await this.submit();
+    await pressPeace(this.actor, event);
+  })),
+  /** @type {(this: {actor: DomainActor}, event: Event, target: HTMLElement) => Promise<void>} */
+  async realmForces(_event, target) {
+    const row = target.dataset["uuid"] ? docOf(target.dataset["uuid"]) : this.actor;
+    if (game.user.isGM && row) await openVagaries(/** @type {Actor.Stored} */ (row));
+  },
   realmEncounters: onColumn("encounters"),
   realmMonths: onColumn("months"),
   /**

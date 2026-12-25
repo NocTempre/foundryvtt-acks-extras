@@ -781,4 +781,16 @@ The owner: "I need a working gladiator school".
 
 **The session's reading, not the owner's words.** AX3 leads where the article (AXIOMS 4) differs. Where the games pay the winner, the school owes no prize. A fighter sent to the death who loses is slain. Short staff, too many contests in a year and a contract fought out are marked and refuse nothing. The town's monthly spending is shown and caps no rent, since a champion's printed fee passes one school's part of it. A player's press follows the terms, and a figure sent with it is ignored.
 
-**Not built.** The article's uprisings, the crowd's verdict, experience from the ring and sponsoring.
+**Not built.** The article's uprisings. The crowd's verdict, experience from the ring and sponsoring: see the next entry.
+
+## 2026-12-25 — The crowd judges the beaten, and a sponsor pays for games
+
+The owner, asked whether to build both: "Follow RAW options".
+
+**Built.** What becomes of a loser is said for each way to fight and each contest: nothing more, the crowd, or death. The crowd is thrown for on the place's own table, whose results a Judge gives a meaning. A sponsor's plan is kept on the place until it is paid; its cost is a row the domain's month counts with the liturgy, for morale only, and the treasury pays nothing.
+
+**The session's reading, not the owner's words.** A win teaches by Hit Dice (RR 310) unless the setup says by worth, which is AXIOMS 4's rule. Only a sponsor a player owns decides for an undecided crowd; for any other it is thrown again at once. The schools send those who fought least, the cheapest first, and pair the nearest in worth, from two schools where they can. The difference between two sides is measured on the greater. A player's plan never prices anybody. Games that were there before keep "nothing more", since AX3's races and wrestling have no crowd to ask.
+
+**Rejected.** Moving a sponsor's cost through the treasury: the sponsor may be anybody. Refusing a contest that breaks the custom: it is marked.
+
+**Not built.** The article's uprisings, mortal wounds before the verdict, morale in the ring, and the traditional pairings of fighting styles.

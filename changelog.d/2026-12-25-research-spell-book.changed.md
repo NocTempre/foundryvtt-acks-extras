@@ -1,0 +1,1 @@
+- **A researched spell goes in the spell book, not the repertoire** (Actors sidebar tab → a place's sheet → **Research** tab). A **Practising a spell** project then adds it to the repertoire (RR 390). A spell researched before this version stays where it is.

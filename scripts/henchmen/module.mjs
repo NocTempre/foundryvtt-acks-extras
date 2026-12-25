@@ -30,7 +30,7 @@ import { enrollHenchman, hire, checkHenchmanLimit, addSpecialHire, hireExistingA
 import { onTimeAdvanced, advanceDays, now } from "./time.mjs";
 import { bindCardListeners, registerCardAction } from "./chat/cards.mjs";
 
-import { registerEventEngine, installWagePayment, openLoyaltyRoll, openObedienceRoll, recordCalamity, payWagesFor, wageBill, enrollNewcomers, forgiveWageDebts, setPermanentCompensated, allEmployers, effectiveLoyaltyFor, effectiveMoraleFor } from "./engine/events.mjs";
+import { registerEventEngine, installWagePayment, openLoyaltyRoll, openObedienceRoll, addLoyaltyPermanent, recordCalamity, payWagesFor, wageBill, enrollNewcomers, forgiveWageDebts, setPermanentCompensated, allEmployers, effectiveLoyaltyFor, effectiveMoraleFor } from "./engine/events.mjs";
 import { askWhoLeaves, registerRosterCards } from "./engine/roster-cards.mjs";
 import { installUnitWage } from "./unit-wage-figure.mjs";
 import { openRosterApp } from "./apps/roster-app.mjs";
@@ -38,6 +38,7 @@ import { serviceNodes } from "./engine/service-tree.mjs";
 import { makeNpc, rollNpcClass } from "./engine/npc-maker.mjs";
 import "./engine/unit-command.mjs";
 import "./engine/training.mjs";
+import "./engine/army.mjs";
 import { elementOf, findActor, ownsSheet, primaryGMSettled } from "../lib/util.mjs";
 import { installHirelingsGrid } from "./apps/hirelings-grid.mjs";
 import { mayOfferService } from "./engine/monster-own-actor.mjs";
@@ -205,6 +206,7 @@ Hooks.once("ready", () => {
   registerRosterCards();
   // The contract formation's NPC party press makes its people through (docs/lib/API.md, `npc-maker`).
   services.register("npc-maker", { rollClass: rollNpcClass, make: makeNpc, serve: enrollHenchman });
+  services.register("hireling-loyalty", { of: effectiveLoyaltyFor, add: addLoyaltyPermanent });
   services.register("monster-recruit", { offers: mayOfferService, recruit: recruitMonster });
   Hooks.on(HOOKS.HIRED, (hired) => {
     void askWhoLeaves(hired);

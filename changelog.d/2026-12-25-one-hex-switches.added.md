@@ -1,0 +1,1 @@
+- **Four switches for the new domain steps**: showing the land value at the first revenue, wear from unpaid upkeep, bandits, and paying builders (Settings tab → Game Settings → ACKS II — Extras → Automations).

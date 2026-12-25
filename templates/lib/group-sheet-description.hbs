@@ -1,5 +1,5 @@
-{{!-- The group sheet's description as a window part (scripts/lib/apps/group-sheet.mjs). Drawn from the actor alone. Every selector of its own is scoped under .acks-lib-group-sheet. --}}
-<div class="acks-lib-group-part">
+{{!-- The group sheet's description. Drawn from the actor alone. --}}
+<section class="tab acks-extras-page {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
 {{!-- The group's own description, and the sheet's ONLY render of
       system.details.biography. `toggled` holds the change event back until
       save, so form.submitOnChange writes once per save rather than once per
@@ -9,12 +9,11 @@
       affordance reachable when the description is empty. --}}
 {{#if editable}}
   <section class="acks-lib-group-biography">
-    <header><h3>{{localize "ACKS-LIB.group.biography"}}</h3></header>
     <prose-mirror class="content-sized" name="system.details.biography" value="{{system.details.biography}}"
                   toggled data-document-uuid="{{actor.uuid}}"
-                  style="--min-height: 6rem;">{{{biographyHTML}}}</prose-mirror>
+                  style="--min-height: 16rem;">{{{biographyHTML}}}</prose-mirror>
   </section>
 {{else if biographyHTML}}
   <section class="acks-lib-group-biography" data-prose>{{{biographyHTML}}}</section>
 {{/if}}
-</div>
+</section>

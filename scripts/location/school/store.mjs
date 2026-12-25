@@ -16,8 +16,8 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { spendableGp } from "../../lib/money.mjs";
 import { actorOfUuid, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
-import { fighterAt } from "../games/record.mjs";
-import { otherSide } from "../games/logic.mjs";
+import { fighterAt, isFallen, markFallen } from "../games/record.mjs";
+import { membersOf, otherSide } from "../games/logic.mjs";
 
 /** @typedef {import("./fields.mjs").School} School */
 /** @typedef {import("./fields.mjs").SchoolPlace} SchoolPlace */
@@ -151,7 +151,7 @@ export const coinLines = ({ keeper }, { rent, prize, moved }) => [
  * @param {boolean} active
  */
 export async function markSlain(actor, active) {
-  if (movesCoin()) await actor.toggleStatusEffect(CONFIG.specialStatusEffects.DEFEATED || "dead", { active, overlay: true });
+  if (movesCoin()) await markFallen(actor, active);
 }
 
 /**
@@ -168,7 +168,7 @@ export async function settle(place, school, fighter, { fate, rent, prize }) {
   const owed = fate === "won" ? prize : 0;
   // Written before any coin moves, so a second press finds it settled.
   await writeSchool(place, {
-    fighters: withFighter(school, fighter.id, { booked: unbooked(), fights: [...fighter.fights, nowTime()], ...(fate === "slain" ? { state: "dead" } : {}) }),
+    fighters: withFighter(school, fighter.id, { booked: unbooked(), last: { bout: fighter.booked.bout, rent }, fights: [...fighter.fights, nowTime()], ...(fate === "slain" ? { state: "dead" } : {}) }),
     log: logged(school, [{ what: "rent", who, gp: rent }, { what: "prize", who, gp: -owed }]),
   });
   const moved = await move(school, rent - owed, loc("rentNote", { name: who }));
@@ -189,17 +189,38 @@ export async function boutOver(at, bout, { prizePaid }) {
     const place = /** @type {SchoolPlace} */ (/** @type {unknown} */ (one));
     await act(place, async (school) => {
       for (const fighter of school.fighters.filter(sent)) {
-        const won = bout[/** @type {"a" | "b"} */ (bout.winner)].uuid === fighter.uuid;
-        const beaten = fighter.booked.death ? "slain" : "lost";
+        const won = membersOf(bout[/** @type {"a" | "b"} */ (bout.winner)]).includes(fighter.uuid);
+        const beaten = fighter.booked.death || isFallen(fighter.uuid) ? "slain" : "lost";
         const fate = won ? "won" : beaten;
         const paid = await settle(place, storedSchool(place), fighter, { fate, rent: fighter.booked.rent, prize: prizePaid ? 0 : fighter.booked.prize });
         await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({
           speaker: { alias: place.name },
-          content: renderRollCard({ title: place.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate}`), lines: coinLines(school, paid) }),
+          content: renderRollCard({ title: place.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate === "lost" && bout.ends === "crowd" ? "judged" : fate}`), lines: coinLines(school, paid) }),
         }));
       }
     });
   }
+}
+
+/**
+ * What the crowd made of a school's beaten fighter: a slain one is marked so, and a shamed one's rent leaves the keeper's purse.
+ * @param {string} boutId
+ * @param {string} uuid the fighter's actor
+ * @param {{back: boolean}} verdict whether the rent goes back to the sponsor
+ * @returns {Promise<{school: string, rent: number, moved: boolean} | null>} what left which school's purse, or null where no school sent it
+ */
+export async function condemned(boutId, uuid, { back }) {
+  const sent = (/** @type {Fighter} */ one) => one.uuid === uuid && one.last.bout === boutId && one.state !== "dead";
+  const place = /** @type {SchoolPlace | undefined} */ (/** @type {unknown} */ (game.actors.find((one) => String(one.type) === LOCATION_TYPE && storedFighters(one).some(sent))));
+  return place ? act(place, async (school) => {
+    const fighter = school.fighters.find(sent);
+    if (!fighter) return null;
+    const rent = back ? fighter.last.rent : 0;
+    const who = fighterAt(uuid)?.name ?? "";
+    const moved = await move(school, -rent, loc("refundNote", { name: who }));
+    await writeSchool(place, { fighters: withFighter(school, fighter.id, { state: "dead" }), log: logged(school, [{ what: "refund", who, gp: -rent }]) });
+    return { school: place.name, rent, moved: moved && movesCoin() && Boolean(fighterAt(school.keeper)) };
+  }) : null;
 }
 
 /**

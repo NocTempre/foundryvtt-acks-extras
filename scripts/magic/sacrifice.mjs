@@ -109,14 +109,18 @@ export function victimStanding(victim, state, { caster }) {
   return out;
 }
 
+/** What the throw reads of a caster. */
+const factsOf = (/** @type {unknown} */ caster) => /** @type {{level?: number | null, intBonus?: number | null, aids?: import("./research-aids.mjs").Aid[]}} */ (caster ?? {});
+
 /**
  * The sacrifice's research throw as the caster stands: `throwPlan` for a project with no level of effect and no
- * facility, so the target is the ladder's rung for the caster's level and the modifier is the Intellect bonus.
+ * facility, so the target is the ladder's rung for the caster's level and the modifier is the Intellect bonus and what the caster's own abilities add.
  * Its target is null where the ladder or the level is not read, `intUnread` where the Intellect bonus is not.
  */
-export function sacrificeThrow(tables, { level = null, intBonus = null } = {}) {
+export function sacrificeThrow(tables, caster) {
+  const { level = null, intBonus = null, aids = [] } = factsOf(caster);
   const project = { kind: "sacrifice", researcher: "caster", level: null, costs: {}, throw: null, common: false };
-  return throwPlan(project, { tables, levelOf: () => level, intBonusOf: () => intBonus });
+  return throwPlan(project, { tables, levelOf: () => level, intBonusOf: () => intBonus, aidsOf: () => aids });
 }
 
 /**
@@ -182,7 +186,7 @@ export function planOf({ caster, victims, state, tables, judge = false, loc = (k
   const standings = rows.map((r) => r.standing);
   const counted = rows.filter((r) => r.standing.counts);
   const yielded = yieldOf(counted, { basis, traits: tables.sacrifice, power: tables.powerOfSacrifice });
-  const throwing = sacrificeThrow(tables, { level: caster.level, intBonus: caster.intBonus });
+  const throwing = sacrificeThrow(tables, caster);
   const found = [];
   if (!state.site) found.push({ key: FINDING.noSite });
   if (!basis) found.push({ key: FINDING.noBasis });

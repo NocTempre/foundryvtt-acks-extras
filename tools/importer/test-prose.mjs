@@ -83,6 +83,8 @@ const tableNode = {
 };
 const pairs = nodeTablePairs(tableNode);
 ok("rows pair with their labels by section, in label order", JSON.stringify(pairs) === JSON.stringify([["First", "One"], ["Second & third", "Two <b>"]]));
+const wide = { fields: { labels: [{ section: "r1", text: "A" }], rows: [{ section: "r1", text: "1" }, { section: "r1.3", text: "2" }, { section: "r1.4", text: "3" }] } };
+eq("a row of a wider table holds every further cell in its column", JSON.stringify(nodeTablePairs(wide)), JSON.stringify([["A", "1", "2", "3"]]));
 const table = entryTable(tableNode, "rr.games", "RR p.111", ["Game", "Description"]);
 ok("the header words are the register's, the cells the page's, escaped", table.includes("<thead><tr><th>Game</th><th>Description</th></tr></thead>") && table.includes("<td>Second &amp; third</td><td>Two &lt;b&gt;</td>"));
 ok("the table is stamped and closes with the linked reference", table.includes('data-acks-entry="rr.games"') && table.endsWith("data-page=\"113\" class=\"acks-extras-importer-cite-link\">RR p.111</a></p></div>"));

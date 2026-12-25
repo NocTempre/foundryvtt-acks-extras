@@ -499,7 +499,7 @@ const getIn = (obj, path) => path.split(".").reduce((o, k) => (o && typeof o ===
 
 /**
  * Which stored recipe an entry point reads and writes. The monster sheet's
- * Ecology tab writes the actor's own recipe (`kind: "actor"`). The template's
+ * Encounters tab writes the actor's own recipe (`kind: "actor"`). The template's
  * variant row, and the chart's Roll, write the variant option's: that copy is the
  * one `rollOrganisation` reads (`variantOptionOf`), and it is a store of its own,
  * so an actor's save does not reach a roll. An option sits inside two arrays,

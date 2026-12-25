@@ -236,6 +236,68 @@ button.acks-extras-bucket__chip {
   accent-color: var(--acks-spot);
 }
 
+/* A drop down of documents drawn as a socket (scripts/lib/select-socket.mjs): one line, what it holds or
+   the drop zone, then the list button. Its own label names it, so its legend is only read out. */
+.acks-extras-pick-socket {
+  flex: 1 1 11em;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Under its label, as every field of a form stands. */
+.acks-extras-pick-socket:is(.form-group > *) {
+  flex-basis: 100%;
+}
+
+.acks-extras-pick-socket[hidden] {
+  display: none;
+}
+
+/* The list's window is named by its field already. */
+.acks-extras-bucket__choices .acks-extras-bucket__head {
+  display: none;
+}
+
+.acks-extras-pick-socket .acks-extras-bucket {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-pick-socket .acks-extras-bucket__head {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.acks-extras-pick-socket .acks-extras-bucket__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.acks-extras-pick-socket :is(.acks-extras-bucket__rows, .acks-extras-bucket__drop, .acks-extras-bucket__empty) {
+  grid-row: 1;
+  grid-column: 1;
+}
+
+.acks-extras-pick-socket .acks-extras-bucket__row {
+  min-height: calc(30px * var(--acks-extras-k));
+  padding: var(--acks-sp-1) var(--acks-sp-3);
+}
+
+.acks-extras-pick-socket .acks-extras-bucket__art {
+  width: calc(24px * var(--acks-extras-k));
+  height: calc(24px * var(--acks-extras-k));
+}
+
+.acks-extras-pick-socket .acks-extras-bucket__line:not(:has(*, .acks-nums:not(:empty))) {
+  display: none;
+}
+
 /* The button that opens a table's rows keeps its own width, a step below the socket. */
 .acks-extras [data-table-rows] {
   flex: 0 0 auto;

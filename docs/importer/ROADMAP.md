@@ -595,25 +595,16 @@ What each book still owes, in the order it is worth doing:
   the east gate's upper leaf is not found; each stands as an asserted
   correction. p12 carries 14 corrections against its budget of 12, and the
   fort's p19 plan 13 against 12.
-- **Walls on AX3's plans.** The building plans of special locations 25, 11 and
-  20 were traced and keep pins only (or none): a stroke trace reads their
-  furniture and hatching as walls, hundreds past the corrections budget. The
-  underground plans carry no walls. A `stroke` trace at threshold 128 seals 11's
-  (opening 0.08), its doors and labels uncorrected; on overlays alone it reads
-  most of the outline of 13, 28, 68 and 75 (0.03), 45, 69 and point of interest
-  14 (0.02) and part of 25's (0.02). Those of 20, 36 and 50 draw channels in
-  solid black, which no mode opens. A wall on any makes `ax3` a source M333
-  does not list; tracing one does its whole migration (importer DECISIONS 2026-12-11).
-  The city map's streets and gates stay shelved.
+- **Walls on AX3's building plans.** Special locations 25, 11 and 20 keep pins
+  only (or none): a stroke trace reads their furniture and hatching as walls,
+  hundreds past the corrections budget. The underground plans of 25 and 50 are
+  past it too. The city map's streets and gates stay shelved.
 - **Printed names that shipped before the label check.** `ax2.unsettlingEvents`
   still anchors by its heading's words and wants a hash, which needs AX2's page
   to compile. AX3's eight quarters are named in ids, folders and anchors.
-- **What AX3's text still leaves.** The price lists (p. 85, p. 118), the second
-  tavern entertainment table, the pit fights' table of combatants (p. 123) and
-  the construction tables with a newer version in the Judges Journal have no
-  row. Building plans whose numbers mark features (36, 20, floors 1, 2, 4 and 5
-  of 50) have no room outlines, 20's stair up has no link, and `ax3.special75u-12`
-  opens with its subheading's words.
+- **What AX3's text still leaves.** `ax3.special75u-12` opens with its
+  subheading's words. A locked door its text gives a place whose plan draws
+  none (36u's second place), and a grate in a floor (50u's tenth), are not stated.
 - **A character's choice awards.** A character from the page holds its
   class's fixed awards and Adventuring; a choice award needs an answer the
   page does not give, and stays open.

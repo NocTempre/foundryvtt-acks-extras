@@ -1,0 +1,27 @@
+{{!-- A list of who stirs or lies down, dressed as a bucket with a pen on each row (scripts/location/apps/unrest-window.mjs `riserList`). --}}
+<section class="acks-extras-bucket" data-bucket="{{key}}">
+  <header class="acks-extras-bucket__head">
+    <h3 class="acks-extras-bucket__legend"><i class="fa-solid {{icon}}" inert></i> {{legend}}</h3>
+    {{#if adds}}<button type="button" class="acks-extras-ctl" data-action="addRiser" data-tooltip="ACKS-LOCATION.unrest.addRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.addRiser'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+    {{#if listLabel}}<button type="button" class="acks-extras-ctl" data-action="socketList" data-tooltip="" aria-label="{{listLabel}}"><i class="fa-solid fa-list" inert></i></button>{{/if}}
+  </header>
+  {{#if rows.length}}
+  <ul class="acks-extras-bucket__rows" aria-label="{{legend}}">
+    {{#each rows}}
+    <li class="acks-extras-bucket__row" data-id="{{id}}">
+      <div class="acks-extras-bucket__main">
+        <span class="acks-extras-bucket__art">{{#if img}}<img src="{{img}}" alt="" inert>{{else}}<i class="fa-solid fa-skull" inert></i>{{/if}}</span>
+        <span class="acks-extras-bucket__text">
+          <span class="acks-extras-bucket__name">{{#if uuid}}<button type="button" class="acks-extras-bucket__open" data-action="socketOpen" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}</span>
+          <span class="acks-extras-bucket__line">{{line}}</span>
+        </span>
+      </div>
+      {{#if ../adds}}<button type="button" class="acks-extras-ctl" data-action="editRiser" data-tooltip="ACKS-LOCATION.unrest.editRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.editRiser'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+      <button type="button" class="acks-extras-ctl" data-action="socketClear" data-tooltip="" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button>
+    </li>
+    {{/each}}
+  </ul>
+  {{else if none}}<p class="acks-extras-bucket__empty">{{none}}</p>
+  {{/if}}
+  {{#if hint}}<div class="acks-extras-bucket__drop" data-bucket-drop="{{key}}"><i class="fa-solid fa-hand" inert></i> {{hint}}</div>{{/if}}
+</section>

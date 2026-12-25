@@ -1,6 +1,6 @@
 /* global game, foundry, ui */
 /**
- * The Judge's controls for a party that has lost its way: the Judge tab's
+ * The Judge's controls for a party that has lost its way: the Where page's
  * own opening, which asks which way the party strayed and offers a blind
  * roll for a Judge who would rather not choose (the navigation card's
  * failure opens at the belief instead); Shift the truth, one hex toward a

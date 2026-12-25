@@ -1,0 +1,77 @@
+{{!-- What is still to look into, and beside it the entry the Judge opened: a page of the scene screen. --}}
+<section class="tab acks-extras-ss-board{{#if aside}} has-aside{{/if}} acks-extras-ss {{tabs.search.cssClass}}" data-group="primary" data-tab="search">
+  <div class="acks-extras-ss-entries">
+    {{#each needs}}
+    <div class="acks-extras-ss-need"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span>{{text}}</span>
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="select" data-key="{{key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.needs.show"}}</button></div>
+    {{/each}}
+    <div class="acks-extras-ss-grid">
+      {{#each cards}}
+      <article class="acks-extras-ss-card acks-extras-pick is-{{kind}}{{#if hidden}} is-hidden{{/if}}{{#if selected}} is-on{{/if}}" aria-label="{{aria}}" data-drop-entry="{{key}}" data-key="{{key}}">
+        <div class="acks-extras-ss-plate">
+          {{#if img}}<img src="{{img}}" alt="">{{/if}}
+          {{#if @root.isGM}}
+          <button type="button" class="acks-extras-ss-name acks-extras-ss-keybtn" data-action="select" data-key="{{key}}" data-kind="{{kind}}" aria-expanded="{{#if selected}}true{{else}}false{{/if}}"
+                  data-tooltip="ACKS-LOCATION.sceneSearch.keying.screen.selectTip">{{name}}</button>
+          {{else}}<span class="acks-extras-ss-name">{{name}}</span>{{/if}}
+          <small>{{kindWord}}{{#if hidden}}, {{statusWord}}{{/if}}</small>
+          {{#if sheet}}
+          <button type="button" class="acks-extras-ctl" data-action="openSheet" data-key="{{key}}"{{#if sheet.gone}} disabled{{/if}}
+                  aria-label="{{sheet.label}}" data-tooltip-text="{{sheet.tip}}"><i class="fa-solid fa-book-open" aria-hidden="true"></i></button>
+          {{/if}}
+        </div>
+        {{#if tell}}<p class="acks-extras-ss-tell">{{tell}}</p>{{/if}}
+        {{#each clues}}<p class="acks-extras-ss-tell">{{this}}</p>{{/each}}
+        {{#each rows}}
+        <div class="acks-extras-ss-row{{#if barred}} is-barred{{/if}}" data-drop-entry="{{../key}}" data-drop-layer="{{layer}}" data-press-home="{{../key}}-{{layer}}" tabindex="-1">
+          {{#if states.length}}
+          <span class="acks-extras-ctls" role="group" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.screen.hand.group' check=label}}">
+            {{#each states}}<button type="button" class="acks-extras-ctl" data-action="setState" data-key="{{../../key}}" data-layer="{{../layer}}" data-to="{{to}}" aria-pressed="{{on}}" aria-label="{{label}}" data-tooltip-text="{{label}}"><i class="{{icon}}" aria-hidden="true"></i></button>{{/each}}
+          </span>
+          {{/if}}
+          <span class="acks-extras-ss-check"><b>{{label}}</b><small data-tooltip-text="{{tip}}">{{sub}}</small>
+            {{#if barTip}}<span class="acks-extras-ss-bar-track" role="img" aria-label="{{barTip}}" data-tooltip-text="{{barTip}}"><i style="width: {{bar}}%"></i></span>{{/if}}
+          </span>
+          <span class="acks-extras-ss-chips">
+            {{#each chips}}
+              {{#if removable}}<button type="button" class="acks-extras-frame__chip" data-action="unassign" data-actor-id="{{actorId}}" aria-label="{{tip}}" data-tooltip-text="{{tip}}">{{name}} <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+              {{else}}<span class="acks-extras-frame__chip">{{name}}</span>{{/if}}
+            {{/each}}
+            {{#if assign}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="assign" data-entry="{{../key}}" data-layer="{{layer}}">{{assign}}</button>{{/if}}
+          </span>
+        </div>
+        {{/each}}
+        {{#if parts.length}}
+        <h4 class="acks-extras-ss-sub">{{localize "ACKS-LOCATION.sceneSearch.screen.part.title"}}</h4>
+        {{#each parts}}
+        <div class="acks-extras-ss-row{{#if barred}} is-barred{{/if}}" data-drop-entry="{{key}}" data-drop-layer="harvest" data-drop-option="{{option}}">
+          <span class="acks-extras-ss-check"><b>{{name}}</b><small data-tooltip-text="{{tip}}">{{sub}}{{#if over}}{{#if sub}}. {{/if}}{{over}}{{/if}}</small></span>
+          <span class="acks-extras-ss-chips">
+            {{#each chips}}
+              {{#if removable}}<button type="button" class="acks-extras-frame__chip" data-action="unassign" data-actor-id="{{actorId}}" aria-label="{{tip}}" data-tooltip-text="{{tip}}">{{name}} <i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+              {{else}}<span class="acks-extras-frame__chip">{{name}}</span>{{/if}}
+            {{/each}}
+            {{#if assign}}<button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="assign" data-entry="{{option}}" data-layer="harvest">{{assign}}</button>{{/if}}
+            {{#if byHand}}<button type="button" class="acks-extras-ctl" data-action="harvestByHand" data-option="{{option}}" aria-label="{{byHand}}" data-tooltip-text="{{byHand}}"><i class="fa-solid fa-check" aria-hidden="true"></i></button>{{/if}}
+          </span>
+        </div>
+        {{/each}}
+        {{/if}}
+        {{#each notes}}<small class="acks-extras-ss-soft" data-tooltip="ACKS-LOCATION.sceneSearch.screen.judge.tip">{{this}}</small>{{/each}}
+        {{#if @root.isGM}}{{#if hidden}}
+        <div><button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="reveal" data-key="{{key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.reveal"}}</button></div>
+        {{/if}}{{/if}}
+      </article>
+      {{else}}
+      <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.nothingOpen"}}</p>
+      {{/each}}
+    </div>
+  </div>
+  {{#if aside}}
+  <aside class="acks-extras-ss-aside">
+    <div class="acks-extras-ss-head"><h3 class="acks-extras-ss-cap">{{aside.name}}</h3>
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="select" data-key="{{aside.key}}">{{localize "ACKS-LOCATION.sceneSearch.screen.aside.back"}}</button></div>
+    {{> "modules/acks-extras/templates/scene-search/screen-aside.hbs" aside}}
+  </aside>
+  {{/if}}
+</section>

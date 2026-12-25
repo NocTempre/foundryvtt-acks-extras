@@ -1,215 +1,52 @@
-  <div class="content flexcol acksm-content">
+{{!-- The Encounters tab: where the creature is met and in what numbers, and the variants of its family. --}}
+<div class="content flexcol acksm-content acksm-content--captions">
 
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.economy"}}</legend>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.expeditionSpeed"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.expeditionSpeed" value="{{extras.secondary.expeditionSpeed}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.supplyCost"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.supplyCost" value="{{extras.secondary.supplyCost}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.trainingMonths"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.trainingMonths" value="{{extras.secondary.trainingMonths}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.trainingModifier"}}</label>
-          <div class="form-fields"><input type="number" name="{{x}}.secondary.trainingModifier" value="{{extras.secondary.trainingModifier}}"/></div></div>
-        <label class="acksm-cb"><input type="checkbox" name="{{x}}.secondary.untrainable" {{#if extras.secondary.untrainable}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.untrainable"}}</label>
-      </div>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brIndividual"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.individual" value="{{extras.secondary.battleRating.individual}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brIndividualMax"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.individualMax" value="{{extras.secondary.battleRating.individualMax}}"></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brUnit"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.unit" value="{{extras.secondary.battleRating.unit}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brUnitMax"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.unitMax" value="{{extras.secondary.battleRating.unitMax}}"></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.taming.legend"}}</legend>
-      {{#if taming.standing}}<p class="acksm-hint">{{taming.standing}}</p>{{/if}}
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.trainer"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.trainer">{{selectOptions taming.people selected=taming.record.trainer blank=""}}</select></div></div>
-        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.goalHint"><label>{{localize "ACKS-MONSTERS.taming.field.goal"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.goal">{{selectOptions taming.goals selected=taming.record.goal blank=""}}</select></div></div>
-        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.kindHint"><label>{{localize "ACKS-MONSTERS.taming.field.kind"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.kind">{{selectOptions taming.kinds selected=taming.record.kind blank=""}}</select></div></div>
-        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.bondHint"><label>{{localize "ACKS-MONSTERS.taming.field.bond"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.bond">{{selectOptions taming.bonds selected=taming.record.bond blank=""}}</select></div></div>
-      </div>
-      <div class="flexrow acksm-wrap">
-        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.tame" {{#if taming.record.tame}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.tame"}}</label>
-        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.alone" {{#if taming.record.alone}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.alone"}}</label>
-        <label class="acksm-cb"><input type="checkbox" name="{{taming.path}}.charmed" {{#if taming.record.charmed}}checked{{/if}}> {{localize "ACKS-MONSTERS.taming.field.charmed"}}</label>
-      </div>
-      <div class="flexrow">
-        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.limitHint"><label>{{localize "ACKS-MONSTERS.taming.field.limit"}}</label>
-          <div class="form-fields"><input type="number" step="1" min="0" name="{{taming.path}}.limit" value="{{taming.record.limit}}" data-dtype="Number"></div></div>
-        <div class="form-group" data-tooltip="ACKS-MONSTERS.taming.field.tricksHint"><label>{{localize "ACKS-MONSTERS.taming.field.tricks"}}</label>
-          <div class="form-fields"><input type="text" name="{{taming.path}}.tricks" value="{{taming.record.tricks}}"></div></div>
-        {{#if taming.roles}}
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.role"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.role">{{selectOptions taming.roles selected=taming.record.role blank=""}}</select></div></div>
-        {{/if}}
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.taming.field.handler"}}</label>
-          <div class="form-fields"><select name="{{taming.path}}.handler">{{selectOptions taming.people selected=taming.record.handler blank=""}}</select></div></div>
-      </div>
-      {{#if editable}}
-      <div class="flexrow">
-        <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="tameOrTrain" data-tooltip="ACKS-MONSTERS.taming.pressTip">{{localize "ACKS-MONSTERS.taming.press"}}</button>
-        <button type="button" class="acks-btn acks-btn--sm acks-btn--roll" data-action="takeInHand" data-tooltip="ACKS-MONSTERS.taming.meetTip">{{localize "ACKS-MONSTERS.taming.meet"}}</button>
-      </div>
-      {{/if}}
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.lifespan"}}
-        <label class="acksm-cb"><input type="checkbox" name="{{x}}.secondary.oviparous" {{#if extras.secondary.oviparous}}checked{{/if}}/> {{localize "ACKS-MONSTERS.field.oviparous"}}</label>
-      </legend>
-      <div class="flexrow acksm-wrap">
-        {{#each ages as |age key|}}
-        <div class="form-group acksm-narrow"><label>{{localize age.label}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{@root.x}}.secondary.lifespan.{{key}}" value="{{lookup @root.extras.secondary.lifespan key}}"/></div></div>
-        {{/each}}
-      </div>
-      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.lifespan"}}</p>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.reproduction"}}</legend>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.reproCount"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.secondary.reproduction.count" value="{{extras.secondary.reproduction.count}}" placeholder="1d4"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.youngType"}}</label>
-          <div class="form-fields"><select name="{{x}}.secondary.reproduction.youngType">{{selectOptions choices.youngType selected=extras.secondary.reproduction.youngType localize=true blank=""}}</select></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.interval"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.reproduction.interval" value="{{extras.secondary.reproduction.interval}}"></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.intervalUnit"}}</label>
-          <div class="form-fields"><select name="{{x}}.secondary.reproduction.intervalUnit">{{selectOptions choices.intervalUnit selected=extras.secondary.reproduction.intervalUnit localize=true blank=""}}</select></div></div>
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.values"}}
-        <a class="acks-extras-ctl" data-action="addRow" data-path="secondary.trainedValue"><i class="fa-solid fa-plus"></i></a></legend>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedAdult"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.adult" value="{{extras.secondary.untrainedValue.adult}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedJuvenile"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.juvenile" value="{{extras.secondary.untrainedValue.juvenile}}"/></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedBaby"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.baby" value="{{extras.secondary.untrainedValue.baby}}"/></div></div>
-      </div>
-      <div class="acksm-rows">
-        {{#each extras.secondary.trainedValue as |row i|}}
-        <div class="acksm-row">
-          <select name="{{@root.x}}.secondary.trainedValue.{{i}}.role" aria-label="{{localize 'ACKS-MONSTERS.taming.field.role'}}">{{selectOptions @root.choices.trainedRole selected=row.role localize=true}}</select>
-          <input type="number" step="any" name="{{@root.x}}.secondary.trainedValue.{{i}}.value" value="{{row.value}}" placeholder="{{localize 'ACKS-LIB.unit.gp'}}"/>
-          <input type="text" name="{{@root.x}}.secondary.trainedValue.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}"/>
-          <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="secondary.trainedValue" data-index="{{i}}"><i class="fa-solid fa-trash"></i></a>
-        </div>
-        {{/each}}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-MONSTERS.section.treasure"}}</legend>
-      <div class="flexrow">
-        {{!-- The panel below holds a content link or a drop target, never a
-              control, so the caption over it is not a label. --}}
-        <div class="form-group flex-2"><span class="acks-extras-caption">{{localize "ACKS.details.treasure"}}</span>
-          <div class="form-fields treasure-link-panel">
-            {{#if treasureLink}}
-              {{{treasureLink}}}
-              <a class="acks-extras-ctl acks-extras-ctl--danger" data-tooltip='{{localize "ACKS.Delete"}}' data-action="treasureLinkDelete"><i class="fas fa-trash"></i></a>
-            {{else}}
-              <div class="treasure-link__dropspot" data-tooltip="{{localize 'ACKS.details.treasureTableHint'}}"></div>
-            {{/if}}
-          </div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.treasureType"}}</label>
-          <div class="form-fields">
-            <input type="text" name="system.details.treasure.type" value="{{system.details.treasure.type}}" list="{{@root.partId}}-treasure-types" placeholder="{{localize 'ACKS-MONSTERS.hint.treasureType'}}"/>
-            <datalist id="{{@root.partId}}-treasure-types">{{#each choices.treasure as |label key|}}<option value="{{key}}"></option>{{/each}}</datalist>
-            {{#if canDealTreasure}}
-              <span data-tooltip-text="{{dealTreasureTip}}"><button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealTreasure"{{#if dealTreasureOff}} disabled aria-label="{{dealTreasureTip}}"{{/if}}>{{localize "ACKS-TREASURE.monster.deal"}}</button></span>
-            {{/if}}
-          </div></div>
-      </div>
-      <div class="flexrow">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.hoards"}}</label>
-          <div class="form-fields"><input type="number" step="any" name="{{x}}.treasure.hoards" value="{{extras.treasure.hoards}}"></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.hoardPer"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.treasure.per" value="{{extras.treasure.per}}"></div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
-          <div class="form-fields"><input type="text" name="{{x}}.treasure.note" value="{{extras.treasure.note}}"></div></div>
-      </div>
-      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.treasureDrop"}}</p>
-      <div class="acksm-rows-head">{{localize "ACKS-MONSTERS.field.otherHoards"}}
-        <button type="button" class="acks-extras-ctl" data-action="addRow" data-path="treasure.others" aria-label="{{localize 'ACKS-MONSTERS.action.addHoard'}}" data-tooltip="{{localize 'ACKS-MONSTERS.action.addHoard'}}"><i class="fa-solid fa-plus" inert></i></button></div>
-      <div class="acksm-rows">
-        {{#each extras.treasure.others as |row i|}}
-        <div class="acksm-row">
-          <select name="{{@root.x}}.treasure.others.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.field.treasureType'}}">{{selectOptions @root.choices.hoard selected=row.type localize=true blank=""}}</select>
-          <input type="number" step="any" min="0" name="{{@root.x}}.treasure.others.{{i}}.hoards" value="{{row.hoards}}" placeholder="{{localize 'ACKS-MONSTERS.field.hoards'}}" aria-label="{{localize 'ACKS-MONSTERS.field.hoards'}}">
-          <input type="text" name="{{@root.x}}.treasure.others.{{i}}.per" value="{{row.per}}" placeholder="{{localize 'ACKS-MONSTERS.field.hoardPer'}}" aria-label="{{localize 'ACKS-MONSTERS.field.hoardPer'}}">
-          <input type="text" name="{{@root.x}}.treasure.others.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}" aria-label="{{localize 'ACKS-MONSTERS.field.note'}}">
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="treasure.others" data-index="{{i}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-        {{/each}}
-      </div>
-    </fieldset>
-
-    <fieldset>
+  <fieldset>
       <legend>{{localize "ACKS-MONSTERS.section.encounter"}}
         <button type="button" class="acksm-recipe-door" data-action="organisation" data-tooltip="" aria-label="{{localize 'ACKS-MONSTERS.recipe.door.ecologyAria'}}">{{localize "ACKS-MONSTERS.recipe.door.ecology"}}</button>
       </legend>
       <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.encounter"}}</p>
       <div class="flexrow">
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.lairChance"}}</label>
-          <div class="form-fields"><input type="number" name="{{x}}.encounter.lairChance" value="{{extras.encounter.lairChance}}" placeholder="%"/></div></div>
+          <div class="form-fields"><input type="number" name="{{x}}.encounter.lairChance" value="{{extras.encounter.lairChance}}" placeholder="%"></div></div>
       </div>
-      <div class="flexrow acksm-enc-grid">
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.dungeonWander"}}</label>
-          <div class="form-fields">
-            <input type="text" name="{{x}}.encounter.dungeon.wandering.noun" value="{{extras.encounter.dungeon.wandering.noun}}" placeholder="{{localize 'ACKS-MONSTERS.field.noun'}}"/>
-            <input type="text" name="{{x}}.encounter.dungeon.wandering.number" value="{{extras.encounter.dungeon.wandering.number}}" placeholder="2d6"/>
-            <input type="text" name="{{x}}.encounter.dungeon.wandering.unit" value="{{extras.encounter.dungeon.wandering.unit}}" placeholder="{{localize 'ACKS-MONSTERS.field.unit'}}"/>
-          </div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.dungeonLair"}}</label>
-          <div class="form-fields">
-            <input type="text" name="{{x}}.encounter.dungeon.lair.noun" value="{{extras.encounter.dungeon.lair.noun}}" placeholder="{{localize 'ACKS-MONSTERS.field.noun'}}"/>
-            <input type="text" name="{{x}}.encounter.dungeon.lair.number" value="{{extras.encounter.dungeon.lair.number}}" placeholder="6d10"/>
-            <input type="text" name="{{x}}.encounter.dungeon.lair.unit" value="{{extras.encounter.dungeon.lair.unit}}" placeholder="{{localize 'ACKS-MONSTERS.field.unit'}}"/>
-          </div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.wildernessWander"}}</label>
-          <div class="form-fields">
-            <input type="text" name="{{x}}.encounter.wilderness.wandering.noun" value="{{extras.encounter.wilderness.wandering.noun}}" placeholder="{{localize 'ACKS-MONSTERS.field.noun'}}"/>
-            <input type="text" name="{{x}}.encounter.wilderness.wandering.number" value="{{extras.encounter.wilderness.wandering.number}}" placeholder="5d6"/>
-            <input type="text" name="{{x}}.encounter.wilderness.wandering.unit" value="{{extras.encounter.wilderness.wandering.unit}}" placeholder="{{localize 'ACKS-MONSTERS.field.unit'}}"/>
-          </div></div>
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.wildernessLair"}}</label>
-          <div class="form-fields">
-            <input type="text" name="{{x}}.encounter.wilderness.lair.noun" value="{{extras.encounter.wilderness.lair.noun}}" placeholder="{{localize 'ACKS-MONSTERS.field.noun'}}"/>
-            <input type="text" name="{{x}}.encounter.wilderness.lair.number" value="{{extras.encounter.wilderness.lair.number}}" placeholder="6d10"/>
-            <input type="text" name="{{x}}.encounter.wilderness.lair.unit" value="{{extras.encounter.wilderness.lair.unit}}" placeholder="{{localize 'ACKS-MONSTERS.field.unit'}}"/>
-          </div></div>
+      <div class="acksm-enc">
+        <span></span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.noun"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.dice"}}</span><span class="acksm-enc__cap" aria-hidden="true">{{localize "ACKS-MONSTERS.field.unit"}}</span>
+        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonWander"}}</span>
+        <input type="text" name="{{x}}.encounter.dungeon.wandering.noun" value="{{extras.encounter.dungeon.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+        <input type="text" name="{{x}}.encounter.dungeon.wandering.number" value="{{extras.encounter.dungeon.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+        <input type="text" name="{{x}}.encounter.dungeon.wandering.unit" value="{{extras.encounter.dungeon.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.dungeonLair"}}</span>
+        <input type="text" name="{{x}}.encounter.dungeon.lair.noun" value="{{extras.encounter.dungeon.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+        <input type="text" name="{{x}}.encounter.dungeon.lair.number" value="{{extras.encounter.dungeon.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+        <input type="text" name="{{x}}.encounter.dungeon.lair.unit" value="{{extras.encounter.dungeon.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.dungeonLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessWander"}}</span>
+        <input type="text" name="{{x}}.encounter.wilderness.wandering.noun" value="{{extras.encounter.wilderness.wandering.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+        <input type="text" name="{{x}}.encounter.wilderness.wandering.number" value="{{extras.encounter.wilderness.wandering.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+        <input type="text" name="{{x}}.encounter.wilderness.wandering.unit" value="{{extras.encounter.wilderness.wandering.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessWander"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
+        <span class="acksm-enc__cap">{{localize "ACKS-MONSTERS.field.wildernessLair"}}</span>
+        <input type="text" name="{{x}}.encounter.wilderness.lair.noun" value="{{extras.encounter.wilderness.lair.noun}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.noun"}}">
+        <input type="text" name="{{x}}.encounter.wilderness.lair.number" value="{{extras.encounter.wilderness.lair.number}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.dice"}}">
+        <input type="text" name="{{x}}.encounter.wilderness.lair.unit" value="{{extras.encounter.wilderness.lair.unit}}" aria-label="{{localize "ACKS-MONSTERS.field.wildernessLair"}}, {{localize "ACKS-MONSTERS.field.unit"}}">
       </div>
-    </fieldset>
+  </fieldset>
 
-    <fieldset>
+  <fieldset>
       <legend>{{localize "ACKS-MONSTERS.section.variants"}}
         <a class="acks-extras-ctl" data-action="addRow" data-path="variants"><i class="fa-solid fa-plus"></i></a></legend>
       <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.variants"}}</p>
       <div class="acksm-rows">
+        {{#if extras.variants.length}}
+        <div class="acksm-row acksm-row--caps" aria-hidden="true"><span>{{localize "ACKS-MONSTERS.field.variantLabel"}}</span><span>{{localize "ACKS-MONSTERS.field.variantUuid"}}</span><span></span></div>
+        {{/if}}
         {{#each extras.variants as |row i|}}
         <div class="acksm-row">
-          <input type="text" name="{{@root.x}}.variants.{{i}}.label" value="{{row.label}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantLabel'}}"/>
-          <input type="text" name="{{@root.x}}.variants.{{i}}.uuid" value="{{row.uuid}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantUuid'}}"/>
+          <input type="text" name="{{@root.x}}.variants.{{i}}.label" value="{{row.label}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantLabel'}}">
+          <input type="text" name="{{@root.x}}.variants.{{i}}.uuid" value="{{row.uuid}}" placeholder="{{localize 'ACKS-MONSTERS.field.variantUuid'}}">
           <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="variants" data-index="{{i}}"><i class="fa-solid fa-trash"></i></a>
         </div>
         {{/each}}
       </div>
     </fieldset>
 
-  </div>
+</div>

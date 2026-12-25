@@ -134,10 +134,11 @@ async function nightCastings(member, actor, restful, seen) {
  * @param {number|null} [today.dayNo]  the closing day's number, which the feed files the night under (the record has already left it)
  * @param {Record<string, object>} today.heads  the night's answers by `member.actorId`
  *   (`camp-head.mjs`): each body reads its own fire, armour and going without sleep
+ * @param {string[]} [today.lines]  what the day's meals came to (`toldOf`), printed under the rows
  * @param {import("../lib/throw-dialog.mjs").ThrowEdits} [today.edits]  what a hand changed on the night's board (`askNight`)
  * @returns {Promise<Array<object>|null>} one result per body, or null when nothing ran
  */
-export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null, edits = {} } = {}) {
+export async function runRestNight(formation, { weather = {}, ground = "", day = {}, heads = {}, dayNo = null, edits = {}, lines = [] } = {}) {
   if (!game.user?.isGM) return null;
   const bodies = realMembers(formation ?? {}).map((member) => ({ member, actor: getMemberActor(member) })).filter((b) => b.actor);
   if (!bodies.length) return null;
@@ -225,6 +226,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       title: loc("rest.title"),
       subtitle: formation?.name ?? "",
       sections: [{ rows: results.map(rowOf) }],
+      ...(lines.length > 0 ? { lines } : {}),
       footnote: footnote || undefined,
       labels: { total: loc("rest.colFatigue"), result: loc("rest.colNight") },
     }),

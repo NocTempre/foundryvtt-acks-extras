@@ -24,7 +24,8 @@
     <thead>
       <tr>
         <th scope="col">{{localize "ACKS-MARKETS.report.field.good"}}</th>
-        <th scope="col">{{localize "ACKS-MARKETS.report.field.dm"}}</th>
+        <th scope="col" class="acks-extras-markets-report-num">{{localize "ACKS-MARKETS.report.field.dm"}}</th>
+        {{#if isGM}}<th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.report.takeOff"}}</span></th>{{/if}}
       </tr>
     </thead>
     <tbody>
@@ -43,6 +44,11 @@
           {{else}}<span data-tooltip-text="{{tip}}">{{dmLabel}}</span>{{/if}}
           {{/if}}
         </td>
+        {{#if @root.isGM}}
+        <td class="acks-extras-markets-report-act">
+          <button type="button" class="acks-extras-ctl" data-action="removeBelief" data-index="{{index}}" aria-label="{{localize 'ACKS-MARKETS.report.removeGood' good=label}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+        </td>
+        {{/if}}
       </tr>
       {{/each}}
     </tbody>
@@ -55,15 +61,16 @@
   {{else}}
   <p class="acks-extras-markets-report-hint">{{localize "ACKS-MARKETS.report.noBeliefs"}}</p>
   {{/if}}
+  {{#if addGood}}<div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" addGood}}</div>{{/if}}
 
   {{#if canChoose}}
   <fieldset class="acks-extras-markets-report-choose">
     <legend>{{localize "ACKS-MARKETS.report.choose.legend" n=picks}}</legend>
-    <p class="acks-extras-markets-report-hint">{{localize "ACKS-MARKETS.report.choose.hint"}}</p>
+    <p class="acks-extras-markets-report-hint">{{localize "ACKS-MARKETS.report.choose.hint"}} <span data-report-chosen>{{chosenText}}</span></p>
     <ul class="acks-extras-markets-report-choices">
       {{#each chooseOptions}}
       <li>
-        <label><input type="checkbox" value="{{key}}" data-report-choose {{checked ticked}}> {{label}}</label>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="toggleGood" data-key="{{key}}" aria-pressed="{{#if ticked}}true{{else}}false{{/if}}" {{#if shut}}disabled{{/if}}>{{label}}</button>
       </li>
       {{/each}}
     </ul>

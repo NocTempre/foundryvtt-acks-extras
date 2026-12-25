@@ -99,6 +99,7 @@
     {{/each}}
   </div>
   {{/if}}
+  {{> "modules/acks-extras/templates/lib/bucket.hbs" mg.formulas}}
   {{#unless mg.hasSpells}}<div class="acks-empty"><span class="acks-empty-title">{{localize "ACKS.category.spells"}}</span><span class="acks-empty-hint">{{mg.emptyHint}}</span></div>{{/unless}}
 </div>
 {{/with}}

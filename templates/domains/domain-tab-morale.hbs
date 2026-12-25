@@ -1,0 +1,36 @@
+{{!-- What the domain's morale does. The score itself stands in the window's header. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.morale.active}} active{{/if}}" data-group="primary" data-tab="morale">
+  {{#if morale.scale}}
+  {{> "modules/acks-extras/templates/lib/scale.hbs" morale.scale}}
+  {{#if morale.moved}}<p class="acks-extras-domain-hint">{{morale.moved}}</p>{{/if}}
+  <div class="acks-extras-domain-pair">
+    <table class="acks-table acks-extras-domain-table">
+      <thead><tr><th scope="col" colspan="2">{{localize "ACKS-DOMAINS.needs.morale.does"}}</th></tr></thead>
+      <tbody>
+        {{#each morale.effects}}<tr><th scope="row">{{name}}</th><td class="acks-nums">{{value}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    <table class="acks-table acks-extras-domain-table">
+      <thead><tr><th scope="col">{{localize "ACKS-DOMAINS.needs.morale.from"}}</th><th scope="col" class="acks-nums">{{morale.base}}</th></tr></thead>
+      <tbody>
+        {{#each morale.parts}}<tr><th scope="row">{{name}}</th><td class="acks-nums">{{value}}</td></tr>{{else}}<tr><td colspan="2">{{localize "ACKS-DOMAINS.needs.morale.plain"}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+  </div>
+  <p class="acks-extras-domain-hint" data-cited="{{morale.cite}}">{{morale.cite}}</p>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-DOMAINS.needs.morale.blank"}}</p>
+  {{/if}}
+  {{#if isGM}}
+  <div class="acks-extras-domain-fields">
+    <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.banditMonths">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.banditMonths"}}</span>
+      <input type="number" name="system.month.banditMonths" min="0" step="1" value="{{system.month.banditMonths}}" {{lock}}>
+    </label>
+    <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.challenger">
+      <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.challenger"}}</span>
+      <input type="checkbox" name="system.month.challenger" {{checked system.month.challenger}} {{lock}}>
+    </label>
+  </div>
+  {{/if}}
+</div>

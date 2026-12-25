@@ -7,7 +7,7 @@
  *
  * A failure with no episode open opens one at once (`beginEpisode`) at the
  * belief: the shadow starts on the party token's own hex, and the Judge
- * shifts the truth from the Judge tab as the party walks on. The opening
+ * shifts the truth from the Where page as the party walks on. The opening
  * needs the Judge viewing the party's scene, so a refusal is said on the card
  * beside a Begin button that opens the episode the same way, at the belief,
  * once the Judge is there (`beginFromCard`). A throw made while an episode is

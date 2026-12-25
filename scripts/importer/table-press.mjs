@@ -149,7 +149,7 @@ async function locatePage(doc, extraction, read) {
 
 /**
  * Read a plain table extraction from what `locatePage` returned. An extraction with
- * stated rows reads each off the page of its span it names (`prose-rows.mjs`); any
+ * stated rows, or one of paragraphs, reads its span as one (`prose-rows.mjs`, `prose-paragraphs.mjs`); any
  * other `pageSpan` reads each page alike and merges; any other reads one page.
  * @param {[Item[], ...Item[][]]} span the located page and those after it
  * @param {Extraction} extraction
@@ -157,7 +157,7 @@ async function locatePage(doc, extraction, read) {
  */
 export function extractPlain(span, extraction) {
   if (extractionPages(extraction) === 1) return readTable(span[0], extraction);
-  if (extraction.shape === "statedRows") return readTable(span[0], { ...extraction, span });
+  if (extraction.shape === "statedRows" || extraction.shape === "paragraphs") return readTable(span[0], { ...extraction, span });
   return Object.fromEntries(span.flatMap((page) => Object.entries(readTable(page, extraction))));
 }
 

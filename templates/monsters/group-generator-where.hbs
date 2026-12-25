@@ -1,0 +1,46 @@
+{{!-- The Group generator's Where page: a new group or the chart it was opened on, and the place it stands at. Every caption wraps its control, and there is no literal id, so a second window shares this template. --}}
+<section class="tab acks-extras-gen-page {{tabs.where.cssClass}}" data-group="primary" data-tab="where">
+  <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
+  <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.where"}}</legend>
+  <section class="acks-extras-gen-sec">
+    {{#if chart}}
+    <div class="acks-extras-gen-row" role="radiogroup" aria-label="{{localize 'ACKS-MONSTERS.generator.where'}}">
+      <label class="acks-extras-gen-check"><input type="radio" name="where" value="new" {{#if whereNew}}checked{{/if}}> {{localize "ACKS-MONSTERS.generator.newGroup"}}</label>
+      <label class="acks-extras-gen-check"><input type="radio" name="where" value="into" {{#if whereInto}}checked{{/if}} {{#unless intoOffered}}disabled{{/unless}}> {{localize "ACKS-MONSTERS.generator.into" name=intoName}}</label>
+      {{#if cardChoice}}
+      {{#each cards}}<label class="acks-extras-gen-check"><input type="radio" name="cards" value="{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
+      {{/if}}
+    </div>
+    {{#if noEmpty}}<p class="acks-extras-gen-hint">{{noEmpty}}</p>{{/if}}
+    {{/if}}
+    {{#if whereNew}}
+    <div class="acks-extras-gen-row">
+      {{#unless chart}}<span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.newGroup"}}</span>{{/unless}}
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.name"}}</span>
+        <input type="text" name="name" value="{{name}}" placeholder="{{#unless lone}}{{head.name}}{{/unless}}" autocomplete="off">
+      </label>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.folder"}}</span>
+        <select name="folder">
+          <option value="" {{#unless folder}}selected{{/unless}}>{{localize "ACKS-MONSTERS.generator.topLevel"}}</option>
+          {{#each folders}}<option value="{{id}}" data-uuid="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+    {{/if}}
+    {{#unless lone}}
+    <div class="acks-extras-gen-row" data-gen-place-drop>
+      <label class="acks-extras-gen-pick">
+        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.standing"}}</span>
+        <select name="place">
+          <option value="" {{#unless place}}selected{{/unless}}>{{localize "ACKS-MONSTERS.generator.noPlace"}}</option>
+          {{#each places}}<option value="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+        </select>
+      </label>
+      <span class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.placeDrop"}}</span>
+    </div>
+    {{/unless}}
+  </section>
+  </fieldset>
+</section>

@@ -10,7 +10,7 @@ import { ATTACK_IDS, MORALE_IDS, MORALE_RESULTS, PEOPLES, PURSUIT_KINDS, TERRAIN
 /** The document the tables join. */
 export const BATTLES_DOC_ID = "battles";
 
-const FIGURES = Object.freeze(["abilityProse", "throwProse", "reinforceProse", "heroProse", "groupProse", "breakProse", "steadyProse", "pursuitProse", "casualtyProse", "spoilsProse"]);
+const FIGURES = Object.freeze(["unitProse", "calamityProse", "abilityProse", "throwProse", "reinforceProse", "heroProse", "groupProse", "breakProse", "steadyProse", "pursuitProse", "casualtyProse", "spoilsProse"]);
 
 /**
  * The engine tables and the raw tables each is read from (`tools/validate-producers.mjs`, `assembledDoc`).

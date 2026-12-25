@@ -7,6 +7,7 @@
  * its own listener and stops the event there, so the sheet's form never sees it.
  */
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { tractName } from "./apps/claim-board.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
@@ -63,7 +64,7 @@ function shapeOf(work, tables) {
     materials: materials.map((row) => ({ value: row.material, label: row.name, selected: row.material === work.material })),
     // A material or a shape picked before the page was taken away is still listed.
     keptMaterial: materials.some((row) => row.material === work.material) ? "" : work.material,
-    designs: complexities.map(({ name }) => ({ value: name, selected: name === work.design })),
+    designs: complexities.map(({ name }) => ({ value: name, label: name, selected: name === work.design })),
     keptDesign: complexities.some(({ name }) => name === work.design) ? "" : work.design,
     curved: work.curved,
     figures: DESIGN.map((key) => field(work, key, worked[/** @type {keyof typeof worked} */ (key)])),
@@ -105,6 +106,8 @@ function cardOf(place, work, tables) {
     name: work.name,
     title: nameOf(work),
     ...shapeOf(work, tables),
+    // Work on the land names the row of its domain's territory it improves.
+    ...(work.kind === "land" ? { designs: (holdersOf(place)[0]?.system.territory ?? []).map((row, i) => ({ value: row.id, label: tractName(row, i), selected: row.id === work.design })), keptDesign: "" } : {}),
     crew: crewRows(work, tables),
     overseers: [field(work, "engineers"), field(work, "siegeEngineers"), ...(work.kind === "vessel" ? [field(work, "crewMost")] : [])],
     muds: picks(["", ...MUD_WAYS], work.mud, (way) => loc(`mud.${way || "none"}`)),
@@ -114,7 +117,7 @@ function cardOf(place, work, tables) {
     warnings: finished ? [] : warningsOf(work, tables),
     finished,
     crude,
-    enters: finished && ["structure", "wall"].includes(work.kind) && holdersOf(place).length > 0,
+    enters: finished && ["structure", "wall", "land"].includes(work.kind) && holdersOf(place).length > 0,
   };
 }
 
@@ -197,8 +200,8 @@ function askDays(place, work) {
   });
 }
 
-const pressWork = siteSet.command(async (/** @type {SitePlace} */ place, /** @type {Work} */ work, /** @type {Event} */ event) => {
-  const answer = asksBoard(event) ? await askDays(place, work) : { days: daysSince(work), rate: work.rate, wages: work.wages };
+export const pressWork = siteSet.command(async (/** @type {SitePlace} */ place, /** @type {Work} */ work, /** @type {Event} */ event, ask = false) => {
+  const answer = ask || asksBoard(event) ? await askDays(place, work) : { days: daysSince(work), rate: work.rate, wages: work.wages };
   const why = answer ? await workOn(place, work, answer) : "";
   if (why) notifyGuidance("warn", loc(`stop.${why}`));
 });
@@ -236,9 +239,12 @@ const pressMud = siteSet.command(async (/** @type {SitePlace} */ place, /** @typ
   if (answer && (await pourMud(place, work, answer.days))) notifyGuidance("warn", loc("stop.blank"));
 });
 
-const pressEnter = siteSet.command(async (/** @type {SitePlace} */ place, /** @type {Work} */ work) => {
+export const pressEnter = siteSet.command(async (/** @type {SitePlace} */ place, /** @type {Work} */ work) => {
   const domain = await enterStructure(place, work);
-  if (domain) notifyGuidance("info", loc("entered", { name: nameOf(work), domain: domain.name }));
+  if (!domain) return;
+  // A project entered is done with, so it is not entered twice.
+  await writeWorks(place, (all) => all.filter(({ id }) => id !== work.id));
+  notifyGuidance("info", loc("entered", { name: nameOf(work), domain: domain.name }));
 });
 
 /**

@@ -47,6 +47,7 @@ import { prayersOf } from "./devotion.mjs";
 import * as services from "../lib/services.mjs";
 import { sacrificeApi, registerSacrifice } from "./sacrifice-live.mjs";
 import { RESEARCH_TEMPLATES } from "./research-tab.mjs";
+import { LIBRARY_TAB_TEMPLATE } from "./library-tab.mjs";
 import { selfReach, selfReachReady, twinLookups } from "./cast-reach.mjs";
 import { classForActor, classForActorAsync, classDocuments } from "../classes/registry.mjs";
 import { warmSpellPacks } from "../classes/grants.mjs";
@@ -165,6 +166,7 @@ Hooks.once("init", () => {
       LEVEL_VALUE_PARTIAL,
       `modules/${MODULE_ID}/templates/lib/effect-row-editor.hbs`,
       ...RESEARCH_TEMPLATES,
+      LIBRARY_TAB_TEMPLATE,
     ]);
   } catch (error) {
     console.warn(`${MODULE_ID} | magic template preload skipped`, error);

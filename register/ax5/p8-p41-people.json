@@ -4,190 +4,119 @@
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 1",
-    "anchor": {
-      "hash": "yi2n7m",
-      "as": "label"
-    },
-    "pages": [
-      8
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "yi2n7m", "as": "label"},
+    "pages": [8],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [134, 136], "list": [174, 231], "profs": [{"name": [174, 181]}, {"name": [183, 192]}, {"name": [194, 204]}, {"name": [206, 223]}, {"name": [225, 231]}]},
+    "lines": {"line": {"al": [148, 149]}}
   },
   {
     "id": "ax5.npc2",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 2",
-    "anchor": {
-      "hash": "oxyo0b",
-      "as": "label"
-    },
-    "pages": [
-      8
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "oxyo0b", "as": "label"},
+    "pages": [8],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": null, "level": null, "save": [107, 109], "list": [145, 208], "profs": [{"name": [145, 154]}, {"name": [156, 162], "selection": [164, 170]}, {"name": [173, 181], "selection": [183, 188]}, {"name": [191, 199], "selection": [201, 207]}]},
+    "lines": {"line": {"al": [121, 122]}}
   },
   {
     "id": "ax5.npc3",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 3",
-    "anchor": {
-      "hash": "52b7xi",
-      "as": "label"
-    },
-    "pages": [
-      9
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "52b7xi", "as": "label"},
+    "pages": [9],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [146, 148], "list": [185, 241], "profs": [{"name": [185, 202]}, {"name": [204, 218], "rank": [219, 220]}, {"name": [222, 230], "selection": [232, 240]}]},
+    "lines": {"line": {"al": [160, 161]}}
   },
   {
     "id": "ax5.npc4",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 4",
-    "anchor": {
-      "hash": "117vtjk",
-      "as": "label"
-    },
-    "pages": [
-      9
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "117vtjk", "as": "label"},
+    "pages": [9],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [167, 169], "list": [212, 271], "profs": [{"name": [212, 228]}, {"name": [230, 245], "selection": [247, 253]}, {"name": [256, 262], "selection": [264, 270]}]},
+    "lines": {"line": {"al": [181, 188]}}
   },
   {
     "id": "ax5.npc5",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 5",
-    "anchor": {
-      "hash": "1qac076",
-      "as": "label"
-    },
-    "pages": [
-      9
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "1qac076", "as": "label"},
+    "pages": [9],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 6], "level": [7, 8], "ref": "def.class.crusader", "save": [116, 118], "list": [161, 206], "profs": [{"name": [161, 169], "selection": [171, 176]}, {"name": [179, 190], "throw": [192, 194]}, {"name": [198, 206]}], "perDay": [{"count": [222, 223], "level": [224, 225]}, {"count": [229, 230], "level": [231, 232]}]},
+    "lines": {"line": {"al": [130, 136]}}
   },
   {
     "id": "ax5.npc6",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 6",
-    "anchor": {
-      "hash": "14cydec",
-      "as": "label"
-    },
-    "pages": [
-      9
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "14cydec", "as": "label"},
+    "pages": [9],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": null, "level": null, "save": [109, 111], "list": [151, 207], "profs": [{"name": [151, 161]}, {"name": [163, 173], "selection": [175, 188], "rank": [190, 191]}, {"name": [193, 199], "selection": [201, 206]}]},
+    "lines": {"line": {"al": [122, 128]}}
   },
   {
     "id": "ax5.npc7",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 7",
-    "anchor": {
-      "hash": "1ygpkc7",
-      "as": "label"
-    },
-    "pages": [
-      31
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "1ygpkc7", "as": "label"},
+    "pages": [31],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 7], "level": [8, 9], "save": [138, 140], "list": [167, 244], "profs": [{"name": [167, 182], "selection": [184, 190]}, {"name": [193, 207], "selection": [209, 226]}, {"name": [229, 235], "selection": [237, 243]}]},
+    "lines": {"line": {"al": [152, 158]}}
   },
   {
     "id": "ax5.npc8",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 8",
-    "anchor": {
-      "hash": "mndgtu",
-      "as": "label"
-    },
-    "pages": [
-      31
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "mndgtu", "as": "label"},
+    "pages": [31],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 18], "level": [19, 20], "save": [155, 157], "list": [200, 254], "profs": [{"name": [200, 214]}, {"name": [216, 226]}, {"name": [228, 242]}, {"name": [244, 254]}]},
+    "lines": {"line": {"al": [169, 175]}}
   },
   {
     "id": "ax5.npc9",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 9",
-    "anchor": {
-      "hash": "n1y3k0",
-      "as": "label"
-    },
-    "pages": [
-      41
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
-   },
+    "anchor": {"hash": "n1y3k0", "as": "label"},
+    "pages": [41],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 4], "level": [5, 7], "save": [116, 119], "perDay": [{"count": [162, 163], "level": [164, 165]}, {"count": [169, 170], "level": [171, 172]}, {"count": [176, 177], "level": [178, 179]}, {"count": [183, 184], "level": [185, 186]}, {"count": [190, 191], "level": [192, 193]}, {"count": [197, 198], "level": [199, 200]}], "repertoire": [{"level": [216, 217], "names": [[220, 232], [234, 247], [249, 262], [264, 270]]}, {"level": [272, 273], "names": [[276, 288], [290, 298], [300, 312]]}, {"level": [314, 315], "names": [[318, 321], [323, 334], [336, 367]]}, {"level": [369, 370], "names": [[373, 382], [384, 398], [400, 415]]}, {"level": [417, 418], "names": [[421, 430], [432, 441]]}, {"level": [443, 444], "names": [[447, 463]]}]},
+    "lines": {"line": {"al": [130, 137]}}
+  },
   {
     "id": "ax5.npc10",
     "kind": "kind.npc",
     "book": "ax5",
     "name": "NPC 10",
-    "anchor": {
-      "hash": "10rgjfp",
-      "as": "label",
-      "y": 293.3
-    },
-    "pages": [
-      9
-    ],
-    "meta": {
-      "actor": "character"
-    },
-    "assists": {
-      "anchorAtStatline": true
-    }
+    "anchor": {"hash": "10rgjfp", "as": "label", "y": 293.3},
+    "pages": [9],
+    "meta": {"actor": "character"},
+    "assists": {"anchorAtStatline": true},
+    "facts": {"class": [0, 4], "level": [5, 6], "save": [111, 113], "list": [156, 231], "profs": [{"name": [156, 175], "rank": [176, 177]}, {"name": [179, 192]}, {"name": [194, 202], "selection": [204, 210]}, {"name": [213, 221], "selection": [223, 230]}], "perDay": [{"count": [247, 248], "level": [249, 250]}, {"count": [254, 255], "level": [256, 257]}, {"count": [261, 262], "level": [263, 264]}], "repertoire": [{"level": [280, 281], "names": [[284, 296], [298, 312], [314, 319]]}, {"level": [321, 322], "names": [[325, 338], [340, 356], [358, 369]]}, {"level": [371, 372], "names": [[375, 383], [385, 390], [392, 403]]}]},
+    "lines": {"line": {"al": [125, 131]}}
   }
 ]

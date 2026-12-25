@@ -13,7 +13,7 @@
  * on the formation record. Every outcome is told on one card to the whole table,
  * and the feed keeps a line of it (`sightings.mjs`).
  *
- * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
+ * A delve's day is fed the same way, with no sky over it (`underRoof`).
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
 import { getMemberActor, patchFormation, realMembers, vesselOf } from "./formation-model.mjs";
@@ -28,10 +28,13 @@ import {
 } from "./provision-spend.mjs";
 import {
   HELD, advanceSurvival, advanceExposureHour, survivalOf, freshSurvival, setRung,
-  heatBurden, thirstDie, coldDie, isDiceExpression,
+  EXPOSURE, HYDRATION, NOURISHMENT, heatBurden, thirstDie, coldDie, isDiceExpression,
 } from "../lib/survival.mjs";
+import { SURVIVAL_FLAG, writeSurvival } from "./survival-marks.mjs";
 import { shelterOf } from "./shelter.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf, underRoof } from "./travel.mjs";
+import { standingWaterOf } from "./foraging.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { headOf } from "./camp-head.mjs";
 import { addSighting } from "./sightings.mjs";
 import { conditionsOf } from "./weather.mjs";
@@ -51,10 +54,7 @@ import { makeLoc, numOrNull } from "../lib/util.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
-/** The actor flag holding a body's hunger state: it travels with the actor, not the party. */
-export const SURVIVAL_FLAG = "survival";
-
-export { WATER_PATTERN };
+export { SURVIVAL_FLAG, WATER_PATTERN };
 
 /** What counts as food: whatever `provisionOf` reads as food, foraged deposits included. */
 export const FOOD_SOURCES = Object.freeze({ kind: "food" });
@@ -397,7 +397,9 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
   const bodies = rows.map((r) => r.bodies);
   if (bodies.every((n) => !(n > 0))) return null;
 
-  const travel = travelOf(formation);
+  const travel = underRoof(travelOf(formation));
+  const atSea = Boolean(vesselOf(formation));
+  const atWater = rations.water ? false : drinksHere(travel, atSea);
   // The days of food the press gave each row for the day being closed.
   const given = actors.map((a) => fedPartOf(a, formation));
   const fedToday = given.map((part) => part >= 1 - EPSILON);
@@ -411,7 +413,7 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     mouths: bodies,
     foodMouths,
     food: rationed(food, foodMouths, rations.food),
-    water: rationed(water, bodies, rations.water, burden.waterNeed),
+    water: atWater ? bodies.reduce((n, b) => n + b, 0) * burden.waterNeed : rationed(water, bodies, rations.water, burden.waterNeed),
     // A cut ration is everyone's cut, whatever a short pool would be dealt by.
     policy: rations.food || rations.water ? "even" : policy(),
     waterNeed: burden.waterNeed,
@@ -441,7 +443,8 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     foodShares,
     (actor, days) => spendFood(actor, days, { kinds: FOOD_AND_GAME }),
   );
-  const waterDrawn = await spendShares(actors, bodies.map((n, i) => n * (day.water.shares[i] ?? 0) * burden.waterNeed), spendWater);
+  const waterDrawn = await spendShares(actors, bodies.map((n, i) => (atWater ? 0 : n * (day.water.shares[i] ?? 0) * burden.waterNeed)), spendWater);
+  const filled = atWater ? (await refillVessels(formation)).filled.length : 0;
   const sum = (rows) => tidy(rows.reduce((n, r) => n + r.days, 0));
 
   // The ladder is pure, so the dice are thrown here, one per body.
@@ -463,7 +466,6 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     });
   }
 
-  const atSea = Boolean(vesselOf(formation));
   const report = [];
   for (const [i, actor] of actors.entries()) {
     // A row of no bodies eats nothing, so no ladder or toll is walked for it.
@@ -510,7 +512,7 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
       before, state, atSea, full: meal.food === "full", known: foodUnsized.length === 0 && !fedToday[i], from: foodDrawn[i].from,
     });
     ({ state } = aboard);
-    await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, state);
+    await writeSurvival(actor, state, step.low);
     // What the sky does to a vessel's crew below decks is the Judge's.
     const toll = rows[i].crew ? {} : await weatherToll(actor, { fx, band, hours, warm, state, dueDiseases: due, edit: edits[keyOf(WEATHER_SAVE, rows[i].member.actorId)] ?? null });
     report.push({
@@ -531,6 +533,7 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
       unrolled: step.unrolled || chill.unrolled,
       worsened: step.worsened || chill.worsened,
       eased: step.eased,
+      owed: state.conLost,
     });
   }
 
@@ -566,9 +569,34 @@ export async function runProvisionDay(party, edits = {}, { rations = {} } = {}) 
     water: day.water,
     pooled: { food, water },
     spent: { food: sum(foodDrawn), water: sum(waterDrawn) },
+    ...(atWater ? { atWater: { filled } } : {}),
     exposure: { band },
     ...(atSea ? { stores: storesLeft(formation, report, { foodOf: foodDaysOf, waterOf: waterDaysOf, waterNeed: burden.waterNeed }) } : {}),
   };
+}
+
+/**
+ * Whether the party drinks from the water it stands by at the day's end and
+ * fills its vessels there. Aboard a vessel only the Judge's own word says so.
+ * @param {{camp?: {water?: boolean}}} travel
+ * @param {boolean} atSea
+ * @returns {boolean}
+ */
+const drinksHere = (travel, atSea) => automationOn("automateDrinkAtWater") && (atSea ? Boolean(travel.camp?.water) : standingWaterOf(travel));
+
+/**
+ * What a day's meals came to, one line each for the night's card: the water
+ * found at hand, and every body whose ladder moved or who lost Constitution.
+ * @param {{atWater?: {filled: number}, report: {name: string, nourishment: string, hydration: string, exposure: string, worsened: boolean, eased: boolean, drain: number, owed: number}[]}} provisions  `runProvisionDay`'s answer
+ * @returns {string[]}
+ */
+export function toldOf({ atWater, report }) {
+  const moved = report.filter(({ worsened, eased, drain }) => worsened || eased || drain > 0).map((row) => {
+    const rungs = [NOURISHMENT[row.nourishment], HYDRATION[row.hydration], EXPOSURE[row.exposure]].filter((rung) => rung?.rung > 0);
+    const state = (rungs.length > 0 ? rungs : [NOURISHMENT.fed, HYDRATION.watered]).map(({ label }) => game.i18n.localize(label)).join(", ");
+    return loc(row.owed > 0 ? "without.toldOwing" : "without.told", { name: row.name, state, lost: row.drain, owed: row.owed });
+  });
+  return [...(atWater ? [loc("without.atWater", { n: atWater.filled })] : []), ...moved];
 }
 
 /** One body's state, for a readout. Never throws on an unprovisioned actor. */
@@ -589,7 +617,7 @@ export function survivalStateOf(actor) {
 export async function setBodyRung(actor, ladder, rung) {
   const next = setRung(survivalStateOf(actor), ladder, rung);
   if (!next) return null;
-  await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, next);
+  await writeSurvival(actor, next);
   if (actor.type === VEHICLE_TYPE) await writeCrewState(actor, next);
   return next;
 }

@@ -1,0 +1,1 @@
+- A world whose books were imported with an earlier version is no longer warned about table columns that import never had. Columns a Judge removed or changed are named in one notice for all tables, not one for each.

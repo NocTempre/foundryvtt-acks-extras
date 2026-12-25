@@ -629,7 +629,7 @@ export function declaredActivity(formation, { actorId, key, option = null }) {
 }
 
 /**
- * The Turn plan section on the Dungeon tab: one row per member, what they have
+ * The Turn plan tab: one row per member, what they have
  * locked or that they keep watch, what stops them choosing, and the choices
  * they have, for the seats that may choose for them.
  * @returns {{rows: object[], rest: {rests: boolean, chose: number, missing: string[]}|null}}

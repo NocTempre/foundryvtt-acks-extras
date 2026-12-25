@@ -39,3 +39,6 @@ export const tableExtractions = { ...formationExtractions, ...researchExtraction
 
 /** The poisons lists' grid recipe, which the equipment import presses. */
 export { POISON_GRID as poisonGrid } from "./poison-grid.mjs";
+
+/** The art extraction (`book-art.mjs`): the pictures the book-art step imports. */
+export { BOOK_ART as bookArt } from "./book-art.mjs";

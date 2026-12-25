@@ -2,7 +2,7 @@
 /**
  * FactionSheet — ActorSheetV2 for the `acks-extras.faction` sub-type.
  *
- * Eleven tabs. PROFILE (`front-page.mjs`): what it wants, what lies between it and
+ * Its tabs, in groups. PROFILE (`front-page.mjs`): what it wants, what lies between it and
  * the party, whom to talk to and where it is strong. GROUND: seat, places and
  * quarters. IDENTITY: kind, parent, colour and pictures, for a seat that may edit. ORG CHART and LOCATIONS: the organisation's rows as a
  * tree of cards with the tools that roll, add, edit and send them out, and as
@@ -12,9 +12,11 @@
  * level beneath it; the Judge edits it cell by cell and a player reads it unless
  * it is hidden whole.
  * RELATIONS: its own stance toward other organisations, the reverse view, and
- * totals per subject. STANDING: the Judge's ledger of valued, reasoned rows
- * about a party, a character or an organisation, totalled per subject. HIJINKS: a
- * syndicate's work (`hijinks-board.mjs`). SENATE: a realm's senate (`senate-board.mjs`). NOTES: the shared record and, for the Judge, a private one.
+ * totals per subject. SERVICES, JOINING and INTERVIEW:
+ * what it does for outsiders, how one gets in and what counts there (`dealings-tab.mjs`). STANDING: the Judge's ledger of valued, reasoned rows
+ * about a party, a character or an organisation, totalled per subject. HIJINKS,
+ * TRIALS, SYNDICATE: a syndicate's work (`hijinks-board.mjs`). PETITIONS, SENATORS,
+ * SENATE: a realm's senate (`senate-board.mjs`). NOTES: the shared record and, for the Judge, a private one.
  *
  * Drops are read by what is dropped and by the tab showing: a place seats the
  * organisation or joins its holdings, a faction becomes a relation, a ledger
@@ -51,6 +53,7 @@ import { enrichFor } from "../../lib/secrets.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
 import { HIJINK_ACTIONS, bindHijinks, hijinksView, worksHijinks } from "./hijinks-board.mjs";
+import { DEALING_ACTIONS, bindDealings, dealingsView, pressAsk } from "./dealings-tab.mjs";
 import { FRONT_ACTIONS, frontView, wearColor } from "./front-page.mjs";
 import { STANDING_ACTIONS, bindStanding, recordAbout, standingView } from "./standing-tab.mjs";
 import { SENATE_ACTIONS, bindSenate, isSenate, senateView } from "./senate-board.mjs";
@@ -108,6 +111,7 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
       toggleStrengthHidden: FactionSheet.#onToggleStrengthHidden,
       ...STANDING_ACTIONS,
       ...FRONT_ACTIONS,
+      ...DEALING_ACTIONS,
       addRelation: FactionSheet.#onAddRelation,
       removeRelation: FactionSheet.#onRemoveRelation,
       toggleRelationHidden: FactionSheet.#onToggleRelationHidden,
@@ -124,8 +128,9 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
   static TAB_GROUPS = [
     { id: "overview", icon: "fa-flag", label: "ACKS-LIB.tabGroup.profile", tabs: ["overview", "ground", "locations", "identity"] },
     { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["members", "orgChart"] },
-    { id: "ties", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.ties", tabs: ["relations", "standing"] },
-    { id: "schemes", icon: "fa-mask", label: "ACKS-LIB.tabGroup.schemes", tabs: ["hijinks", "senate"] },
+    { id: "dealings", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.dealings", tabs: ["services", "joining", "interview"] },
+    { id: "ties", icon: "fa-link", label: "ACKS-LIB.tabGroup.ties", tabs: ["relations", "standing"] },
+    { id: "schemes", icon: "fa-mask", label: "ACKS-LIB.tabGroup.schemes", tabs: ["hijinks", "trials", "syndicate", "petitions", "senators", "senate"] },
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
   ];
 
@@ -138,9 +143,16 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
         { id: "orgChart", icon: "fas fa-sitemap" },
         { id: "locations", icon: "fas fa-map-location-dot" },
         { id: "members", icon: "fas fa-user-group" },
-        { id: "relations", icon: "fas fa-handshake" },
+        { id: "services", icon: "fas fa-gem" },
+        { id: "joining", icon: "fas fa-door-open" },
+        { id: "interview", icon: "fas fa-comments" },
+        { id: "relations", icon: "fas fa-link" },
         { id: "standing", icon: "fas fa-scale-balanced" },
         { id: "hijinks", icon: "fas fa-mask" },
+        { id: "trials", icon: "fas fa-gavel" },
+        { id: "syndicate", icon: "fas fa-coins" },
+        { id: "petitions", icon: "fas fa-scroll" },
+        { id: "senators", icon: "fas fa-users" },
         { id: "senate", icon: "fas fa-landmark" },
         { id: "notes", icon: "fas fa-book" },
       ],
@@ -160,7 +172,12 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     context.isGM = isGM;
     const works = worksHijinks(actor);
     const sits = isSenate(actor);
-    const absent = new Set([works ? "" : "hijinks", sits ? "" : "senate", this.isEditable ? "" : "identity"]);
+    const dealings = await dealingsView(/** @type {never} */ (actor), this.isEditable);
+    const absent = new Set([
+      ...(works ? [] : ["hijinks", "trials", "syndicate"]), ...(sits ? [] : ["petitions", "senators", "senate"]), this.isEditable ? "" : "identity",
+      dealings.showsServices ? "" : "services", dealings.showsJoining ? "" : "joining", dealings.showsInterview ? "" : "interview",
+    ]);
+    context.dealings = dealings;
     if (absent.has(this.tabGroups.primary)) this.tabGroups.primary = "overview";
     const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id)));
     context.tabs = tabs;
@@ -338,7 +355,10 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
       return;
     }
     if (tab === "standing") return recordAbout(this.actor, actor);
-    await this.#addMember(actor);
+    /** @type {unknown} */
+    const dropped = actor;
+    if (tab === "joining" || tab === "interview") await pressAsk(/** @type {never} */ (this.actor), /** @type {never} */ (dropped));
+    else await this.#addMember(actor);
   }
 
   async #setSeat(place) {
@@ -569,6 +589,7 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     bindHijinks(this);
     bindSenate(this);
     bindStanding(this);
+    bindDealings(this);
     for (const el of this.element.querySelectorAll("[data-row-field]")) {
       el.addEventListener("change", (event) => this.#onRowField(event));
     }

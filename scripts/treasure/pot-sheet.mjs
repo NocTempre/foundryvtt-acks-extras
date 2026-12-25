@@ -414,7 +414,7 @@ export default class PotSheet extends RulesMixin(HandlebarsApplicationMixin(Docu
     const parties = rosterParties();
     if (!parties.length) return null;
     const chosen = potPartyId(this.document);
-    const options = parties.map((p) => ({ id: p.id, name: p.name, selected: p.id === chosen }));
+    const options = parties.map((p) => ({ id: p.id, uuid: p.uuid, name: p.name, selected: p.id === chosen }));
     return {
       canSet: this.document.canUserModify(game.user, "update"),
       unset: !chosen,

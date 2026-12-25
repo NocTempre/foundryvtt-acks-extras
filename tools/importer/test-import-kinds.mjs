@@ -1715,7 +1715,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
 /* --- every shipped entry a transform is asked for is of a book it lists --- */
 
 {
-  /** @typedef {{kind: string, book?: string, fields?: Record<string, unknown>, carousing?: unknown, games?: unknown, reads?: unknown, build?: unknown, pool?: import("../../scripts/importer/transforms/place-pools.mjs").PoolStated, templateGear?: unknown, templateProfs?: unknown}} Entry */
+  /** @typedef {{kind: string, book?: string, fields?: Record<string, unknown>, carousing?: unknown, games?: unknown, unrest?: unknown, reads?: unknown, build?: unknown, pool?: import("../../scripts/importer/transforms/place-pools.mjs").PoolStated, templateGear?: unknown, templateProfs?: unknown}} Entry */
   const loaded = {
     "ability-effects": await import("../../scripts/importer/transforms/ability-effects.mjs"),
     "carousing-records": await import("../../scripts/importer/transforms/carousing-records.mjs"),
@@ -1734,6 +1734,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     "spell-records": await import("../../scripts/importer/transforms/spell-records.mjs"),
     "template-records": await import("../../scripts/importer/transforms/template-records.mjs"),
     "trap-records": await import("../../scripts/importer/transforms/trap-records.mjs"),
+    "unrest-records": await import("../../scripts/importer/transforms/unrest-records.mjs"),
     "variation-records": await import("../../scripts/importer/transforms/variation-records.mjs"),
     "vehicle-records": await import("../../scripts/importer/transforms/vehicle-records.mjs"),
   };
@@ -1761,6 +1762,7 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     "spell-records": kinds("kind.spell"),
     "template-records": kinds("kind.monsterTemplate"),
     "trap-records": kinds("kind.trap"),
+    "unrest-records": (entry) => Boolean(entry.unrest),
     "variation-records": kinds("kind.variation"),
     "vehicle-records": kinds("kind.vehicle"),
   };

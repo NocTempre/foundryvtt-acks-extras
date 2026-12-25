@@ -1868,7 +1868,7 @@ export const SIXTHS_PER_STONE = 6;
 export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_PER_STONE, st: SIXTHS_PER_STONE });
 
 /** The unit of liquid measure a vessel's unit word names, by `printKey`, to the one spelling the vessel's stamp carries. */
-export const LIQUID_UNITS = byPrintKey({ ounces: "ounce" });
+export const LIQUID_UNITS = byPrintKey({ ounces: "ounce", gallon: "gallon", gallons: "gallon" });
 
 /** The figure at a price span, read by its characters (a decimal point included), straight before its unit letters and with no letter after them, else null. */
 const priceOfSpan = (text, span, unit) => {
@@ -1927,9 +1927,10 @@ export function unitAmount(text, record, table) {
   return unit === null || !(record.unit[0] >= end) ? null : { n, unit };
 }
 
-/** A vessel's three figures as `readStatedFigures` states them, null where its spans do not all prove (`perDay` is the one a row may leave out). */
+/** A vessel's figures as `readStatedFigures` states them, null where its spans do not all prove (a row may leave out `perDay`, or the whole day's need where its page states none). */
 function vesselOf(text, stated) {
   const holds = unitAmount(text, stated.holds, LIQUID_UNITS);
+  if (holds && stated.daily === undefined) return { holds: { amount: holds.n, unit: holds.unit } };
   const daily = unitAmount(text, stated.daily, LIQUID_UNITS);
   if (!holds || !daily) return null;
   if (holds.unit !== daily.unit) return null;
@@ -1972,7 +1973,7 @@ export function probeOf(id, entry, fields, keys) {
  * price record (`{gp: span}` or `{sp: span}`), `weight` an `{at, unit}` record
  * read through `WEIGHT_UNITS`, `damage` a span over a dice expression, and a
  * vessel's `holds` and `daily` `{at, unit}` records read through `LIQUID_UNITS`
- * (both or neither, in one unit) with `perDay` a span over a whole count.
+ * (in one unit, `daily` left out where the page states none) with `perDay` a span over a whole count.
  * Empty for a sound record.
  * @param {object} stated the entry's `statedFigures`
  * @param {string} text `descriptionText` of the executed description
@@ -1986,7 +1987,7 @@ export function statedFiguresProblems(stated, text, price = text) {
   if (stated.weight !== undefined && unitAmount(text, stated.weight, WEIGHT_UNITS) === null) out.push("weight holds no amount before its unit word");
   if (stated.damage !== undefined && !(Array.isArray(stated.damage) && diceExpression(text, stated.damage[0], stated.damage[1]) !== null)) out.push("damage holds no dice expression");
   if (stated.holds !== undefined || stated.daily !== undefined || stated.perDay !== undefined) {
-    if (stated.holds === undefined || stated.daily === undefined) out.push("a vessel states both what it holds and a day's need");
+    if (stated.holds === undefined || (stated.daily === undefined && stated.perDay !== undefined)) out.push("a vessel states what it holds, and a day's need before a count of the day");
     else if (vesselOf(text, stated) === null) out.push("a vessel's figures hold no amount before a unit word of one unit, or no whole count of a day");
   }
   return out;
@@ -2012,7 +2013,7 @@ export function readStatedFigures(stated, text, price = text) {
   if (weight !== null) out.weight6 = weight.n * weight.unit;
   const damage = Array.isArray(stated.damage) ? diceExpression(text, stated.damage[0], stated.damage[1]) : null;
   if (damage !== null) out.damage = damage;
-  const vessel = stated.holds === undefined || stated.daily === undefined ? null : vesselOf(text, stated);
+  const vessel = stated.holds === undefined ? null : vesselOf(text, stated);
   if (vessel !== null) out.vessel = vessel;
   return out;
 }

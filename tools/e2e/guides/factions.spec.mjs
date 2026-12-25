@@ -74,6 +74,23 @@ test("Who deals with whom", { annotation: { type: "replaces", description: "guid
   await stored(judge, uuid, "system.relations.0.note").toBe("The harbour trade");
 });
 
+test("Write down its services", { annotation: { type: "replaces", description: "guide:factions#write-down-its-services" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "write-down-its-services");
+  await stored(judge, uuid, "system.services.0.percent").toBe(60);
+});
+
+test("Let someone join", { annotation: { type: "replaces", description: "guide:factions#let-someone-join" } }, async ({ judge, ledger }) => {
+  const person = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction", system: { joining: { parts: [{ kind: "always", label: "A sure thing", value: 20 }], title: "Lamp boy" } } });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "let-someone-join");
+  await stored(judge, uuid, "system.members.0.uuid").toBe(person.uuid);
+  await stored(judge, uuid, "system.members.0.title").toBe("Lamp boy");
+  await stored(judge, uuid, "system.applicants.length").toBe(0);
+});
+
 test("Keep the ledger", { annotation: { type: "replaces", description: "guide:factions#keep-the-ledger" } }, async ({ judge, ledger }) => {
   const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
   await openSheet(judge, uuid);

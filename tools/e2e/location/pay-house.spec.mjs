@@ -10,15 +10,21 @@
  * Every name and figure is the test's own and every document is swept at its
  * end.
  */
-import { test, expect, live, label, openSheet, tab, dialog, shut, coin, playerIds, person, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, tab, dialog, shut, coin, playerIds, person, tagOf, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
+/** @typedef {{uuid: string, actor: Doc, row: Doc}} Person */
 
 const OBSERVER = 2;
 /** The test's own coin rates, in copper: the larger coin and the smaller. */
 const BIG = 100;
 const SMALL = 10;
 const JOIN = " · ";
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const S = (key, data) => label(`ACKS-LOCATION.storage.${key}`, data);
 
 /**
@@ -26,33 +32,36 @@ const S = (key, data) => label(`ACKS-LOCATION.storage.${key}`, data);
  * carries markup, which the picker must show as text), a second character the
  * player owns, and one they do not. The place is the player's own where
  * `reachable`, and only observed by them where not.
+ * @param {Page} judge
+ * @param {{create: (type: string, data: object, options?: object) => Promise<Doc>}} ledger
+ * @param {{reachable: boolean, held?: number}} wanted
  */
 async function ground(judge, ledger, { reachable, held = 100 }) {
   const tag = tagOf();
   const ids = await playerIds(judge);
   const mine = { [ids.player]: OWNER };
   const place = await ledger.create("Actor", { name: `Pay house place ${tag}`, type: "acks-extras.location", ownership: { default: OBSERVER, ...(reachable ? mine : {}) } });
-  const payer = await person(ledger, `Pay house payer ${tag}`, { gp: held, owners: mine });
+  const payer = /** @type {Person} */ (await person(ledger, `Pay house payer ${tag}`, { gp: held, owners: mine }));
   const smallName = `<i>Pay small coin ${tag}</i>`;
   const small = await ledger.create("Item", { name: smallName, type: "money", system: { coppervalue: SMALL, quantity: 20 } }, { parent: payer.uuid });
-  const second = await person(ledger, `Pay house second ${tag}`, { gp: 5, owners: mine });
-  const stranger = await person(ledger, `Pay house stranger ${tag}`, { gp: 5 });
+  const second = /** @type {Person} */ (await person(ledger, `Pay house second ${tag}`, { gp: 5, owners: mine }));
+  const stranger = /** @type {Person} */ (await person(ledger, `Pay house stranger ${tag}`, { gp: 5 }));
   return { place, payer, small, smallName, second, stranger, held };
 }
 
-/** The place's sheet on a seat, on its Storage tab. */
+/** @type {(page: Page, place: Doc) => Promise<Locator>} The place's sheet on a seat, on its Storage tab. */
 async function storageOf(page, place) {
   const sheet = await openSheet(page, place.uuid);
   await tab(sheet, "storage");
   return sheet;
 }
 
-/** The Pay the house picker, opened from the Storage tab, with `payer` chosen. */
+/** @type {(page: Page, sheet: Locator, g: Awaited<ReturnType<typeof ground>>) => Promise<Locator>} The Pay the house picker, opened from the Storage tab, with `payer` chosen. */
 async function pickerFor(page, sheet, g) {
   await sheet.locator('[data-action="payHouse"]').click();
   const picker = dialog(page, S("pay.into", { place: g.place.name }));
   await expect(picker).toBeVisible();
-  await picker.locator('select[name="source"]').selectOption(g.payer.actor.id);
+  await pickFrom(picker.locator('select[name="source"]'), g.payer.actor.id);
   await expect(picker.locator(`input[name="pick_${g.payer.row.id}"]`)).toBeVisible();
   return picker;
 }

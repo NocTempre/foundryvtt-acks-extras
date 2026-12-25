@@ -12,7 +12,7 @@ import { PRODUCES as FLIGHT } from "../../scripts/importer/flight-binding.mjs";
 import { PRODUCES as FORMATION } from "../../scripts/importer/formation-binding.mjs";
 import { PRODUCES as SURVIVAL } from "../../scripts/importer/survival-binding.mjs";
 import { PRODUCES as SEARCHING } from "../../scripts/importer/searching-binding.mjs";
-import { PRODUCES as CITY } from "../../scripts/importer/city-travel-binding.mjs";
+import { PRODUCES as CITY } from "../../scripts/importer/transforms/city-perils.mjs";
 import { PRODUCES as FORAGING } from "../../scripts/importer/foraging-binding.mjs";
 import { PRODUCES as TRAVEL } from "../../scripts/importer/travel-binding.mjs";
 import { PRODUCES as ENCOUNTERS } from "../../scripts/importer/encounters-binding.mjs";

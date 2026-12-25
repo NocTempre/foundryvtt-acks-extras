@@ -73,6 +73,157 @@
     ],
     "meta": {
       "group": "Tower District — Points of Interest"
+    },
+    "rooms": [
+      {
+        "key": "library",
+        "room": "ax3.special50f2-1",
+        "gp": {
+          "entry": "ax3.special50f2-1",
+          "field": "description",
+          "para": 0,
+          "word": 25
+        },
+        "members": true,
+        "from": {
+          "entry": "ax3.special50f2-1",
+          "field": "description",
+          "para": 0,
+          "word": 34
+        },
+        "to": {
+          "entry": "ax3.special50f2-1",
+          "field": "description",
+          "para": 0,
+          "word": 36
+        },
+        "types": {
+          "entry": "ax3.special50f2-1",
+          "field": "description",
+          "para": 0,
+          "words": [
+            42,
+            43,
+            44,
+            45,
+            46,
+            47,
+            48,
+            50
+          ]
+        }
+      },
+      {
+        "key": "library",
+        "room": "ax3.special50u-11",
+        "gp": {
+          "entry": "ax3.special50u-11",
+          "field": "description",
+          "para": 0,
+          "word": 20
+        },
+        "members": true,
+        "rank": {
+          "entry": "ax3.special50u-11",
+          "field": "description",
+          "para": 0,
+          "word": 13
+        },
+        "from": {
+          "entry": "ax3.special50u-11",
+          "field": "description",
+          "para": 0,
+          "word": 31
+        },
+        "to": {
+          "entry": "ax3.special50u-11",
+          "field": "description",
+          "para": 0,
+          "word": 33
+        },
+        "types": {
+          "entry": "ax3.special50u-11",
+          "field": "description",
+          "para": 0,
+          "words": [
+            39,
+            40,
+            41,
+            42,
+            43,
+            44,
+            45,
+            47
+          ]
+        }
+      },
+      {
+        "key": "library",
+        "room": "ax3.special50u-4",
+        "gp": {
+          "entry": "ax3.special50u-4",
+          "field": "description",
+          "para": 0,
+          "word": 10
+        },
+        "members": true,
+        "level": {
+          "entry": "ax3.special50u-4",
+          "field": "description",
+          "para": 0,
+          "word": 34
+        },
+        "named": [
+          "ax3.npc26",
+          "ax3.npc27",
+          "ax3.npc28"
+        ],
+        "spells": [
+          {
+            "entry": "ax3.special50u-4",
+            "field": "description",
+            "para": 0,
+            "words": [
+              99,
+              100
+            ]
+          },
+          {
+            "entry": "ax3.special50u-4",
+            "field": "description",
+            "para": 0,
+            "words": [
+              106,
+              107
+            ]
+          }
+        ]
+      }
+    ],
+    "terms": {
+      "order": "ax3.org16",
+      "dues": {
+        "entry": "ax3.org16",
+        "field": "description",
+        "para": 7,
+        "word": 42
+      },
+      "share": {
+        "entry": "ax3.org16",
+        "field": "description",
+        "para": 7,
+        "word": 119
+      },
+      "copies": true,
+      "barred": {
+        "entry": "ax3.org16",
+        "field": "description",
+        "para": 7,
+        "words": [
+          17,
+          20
+        ]
+      }
     }
   },
   {

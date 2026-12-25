@@ -1,0 +1,25 @@
+{{!-- A journey's Shown page: what a player's seat is shown of the hex the party believes it stands in, the hex as the map reads it, or
+      nothing. The preview is a player's own rendering of the plate and the country, from the same view. A GM seat's only part: the sheet never configures it for a player, so nothing in it reaches a player's DOM. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.shown.active}} active{{/if}}" data-group="primary" data-tab="shown">
+  <section class="acks-extras-party-sheet__section" data-section="shown">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.shown"}}</h2>
+    <div class="acks-extras-shown">
+      <div class="acks-extras-shown__tiles" role="radiogroup" aria-label="{{localize 'ACKS-FORMATION.frame.section.shown'}}">
+        {{#each travel.judge.shown}}
+        <label class="acks-extras-shown__tile{{#if checked}} is-checked{{/if}}">
+          <input type="radio" name="travel.shown" value="{{value}}" {{#if checked}}checked{{/if}}>
+          <span class="acks-extras-shown__label">{{label}}</span>
+          <span class="acks-extras-shown__hint">{{hint}}</span>
+        </label>
+        {{/each}}
+      </div>
+      {{#with travel.judge.preview as |preview|}}
+      <div class="acks-extras-shown__preview">
+        <p class="acks-extras-shown__caption">{{localize "ACKS-FORMATION.shown.preview"}}</p>
+        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" preview.plate}}
+        {{#with preview.country}}{{> "modules/acks-extras/templates/formation/formation-country.hbs"}}{{/with}}
+      </div>
+      {{/with}}
+    </div>
+  </section>
+</div>

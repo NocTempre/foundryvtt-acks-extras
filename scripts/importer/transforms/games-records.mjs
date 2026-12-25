@@ -89,7 +89,7 @@ export const countOf = (word) => diceOf(word) || String(figureOf(word) ?? COUNT_
  * The lowest and highest totals a row's section stands for.
  * @param {string} [section]
  */
-function rangeOf(section = "") {
+export function rangeOf(section = "") {
   const [from = 0, to = from] = [...section.matchAll(/\d+/gu)].map(Number);
   return { from, to };
 }

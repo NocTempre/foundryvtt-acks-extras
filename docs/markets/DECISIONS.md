@@ -575,3 +575,11 @@ Qualifies "2026-11-30 — A solicitation crossing a month's end counts for the m
 **Rejected.** Taking the loss at once when the handling ends: a watcher the table forgot to name would cost goods with no word from the Judge. Entering again each month: nothing in the book asks a party inside the walls to pay the gate.
 
 *Cost.* The Mercantile rules are imported again before a loss or a boarding time is worked out.
+
+## 2026-12-25 — A city's tax on found treasure is the market's, and a fence is a second price
+
+The owner approved the tool as drawn: two prices side by side, and an official who may ask.
+
+**The session's reading of AX3 p. 57 and p. 73, not the owner's words.** The figures belong to the market: a typed one wins, and a blank one reads the import. Every sale of found treasure of the last month raises the chance, a fence's included, and the running total can be corrected for each party, which is how treasure banked there is counted. Both the throw and its result are the Judges'; the tax is taken only as a Judge presses. What the fence pays is one faction's term, so every reader asks `fenceTerms`, and the field can move to the faction without them.
+
+**Rejected.** Taking the tax as the official asks: the seller may talk their way out, bribe or flee.

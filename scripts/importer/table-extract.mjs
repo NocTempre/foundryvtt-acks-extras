@@ -16,6 +16,7 @@ import { cellPatternOf } from "./cell-types.mjs";
 import { extractPageCells } from "./page-cells.mjs";
 import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
 import { readStatedRow, readStatedRows, rowTake } from "./prose-rows.mjs";
+import { readParagraphs } from "./prose-paragraphs.mjs";
 
 /**
  * Cluster a page's text items into rows by y proximity.
@@ -2050,7 +2051,13 @@ const extractStatedRows = (items, extraction) => readStatedRows(extraction.span 
  */
 const extractStatedRow = (items, extraction) => readStatedRow([items], extraction.row, slugLabel, extraction.locate ?? "") ?? {};
 
-const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs: extractPairs, nameList: extractNameList, bandGrid: extractBandGrid, harvestPairs: extractHarvestPairs, bandList: extractBandList, proseValues: extractProseValues, statedRows: extractStatedRows, statedRow: extractStatedRow, pageCells: extractPageCells };
+/**
+ * `paragraphs`: the running text of the pages of the extraction's span, a paragraph an entry (`prose-paragraphs.mjs`).
+ * @type {(items: import("./extract.mjs").Item[], extraction: {bodyH: number, from?: number, span?: import("./extract.mjs").Item[][]}) => object}
+ */
+const extractParagraphs = (items, extraction) => readParagraphs(extraction.span ?? [items], extraction);
+
+const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs: extractPairs, nameList: extractNameList, bandGrid: extractBandGrid, harvestPairs: extractHarvestPairs, bandList: extractBandList, proseValues: extractProseValues, statedRows: extractStatedRows, statedRow: extractStatedRow, pageCells: extractPageCells, paragraphs: extractParagraphs };
 
 /**
  * A page set on its side, as the table's reading frame sees it: `"cw"` for text

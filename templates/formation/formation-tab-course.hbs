@@ -1,0 +1,60 @@
+{{!-- The Course page of a voyage: how the vessel goes today, and what the day comes to. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.course.active}} active{{/if}}" data-group="primary" data-tab="course" data-section="course">
+  {{#if formation}}
+  {{#with travel.sea as |sea|}}
+    {{#if sea.judge}}
+    <div class="acks-extras-movement-tiles" role="group" aria-label="{{localize 'ACKS-FORMATION.sea.wayGroup'}}">
+      {{#each sea.ways}}
+      <button type="button" class="acks-extras-movement-tile{{#if pressed}} is-on{{/if}}" data-action="seaWay" data-way="{{key}}"
+              aria-pressed="{{#if pressed}}true{{else}}false{{/if}}">
+        <i class="{{icon}}" inert></i> {{label}}
+      </button>
+      {{/each}}
+    </div>
+    {{#if sea.underWay}}
+    <div class="acks-extras-formation-travel-pickers">
+      <label>{{localize "ACKS-FORMATION.sea.field.heading"}}
+        <select name="travel.sea.heading">
+          {{#each sea.headings}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{#if sea.sailing}}
+      <label data-tooltip="{{localize 'ACKS-FORMATION.sea.nightHint'}}">{{localize "ACKS-FORMATION.sea.byNight"}}
+        <select name="travel.sea.night">
+          {{#each sea.nights}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label data-tooltip="{{localize 'ACKS-FORMATION.sea.galeHint'}}">{{localize "ACKS-FORMATION.sea.inGale"}}
+        <select name="travel.sea.gale">
+          {{#each sea.gales}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      {{/if}}
+      <label data-tooltip="{{localize 'ACKS-FORMATION.sea.holdHint'}}">{{localize "ACKS-FORMATION.sea.hold"}}
+        <input type="number" min="0" step="any" name="travel.sea.hold" value="{{sea.hold}}" placeholder="{{localize 'ACKS-FORMATION.sea.fullSpeed'}}">
+      </label>
+    </div>
+    {{/if}}
+    {{else}}
+    <p>{{sea.way}}{{#if sea.underWay}} &middot; {{sea.heading}}{{/if}}</p>
+    {{/if}}
+    {{#if sea.nightHint}}<p class="hint">{{sea.nightHint}}</p>{{/if}}
+    {{#if sea.rows.length}}
+    <table class="acks-table acks-table--compact">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.sea.table.what"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.sea.table.today"}}</th>
+          <th scope="col" class="acks-nums">{{localize "ACKS-FORMATION.sea.table.miles"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each sea.rows}}
+        <tr><td>{{name}}</td><td>{{today}}</td><td class="acks-nums">{{miles}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  {{/with}}
+  {{/if}}
+</section>

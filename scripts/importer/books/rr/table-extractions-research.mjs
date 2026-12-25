@@ -43,9 +43,26 @@ const facilityValues = ({ baseFind, sizeFind = "receives a", at = 1 }) => [
   { key: "bonusCap", find: "up to a maximum", occurrence: at, take: "signed", span: 10 },
 ];
 
+/** A school's bonus, rate and the caster levels it adds to who may research it (RR p. 390), by the words its sentence ends on. */
+const schoolAid = (id, magic) => [
+  { key: `${id}Throw`, findRe: `\\+(\\d+) bonus on magic research throws and increases his research rate by \\d+% when researching ${magic}`, group: 1, take: "int" },
+  { key: `${id}Level`, findRe: `eligibility to (?:conduct )?research (?:into )?${magic}[^.]*?as if he were (\\w+) caster levels`, group: 1, take: "wordInt" },
+  { key: `${id}Rate`, findRe: `bonus on magic research throws and increases his research rate by (\\d+)% when researching ${magic}`, group: 1, take: "int" },
+];
+
+/**
+ * The caster level a rank of alchemy stands for, and what it adds to a potion's research (RR p. 390), by the word the page counts the rank with.
+ * @type {(word: string, at: number) => {key: string, findRe: string, group: number, take: string}[]}
+ */
+const alchemyAid = (word, at) => [
+  { key: `alchemyLevel${String(at + 1)}`, findRe: `with ${word} of alchemy .*?counts as (?:a )?(\\d+)`, group: 1, take: "int" },
+  { key: `alchemyThrow${String(at + 1)}`, findRe: `with ${word} of alchemy .*?\\+(\\d+) bonus to alchemy`, group: 1, take: "int" },
+  { key: `alchemyRate${String(at + 1)}`, findRe: `with ${word} of alchemy .*?existing research rate by (\\d+)%`, group: 1, take: "int" },
+];
+
 export const researchExtractions = {
   magicResearch: {
-    pages: "RR 73, 388-393, 397-398, 422",
+    pages: "RR 73, 146, 181-182, 388-393, 397-398, 422",
     tables: {
       // The ladder of research rate and research throw by caster level (RR 388).
       // The throw column rides along. A footnote mark on a rung is a lone glyph
@@ -119,6 +136,59 @@ export const researchExtractions = {
           { key: "itemLevel", find: "must be at least", occurrence: 3, take: "int", span: 6 },
         ],
       },
+      // What a proficiency or a power adds to the research throw and rate (RR 390).
+      alchemyAidProse: { shape: "proseValues", book: "rr", printedPage: 390, locate: "Proficiencies and Powers", locateBare: true, column: { xMin: 40, xMax: 298 }, values: ["one rank", "two ranks", "three ranks"].flatMap(alchemyAid) },
+      aidProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 390,
+        locate: "Other Proficiencies and Powers",
+        locateBare: true,
+        column: { xMin: 299, xMax: 560 },
+        values: [
+          { key: "engineeringThrow", findRe: "each rank of magical engineering, the character gains a \\+(\\d+)", group: 1, take: "int" },
+          { key: "engineeringRate", findRe: "each rank of magical engineering, .*?research rate by (\\d+)%", group: 1, take: "int" },
+          { key: "loreLevel", findRe: "can identify magic items as if he were a (?:th )?(\\d+)", group: 1, take: "int" },
+          { key: "loreThrow", findRe: "do so with a \\+(\\d+) bonus", group: 1, take: "int" },
+          { key: "loreRate", findRe: "do so with a .*?\\+(\\d+)% bonus to his research rate", group: 1, take: "int" },
+          ...schoolAid("death", "death"),
+          ...schoolAid("protection", "protection"),
+          ...schoolAid("summoning", "summoning"),
+          ...schoolAid("enchantment", "enchantment"),
+          ...schoolAid("transmogrification", "transmogrification"),
+        ],
+      },
+      // The caster level that may research a spell (RR 390), and learn or cast a ritual (RR 397).
+      spellLevelProse: { shape: "proseValues", book: "rr", printedPage: 390, locate: "Researching Spells", locateBare: true, column: { xMin: 299, xMax: 560 }, values: [{ key: "spell", findRe: "spell research can be undertaken by a spellcaster of (\\d+)", group: 1, take: "int" }] },
+      ritualLevelProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 397,
+        locate: "Learning Ritual Spells",
+        locateBare: true,
+        colSplit: RECTO,
+        values: [
+          { key: "learn", findRe: "only spellcasters of (\\d+)[^.]*? learn ritual", group: 1, take: "int" },
+          { key: "ritual", findRe: "(?<!only )spellcasters of (\\d+)[^.]*? cast ritual", group: 1, take: "int" },
+        ],
+      },
+      // Copying a spell formula: the pages a day, the pages more for each rank of a scribe's art, and the time a
+      // spell takes to be added to a repertoire (RR 182); the pages of a formula (RR 181); a treatise's reading (RR 146).
+      formulaPages: { shape: "proseValues", book: "rr", printedPage: 181, locate: "formula always takes up", locateBare: true, colSplit: RECTO, values: [{ key: "perLevel", findRe: "formula always takes up (\\w+) page", group: 1, take: "wordInt" }] },
+      copyProse: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 182,
+        locate: "Acquiring New Spell Formulas",
+        locateBare: true,
+        colSplit: VERSO,
+        values: [
+          { key: "perDay", findRe: "copy an existing formula at a rate of (\\w+) page", group: 1, take: "wordInt" },
+          { key: "perRank", findRe: "copy an existing formula at a rate of [^.]*?plus (\\w+) page", group: 1, take: "wordInt" },
+          { key: "practice", findRe: "studying its spell formula as a dedicated activity for (\\w+) week", group: 1, take: "wordInt" },
+        ],
+      },
+      treatiseProse: { shape: "proseValues", book: "rr", printedPage: 146, locate: "Treatises are encyclopedic", locateBare: true, colSplit: VERSO, values: [{ key: "days", findRe: "takes (\\d+) days of dedicated activity", group: 1, take: "int" }, { key: "ahead", findRe: "benefit from a treatise of (\\w+) rank higher", group: 1, take: "wordInt" }] },
       // The spell library's minimum, step, bonus and the share of a research's spend
       // that is added to it (RR 391).
       libraryProse: {
@@ -130,6 +200,8 @@ export const researchExtractions = {
         values: [
           ...facilityValues({ baseFind: "minimum of" }),
           { key: "share", find: "researches a spell,", take: "pct", span: 10 },
+          { key: "materialPerLevel", findRe: "material cost: ([\\d,]+)gp per spell level", group: 1, take: "int" },
+          { key: "researchPerLevel", findRe: "research cost: ([\\d,]+)gp per spell level", group: 1, take: "int" },
         ],
       },
       // The caster levels that may make a scroll or potion, and any other magic item (RR 391).

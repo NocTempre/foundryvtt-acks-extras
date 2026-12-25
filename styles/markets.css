@@ -253,6 +253,7 @@
 
 .acks-extras-markets-itemline {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-4);
   margin-bottom: var(--acks-sp-2);
@@ -430,6 +431,7 @@
 .acks-extras-markets-report-header {
   flex: 0 0 auto;
   display: flex;
+  flex-wrap: wrap;
   gap: var(--acks-sp-3);
   align-items: center;
   margin-bottom: var(--acks-sp-2);
@@ -467,6 +469,7 @@
 
 .acks-extras-markets-report-facts {
   display: grid;
+  align-items: center;
   grid-template-columns: max-content 1fr;
   gap: var(--acks-sp-2) var(--acks-sp-5);
   margin: var(--acks-sp-3) 0;
@@ -494,7 +497,16 @@
   width: 6em;
 }
 
+.acks-extras-markets-report-table .acks-extras-markets-report-act {
+  width: 2.5em;
+}
+
+.acks-extras-markets-report-table tbody > tr > * {
+  vertical-align: middle;
+}
+
 .acks-extras-markets-report-table input[type="number"] {
+  text-align: end;
   width: 5em;
 }
 
@@ -531,14 +543,18 @@
   font-size: var(--acks-fs-label);
 }
 
-/* The goods to choose from wrap into as many columns as the window holds. */
-.acks-extras-markets-report-choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(12em, 100%), 1fr));
-  gap: var(--acks-sp-1) var(--acks-sp-5);
-  margin: 0;
+/* The goods to choose from run on, as many to a row as the window holds. */
+.acks-extras .acks-extras-markets-report-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+  margin: 0 0 var(--acks-sp-4);
   padding: 0;
   list-style: none;
+}
+
+.acks-extras .acks-extras-markets-report-choices > li {
+  margin: 0;
 }
 
 /* A caption a control's own label already names: read by a screen reader,
@@ -680,8 +696,37 @@
   align-self: end;
 }
 
+/* Who and from where take the wide column, and each figure one beside it. */
+.acks-extras-markets-terms {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: var(--acks-sp-4) var(--acks-sp-5);
+}
+
+.acks-extras-markets-terms.is-even {
+  grid-template-columns: repeat(auto-fit, minmax(min(10em, 100%), 1fr));
+}
+
+.acks-extras-markets-terms > .form-group {
+  margin: 0;
+}
+
+.acks-extras-markets-terms__who {
+  grid-column: 1;
+}
+
+/* The days wait on a hub (purchase-dialog.mjs `waitForHub`). */
+.acks-ui.acks-extras .acks-extras-markets-terms input[type="number"]:disabled {
+  border-color: var(--acks-extras-off-line);
+  background: var(--acks-extras-off-fill);
+  color: var(--acks-extras-off-ink);
+}
+
 /* A part of a question stands apart from the part above it. */
-.acks-extras-markets-dialog-body > .acks-extras-markets-entry-fields + :is(.acks-extras-markets-entry-fields, .acks-extras-frame__rule) {
+.acks-extras-markets-dialog-body > .acks-extras-markets-entry-fields + :is(.acks-extras-markets-entry-fields, .acks-extras-frame__rule),
+.acks-extras-sale-terms > .acks-extras-markets-terms + .acks-extras-frame__rule,
+.acks-extras-markets-dialog-body > :is(.acks-extras-markets-terms, .checkbox) + .acks-extras-frame__rule {
   margin-top: var(--acks-sp-3);
 }
 
@@ -853,4 +898,64 @@
 .acks-extras-markets-trader-table tfoot :is(th, td) {
   padding: var(--acks-sp-1) var(--acks-sp-2);
   text-align: start;
+}
+
+/* A sale at a market that taxes found treasure: the city beside the goods and the terms, folding by the window's width. */
+.acks-extras-sale {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--acks-sp-4) var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-sale > .acks-extras-scene {
+  grid-column: 1 / -1;
+  min-block-size: clamp(7rem, 24vh, 13rem);
+}
+
+.acks-extras-sale-goods,
+.acks-extras-sale-terms {
+  display: grid;
+  gap: var(--acks-sp-3);
+}
+
+/* Half a window is too narrow for three to a row: the seller stands above the figures. */
+.acks-extras-sale .acks-extras-markets-terms:not(.is-even) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.acks-extras-sale .acks-extras-markets-terms__who {
+  grid-column: 1 / -1;
+}
+
+.acks-extras-sale-routes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-sale-route {
+  display: grid;
+  gap: var(--acks-sp-2);
+  align-content: start;
+  padding: var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  cursor: pointer;
+}
+
+.acks-extras-sale-route > span {
+  font: 600 var(--acks-fs-body) var(--acks-font-display);
+}
+
+.acks-extras-sale-route > b {
+  color: var(--acks-spot);
+  font: 700 var(--acks-fs-h2) var(--acks-font-display);
+}
+
+/* The Judge's form for the tax and the fence, side by side. */
+.acks-extras-sale-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: var(--acks-sp-4);
+  align-items: start;
 }

@@ -1,0 +1,9 @@
+{{!-- The Judge's own notes, which reach a Judge's seat only. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.judgeNotes.active}} active{{/if}}" data-group="primary" data-tab="judgeNotes">
+  {{#if isGM}}
+  <div class="acks-extras-domain-sheet__block">
+    <prose-mirror class="acks-extras-domain-notes content-sized" name="system.gmNotes" value="{{system.gmNotes}}" toggled
+                  data-document-uuid="{{actor.uuid}}" style="--min-height: 6rem;">{{{gmNotesHTML}}}</prose-mirror>
+  </div>
+  {{/if}}
+</div>

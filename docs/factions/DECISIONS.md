@@ -97,3 +97,23 @@ that allows it, "Can I add it? YES".
 - **Emblem is the actor's own picture.** A banner is picked by hand; an import sets none.
 - **Magic has a violet of its own**, so a faction's window does not repaint it, and the inks keep their distance from it.
 - **Dialogs opened from the sheet keep the module's color.**
+
+## 2026-12-25 — One joining tool for every faction, with its terms as editable rows
+
+**Chosen by the session, not ruled by the owner.** He had asked whether bespoke menus "should probably be generalized",
+and approved the drawing of the Dealings page.
+
+- **A way in is a fee, a wait, a throw and what counts toward it.** Three printed cases (a fee alone, a throw against a
+  target, a table of outcomes) are one tool with different rows filled. A table wins over a target where both are set.
+- **What counts is a list of kinds the module can read** (an ability, a proficiency, a class, the party, a spell level,
+  a gift) and one the Judge ticks, for what no sheet holds, such as a reputation.
+- **The interview is held on the Joining tab**, not in a window of its own, and set up on a tab beside it. A Judge may hold it early; a player may not.
+- **A line that turns people away needs every condition it states**, and one that states none is only read.
+- **A fee is not given back** to one turned down, and what a member owes is listed, not charged.
+- **Two automations, joining and dealings**, so that a table can move coin by hand and still use the throw. Switched off,
+  taking in, turning down and the days left are set by hand.
+- **Senate and Hijinks are split into tabs of their own**, after the owner on another page's drawing: "Too much vertical
+  stacking, not using enough tabs to organize etc".
+
+**Rejected.** A window per faction, with its own words in code: the words are data on the faction. A `smuggling` mark
+on a register row that only the import could set: the service is a line anyone can write.

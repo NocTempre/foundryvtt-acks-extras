@@ -5808,3 +5808,29 @@ The owner: "Every automation needs a toggle in the settings menu, that part is j
 **Rejected.** A subclass of Foundry's own settings window, whose inside is core's to change, and a switch beside each feature, which nobody finds.
 
 **Known limit.** ESLint's `own/automations` refuses a listener or an attack contributor with no switch. It does not see a wrapped core method, nor what a press works out. The listeners older than the rule stand in `analysis/eslint-tree-suppressions.json` until their feature's turn, and some of those already ask a setting of their own.
+
+## 2026-12-25 — A page holds three subjects
+
+The owner: "Too much vertical stacking, not using enough tabs to organize etc".
+
+**Chosen in the building, not by the owner.** `acks/stacked` (`analysis/html-validate.config.mjs`) counts what a heading, a legend or a summary opens on one tab, and refuses a fourth. Three is the module's own figure: the redrawn windows stand under it, and it names the windows a person had listed as stacked. The pages over it are counted in `analysis/template-suppressions.json`, which can only fall.
+
+**Known limit.** A part drawn by another template is counted in that template alone, two panes side by side count as one page, and a page of many plain fields under one heading passes. A walk's `windowMeasure` counts the drawn page and notes what is below the fold.
+
+A small button is 24 px high, the least a press may be; it was 22.
+
+## 2026-12-25 — A field that picks a person, a thing or a place is a socket
+
+The owner, of the Buy form's Buyer: "socket not drop down".
+
+**Chosen in the building, not by the owner.** The drop down stays in the page, unseen, as the field's value, and the shared socket is drawn beside it (`lib/select-socket.mjs`). So one part covers every window, and forms, listeners and kept picks are as they were. A field whose value a thing never is (a rank, a way, a group within the party) stays a drop down. Of the market report's goods to learn the owner asked "light up toggle buttons?", and they are; the Judge adds a good by a socket and takes one off by its X.
+
+**Rejected.** A form element of the module's own: Foundry cleans a dialog's markup, and every listener would be written again.
+
+**Known limit.** `acks/documents` and ESLint's tree rules refuse an option made of an `id` and a `name` with no document stated. An option made in another shape passes them, as one does whose name is taken apart first, the shape for rows that are no document. Foundry's own windows that hold a field of ours, a scene's or a region's, keep the drop down.
+
+## 2026-12-25 — A long list stands beside the one row it shows
+
+The owner, of the windows that stack: "They all need redone".
+
+**Chosen in the building, not by the owner.** Where each row of a list is a form of its own, the names stand in a column and one row's fields beside them (`lib/shown-rows.mjs`, `templates/lib/row-list.hbs`). The other rows stay in the form, hidden, since a submit writes a list whole. The names of the new tabs and groups are the building's too. A place's three pages that size its market are the owner of the place's, so they stand in a group of their own beside the Judge's.

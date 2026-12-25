@@ -163,7 +163,9 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/classes/class-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/class-sheet-builder.hbs`,
+      `modules/${MODULE_ID}/templates/classes/race-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`,
+      `modules/${MODULE_ID}/templates/classes/magic-type-sheet-head.hbs`,
       `modules/${MODULE_ID}/templates/classes/magic-type-sheet.hbs`,
       `modules/${MODULE_ID}/templates/classes/assign.hbs`,
     ])

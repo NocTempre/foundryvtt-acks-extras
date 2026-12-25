@@ -87,7 +87,7 @@
                     {{else}}
                       <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.numbers" value="{{row.numbers}}">
                     {{/if}}
-                    {{#if row.creature}}
+                    {{#if row.held}}
                       <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.kind" value="{{row.kind}}">
                     {{else if row.kinds}}
                       <select name="{{@root.buildPath}}.rows.{{row.index}}.kind" aria-label="{{row.kindLabel}}" data-tooltip-text="{{row.kindLabel}}">
@@ -101,7 +101,7 @@
                       {{/if}}
                     {{/if}}
                   </div>
-                  {{#if row.creature}}{{> "modules/acks-extras/templates/lib/bucket.hbs" row.creature}}{{/if}}
+                  {{#if row.held}}{{> "modules/acks-extras/templates/lib/bucket.hbs" row.held}}{{/if}}
                 </td>
                 <td class="acks-nums"><input type="number" step="any" name="{{@root.buildPath}}.rows.{{row.index}}.figure" value="{{row.figure}}" aria-label="{{localize 'ACKS-MAGIC.build.figure'}}"></td>
                 {{#if @root.editable}}

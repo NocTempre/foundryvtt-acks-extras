@@ -9,7 +9,7 @@
  *
  * A preview is a reading of the imported line (`orgRollService.describe`), never a staged die.
  * The window content scrolls and the footer is a part of its own that sticks to its foot, so the
- * primary press stays pinned. The body draws at once; the reading of the line and the footer fill
+ * primary press stays pinned. The first two pages draw at once; the choices, the units, the reading of the line and the footer fill
  * when the monsters document lands. The root is a form, so the radios of two open windows are two groups.
  * Opened from the Actors directory's header button (`installGroupGenerator`) and through
  * lib's `group-generator` service (the encounter card's Stand up… among its callers); a template
@@ -31,6 +31,7 @@ import { libraryRows } from "../lib/library.mjs";
 import * as org from "../lib/org.mjs";
 import { emptyKeys, familyOfRows, subtreeView } from "../lib/org-chart-ui-logic.mjs";
 import { isLocation } from "../lib/place.mjs";
+import { ownPicture } from "../lib/scene-art.mjs";
 import { templateCite } from "../lib/template-logic.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { generateHost } from "./generate-host.mjs";
@@ -162,15 +163,22 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   static DEFAULT_OPTIONS = {
     tag: "form",
     id: "acks-extras-group-generator-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-gen", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-gen", "acks-extras-flush", "acks-extras-beside", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-people-group", resizable: true },
     form: { handler: GroupGenerator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: { ...monsterSets.generate.actions({ generate: GroupGenerator.#onGenerate, slotRoll: GroupGenerator.#onSlotRoll }), recipe: GroupGenerator.#onRecipe },
   };
 
+  static TABS = { primary: { tabs: [{ id: "what" }, { id: "where" }, { id: "choices" }, { id: "units" }], initial: "what", labelPrefix: "ACKS-MONSTERS.generator.tab" } };
+
   static PARTS = {
-    body: { template: `${T}/group-generator.hbs` },
-    reading: { template: `${T}/group-generator-reading.hbs` },
+    head: { template: `${T}/group-generator-head.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    what: { template: `${T}/group-generator.hbs` },
+    where: { template: `${T}/group-generator-where.hbs` },
+    choices: { template: `${T}/group-generator-choices.hbs` },
+    units: { template: `${T}/group-generator-units.hbs` },
+    beside: { template: `${T}/group-generator-reading.hbs` },
     footer: { template: `${T}/group-generator-footer.hbs` },
   };
 
@@ -278,7 +286,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   }
 
   /**
-   * The body and the reading carry the window's fields, so their roots hear its change and input; the body also binds its drop zones and applies the family filter.
+   * The pages carry the window's fields, so their roots hear its change and input; the first two also bind their drop zones, and the first applies the family filter.
    * @override
    * @param {string} partId
    * @param {HTMLElement} element
@@ -286,12 +294,12 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    if (partId === "footer") return;
+    if (!element.classList.contains("tab")) return;
     element.addEventListener("change", (event) => this.#onChange(event));
     element.addEventListener("input", (event) => this.#onInput(event));
-    if (partId === "reading") this.#bindSources(element);
-    if (partId !== "body") return;
-    this.#applyFilter(element);
+    if (partId === "choices") this.#bindSources(element);
+    if (partId === "what") this.#applyFilter(element);
+    if (partId !== "what" && partId !== "where") return;
     this.#drops ??= [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]].map(
       ([dropSelector, drop]) => new foundry.applications.ux.DragDrop.implementation({ dropSelector, callbacks: { drop } }),
     );
@@ -418,6 +426,18 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     this.#family = this.#lone ? null : held;
   }
 
+  /**
+   * The picked creature's own picture: a lone monster's, else the variant's, else the family's.
+   * @param {Facts["variant"]} variant
+   * @returns {string} "" where none has one, or nothing is picked
+   */
+  #picture(variant) {
+    if (this.#lone) return ownPicture(this.#lone);
+    const family = this.#family;
+    const plate = /** @type {string | undefined} */ (family?.flags?.[MODULE_ID]?.plate);
+    return family ? variant?.img || plate || ownPicture(family) : "";
+  }
+
   /** The families the Family select lists: every template of the world and the library, by name, with a dropped one that neither holds. */
   #families() {
     const rows = libraryRows("Actor", (r) => r.type === TEMPLATE_TYPE, { redraw: this }).map((r) => ({ uuid: r.uuid, name: r.name }));
@@ -429,6 +449,8 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     await this.#ensureFamily();
+    // A window on no chart has no unit rows to pick for.
+    if (!this.#host) delete /** @type {{tabs?: Record<string, unknown>}} */ (context).tabs?.["units"];
     const family = this.#family;
     const lone = this.#lone;
     const variants = variantsOf(family);
@@ -452,11 +474,11 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
     context.filter = this.#filter;
     context.variants = variants.map((v) => ({ key: v.key, label: v.hasLine ? v.label : say("generator.noLineMark", { label: v.label }), selected: v.key === this.#variant }));
     const standing = lone ?? family;
-    context.head = { name: standing?.name ?? say("generator.title"), plate: lone ? lone.img || "" : family?.flags?.[MODULE_ID]?.plate || family?.img || "", cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
+    context.head = { name: standing?.name ?? say("generator.title"), picture: this.#picture(variant), cite: templateCite(standing?.flags?.[MODULE_ID]?.cookbook) };
     context.lone = Boolean(lone);
     context.name = this.#name;
     context.folder = this.#folder;
-    context.folders = [...(game.folders ?? [])].filter((f) => f.type === "Actor").sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((f) => ({ id: f.id, name: f.name, selected: f.id === this.#folder }));
+    context.folders = [...(game.folders ?? [])].filter((f) => f.type === "Actor").sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang)).map((f) => ({ id: f.id, uuid: f.uuid, name: f.name, selected: f.id === this.#folder }));
     context.contexts = GENERATOR_CONTEXTS.map((key) => ({ key, label: say(`generator.context.${key}`), selected: key === this.#context }));
     context.states = GENERATOR_STATES.map((key) => ({
       key,
@@ -502,7 +524,7 @@ export class GroupGenerator extends RulesMixin(WatchMixin(HandlebarsApplicationM
    * @returns {Promise<PartContext>}
    */
   _prepareRulesPart(partId, shared) {
-    if (partId === "body") return Promise.resolve(shared);
+    if (!["choices", "units", "beside", "footer"].includes(partId)) return Promise.resolve(shared);
     const { described, reason } = this.#lineRead();
     return Promise.resolve(partId === "footer" ? this.#footPart({ ...shared }, reason) : this.#readingPart({ ...shared }, described, reason));
   }

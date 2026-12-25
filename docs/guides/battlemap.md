@@ -179,7 +179,7 @@ With the icon's picker open:
 A journeying party reads all of it: the hex it stands in answers the ground its
 speed, road and foraging are priced on, its encounter table, its territory and
 its climate. The party sheet shows each answer and where it came from, and its
-Judge tab overrides any of them ([Overland travel](formation.md#overland-travel)).
+Judge's hand page overrides any of them ([Overland travel](formation.md#overland-travel)).
 
 ## Turn token sizing on or off
 

@@ -1,0 +1,5 @@
+{{!-- What the games come to, and the press that pays for them. --}}
+<footer class="form-footer acks-extras-games-foot">
+  <span class="acks-extras-games-purse">{{cost}}{{#if left}} {{#if over}}<span class="acks-tag is-warn">{{left}}</span>{{else}}{{left}}{{/if}}{{/if}}{{#if days}} {{days}}{{/if}}</span>
+  <button type="button" class="acks-btn" data-action="holdGames" data-tooltip="ACKS-LOCATION.sponsor.holdTip"{{#unless ready}} disabled{{/unless}}><i class="fa-solid fa-coins" inert></i> {{localize "ACKS-LOCATION.sponsor.hold"}}</button>
+</footer>

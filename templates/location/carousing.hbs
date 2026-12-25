@@ -1,8 +1,7 @@
-{{!-- The Carousing section of a place's Contents tab (scripts/location/apps/carousing-tab.mjs
+{{!-- A place's Carousing page (scripts/location/apps/carousing-tab.mjs
       `carousingView`). A field writes by its own listener (`data-carousing-field`), so the
       sheet's submit-on-change never sees it. --}}
-<details class="section"{{#if carousing.events.length}} open{{/if}}>
-  <summary>{{localize "ACKS-LOCATION.carousing.heading"}} ({{carousing.events.length}})</summary>
+<div>
   {{#if carousing.events.length}}
   <table class="acks-table acks-extras-carousing">
     <thead>
@@ -71,4 +70,4 @@
   </details>
   <label class="acks-check" data-tooltip="ACKS-LOCATION.carousing.turnsTip"><input type="checkbox" data-carousing-field="turns"{{#if carousing.judge.turns}} checked{{/if}}> {{localize "ACKS-LOCATION.carousing.turns"}}</label>
   {{/if}}
-</details>
+</div>

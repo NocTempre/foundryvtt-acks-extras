@@ -1,38 +1,37 @@
-{{!-- The place sheet's Things here tab (Judge only): what the place keys, each row opening the keying rail, and what the map says. --}}
-<div class="acks-extras-keying-tab">
-  <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.place.occupants"}} ({{headcount}})</h4>
-  {{> "modules/acks-extras/templates/location/occupant-lines.hbs"}}
-  <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.things"}}</h4>
-  <p class="acks-extras-keying-dropzone" data-tooltip="ACKS-LOCATION.sceneSearch.keying.tab.dropTip">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.drop"}}</p>
-
-  <div class="acks-extras-keying-buttons">
-    {{#each keying.kinds}}
-    <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyingAdd" data-kind="{{kind}}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{label}}</button>
-    {{/each}}
-  </div>
-
-  {{#each keying.things}}
-  <div class="acks-extras-keying-row{{#if open}} is-open{{/if}}{{#if hidden}} is-hidden{{/if}}">
-    <button type="button" class="acks-extras-keying-open" data-action="keyingOpen" data-key="{{key}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}"
+{{!-- The place sheet's Things page (Judge only): what the place keys and what the map says, and beside them the keying rail of the one opened. --}}
+<div class="acks-extras-keying-tab{{#if keying.rail}} has-rail{{/if}}">
+  <div class="acks-extras-keying-list">
+    <div class="acks-extras-keying-buttons">
+      {{#each keying.kinds}}
+      <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="keyingAdd" data-kind="{{kind}}"><i class="fa-solid fa-plus" aria-hidden="true"></i> {{label}}</button>
+      {{/each}}
+    </div>
+    {{#each keying.things}}
+    <button type="button" class="acks-extras-keying-open acks-extras-pick{{#if open}} is-on{{/if}}{{#if hidden}} is-hidden{{/if}}" data-action="keyingOpen" data-key="{{key}}" aria-expanded="{{#if open}}true{{else}}false{{/if}}"
             data-tooltip="ACKS-LOCATION.sceneSearch.keying.tab.openTip">
       <span class="acks-extras-keying-kind">{{kindWord}}</span>
       <span class="acks-extras-keying-name">{{name}} <span class="acks-extras-keying-sum">· {{summary}}</span></span>
       <span class="acks-extras-keying-flag">{{flag}}</span>
     </button>
-    {{#if open}}{{> "modules/acks-extras/templates/scene-search/keying-rail.hbs" @root.keying.rail}}{{/if}}
+    {{else}}
+    <p class="acks-extras-keying-note">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.empty"}}</p>
+    {{/each}}
+    {{#if keying.derived.length}}
+    <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.derived"}}</h4>
+    {{#each keying.derived}}
+    <div class="acks-extras-keying-derived">
+      <span class="acks-extras-keying-kind">{{kindWord}}</span>
+      <span>{{name}}</span>
+      <span class="acks-extras-keying-flag">{{flag}}</span>
+    </div>
+    {{/each}}
+    {{/if}}
+    <p class="acks-extras-keying-dropzone" data-tooltip="ACKS-LOCATION.sceneSearch.keying.tab.dropTip">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.drop"}}</p>
   </div>
-  {{else}}
-  <p class="acks-extras-keying-note">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.empty"}}</p>
-  {{/each}}
-
-  {{#if keying.derived.length}}
-  <h4 class="acks-extras-keying-cap">{{localize "ACKS-LOCATION.sceneSearch.keying.tab.derived"}}</h4>
-  {{#each keying.derived}}
-  <div class="acks-extras-keying-derived">
-    <span class="acks-extras-keying-kind">{{kindWord}}</span>
-    <span>{{name}}</span>
-    <span class="acks-extras-keying-flag">{{flag}}</span>
+  {{#if keying.rail}}
+  <div class="acks-extras-keying-side">
+    {{> "templates/generic/tab-navigation.hbs" tabs=keying.rail.pages}}
+    {{> "modules/acks-extras/templates/scene-search/keying-rail.hbs" keying.rail}}
   </div>
-  {{/each}}
   {{/if}}
 </div>

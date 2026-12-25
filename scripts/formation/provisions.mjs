@@ -7,7 +7,7 @@
  * counts and returns an allocation; reading packs and writing conditions belong
  * to the caller.
  */
-import { descriptionOf, stackCountOf } from "../lib/item-model.mjs";
+import { containedIn, descriptionOf, stackCountOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { DAYS_PER_WEEK } from "../lib/world-time.mjs";
 import { MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
@@ -20,6 +20,15 @@ const FOOD_IDENTITIES = Object.freeze(["def.equip.rationsIron", "def.equip.ratio
 
 /** Cookbook id of the imported vessel entry (a waterskin, or a wineskin by another name). */
 export const VESSEL_IDENTITY = "def.equip.waterskinWineskin";
+
+/** Cookbook id of the imported barrel, which holds water where nothing is packed in it. */
+const BARREL_IDENTITY = "def.equip.barrel";
+
+/** Whether something its owner carries is packed inside the item. */
+const packed = (item) => [...(item.parent?.items ?? [])].some((i) => containedIn(i) === (item.id ?? item._id));
+
+/** Whether an item is a barrel of water. */
+const holdsWater = (item, stamp) => stamp === BARREL_IDENTITY && pageDays(item, "water") !== null && !packed(item);
 
 /** The number words a name may state a duration's count in: the words of the language, not a page's figures. */
 const COUNT_WORDS = Object.freeze({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 });
@@ -106,7 +115,8 @@ export function pageDays(item, kind) {
  * 2. `foraged`: the flag foraging writes.
  * 3. `imported`: the importer's identity on the item, `cookbook.id` for an
  *    entry made from its described row; a vessel whose printed description
- *    (`descriptionOf`), else its own name, says wine and not water is no water.
+ *    (`descriptionOf`), else its own name, says wine and not water is no water;
+ *    a barrel is water where its page's size was read and nothing is packed in it.
  * 4. `name`: a hand-made item with no identity, by whole word only.
  *
  * Steps 2 to 4 read goods of type `item` alone, the type the sheet offers the
@@ -160,7 +170,7 @@ export function provisionOf(item) {
   } else if (FOOD_IDENTITIES.includes(stamp)) {
     kind = "food";
     source = "imported";
-  } else if (stamp === VESSEL_IDENTITY && !holdsOnlyWine(told || name)) {
+  } else if ((stamp === VESSEL_IDENTITY && !holdsOnlyWine(told || name)) || holdsWater(item, stamp)) {
     kind = "water";
     source = "imported";
   } else if (RATION_PATTERN.test(name)) {

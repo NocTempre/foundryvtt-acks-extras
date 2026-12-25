@@ -1,0 +1,53 @@
+{{!-- The Treasure tab: the hoard its lair holds. --}}
+<div class="content flexcol acksm-content acksm-content--captions">
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.section.treasure"}}</legend>
+      <div class="flexrow">
+        {{!-- The panel below holds a content link or a drop target, never a
+              control, so the caption over it is not a label. --}}
+        <div class="form-group flex-2"><span class="acks-extras-caption">{{localize "ACKS-MONSTERS.field.treasureTable"}}</span>
+          <div class="form-fields treasure-link-panel">
+            {{#if treasureLink}}
+              {{{treasureLink}}}
+              <a class="acks-extras-ctl acks-extras-ctl--danger" data-tooltip="{{localize 'ACKS.Delete'}}" data-action="treasureLinkDelete"><i class="fas fa-trash"></i></a>
+            {{else}}
+              <div class="treasure-link__dropspot" data-tooltip="{{localize 'ACKS.details.treasureTableHint'}}"><span class="acksm-hint">{{localize "ACKS-MONSTERS.hint.treasureDrop"}}</span></div>
+            {{/if}}
+          </div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.treasureType"}}</label>
+          <div class="form-fields">
+            <input type="text" name="system.details.treasure.type" value="{{system.details.treasure.type}}" list="{{@root.partId}}-treasure-types" placeholder="{{localize 'ACKS-MONSTERS.hint.treasureType'}}">
+            <datalist id="{{@root.partId}}-treasure-types">{{#each choices.treasure as |label key|}}<option value="{{key}}"></option>{{/each}}</datalist>
+            {{#if canDealTreasure}}
+              <span data-tooltip-text="{{dealTreasureTip}}"><button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="dealTreasure"{{#if dealTreasureOff}} disabled aria-label="{{dealTreasureTip}}"{{/if}}>{{localize "ACKS-TREASURE.monster.deal"}}</button></span>
+            {{/if}}
+          </div></div>
+      </div>
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.hoards"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.treasure.hoards" value="{{extras.treasure.hoards}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.hoardPer"}}</label>
+          <div class="form-fields"><input type="text" name="{{x}}.treasure.per" value="{{extras.treasure.per}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.note"}}</label>
+          <div class="form-fields"><input type="text" name="{{x}}.treasure.note" value="{{extras.treasure.note}}"></div></div>
+      </div>
+      <div class="acksm-rows-head">{{localize "ACKS-MONSTERS.field.otherHoards"}}
+        <button type="button" class="acks-extras-ctl" data-action="addRow" data-path="treasure.others" aria-label="{{localize 'ACKS-MONSTERS.action.addHoard'}}" data-tooltip="{{localize 'ACKS-MONSTERS.action.addHoard'}}"><i class="fa-solid fa-plus" inert></i></button></div>
+      <div class="acksm-rows">
+        {{#if extras.treasure.others.length}}
+        <div class="acksm-row acksm-row--caps" aria-hidden="true"><span>{{localize "ACKS-MONSTERS.field.treasureType"}}</span><span>{{localize "ACKS-MONSTERS.field.hoards"}}</span><span>{{localize "ACKS-MONSTERS.field.hoardPer"}}</span><span>{{localize "ACKS-MONSTERS.field.note"}}</span><span></span></div>
+        {{/if}}
+        {{#each extras.treasure.others as |row i|}}
+        <div class="acksm-row">
+          <select name="{{@root.x}}.treasure.others.{{i}}.type" aria-label="{{localize 'ACKS-MONSTERS.field.treasureType'}}">{{selectOptions @root.choices.hoard selected=row.type localize=true blank=""}}</select>
+          <input type="number" step="any" min="0" name="{{@root.x}}.treasure.others.{{i}}.hoards" value="{{row.hoards}}" placeholder="{{localize 'ACKS-MONSTERS.field.hoards'}}" aria-label="{{localize 'ACKS-MONSTERS.field.hoards'}}">
+          <input type="text" name="{{@root.x}}.treasure.others.{{i}}.per" value="{{row.per}}" placeholder="{{localize 'ACKS-MONSTERS.field.hoardPer'}}" aria-label="{{localize 'ACKS-MONSTERS.field.hoardPer'}}">
+          <input type="text" name="{{@root.x}}.treasure.others.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}" aria-label="{{localize 'ACKS-MONSTERS.field.note'}}">
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="treasure.others" data-index="{{i}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+        </div>
+        {{/each}}
+      </div>
+    </fieldset>
+
+</div>

@@ -1477,7 +1477,14 @@ function jumpRowView(crossing, entry) {
 }
 
 /**
- * The context of "The crossing" on the Dungeon tab. A seat that owns the party
+ * Whether the party sheet has a Crossing page for this seat: while one is open, and always for whoever owns the party actor.
+ * @param {unknown} formation
+ * @returns {boolean}
+ */
+export const crossingShown = (formation) => Boolean(formation) && (Boolean(readCrossing(formation)) || Boolean(getPartyActor(formation)?.isOwner));
+
+/**
+ * The context of the Crossing page. A seat that owns the party
  * actor (`canSetup`, Foundry's own test) always gets a begin row, and the setup
  * fields while a crossing is open; every seat gets the member rows while one is
  * open. Any other seat gets nothing while none is open (null). `isGM` is for
@@ -1490,9 +1497,9 @@ function jumpRowView(crossing, entry) {
  */
 export function buildCrossingView(formation) {
   const isGM = game.user.isGM;
+  if (!crossingShown(formation)) return null;
   const ownsParty = Boolean(getPartyActor(formation)?.isOwner);
   const crossing = readCrossing(formation);
-  if (!crossing && !ownsParty) return null;
   const view = {
     isGM,
     canSetup: ownsParty,

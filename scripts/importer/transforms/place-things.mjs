@@ -2,7 +2,8 @@
 /**
  * Stage 2 transform: what a keyed place holds, as its row's `things` state it by `[from, to)` spans over the place's
  * executed text. Each thing names its `kind`, the span of its `name`, `hidden` where a search must find it, `copies` (a
- * span over a count), `trap` (`save` a save's key, `underfoot` where a step springs it, the rest spans) and what it
+ * span over a count), `trap` (`save` a save's key, `half` where a save halves the harm, `underfoot` where a step springs it, the rest spans), `use` the span of what
+ * working a fixture does, and what it
  * `holds`: a coin and the span `at` its count (`unit` the span of the coin's words where the page spells it out), or a good with its count, price (`{gp|sp: span}`) and weight (`per` the
  * count it is stated for), `lot` where those are the whole count's (or the one of them it names, `cost` or `weight`),
  * `item` the library's id for it, `gear` for common gear, `magic`, and `layer` where a hasty search does not find it.
@@ -17,18 +18,18 @@ import { WEIGHT_UNITS, amountOf, byPrintKey, diceExpression, unitAmount } from "
 
 /** @typedef {[number, number]} Span */
 /** @typedef {{coin?: string, at?: Span, unit?: Span, good?: Span, cost?: Record<string, Span>, weight?: {at: Span, unit: Span, per?: Span}, lot?: boolean|"cost"|"weight", item?: string, gear?: boolean, magic?: boolean, layer?: string}} HoldRow */
-/** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, underfoot?: boolean}} TrapRow */
-/** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, holds?: HoldRow[]}} ThingRow */
+/** @typedef {{text: Span, save?: string, damage?: Span, rider?: Span, trigger?: Span, half?: boolean, underfoot?: boolean}} TrapRow */
+/** @typedef {{kind: string, name?: Span, hidden?: boolean, copies?: Span, trap?: TrapRow, use?: Span, holds?: HoldRow[]}} ThingRow */
 /** @typedef {{name: string, cost: number, weight6: number, item: string|null, gear: boolean, magic: boolean}} Good */
 /** @typedef {{layer: string, count: number, coin: string|null, good: Good|null}} HoldRead */
-/** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, underfoot: boolean}} TrapRead */
-/** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
+/** @typedef {{text: string, save: string, damage: string, rider: string, trigger: string, half: boolean, underfoot: boolean}} TrapRead */
+/** @typedef {{kind: string, name: string, hidden: boolean, trap: TrapRead|null, use: string, holds: HoldRead[]}} ThingRead  One thing of a place, ready to write. */
 
 /** The coins a row may name, and the copper each is worth where a price is stated in it. */
-const COINS = Object.freeze({ cp: null, sp: 10, ep: null, gp: 100, pp: null });
+const COINS = Object.freeze({ cp: 1, sp: 10, ep: null, gp: 100, pp: null });
 
 /** The coins a page spells out, by the `printKey` of the words. */
-const COIN_WORDS = byPrintKey({ "copper pieces": "cp", "silver pieces": "sp", "electrum pieces": "ep", "gold pieces": "gp", "platinum pieces": "pp" });
+const COIN_WORDS = byPrintKey({ "copper": "cp", "silver": "sp", "electrum": "ep", "gold": "gp", "platinum": "pp", "copper pieces": "cp", "silver pieces": "sp", "electrum pieces": "ep", "gold pieces": "gp", "platinum pieces": "pp" });
 
 /** The copper to one gold: a price is kept to the coin. */
 const CP_PER_GP = 100;
@@ -148,11 +149,11 @@ function trapAt(row, text) {
   const printed = wordsAt(text, row.text);
   if (printed === null) return "text is no whole words";
   if (row.save !== undefined && !SAVE_KINDS.includes(row.save)) return "save is no save";
-  const damage = row.damage === undefined ? "" : /** @type {string|null} */ (diceExpression(text, row.damage[0], row.damage[1]));
+  const damage = row.damage === undefined ? "" : /** @type {string|null} */ (diceExpression(text.slice(...row.damage).toLowerCase(), 0, row.damage[1] - row.damage[0]));
   const rider = row.rider === undefined ? "" : wordsAt(text, row.rider);
   const trigger = row.trigger === undefined ? "" : wordsAt(text, row.trigger);
   if (damage === null || rider === null || trigger === null) return "damage, rider or trigger does not hold";
-  return { text: printed, save: row.save ?? "", damage, rider, trigger, underfoot: row.underfoot === true };
+  return { text: printed, save: row.save ?? "", damage, rider, trigger, half: row.half === true, underfoot: row.underfoot === true };
 }
 
 /**
@@ -167,11 +168,13 @@ function thingAt(row, text) {
   const trap = row.trap === undefined ? null : trapAt(row.trap, text);
   if (!KINDS.has(row.kind) || (row.kind === THING_KINDS.TRAP) !== (trap !== null)) return { things: [], problems: ["kind is no thing's, or a trap states no trap"] };
   if (name === null || copies === null) return { things: [], problems: ["name or copies does not hold"] };
+  const use = row.use === undefined ? "" : wordsAt(text, row.use);
+  if (use === null || (use && row.kind !== THING_KINDS.FIXTURE)) return { things: [], problems: ["use does not hold, or stands on no fixture"] };
   if (typeof trap === "string") return { things: [], problems: [`trap ${trap}`] };
   const read = (row.holds ?? []).map((hold) => holdAt(hold, text));
   const problems = read.flatMap((hold, i) => (typeof hold === "string" ? [`hold ${i} ${hold}`] : []));
   const holds = read.filter((hold) => typeof hold !== "string");
-  const thing = { kind: row.kind, name: titled(name), hidden: row.hidden === true, trap, holds };
+  const thing = { kind: row.kind, name: titled(name), hidden: row.hidden === true, trap, use, holds };
   return { things: Array.from({ length: copies }, () => thing), problems };
 }
 
@@ -202,8 +205,8 @@ export function statedThings(entry, text, id) {
 }
 
 /**
- * What a thing states of itself: its name, or for a trap, which its item names, whether it waits for a hand (`handled`)
- * or goes off under a step.
- * @type {(thing: Pick<ThingRead, "name"|"trap">) => {name?: string, handled?: boolean}}
+ * What a thing states of itself: its name and what using it does, or for a trap, which its item names, whether it waits
+ * for a hand (`handled`) or goes off under a step.
+ * @type {(thing: Pick<ThingRead, "name"|"trap"|"use">) => {name?: string, use?: {on: boolean, text: string}, handled?: boolean}}
  */
-export const thingParams = ({ name, trap }) => (trap ? { handled: !trap.underfoot } : { ...(name && { name }) });
+export const thingParams = ({ name, trap, use }) => (trap ? { handled: !trap.underfoot } : { ...(name && { name }), ...(use && { use: { on: true, text: use } }) });

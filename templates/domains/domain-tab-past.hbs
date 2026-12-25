@@ -1,0 +1,30 @@
+{{!-- The months already run, the latest first. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.past.active}} active{{/if}}" data-group="primary" data-tab="past">
+  {{#if month.past}}
+  <div class="acks-extras-domain-sheet__block">
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-DOMAINS.month.past.when"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.income"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.month.past.spent"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.treasury"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.month.past.families"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.month.past.morale"}}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each month.past}}
+        <tr>
+          <td>{{when}}</td><td class="acks-nums">{{income}}</td><td class="acks-nums">{{spent}}</td><td class="acks-nums">{{treasury}}</td><td class="acks-nums">{{families}}</td><td class="acks-nums">{{morale}}</td>
+          <td class="row-actions">{{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="monthDelete" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-DOMAINS.month.pastNone"}}</p>
+  {{/if}}
+</div>

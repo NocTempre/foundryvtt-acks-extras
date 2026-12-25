@@ -92,6 +92,6 @@ export function memberGroupCell(formation, view, member, canPlace) {
     id: group?.id ?? "",
     name: group?.name ?? "",
     canPlace: place,
-    choices: place ? view.list.map((g) => ({ id: g.id, name: g.name, selected: g.id === group?.id })) : [],
+    choices: place ? view.list.map((g) => ({ id: g.id, label: g.name, selected: g.id === group?.id })) : [],
   };
 }

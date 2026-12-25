@@ -31,10 +31,11 @@ function showRefused(dialog) {
  * @param {string} opts.label        the submit button's words
  * @param {string} opts.icon         the submit button's icon class
  * @param {boolean} [opts.disabled]  the button is dead
- * @param {"prompt"|"form"} [opts.size]  the window's opening size, by its name in the style board
+ * @param {"prompt"|"form"|"board"} [opts.size]  the window's opening size, by its name in the style board
+ * @param {(root: HTMLElement) => void} [opts.wire]  wires the drawn form, where one field waits on another
  * @returns {Promise<object|null>} the form's fields, expanded by name, or null when dismissed
  */
-export async function askMarketForm({ title, template, context, label, icon, disabled = false, size = "prompt" }) {
+export async function askMarketForm({ title, template, context, label, icon, disabled = false, size = "prompt", wire }) {
   const content = await foundry.applications.handlebars.renderTemplate(template, context);
   const data = await foundry.applications.api.DialogV2.input({
     classes: [...CLASSES, "acks-extras-scroll", `acks-extras-win--${size}`],
@@ -43,6 +44,7 @@ export async function askMarketForm({ title, template, context, label, icon, dis
     ok: { label, icon, disabled },
     render: (/** @type {Event} */ _event, /** @type {foundry.applications.api.ApplicationV2.Any} */ dialog) => {
       showRefused(dialog);
+      wire?.(dialog.element);
     },
   });
   return data && typeof data === "object" ? foundry.utils.expandObject(data) : null;

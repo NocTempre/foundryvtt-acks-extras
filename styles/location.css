@@ -389,15 +389,15 @@
 .acks-extras-place-idline {
   display: flex;
   gap: var(--acks-sp-4);
-  align-items: center;
+  align-items: flex-end;
   margin-bottom: var(--acks-sp-4);
 }
 
 .acks-extras-place-idline label {
   display: flex;
   flex: 1;
-  gap: var(--acks-sp-3);
-  align-items: center;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
 }
 
 /* Contents: sub-places and goods in one list, sub-places first. */
@@ -447,6 +447,357 @@
 
 .acks-extras-place-detach:hover {
   opacity: 1;
+}
+
+/* --- What stirs in a place: its window and the meeting's --- */
+.acks-extras-unrest-page.active {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 11fr) minmax(0, 37fr);
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.acks-extras-unrest-page.active:has(> .is-map) {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+}
+
+.acks-extras-unrest-page.active.is-setup {
+  grid-template-columns: minmax(0, 7fr) minmax(0, 41fr);
+}
+
+.acks-extras-unrest-page > .form-footer {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-columns: minmax(14em, auto);
+  grid-auto-flow: column;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  margin: 0;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
+}
+
+.acks-extras-unrest-cites {
+  margin: 0;
+  color: var(--acks-extras-page-ink);
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-unrest-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  container-type: inline-size;
+  overflow: auto;
+  padding: var(--acks-sp-5);
+}
+
+.acks-extras-unrest-main > * {
+  flex: none;
+  margin: 0;
+}
+
+.acks-extras-unrest-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  border-inline-end: 1px solid var(--acks-spot);
+}
+
+.acks-extras-unrest-art > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+.acks-extras-unrest-art > i {
+  color: var(--acks-tint-2);
+  font-size: var(--acks-fs-display);
+  scale: 3.4;
+}
+
+.acks-extras-unrest-art > .acks-extras-ctl {
+  position: absolute;
+  inset-block-start: var(--acks-sp-2);
+  inset-inline-end: var(--acks-sp-2);
+  background: var(--acks-paper);
+}
+
+/* What the clock says, on the dark under the picture. */
+.acks-extras-unrest-art__when {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0;
+  padding: var(--acks-sp-4) var(--acks-sp-5);
+  background: color-mix(in srgb, var(--acks-burgundy-deep) 70%, black);
+  color: var(--acks-on-burgundy);
+  font: var(--acks-fs-body) var(--acks-font-ui);
+}
+
+.acks-extras-unrest-art__when > strong {
+  display: block;
+  font: 700 calc(var(--acks-fs-body) * 2) / 1.1 var(--acks-font-caps);
+}
+
+.acks-extras-unrest-art > .hint {
+  padding: var(--acks-sp-5);
+}
+
+.acks-extras-unrest-art > svg {
+  inline-size: 100%;
+  block-size: 100%;
+  cursor: crosshair;
+}
+
+.acks-extras-unrest-room > polygon {
+  fill: none;
+  stroke: var(--acks-spot);
+  stroke-dasharray: 6 4;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.acks-extras-unrest-room.is-hears > polygon {
+  fill: var(--acks-spot);
+  fill-opacity: 0.5;
+  stroke-dasharray: none;
+  stroke-width: 3px;
+}
+
+.acks-extras-unrest-room > text {
+  fill: var(--acks-ink);
+  font-family: var(--acks-font-display);
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--acks-paper);
+  stroke-width: 0.35em;
+}
+
+.acks-extras-unrest-spot > circle {
+  fill: var(--acks-spot);
+  stroke: var(--acks-paper);
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.acks-extras-unrest-spot > text {
+  fill: var(--acks-on-burgundy);
+  font-family: "Font Awesome 6 Free", sans-serif;
+  font-weight: 900;
+}
+
+.acks-extras-unrest-picks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-3);
+}
+
+/* A column of causes under each loudness of the scale above. */
+.acks-extras-unrest-causes {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-unrest-causes > div {
+  display: grid;
+  grid-auto-rows: min-content;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-unrest-who {
+  display: block;
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-unrest .acks-extras-unrest-choice {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 2.4em;
+  block-size: auto;
+  margin: 0;
+  padding: var(--acks-sp-2) var(--acks-sp-4);
+  border: 1px solid var(--acks-spot);
+  border-radius: 0;
+  background: var(--acks-paper);
+  color: var(--acks-spot);
+  font: var(--acks-fs-body) var(--acks-font-ui);
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.acks-extras-unrest .acks-extras-unrest-choice[aria-pressed="true"] {
+  border-color: var(--acks-extras-on-fill);
+  background: var(--acks-extras-on-fill);
+  color: var(--acks-extras-on-ink);
+}
+
+.acks-extras-unrest-reason,
+.acks-extras-unrest-line,
+.acks-extras-unrest-step {
+  display: flex;
+  gap: var(--acks-sp-1);
+  align-items: center;
+}
+
+.acks-extras-unrest-line {
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3) var(--acks-sp-6);
+}
+
+.acks-extras-unrest input[type="number"] {
+  inline-size: 4.2em;
+}
+
+.acks-extras-unrest .acks-extras-unrest-step input {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  max-inline-size: 3.1em;
+  padding-inline: var(--acks-sp-1);
+  text-align: end;
+}
+
+.acks-extras-unrest .acks-table .row-actions {
+  white-space: nowrap;
+}
+
+.acks-extras-unrest-empty > td {
+  border-block: 1px dashed var(--acks-extras-empty-ink);
+  color: var(--acks-extras-empty-ink);
+}
+
+.acks-extras-unrest-half {
+  inline-size: 55%;
+}
+
+.acks-extras-unrest-over {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) repeat(3, minmax(0, 1fr));
+  gap: var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-unrest-figure {
+  display: grid;
+  gap: var(--acks-sp-1);
+  justify-items: center;
+  font: var(--acks-fs-body) var(--acks-font-body);
+  text-align: center;
+}
+
+.acks-extras-unrest .acks-extras-unrest-figure > input {
+  inline-size: 4em;
+  block-size: 1.7em;
+  color: var(--acks-spot);
+  font: 700 calc(var(--acks-fs-body) * 1.8) var(--acks-font-display);
+  text-align: center;
+}
+
+.acks-extras-unrest .acks-extras-unrest-figure > input::placeholder {
+  color: var(--acks-spot);
+  opacity: 1;
+}
+
+.acks-extras-unrest-lists {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-unrest-sides {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 3fr);
+  gap: var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-unrest-head {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acks-extras-unrest-head > h3 {
+  margin: 0;
+}
+
+.acks-extras-unrest-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+.acks-extras-unrest-fields > label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5em;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-unrest-small {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.acks-extras-unrest .acks-extras-unrest-fields input,
+.acks-extras-unrest .acks-extras-unrest-small input {
+  inline-size: 5em;
+  text-align: end;
+}
+
+.acks-extras-unrest-sides > div {
+  display: grid;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-unrest-sides .acks-table {
+  table-layout: fixed;
+}
+
+.acks-extras-unrest-sides .acks-table th.is-step {
+  inline-size: 8.4em;
+}
+
+.acks-extras-unrest-sides .acks-table th.is-act {
+  inline-size: 4.1em;
+}
+
+.acks-extras-unrest-sides .acks-table th.is-loud {
+  inline-size: 8.8em;
+}
+
+.acks-extras-unrest .acks-extras-unrest-sides .acks-table :is(input[type="text"], select) {
+  inline-size: 100%;
+}
+
+@container (max-width: 40em) {
+  .acks-extras-unrest-lists,
+  .acks-extras-unrest-sides,
+  .acks-extras-unrest-over {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .acks-extras-unrest-half {
+    inline-size: 100%;
+  }
 }
 
 /* Occupants. A DERIVED row (someone standing on the linked map right now) is
@@ -1545,16 +1896,77 @@ button.acks-extras-place-scene:disabled {
 }
 
 .acks-extras-games-figures.is-record {
-  grid-template-columns: minmax(0, 3fr) repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) repeat(3, minmax(0, 1fr));
 }
 
-.acks-extras-games-figures input {
+.acks-extras-games-figures :is(input, select) {
   inline-size: 100%;
   min-width: 0;
 }
 
 .acks-extras-games .acks-extras-games-odds.is-none {
   font: italic var(--acks-fs-body) var(--acks-font-body);
+}
+
+/* --- Games put on by a sponsor: each contest's two sides stand beside one another --- */
+.acks-extras-sponsor-match {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding-block: var(--acks-sp-3);
+  border-block-end: 1px solid var(--acks-rule-color);
+}
+
+.acks-extras-sponsor-match > header {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-sponsor-match > header > select {
+  flex: 0 0 auto;
+  inline-size: auto;
+}
+
+.acks-extras-sponsor-notes {
+  flex: 1 1 auto;
+}
+
+.acks-extras-sponsor-side > .section-actions {
+  display: flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+}
+
+.acks-extras-sponsor-match ~ .section-actions {
+  margin-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-sponsor-side > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-sponsor-side li {
+  display: flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  margin: 0;
+  padding-block: var(--acks-sp-1);
+}
+
+.acks-extras-sponsor-side li > span:first-of-type {
+  flex: 1 1 auto;
+}
+
+.acks-extras-sponsor-side li > img {
+  inline-size: 2.4em;
+  block-size: 2.4em;
+  border: 1px solid var(--acks-spot);
+  object-fit: cover;
+  object-position: 50% 10%;
 }
 
 /* --- The gladiator school's window --- */

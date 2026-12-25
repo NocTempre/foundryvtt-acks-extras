@@ -1,0 +1,39 @@
+{{!-- The encounter table that keeps itself (scripts/location/apps/unrest-window.mjs): the woken take a row, the beaten leave it. --}}
+<section class="tab acks-extras-unrest-page{{#if tabs.encounters.active}} active{{/if}}" data-group="primary" data-tab="encounters">
+  {{> "modules/acks-extras/templates/location/unrest-art.hbs" img=pictures.encounters icon="fa-skull" art="encounters" words=turn}}
+  <div class="acks-extras-unrest-main">
+    <div class="acks-extras-unrest-half">{{> "modules/acks-extras/templates/lib/bucket.hbs" table}}</div>
+    {{#if rows.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col" class="acks-nums">{{die}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.group"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.cameFrom"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.since"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each rows as |row|}}
+        {{#each groups}}
+        <tr data-row="{{row.at}}" data-id="{{id}}"><td class="acks-nums">{{#if @first}}{{row.range}}{{/if}}</td><td>{{text}}</td><td>{{from}}</td><td>{{day}}</td>
+          <td class="row-actions">
+            <button type="button" class="acks-extras-ctl" data-action="meetGroup" data-tooltip="ACKS-LOCATION.unrest.meet" aria-label="{{localize 'ACKS-LOCATION.unrest.meet'}}"><i class="fa-solid fa-comments" inert></i></button>
+            {{#if woken}}<button type="button" class="acks-extras-ctl" data-action="restGroup" data-tooltip="ACKS-LOCATION.unrest.lieDownTip" aria-label="{{localize 'ACKS-LOCATION.unrest.lieDownTip'}}"><i class="fa-solid fa-moon" inert></i></button>{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="editGroup" data-tooltip="ACKS-LOCATION.unrest.editGroup" aria-label="{{localize 'ACKS-LOCATION.unrest.editGroup'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="beatGroup" data-tooltip="ACKS-LOCATION.unrest.beaten" aria-label="{{localize 'ACKS-LOCATION.unrest.beaten'}}"><i class="fa-solid fa-xmark" inert></i></button>
+          </td></tr>
+        {{else}}
+        <tr data-row="{{row.at}}" class="acks-extras-unrest-empty"><td class="acks-nums">{{row.range}}</td><td colspan="3">{{localize "ACKS-LOCATION.unrest.emptyRow"}}</td>
+          <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="addGroup" data-tooltip="ACKS-LOCATION.unrest.addGroup" aria-label="{{localize 'ACKS-LOCATION.unrest.addGroup'}}"><i class="fa-solid fa-plus" inert></i></button></td></tr>
+        {{/each}}
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cites.encounters}}</p>
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="addRow"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addRow"}}</button>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="encounterThrow" data-tooltip="ACKS-LOCATION.unrest.encounterTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.makeEncounter"}}</button>
+  </footer>
+</section>

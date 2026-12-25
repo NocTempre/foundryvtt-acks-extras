@@ -131,7 +131,7 @@ export const SESSION_REFUSAL = Object.freeze({
   DEAL_FAILED: `${SCENE}dealFailed`,
 });
 
-/** Why a way into the scene (the fight-over card, the Dungeon tab's Search here) cannot open it, each a `scene:` code. */
+/** Why a way into the scene (the fight-over card, the Turn plan tab's Search here) cannot open it, each a `scene:` code. */
 export const WAYS_REFUSAL = Object.freeze({
   NO_PARTY_HERE: `${SCENE}noPartyHere`,
   NO_PLACE_HERE: `${SCENE}noPlaceHere`,

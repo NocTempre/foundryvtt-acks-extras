@@ -121,7 +121,7 @@ async function askWho(actors, title) {
   if (actors.length < 2) return actors[0] ?? null;
   const id = /** @type {string|null} */ (await askBoard({
     title,
-    content: row(loc("who"), `<select name="who">${actors.map((actor) => `<option value="${esc(actor.id)}">${esc(actor.name)}</option>`).join("")}</select>`),
+    content: row(loc("who"), `<select name="who">${actors.map((actor) => `<option value="${esc(actor.id)}" data-uuid="${esc(actor.uuid)}">${esc(actor.name)}</option>`).join("")}</select>`),
     read: (said) => said("who"),
     once: once("next", "fa-arrow-right"),
     cancel: true,

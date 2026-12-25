@@ -62,7 +62,7 @@ async function ground(judge, ledger) {
     await actors.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);
     await expect(sheet.getByText(member.name).first()).toBeVisible();
   }
-  await tab(sheet, "mode");
+  await tab(sheet, "plan");
 
   const home = await openSheet(judge, place.uuid);
   await tab(home, "things");
@@ -81,6 +81,7 @@ async function ground(judge, ledger) {
   await rows.filter({ hasText: front.name }).click();
   await home.locator('[data-key-field="hidden"]').uncheck();
   await stored(judge, place.uuid, THINGS).toContainEqual(expect.objectContaining({ ref: front.uuid, hidden: false }));
+  await tab(home, "search");
   const clueField = home.locator('[data-key-field="clue"][data-layer="hasty"]');
   await clueField.fill(clues.front);
   await clueField.blur();
@@ -92,10 +93,12 @@ async function ground(judge, ledger) {
   await stored(judge, place.uuid, THINGS).toContainEqual(expect.objectContaining({ ref: front.uuid, layers: expect.objectContaining({ methodical: expect.objectContaining({ yields: expect.objectContaining({ clue: clues.turn }) }) }) }));
   // The back trap's rail: hidden, behind the front trap's hasty check, with a clue of its own.
   await rows.filter({ hasText: back.name }).click();
+  await tab(home, "thing");
   await home.locator('[data-key-field="hidden"]').check();
   await stored(judge, place.uuid, THINGS).toContainEqual(expect.objectContaining({ ref: back.uuid, hidden: true }));
   await home.locator('[data-key-field="behind"]').selectOption(`${await idOf(front)}:hasty`);
   await stored(judge, place.uuid, THINGS).toContainEqual(expect.objectContaining({ ref: front.uuid, layers: expect.objectContaining({ hasty: expect.objectContaining({ yields: expect.objectContaining({ reveal: [await keyOf(back)] }) }) }) }));
+  await tab(home, "search");
   const backClue = home.locator('[data-key-field="clue"][data-layer="hasty"]');
   await backClue.fill(clues.back);
   await backClue.blur();
@@ -139,7 +142,9 @@ test("a Judge opens the session from the party sheet, assigns a searcher, and th
   await win.locator('[data-action="sceneRound"]').click();
   await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { done: true, found: true, by: [g.hand.id] }));
   await stored(judge, g.place.uuid, THINGS).toContainEqual(expect.objectContaining({ id: g.backId, state: expect.objectContaining({ shown: true }) }));
+  await tab(win, "found");
   await expect(win.getByText(S("finds.clue", { clue: g.clues.front }), { exact: true })).toBeVisible();
+  await tab(win, "search");
   // Found, the check is no longer offered; the hidden trap's own clue is still unfound.
   await expect(lit(win, g.frontKey)).toHaveCount(0);
   await stored(judge, g.place.uuid, THINGS).not.toContainEqual(layerOf(g.backId, { found: true }));
@@ -154,8 +159,10 @@ test("a Judge opens the session from the party sheet, assigns a searcher, and th
   await expect(win.getByText(S("turn.label", { n: 1 }), { exact: true })).toBeVisible();
   // Both its checks found, the front trap is listed as looked through, and Look again opens it.
   await expect(entry(win, g.frontKey)).toHaveCount(0);
+  await tab(win, "done");
   await expect(win.locator(`[data-drop-entry="${g.frontKey}"]`)).toContainText(S("finds.clue", { clue: g.clues.turn }));
   await win.locator(`[data-action="again"][data-key="${g.frontKey}"]`).click();
+  await tab(win, "search");
   await expect(entry(win, g.frontKey).getByText(S("finds.clue", { clue: g.clues.turn }), { exact: true })).toBeVisible();
   // The Judge's hand sets a check with no throw and no turn.
   await win.locator(`[data-action="setState"][data-key="${g.backKey}"][data-layer="hasty"][data-to="found"]`).click();
@@ -170,7 +177,7 @@ test("a player's seat is shown the scene without the hidden thing, declares its 
 
   // The player's Search here is relayed: the session opens on the Judge's seat with its screen, announced to the table, and no screen opens on the player's.
   const seat = await openSheet(player, g.party.uuid);
-  await tab(seat, "mode");
+  await tab(seat, "plan");
   await seat.locator('[data-action="searchHere"]').click();
   await stored(judge, g.party.uuid, "flags.acks-extras.sceneSearch").toMatchObject({ placeUuid: g.place.uuid, shown: false });
   await card(judge, label("ACKS-FORMATION.request.searchHere"));
@@ -208,7 +215,9 @@ test("a player's seat is shown the scene without the hidden thing, declares its 
   // The Judge's Round resolves it: the find shows on the player's screen, and so does the thing it revealed.
   await jwin.locator('[data-action="sceneRound"]').click();
   await stored(judge, g.place.uuid, THINGS).toContainEqual(layerOf(g.frontId, { done: true, found: true, by: [g.fighter.id] }));
+  await tab(pwin, "found");
   await expect(pwin.getByText(S("finds.clue", { clue: g.clues.front }), { exact: true })).toBeVisible();
+  await tab(pwin, "search");
   await expect(entry(pwin, g.backKey)).toBeVisible();
   await expect(lit(pwin, g.frontKey)).toHaveCount(0);
 

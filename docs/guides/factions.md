@@ -121,7 +121,7 @@ Settings tab → Game Settings → ACKS II — Extras → **Warn before deleting
 The group's own rows come with it. A row the Judge has hidden is not listed to a
 player. On a group's sheet (Actors sidebar tab → the group):
 
-1. Press **Join a faction…**. Pick **Lamplighters** under **Faction card**. Pick **At the top** under **Under**.
+1. Open the **Unit** tab. Press **Join a faction…**. Pick **Lamplighters** under **Faction card**. Pick **At the top** under **Under**.
 2. Press **Join**. You see **Lamplighters**.
 
 ## Who deals with whom
@@ -143,6 +143,51 @@ ledger's running total for every subject it names.
 
 Only the Judge writes relations and places. Players who can open the sheet read
 them, never a row marked hidden.
+
+## Deal with it from outside
+
+**Dealings** holds what the organisation does for people who are not in it, and how
+they get in. Everything there is typed or imported, and players who can open the
+sheet see it unless a line is hidden.
+
+### Write down its services
+
+On the faction's sheet:
+
+1. Open the **Dealings → Services** tab. Press **Add a service**.
+2. Type `Buys lamp oil` under **What is said**. Pick **Buys goods** under **What it does**. Type `60` under **Share of the worth, in percent**.
+3. Press **Save**. You see **Buys lamp oil**.
+
+A line that buys has a **Sell** button, and one that carries a **Send** button: they
+ask whose goods, which and how many, and move the coin. Goods that are carried
+stay with their owner until you move them. Which goods an organisation will take is
+for you to say: the line does not check. A line that turns people away names an
+alignment, classes or both, and a player's character who fits is refused.
+
+### Let someone join
+
+On the faction's sheet, with the Actors sidebar tab open:
+
+1. Open the **Dealings → Joining** tab. Press **Set the way in**.
+2. Type `2d6` under **Dice**. Type `7` under **Total needed**. Press **Save**.
+3. Drag **Marcus** from the sidebar onto the window. The chat shows **Marcus asks to join**.
+4. Press **Face the interview**. The chat shows **Face the interview**.
+
+- **Ask to join** does the same as the drag, for a character you pick. The fee is
+  paid and the wait rolled at once. With no wait and no throw they are in, but a
+  player's character waits for you where **Who may ask** says anything.
+- The **Interview** tab holds what goes into the throw. **Add what counts** adds a bonus: an ability, a proficiency, a class, the highest
+  spell level, a gift, or something you tick for each applicant.
+- **Table of outcomes**, on the same tab, takes a rollable table in place of a total. Say beside each
+  of its results what it leads to.
+- A gift typed for an applicant only counts toward the throw. Move the coin by hand.
+- Where the way in is hidden, its cards go to the Judge alone.
+- A right click on either button opens its figures first. **Take in** and **Turn
+  down** settle it by hand.
+- **What a member owes and gets** is a list to read. Nothing is charged from it.
+
+Joining and dealings each have a switch at Settings tab → Game Settings → ACKS II — Extras →
+**Turn automations on or off**. Off, the hand controls stay.
 
 ## Keep the ledger
 
@@ -170,8 +215,8 @@ ledger and cannot write to it.
 A faction whose **Kind** is **Syndicate** or **Guild** has a **Hijinks** tab.
 Any other shows it once it holds a hijink.
 
-1. Open the **Schemes → Hijinks** tab. Type `500` under **Treasury, gp**.
-2. Pick **Spying** under **Order a hijink**. Press **Order**. You see **Not started**.
+1. Open the **Schemes → Syndicate** tab. Type `500` under **Treasury, gp**.
+2. Open the **Schemes → Hijinks** tab. Pick **Spying** under **Order a hijink**. Press **Order**. You see **Not started**.
 3. Pick **An unnamed ruffian** under **Add to the crew**. Press **Add**. Type `11` under **Throw**.
 4. Press **Give the order**. The chat shows **Hijink ordered**.
 5. Press **Throw**. The chat shows **Spying**.
@@ -265,6 +310,9 @@ keys it to, with the people the book lists for it enrolled from whatever the
 world already holds. They stay on the book's shelf until you bring one in, and its
 quarters are controlled once its map is in the world; until then nobody hunts
 ([a settlement's map](importer.md#a-settlements-map)).
+
+Where the book says what a body does for outsiders, how it is joined and what its members
+owe, that arrives on **Dealings**.
 
 What the book says a body wants arrives as its aims, with the page, and the color the
 book gives it as its **Color**. Both are written when a faction is made, so a

@@ -2,7 +2,7 @@
  * Scene search's keying, on plain data: the lib op that changes the authored
  * half of a place's things (`reviseThings`), the edits each field of the rail
  * makes (`editsFor`, `withoutReveals`), the rail's model (`railOf`) and the
- * Things here tab's lists (`tabOf`), and the Crossing fieldset
+ * Things tab's lists (`tabOf`), and the Crossing fieldset
  * (`keying-crossing-logic.mjs`). No globals are set while the keying logic
  * loads, which is the proof that half is Foundry-free; the crossing's own
  * readers load last, after the stand-ins the formation modules need, and are
@@ -12,7 +12,7 @@
  */
 import { statedThings, thingParams } from "../scripts/importer/transforms/place-things.mjs";
 import { statedSpellsProblems } from "../scripts/importer/text-spans.mjs";
-import { occupantCountProblems, placeOccupants, textOccupants } from "../scripts/importer/transforms/place-occupants.mjs";
+import { occupantCountProblems, occupantNoteProblems, placeOccupants, textOccupants } from "../scripts/importer/transforms/place-occupants.mjs";
 import { normalizeThings, reviseThings, trapMarks } from "../scripts/lib/place-things-logic.mjs";
 import { CHECK } from "../scripts/scene-search/constants.mjs";
 import { crossingEdits, crossingOf, offeredKeys } from "../scripts/scene-search/keying-crossing-logic.mjs";
@@ -42,15 +42,30 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   /** @type {(coin: string, unit?: [number, number]) => number} */
   const coinsOf = (coin, unit) => statedThings({ things: [{ kind: "container", name: at("crates"), holds: [{ coin, at: at("30"), ...(unit && { unit }) }] }] }, text, "zz.room2")[0]?.holds[0]?.count ?? 0;
   eq([coinsOf("sp", at("silver pieces")), coinsOf("gp", at("silver pieces")), coinsOf("sp")], [30, 0, 0], "a coin the page spells out is the coin its stated words name, and no other");
-  eq(textOccupants([{ of: "zz.p1", index: 2 }, { ref: "zz.m1", count: at("couple") }, { ref: "zz.m2", count: at("guide") }], text), {
-    occupants: [{ ref: "", of: "zz.p1", index: 2, quantity: 1, formula: "" }, { ref: "zz.m1", of: "", index: 0, quantity: 2, formula: "" }],
+  eq(textOccupants([{ of: "zz.p1", index: 2 }, { ref: "zz.m1", count: at("couple"), note: at("brass lamps") }, { ref: "zz.m2", count: at("guide") }], text), {
+    occupants: [{ ref: "", of: "zz.p1", index: 2, quantity: 1, formula: "", note: "" }, { ref: "zz.m1", of: "", index: 0, quantity: 2, formula: "", note: "brass lamps" }],
     problems: ["occupant 2 holds no count"],
-  }, "a creature with no stated count is one, a couple is two, and a span that is no count is a problem");
+  }, "a creature with no stated count is one, a couple is two with its note, and a span that is no count is a problem");
   const node = { fields: { occupants: { "0.name": { text: "Guards" }, "0.count": "14 hired men" } } };
   /** @type {(span?: [number, number]) => {occupantRefs: Record<string, null>, occupantCounts?: Record<string, [number, number]>}} */
   const counted = (span) => ({ occupantRefs: { 0: null }, ...(span && { occupantCounts: { 0: span } }) });
   eq([counted([0, 2]), counted()].map((entry) => placeOccupants("ax4.part1-5", entry, node)?.[0]?.quantity), [14, null], "a count printed with more words is read where the row states its figure");
   eq([occupantCountProblems("ax4.part1-5", counted([0, 2]), node), occupantCountProblems("ax4.part1-5", counted([3, 8]), node)], [[], ["0"]], "a stated count that is no figure is a problem");
+  const told = { fields: { occupants: { "0.name": { text: "9 Tall Guards" } }, description: [{ text: "Here 4d6 guards wait." }] } };
+  /** @type {(entry: object) => (string|number|null|undefined)[]} */
+  const toldOf = (entry) => placeOccupants("ax4.part1-5", { occupantRefs: { 0: null }, ...entry }, told)?.flatMap(({ name, quantity, formula }) => [name.text, quantity, formula]) ?? [];
+  eq(toldOf({ occupantCounts: { 0: { text: [5, 8] } }, occupantNames: { 0: [2, 13] } }), ["Tall Guards", null, "4d6"], "a count the prose prints and a name within its label are read at their spans");
+  /** @type {(span: [number, number]) => object} */
+  const waits = (span) => ({ occupantRefs: { 0: null }, occupantNotes: { 0: span } });
+  eq([placeOccupants("ax4.part1-5", waits([0, 21]), told)?.[0]?.note, occupantNoteProblems("ax4.part1-5", waits([0, 21]), told), occupantNoteProblems("ax4.part1-5", waits([90, 99]), told)], ["Here 4d6 guards wait.", [], ["0"]], "what the prose says of when a creature is there is its note, and a span with no words is a problem");
+  const lone = { fields: { occupants: { "0.name": { text: "Heap" }, "0.stats": { hpList: [9, 8] } }, description: [] } };
+  eq([{}, { occupantCounts: { 0: { one: true } } }].map((entry) => placeOccupants("ax4.part1-5", { occupantRefs: { 0: null }, ...entry }, lone)?.[0]?.quantity), [2, 1], "one creature that lists several hit point figures is one where its row says so");
+  const lever = "A lever opens the gate. Its spike deals 2D6, or half.";
+  /** @type {(thing: object) => object[]} */
+  const readOf = (row) => statedThings(/** @type {{things: import("../scripts/importer/transforms/place-things.mjs").ThingRow[]}} */ ({ things: [{ name: [2, 7], ...row }] }), lever, "zz.room3");
+  eq([readOf({ kind: "fixture", use: [8, 22] }).map((read) => thingParams(/** @type {import("../scripts/importer/transforms/place-things.mjs").ThingRead} */ (read))), readOf({ kind: "floor", use: [8, 22] })], [[{ name: "Lever", use: { on: true, text: "opens the gate" } }], []], "a fixture states what using it does, and nothing else does");
+  const [spike] = /** @type {import("../scripts/importer/transforms/place-things.mjs").ThingRead[]} */ (readOf({ kind: "trap", trap: { text: [24, 53], damage: [40, 43], half: true } }));
+  eq([spike?.trap?.damage, spike?.trap?.half], ["2d6", true], "a trap's dice in capitals are dice, and its save can halve them");
   /** @type {(count: [number, number], level: [number, number]) => string[]} */
   const perDay = (count, level) => statedSpellsProblems({ perDay: [{ count, level }] }, "3 5");
   eq([perDay([0, 1], [2, 3]), perDay([2, 3], [0, 1]), perDay([0, 1], [0, 1]).length], [[], [], 1], "spells a day read with the count or the level first, and never both off one figure");
@@ -404,4 +419,4 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   eq(run([thing({ id: "x", kind: "fixture", ref: `ref:${climb}` })], "x", climb, { field: "length", value: "5" }).refusal, KEYING_REFUSAL.FIELD, "a thing that is no obstacle is refused");
 }
 
-console.log(`test-scene-keying: OK (${checks} checks — the lib op over the authored half and its params merge, each rail field's write, the dealt-lot guard, behind a clue and its loop guard, the rail's model and the Things here tab's lists, the Crossing fieldset's offer, reads and writes)`);
+console.log(`test-scene-keying: OK (${checks} checks — the lib op over the authored half and its params merge, each rail field's write, the dealt-lot guard, behind a clue and its loop guard, the rail's model and the Things tab's lists, the Crossing fieldset's offer, reads and writes)`);

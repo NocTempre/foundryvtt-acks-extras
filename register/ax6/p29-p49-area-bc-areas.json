@@ -4,625 +4,411 @@
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B1",
-    "anchor": {
-      "number": "B1."
-    },
-    "pages": [
-      29,
-      30
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B1."},
+    "pages": [29, 30],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.spiderGiantBlackWidow", "1": null},
+    "occupantCounts": {"1": {"one": true}},
+    "occupantNotes": {"1": [946, 1020]},
+    "things": [{"kind": "container", "name": [1496, 1504], "hidden": true, "holds": [{"good": [1512, 1571], "at": [1510, 1511], "cost": {"gp": [1573, 1576]}, "weight": {"at": [1580, 1583], "unit": [1584, 1586]}}, {"good": [1617, 1633], "at": [1615, 1616], "cost": {"gp": [1635, 1638]}, "weight": {"at": [1642, 1645], "unit": [1646, 1648]}}, {"coin": "ep", "at": [1681, 1685]}]}]
   },
   {
     "id": "ax6.areaB2",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B2",
-    "anchor": {
-      "number": "B2."
-    },
-    "pages": [
-      30
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B2."},
+    "pages": [30],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": null},
+    "occupantCounts": {"0": {"text": [1180, 1183]}},
+    "occupantNotes": {"0": [1127, 1233]},
+    "things": [{"kind": "floor", "holds": [{"good": [879, 898], "cost": {"gp": [913, 917]}}]}, {"kind": "container", "name": [959, 965], "holds": [{"good": [1015, 1038], "weight": {"at": [1054, 1055], "unit": [1056, 1061]}}], "copies": [953, 958]}, {"kind": "trap", "name": [1096, 1102], "hidden": true, "trap": {"text": [1127, 1233], "trigger": [1127, 1146]}}]
   },
   {
     "id": "ax6.areaB3",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B3",
-    "anchor": {
-      "number": "B3."
-    },
-    "pages": [
-      30,
-      31
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B3."},
+    "pages": [30, 31],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.golemStone", "1": "mm.golemAmber"},
+    "occupantNotes": {"0": [2557, 2760], "1": [2557, 2760]},
+    "things": [{"kind": "trap", "name": [788, 803], "hidden": true, "trap": {"text": [1098, 1545], "save": "spell", "rider": [1313, 1337], "trigger": [1138, 1206]}}, {"kind": "trap", "name": [2650, 2657], "hidden": true, "trap": {"text": [2557, 2760], "trigger": [2572, 2641]}}]
   },
   {
     "id": "ax6.areaB4",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B4",
-    "anchor": {
-      "number": "B4."
-    },
-    "pages": [
-      31,
-      32
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B4."},
+    "pages": [31, 32],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.ghoulGrave", "1": "ax6.ghast"},
+    "things": [{"kind": "container", "name": [1398, 1416], "holds": [{"coin": "pp", "at": [1436, 1439]}]}, {"kind": "floor", "holds": [{"good": [1545, 1568], "magic": true, "item": "jj.item99"}]}, {"kind": "exit", "name": [1602, 1613], "hidden": true}]
   },
   {
     "id": "ax6.areaB5",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B5",
-    "anchor": {
-      "number": "B5."
-    },
-    "pages": [
-      32,
-      33
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B5."},
+    "pages": [32, 33],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": null, "1": null}
   },
   {
     "id": "ax6.areaB6",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B6",
-    "anchor": {
-      "number": "B6."
-    },
-    "pages": [
-      33
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B6."},
+    "pages": [33],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.ghoulGrave", "1": "ax6.ghast"},
+    "things": [{"kind": "container", "name": [1330, 1348], "holds": [{"coin": "pp", "at": [1368, 1371]}]}, {"kind": "floor", "holds": [{"good": [1461, 1480], "magic": true, "item": "jj.item75"}]}, {"kind": "exit", "name": [1515, 1526], "hidden": true}]
   },
   {
     "id": "ax6.areaB7",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B7",
-    "anchor": {
-      "number": "B7."
-    },
-    "pages": [
-      33
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B7."},
+    "pages": [33],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.bloodHound", "1": null},
+    "things": [{"kind": "container", "name": [1315, 1335], "holds": [{"good": [1357, 1409], "at": [1354, 1356], "cost": {"gp": [1451, 1455]}, "weight": {"at": [1465, 1468], "unit": [1469, 1471]}, "lot": true}, {"good": [1485, 1559], "cost": {"gp": [1561, 1565]}, "weight": {"at": [1569, 1572], "unit": [1573, 1575]}}]}, {"kind": "floor", "holds": [{"good": [1646, 1667], "magic": true}]}, {"kind": "exit", "name": [1702, 1713], "hidden": true}, {"kind": "exit", "name": [1752, 1763], "hidden": true}]
   },
   {
     "id": "ax6.areaB8",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B8",
-    "anchor": {
-      "number": "B8."
-    },
-    "pages": [
-      33,
-      34
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B8."},
+    "pages": [33, 34],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.bloodHound", "1": null},
+    "things": [{"kind": "exit", "name": [2274, 2285], "hidden": true}, {"kind": "exit", "name": [2324, 2335], "hidden": true}, {"kind": "container", "name": [1418, 1437], "holds": [{"good": [1449, 1504], "cost": {"gp": [1506, 1510]}, "weight": {"at": [1514, 1517], "unit": [1518, 1520]}, "at": [617, 620]}]}, {"kind": "floor", "holds": [{"good": [1761, 1798], "magic": true}]}]
   },
   {
     "id": "ax6.areaB9",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B9",
-    "anchor": {
-      "number": "B9."
-    },
-    "pages": [
-      34
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B9."},
+    "pages": [34],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.ghoulGrave", "1": null},
+    "things": [{"kind": "container", "name": [1176, 1195], "holds": [{"coin": "pp", "at": [1205, 1208]}], "copies": [385, 388]}, {"kind": "floor", "holds": [{"good": [1445, 1474], "magic": true}]}, {"kind": "exit", "name": [1592, 1603], "hidden": true}]
   },
   {
     "id": "ax6.areaB10",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B10",
-    "anchor": {
-      "number": "B10."
-    },
-    "pages": [
-      34,
-      35
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B10."},
+    "pages": [34, 35],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "things": [{"kind": "fixture", "name": [18, 24], "use": [1290, 1490]}, {"kind": "trap", "name": [801, 813], "hidden": true, "trap": {"text": [927, 1083], "trigger": [941, 988]}}]
   },
   {
     "id": "ax6.areaB11",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B11",
-    "anchor": {
-      "number": "B11."
-    },
-    "pages": [
-      35
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B11."},
+    "pages": [35],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.ghoulGrave", "1": null},
+    "things": [{"kind": "container", "name": [1135, 1154], "holds": [{"good": [1164, 1249], "cost": {"gp": [1251, 1255]}, "weight": {"at": [1259, 1260], "unit": [1261, 1263]}}]}, {"kind": "floor", "holds": [{"good": [1366, 1387], "magic": true}]}, {"kind": "exit", "name": [1422, 1433], "hidden": true}]
   },
   {
     "id": "ax6.areaB12",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B12",
-    "anchor": {
-      "number": "B12."
-    },
-    "pages": [
-      35,
-      36
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B12."},
+    "pages": [35, 36],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": null}
   },
   {
     "id": "ax6.areaB13",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B13",
-    "anchor": {
-      "number": "B13."
-    },
-    "pages": [
-      36,
-      37
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area",
-      "roster": [
-        "ax6.npc2"
-      ]
-    },
-    "assists": {
-      "excludeBoxes": [
-        {
-          "page": 36,
-          "x0": 336,
-          "x1": 590,
-          "y0": 74,
-          "y1": 378
-        }
-      ]
-    }
+    "anchor": {"number": "B13."},
+    "pages": [36, 37],
+    "meta": {"space": "ax6.area", "parent": "ax6.area", "roster": ["ax6.npc2"]},
+    "assists": {"excludeBoxes": [{"page": 36, "x0": 336, "x1": 590, "y0": 74, "y1": 378}]},
+    "occupantRefs": {"0": null},
+    "occupantNotes": {"0": [1375, 1489]},
+    "things": [{"kind": "floor", "holds": [{"good": [1927, 1952], "magic": true, "item": "jj.item25"}]}]
   },
   {
     "id": "ax6.areaB14",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B14",
-    "anchor": {
-      "number": "B14."
-    },
-    "pages": [
-      37,
-      38
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B14."},
+    "pages": [37, 38],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": null}
   },
   {
     "id": "ax6.areaB15",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B15",
-    "anchor": {
-      "number": "B15."
-    },
-    "pages": [
-      38
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B15."},
+    "pages": [38],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.childOfNasga"},
+    "occupantCounts": {"0": {"one": true}},
+    "occupantNotes": {"0": [719, 843]},
+    "things": [{"kind": "floor", "holds": [{"coin": "pp", "at": [2076, 2081]}, {"good": [2087, 2116], "at": [2085, 2086], "cost": {"gp": [2118, 2121]}, "weight": {"at": [2125, 2128], "unit": [2129, 2131]}}, {"good": [2251, 2295], "magic": true}, {"good": [2396, 2416], "magic": true, "item": "jj.item22"}, {"good": [2516, 2542], "magic": true, "item": "jj.item106"}, {"good": [2580, 2612], "magic": true, "item": "jj.item52"}, {"good": [2722, 2755], "magic": true, "item": "jj.item49"}]}, {"kind": "exit", "name": [12, 23], "hidden": true}, {"kind": "exit", "name": [1599, 1610], "hidden": true}, {"kind": "exit", "name": [1855, 1866], "hidden": true}]
   },
   {
     "id": "ax6.areaB16",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B16",
-    "anchor": {
-      "number": "B16."
-    },
-    "pages": [
-      38,
-      39
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B16."},
+    "pages": [38, 39],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.childOfNasga"},
+    "occupantCounts": {"0": {"one": true}},
+    "occupantNotes": {"0": [719, 843]},
+    "things": [{"kind": "floor", "holds": [{"coin": "pp", "at": [2066, 2071]}, {"good": [2077, 2106], "at": [2075, 2076], "cost": {"gp": [2108, 2111]}, "weight": {"at": [2115, 2118], "unit": [2119, 2121]}}, {"good": [2206, 2225], "magic": true, "item": "jj.item76"}, {"good": [2330, 2350], "magic": true, "item": "jj.item120"}, {"good": [2448, 2489], "magic": true, "item": "jj.item54"}]}, {"kind": "exit", "name": [12, 23], "hidden": true}, {"kind": "exit", "name": [1601, 1612], "hidden": true}, {"kind": "exit", "name": [1845, 1856], "hidden": true}]
   },
   {
     "id": "ax6.areaB17",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area B17",
-    "anchor": {
-      "number": "B17."
-    },
-    "pages": [
-      39
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "B17."},
+    "pages": [39],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "things": [{"kind": "floor", "name": [563, 594], "holds": [{"coin": "sp", "at": [606, 612]}, {"coin": "ep", "at": [616, 622]}, {"coin": "gp", "at": [626, 632]}, {"good": [665, 679], "at": [663, 664], "cost": {"gp": [681, 684]}, "weight": {"at": [688, 689], "unit": [690, 692]}}]}, {"kind": "floor", "holds": [{"good": [703, 740], "cost": {"gp": [742, 746]}}, {"good": [953, 985], "at": [951, 952], "cost": {"gp": [987, 990]}, "weight": {"at": [994, 995], "unit": [996, 998]}}, {"good": [1030, 1055], "at": [1028, 1029], "cost": {"gp": [1167, 1171]}, "weight": {"at": [1160, 1163], "unit": [1163, 1165]}}]}, {"kind": "container", "name": [754, 760], "holds": [{"good": [775, 800], "at": [772, 774], "cost": {"gp": [802, 805]}, "weight": {"at": [809, 810], "unit": [810, 812]}}]}, {"kind": "container", "name": [847, 853], "holds": [{"good": [877, 924], "at": [874, 876], "cost": {"gp": [926, 931]}, "weight": {"at": [935, 938], "unit": [939, 941]}, "lot": true}]}, {"kind": "fixture", "name": [1206, 1217], "holds": [{"good": [1316, 1344], "magic": true}, {"good": [1497, 1518], "magic": true}, {"good": [1668, 1686], "magic": true, "item": "ax6.item5"}, {"good": [1843, 1873], "magic": true, "item": "jj.item48"}, {"good": [1973, 1999], "magic": true}]}]
   },
   {
     "id": "ax6.areaC1",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C1",
-    "anchor": {
-      "number": "C1."
-    },
-    "pages": [
-      39,
-      40
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C1."},
+    "pages": [39, 40],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.scorpionGiant"},
+    "things": [{"kind": "exit", "name": [1040, 1044]}]
   },
   {
     "id": "ax6.areaC2",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C2",
-    "anchor": {
-      "number": "C2."
-    },
-    "pages": [
-      40
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C2."},
+    "pages": [40],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"}
   },
   {
     "id": "ax6.areaC3",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C3",
-    "anchor": {
-      "number": "C3."
-    },
-    "pages": [
-      40,
-      41
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C3."},
+    "pages": [40, 41],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [327, 344], "magic": true}]}, {"kind": "exit", "name": [130, 134]}]
   },
   {
     "id": "ax6.areaC4",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C4",
-    "anchor": {
-      "number": "C4."
-    },
-    "pages": [
-      41
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C4."},
+    "pages": [41],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"}
   },
   {
     "id": "ax6.areaC5",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C5",
-    "anchor": {
-      "number": "C5."
-    },
-    "pages": [
-      41
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C5."},
+    "pages": [41],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.wight"},
+    "things": [{"kind": "floor", "holds": [{"good": [514, 575], "cost": {"gp": [593, 596]}, "weight": {"at": [600, 603], "unit": [604, 606]}, "at": [197, 201]}]}, {"kind": "exit", "name": [646, 688], "hidden": true}]
   },
   {
     "id": "ax6.areaC6",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C6",
-    "anchor": {
-      "number": "C6."
-    },
-    "pages": [
-      41
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C6."},
+    "pages": [41],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "things": [{"kind": "exit", "name": [407, 411]}, {"kind": "floor", "hidden": true, "holds": [{"coin": "ep", "at": [830, 835]}, {"good": [906, 922], "magic": true}, {"good": [979, 1011], "magic": true}, {"good": [1043, 1064], "at": [1038, 1042]}]}]
   },
   {
     "id": "ax6.areaC7",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C7",
-    "anchor": {
-      "number": "C7."
-    },
-    "pages": [
-      41,
-      42
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C7."},
+    "pages": [41, 42],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.zombie", "1": null},
+    "things": [{"kind": "exit", "name": [1212, 1237], "hidden": true}, {"kind": "floor", "holds": [{"good": [889, 945], "cost": {"gp": [947, 951]}, "weight": {"at": [955, 958], "unit": [959, 961]}}, {"good": [1039, 1052], "magic": true}, {"good": [1153, 1162], "magic": true}]}]
   },
   {
     "id": "ax6.areaC8",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C8",
-    "anchor": {
-      "number": "C8."
-    },
-    "pages": [
-      42
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C8."},
+    "pages": [42],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.skeleton", "1": null},
+    "things": [{"kind": "exit", "name": [900, 925], "hidden": true}, {"kind": "floor", "holds": [{"good": [775, 811], "cost": {"gp": [813, 816]}, "at": [482, 483]}, {"good": [865, 873], "magic": true, "cost": {"gp": [813, 816]}}]}]
   },
   {
     "id": "ax6.areaC9",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C9",
-    "anchor": {
-      "number": "C9."
-    },
-    "pages": [
-      42,
-      43
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C9."},
+    "pages": [42, 43],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": null},
+    "occupantNotes": {"0": [2281, 2351]},
+    "things": [{"kind": "exit", "name": [2129, 2160], "hidden": true}, {"kind": "trap", "name": [92, 107], "hidden": true, "trap": {"text": [401, 861], "save": "spell", "rider": [629, 653], "trigger": [441, 495]}}, {"kind": "trap", "name": [2318, 2327], "hidden": true, "trap": {"text": [2352, 2661], "trigger": [2536, 2607]}}, {"kind": "container", "name": [3003, 3007], "holds": [{"coin": "pp", "at": [3016, 3020]}, {"good": [3058, 3068]}]}, {"kind": "container", "name": [3223, 3232], "holds": [{"good": [3237, 3283], "cost": {"gp": [3285, 3289]}, "weight": {"at": [3293, 3294], "unit": [3295, 3297]}}]}, {"kind": "container", "name": [3359, 3368], "holds": [{"good": [3372, 3390], "magic": true}, {"good": [3487, 3502], "magic": true}, {"good": [3560, 3582], "magic": true}, {"good": [3695, 3719], "magic": true, "item": "jj.item55"}, {"good": [3794, 3807], "magic": true, "item": "jj.item116"}, {"good": [3906, 3915], "magic": true}, {"good": [4049, 4062], "magic": true}, {"good": [4129, 4145], "magic": true, "item": "jj.item17"}]}]
   },
   {
     "id": "ax6.areaC10",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C10",
-    "anchor": {
-      "number": "C10."
-    },
-    "pages": [
-      43
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C10."},
+    "pages": [43],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.bloodHound", "1": null},
+    "things": [{"kind": "floor", "holds": [{"good": [1248, 1288], "cost": {"gp": [1290, 1294]}, "weight": {"at": [1298, 1301], "unit": [1302, 1304]}}, {"good": [1395, 1411], "magic": true}]}]
   },
   {
     "id": "ax6.areaC11",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C11",
-    "anchor": {
-      "number": "C11."
-    },
-    "pages": [
-      43,
-      44
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C11."},
+    "pages": [43, 44],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.venousSentinel", "1": null},
+    "occupantNotes": {"0": [405, 480]},
+    "things": [{"kind": "floor", "holds": [{"good": [1101, 1119], "at": [1097, 1100], "cost": {"gp": [1121, 1125]}}, {"good": [1224, 1252], "magic": true, "item": "jj.item51"}]}]
   },
   {
     "id": "ax6.areaC12",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C12",
-    "anchor": {
-      "number": "C12."
-    },
-    "pages": [
-      44
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C12."},
+    "pages": [44],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.flayFiend", "1": null},
+    "occupantNotes": {"0": [1600, 1767], "1": [2347, 2527]},
+    "things": [{"kind": "fixture", "name": [91, 115], "use": [1251, 1375]}, {"kind": "trap", "name": [1555, 1573], "hidden": true, "trap": {"text": [1600, 1767], "trigger": [1603, 1692]}}, {"kind": "trap", "name": [2471, 2478], "hidden": true, "trap": {"text": [2347, 2527], "trigger": [2350, 2465]}}, {"kind": "floor", "holds": [{"good": [2867, 2883], "cost": {"gp": [2893, 2896]}, "weight": {"at": [2910, 2911], "unit": [2912, 2914]}}]}, {"kind": "fixture", "name": [270, 275], "holds": [{"good": [2940, 2981], "at": [2935, 2939], "cost": {"gp": [2983, 2986]}, "weight": {"at": [2990, 2993], "unit": [2994, 2996]}}, {"good": [3034, 3086], "at": [3028, 3033], "cost": {"gp": [3088, 3091]}, "weight": {"at": [3095, 3098], "unit": [3099, 3101]}}]}]
   },
   {
     "id": "ax6.areaC13",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C13",
-    "anchor": {
-      "number": "C13."
-    },
-    "pages": [
-      44,
-      45
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C13."},
+    "pages": [44, 45],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "ax6.roper"},
+    "occupantNotes": {"0": [588, 684]},
+    "things": [{"kind": "exit", "name": [2313, 2317], "hidden": true}, {"kind": "exit", "name": [4, 8]}]
   },
   {
     "id": "ax6.areaC14",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C14",
-    "anchor": {
-      "number": "C14."
-    },
-    "pages": [
-      45,
-      46,
-      47
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C14."},
+    "pages": [45, 46, 47],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.venousSentinel"},
+    "occupantNotes": {"0": [769, 843]},
+    "things": [{"kind": "exit", "name": [1984, 1988], "hidden": true}, {"kind": "fixture", "name": [2039, 2043], "use": [2068, 2153]}, {"kind": "trap", "name": [2608, 2623], "hidden": true, "trap": {"text": [2515, 2937], "save": "paralysis", "damage": [2846, 2849], "rider": [2730, 2761], "trigger": [2533, 2592]}}, {"kind": "fixture", "name": [3696, 3700], "use": [3702, 3788]}, {"kind": "floor", "holds": [{"good": [4481, 4491], "cost": {"gp": [4493, 4496]}, "weight": {"at": [4500, 4503], "unit": [4504, 4506]}}]}, {"kind": "fixture", "name": [385, 390], "holds": [{"good": [4511, 4524], "cost": {"gp": [4610, 4613]}, "weight": {"at": [4617, 4620], "unit": [4621, 4623]}}]}, {"kind": "exit", "name": [4344, 4368], "hidden": true}, {"kind": "container", "name": [2398, 2408], "hidden": true, "holds": [{"good": [2414, 2424]}]}]
   },
   {
     "id": "ax6.areaC15",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C15",
-    "anchor": {
-      "number": "C15."
-    },
-    "pages": [
-      47
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C15."},
+    "pages": [47],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.ghoulGrave", "1": null},
+    "things": [{"kind": "floor", "holds": [{"good": [1242, 1277], "at": [1237, 1241], "cost": {"gp": [1279, 1282]}, "weight": {"at": [1286, 1289], "unit": [1290, 1292]}}, {"good": [1436, 1452], "magic": true}]}]
   },
   {
     "id": "ax6.areaC16",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C16",
-    "anchor": {
-      "number": "C16."
-    },
-    "pages": [
-      47
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C16."},
+    "pages": [47],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.flayFiend", "1": null},
+    "things": [{"kind": "floor", "holds": [{"good": [818, 842], "cost": {"gp": [844, 848]}, "weight": {"at": [851, 854], "unit": [855, 857]}}, {"good": [1065, 1079], "magic": true}]}]
   },
   {
     "id": "ax6.areaC17",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C17",
-    "anchor": {
-      "number": "C17."
-    },
-    "pages": [
-      47
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C17."},
+    "pages": [47],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.necropede"}
   },
   {
     "id": "ax6.areaC18",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C18",
-    "anchor": {
-      "number": "C18."
-    },
-    "pages": [
-      47,
-      48
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C18."},
+    "pages": [47, 48],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.nathagholGlintersnatch", "1": "mm.flayFiend", "2": "mm.venousSentinel"},
+    "occupantNotes": {"0": [1500, 1683], "1": [1684, 1817], "2": [1684, 1817]},
+    "things": [{"kind": "trap", "name": [828, 841], "hidden": true, "trap": {"text": [843, 1047], "save": "death", "rider": [1031, 1046], "trigger": [874, 956]}}, {"kind": "trap", "name": [3759, 3765], "trap": {"text": [3746, 3895], "save": "blast", "damage": [3819, 3822], "trigger": [3749, 3780], "half": true}}, {"kind": "trap", "name": [1507, 1520], "hidden": true, "trap": {"text": [1500, 1555], "trigger": [1503, 1531]}}, {"kind": "floor", "hidden": true, "holds": [{"good": [2733, 2743]}]}, {"kind": "floor", "holds": [{"good": [2882, 2900], "cost": {"gp": [2943, 2947]}, "weight": {"at": [2961, 2964], "unit": [2965, 2967]}}]}, {"kind": "fixture", "name": [2973, 2978], "holds": [{"good": [2993, 3014], "cost": {"gp": [3016, 3020]}, "weight": {"at": [3024, 3025], "unit": [3026, 3028]}}, {"good": [3051, 3080], "at": [3049, 3050], "cost": {"gp": [3082, 3085]}, "weight": {"at": [3089, 3090], "unit": [3091, 3093]}}]}, {"kind": "fixture", "name": [3127, 3134], "holds": [{"good": [3142, 3154], "at": [3139, 3141]}, {"good": [3184, 3209], "magic": true, "item": "jj.item18"}, {"good": [3306, 3330], "magic": true}, {"good": [3413, 3436], "magic": true}, {"good": [3539, 3558], "magic": true}]}]
   },
   {
     "id": "ax6.areaC19",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C19",
-    "anchor": {
-      "number": "C19."
-    },
-    "pages": [
-      48,
-      49
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C19."},
+    "pages": [48, 49],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "occupantRefs": {"0": "mm.hellhoundLesser", "1": "mm.hellhoundGreater", "2": null},
+    "occupantNotes": {"0": [981, 1090], "1": [981, 1090], "2": [981, 1090]},
+    "things": [{"kind": "exit", "name": [3249, 3264], "hidden": true}, {"kind": "fixture", "name": [928, 936], "use": [2596, 2681]}, {"kind": "trap", "name": [3069, 3082], "hidden": true, "trap": {"text": [3099, 3223], "damage": [3138, 3141], "trigger": [3111, 3129]}}, {"kind": "trap", "name": [928, 936], "hidden": true, "trap": {"text": [981, 1309], "trigger": [998, 1090]}}, {"kind": "floor", "holds": [{"good": [3368, 3407], "at": [3363, 3367], "cost": {"gp": [3452, 3456]}, "weight": {"at": [3460, 3463], "unit": [3464, 3466]}}]}, {"kind": "fixture", "name": [3503, 3509], "holds": [{"good": [3517, 3533]}]}]
   },
   {
     "id": "ax6.areaC20",
     "kind": "kind.location",
     "book": "ax6",
     "name": "Area C20",
-    "anchor": {
-      "number": "C20."
-    },
-    "pages": [
-      49
-    ],
-    "meta": {
-      "space": "ax6.area",
-      "parent": "ax6.area"
-    }
+    "anchor": {"number": "C20."},
+    "pages": [49],
+    "meta": {"space": "ax6.area", "parent": "ax6.area"},
+    "things": [{"kind": "fixture", "name": [435, 442], "holds": [{"good": [488, 522], "magic": true, "item": "jj.item53"}, {"good": [607, 623], "magic": true, "item": "jj.item47"}, {"good": [727, 736], "magic": true}, {"good": [864, 896], "magic": true, "item": "ax6.item1"}, {"good": [989, 1005], "magic": true, "at": [922, 923]}, {"good": [1070, 1079], "magic": true, "at": [1009, 1011]}, {"good": [1135, 1152], "magic": true, "at": [1083, 1085]}]}, {"kind": "fixture", "name": [1232, 1237], "use": [1228, 1315]}]
   }
 ]

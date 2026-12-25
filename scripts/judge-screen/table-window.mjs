@@ -6,9 +6,10 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { atTypeScale } from "../lib/util.mjs";
+import { loadArt } from "../lib/scene-art.mjs";
 import { blockOf, pageOf } from "./blocks.mjs";
 import { blockView, standBlocks } from "./page-view.mjs";
-import { loadArt, loadLines } from "./pages.mjs";
+import { loadLines } from "./pages.mjs";
 import { blockLabel } from "./rolls.mjs";
 import { drawnFrom, hearTables } from "./table-press.mjs";
 

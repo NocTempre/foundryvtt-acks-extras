@@ -4790,7 +4790,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // (classification, revenue and expense lines) or ordinals in printed order;
   // every edge, rate and label is read off the page with its row.
   "domain": {
-    source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 338-354; JJ 121" },
+    source: { book: "ACKS II Revised Rulebook + Judges Journal", pages: "RR 337-354, 430-433; JJ 121" },
     tables: {
       // Minimum Stronghold Value (RR 338): a row per classification and a
       // column per printed hex scale, `hex1` the smallest. The scales' header

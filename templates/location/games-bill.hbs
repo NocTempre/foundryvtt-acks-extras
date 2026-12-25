@@ -17,10 +17,21 @@
     <h3>{{next.sides.b.name}}</h3>
     {{#if next.sides.b.record}}<p class="acks-extras-games-record">{{next.sides.b.record}}</p>{{/if}}
     {{/if}}
-    <p class="acks-extras-games-kind">{{next.kind}}{{#if next.prizeText}}<br>{{next.prizeText}}{{/if}}</p>
+    <p class="acks-extras-games-kind">{{next.kind}}{{#if next.prizeText}}<br>{{next.prizeText}}{{/if}}{{#if next.sponsorLine}}<br>{{next.sponsorLine}}{{/if}}</p>
     <p class="acks-extras-games-odds{{#unless next.priced}} is-none{{/unless}}" data-tooltip="ACKS-LOCATION.games.oddsHint">{{next.odds}}</p>
     <div class="acks-extras-games-acts">
       {{#if next.won}}<span class="acks-tag">{{next.won}}</span>
+      {{#each next.losers}}
+      {{#if verdict}}<span class="acks-tag">{{#if name}}{{name}}: {{/if}}{{verdict}}</span>{{/if}}
+      {{#if waits}}
+      {{#if @root.judge}}<button type="button" class="acks-btn acks-btn--roll" data-action="askCrowd" data-loser="{{id}}" data-tooltip="ACKS-LOCATION.games.crowdTip"><i class="fa-solid fa-dice" inert></i> {{localize (ifThen undecided "ACKS-LOCATION.games.askAgain" "ACKS-LOCATION.games.askCrowd")}}{{#if name}}: {{name}}{{/if}}</button>
+      {{else if undecided}}<p>{{undecided}}</p>{{/if}}
+      {{#if says}}<div class="acks-extras-ctls">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="sponsorSays" data-say="spared" data-loser="{{id}}"><i class="fa-solid fa-thumbs-up" inert></i> {{localize "ACKS-LOCATION.games.spare"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-extras-harm-btn acks-btn--sm" data-action="sponsorSays" data-say="slain" data-loser="{{id}}"><i class="fa-solid fa-skull" inert></i> {{localize "ACKS-LOCATION.games.slay"}}</button>
+      </div>{{/if}}
+      {{/if}}
+      {{/each}}
       {{else if judge}}
       <button type="button" class="acks-btn acks-btn--roll" data-action="decideBout" data-tooltip="ACKS-LOCATION.games.decideTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.games.decideBout"}}</button>
       {{else if next.priced}}

@@ -1,0 +1,47 @@
+{{!-- What stands over every page of the scene screen: the turn, the presses that spend time, and the party, whose tiles look or are dragged onto a check. --}}
+<div class="acks-extras-ss">
+  {{#unless open}}
+    <p class="acks-extras-ss-empty">{{localize "ACKS-LOCATION.sceneSearch.reason.noSession"}}</p>
+  {{else}}
+  {{#if waiting}}
+    <p class="acks-extras-ss-empty">{{localize "ACKS-LOCATION.sceneSearch.screen.waiting"}}</p>
+  {{else}}
+  <header class="acks-extras-ss-bar">
+    <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.count.openTip">{{openText}}</span>
+    {{#if turnText}}<span class="acks-extras-ss-soft" data-tooltip="ACKS-LOCATION.sceneSearch.screen.turn.tip">{{turnText}}</span>{{/if}}
+    {{#if isGM}}
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="show" aria-pressed="{{header.shown}}"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.showTip"><i class="fa-solid fa-eye" inert></i> {{header.showState}}</button>
+    {{/if}}
+    <span class="acks-extras-ss-grow"></span>
+    {{#if isGM}}
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="sceneRound"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.roundTip">{{round}}</button>
+      <button type="button" class="acks-btn acks-btn--roll" data-action="sceneTurn"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.spendTip">{{spend}}</button>
+    {{else}}
+      <span class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.screen.button.asks"}}</span>
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="askRound"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askRoundTip">{{round}}</button>
+      <button type="button" class="acks-btn" data-action="askTurn"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.button.askSpendTip">{{spend}}</button>
+    {{/if}}
+    {{#if canEnd}}
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="end"
+              data-tooltip="ACKS-LOCATION.sceneSearch.screen.endTip">{{localize "ACKS-LOCATION.sceneSearch.screen.end.button"}}</button>
+    {{/if}}
+  </header>
+
+  <div class="acks-extras-ss-who" role="group" aria-label="{{localize 'ACKS-LOCATION.sceneSearch.screen.section.party'}}">
+    {{#each members}}
+      {{#if mayLook}}
+      <button type="button" class="acks-extras-ss-tile acks-extras-pick{{#if on}} is-on{{/if}}" data-action="look" data-actor-id="{{actorId}}" aria-current="{{#if on}}true{{else}}false{{/if}}"
+              draggable="true" data-member-drag data-tooltip="ACKS-LOCATION.sceneSearch.screen.member.tip"><span class="acks-extras-ss-name">{{name}}</span><small>{{at}}</small></button>
+      {{else}}
+      <div class="acks-extras-ss-tile"><span class="acks-extras-ss-name">{{name}}</span><small>{{at}}</small></div>
+      {{/if}}
+    {{/each}}
+  </div>
+  {{/if}}
+  {{/unless}}
+</div>

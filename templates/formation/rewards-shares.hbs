@@ -1,0 +1,82 @@
+{{!-- The Rewards window's Shares page: what each member is owed, and who pays whom. --}}
+<section class="tab acks-extras-rewards-page {{tabs.shares.cssClass}}" data-group="primary" data-tab="shares">
+  {{#if formation}}
+  <div class="acks-extras-rewards-body">
+    <table class="acks-table acks-table--compact acks-extras-rewards-table" aria-label="{{localize 'ACKS-FORMATION.rewards.membersLabel'}}">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.rewards.memberCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.shareCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.owedCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.holdsCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.alsoCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.getsCol"}}</th>
+          <th scope="col" class="num">{{localize "ACKS-FORMATION.rewards.netCol"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each treasure.members}}
+        <tr {{#unless inPlan}}class="is-out"{{/unless}}>
+          <th scope="row">{{name}}</th>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.shareCol'}}">
+            <input type="text" inputmode="decimal" class="acks-extras-rewards-figure" data-field="share" data-key="{{id}}" value="{{shareValue}}" autocomplete="off"
+                   aria-label="{{localize 'ACKS-FORMATION.rewards.shareLabel' name=name}}" data-tooltip-text="{{shareTip}}">
+          </td>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.owedCol'}}" data-tooltip-text="{{owedTip}}">{{owed}}</td>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.holdsCol'}}" data-tooltip-text="{{holdsTip}}">{{holds}}</td>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.alsoCol'}}">
+            <input type="text" inputmode="decimal" class="acks-extras-rewards-figure" data-field="also" data-key="{{id}}" value="{{alsoValue}}" placeholder="0" autocomplete="off"
+                   aria-label="{{localize 'ACKS-FORMATION.rewards.alsoLabel' name=name}}" data-tooltip-text="{{alsoTip}}">
+          </td>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.getsCol'}}" data-tooltip-text="{{getsTip}}">{{gets}}</td>
+          <td class="num" data-label="{{localize 'ACKS-FORMATION.rewards.netCol'}}" data-tooltip-text="{{netTip}}">{{net}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+
+    <div class="acks-extras-rewards-pair">
+      <div>
+        <h3 class="acks-extras-rewards-caption">{{localize "ACKS-FORMATION.rewards.settlements"}}</h3>
+        {{#if treasure.hasSettlements}}
+        <ul class="acks-extras-rewards-list">
+          {{#each treasure.settlements}}<li>{{text}}</li>{{/each}}
+        </ul>
+        {{else}}
+        <p class="hint">{{localize "ACKS-FORMATION.rewards.none"}}</p>
+        {{/if}}
+      </div>
+      <div>
+        <h3 class="acks-extras-rewards-caption">{{localize "ACKS-FORMATION.rewards.undividedHead"}}</h3>
+        {{#if treasure.hasUndivided}}
+        <ul class="acks-extras-rewards-list">
+          {{#each treasure.undivided}}<li>{{text}}</li>{{/each}}
+        </ul>
+        {{else}}
+        <p class="hint">{{localize "ACKS-FORMATION.rewards.none"}}</p>
+        {{/if}}
+      </div>
+    </div>
+
+    {{#if treasure.outcome}}
+    {{#if treasure.outcome.refusal}}<p class="acks-extras-rewards-refusal" role="alert">{{treasure.outcome.refusal}}</p>{{/if}}
+    {{#if treasure.outcome.owed.length}}
+    <div>
+      <h3 class="acks-extras-rewards-caption">{{localize "ACKS-FORMATION.rewards.stillOwed"}}</h3>
+      <ul class="acks-extras-rewards-list">
+        {{#each treasure.outcome.owed}}<li>{{this}}</li>{{/each}}
+      </ul>
+    </div>
+    {{/if}}
+    {{/if}}
+  </div>
+  <footer class="acks-extras-rewards-footer">
+    <span class="acks-extras-rewards-why" role="status">{{treasure.divideReason}}</span>
+    <button type="button" class="acks-btn" data-action="divideTreasure" {{#unless treasure.divideEnabled}}disabled{{/unless}}>
+      <i class="fa-solid fa-coins" aria-hidden="true"></i> {{localize "ACKS-FORMATION.rewards.divide"}}
+    </button>
+  </footer>
+  {{else}}
+  <p class="hint">{{localize "ACKS-FORMATION.rewards.noParty"}}</p>
+  {{/if}}
+</section>

@@ -21,7 +21,7 @@ import { isNotImported } from "../../lib/table-not-imported.mjs";
 import { actorFolder, makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { monthStart, monthsBetween, monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
-import { enterFighter } from "../games/acts.mjs";
+import { enterFighter, storedGames } from "../games/acts.mjs";
 import { countFight, fighterAt } from "../games/record.mjs";
 import { WAGES, failsAt, fateOf, feeOf, kept, monthCost, monthPurse, prizeOf, throwsFate } from "./logic.mjs";
 import { SCHOOL_LEDGER, act, awaits, coinLines, isVeteran, holdsCoin, logged, move, movesCoin, nowTime, schoolAt, settle, storedSchool, unbooked, withFighter, writeSchool } from "./store.mjs";
@@ -75,15 +75,15 @@ export function askingPrice({ terms: { worth, candidate, kit } }, trained) {
 }
 
 /**
- * The urban families of the town a school stands in, or null.
+ * The town a place stands in, with its urban families, or null.
  * @param {SchoolPlace} place
  */
-function townFamilies(place) {
+export function townOf(place) {
   /** @type {Set<string>} */
   const seen = new Set();
   for (let at = /** @type {SchoolPlace | null} */ (place); at && !seen.has(at.uuid);) {
     const { market = null, parentUuid = "" } = /** @type {{parentUuid?: string, market?: {urbanFamilies: number | null} | null}} */ (/** @type {unknown} */ (at.system));
-    if (market?.urbanFamilies) return market.urbanFamilies;
+    if (market?.urbanFamilies) return { uuid: at.uuid, families: market.urbanFamilies };
     seen.add(at.uuid);
     at = schoolAt(parentUuid);
   }
@@ -96,7 +96,7 @@ function townFamilies(place) {
  * @param {School} school
  */
 export function purseLeft(place, school) {
-  const purse = monthPurse(kept(school.fighters).length, school.terms, townFamilies(place));
+  const purse = monthPurse(kept(school.fighters).length, school.terms, townOf(place)?.families ?? null);
   if (purse === null) return null;
   const from = monthStart(nowTime()) ?? 0;
   const earned = moneyRows(place, school).filter(({ what, time }) => what === "rent" && time >= from).reduce((sum, { gp }) => sum + gp, 0);
@@ -179,7 +179,7 @@ const handLine = ({ keeper }) => (movesCoin() && fighterAt(keeper) ? [] : [loc("
  */
 function enrolled(uuid, style, { trained, unfit, span }) {
   const days = trained ? null : monthsToDays(span);
-  return { id: foundry.utils.randomID(), uuid, name: "", style, state: trained ? "ready" : "training", unfit, ready: days === null ? null : nowTime() + days * secondsPerDay(), worth: null, rent: null, prize: null, fights: [], booked: unbooked() };
+  return { id: foundry.utils.randomID(), uuid, name: "", style, state: trained ? "ready" : "training", unfit, ready: days === null ? null : nowTime() + days * secondsPerDay(), worth: null, rent: null, prize: null, fights: [], booked: unbooked(), last: { bout: "", rent: 0 } };
 }
 
 /**
@@ -278,17 +278,19 @@ async function rent(desk, said) {
  * @returns {Promise<Answer>}
  */
 async function send(place, said, user) {
-  const { id, at, listId = "", foe = "", death = false } = said;
+  const { id, at, listId = "", foe = "" } = said;
   const school = storedSchool(place);
   const fighter = school.fighters.find((one) => one.id === id && one.state === "ready");
   const actor = fighterAt(fighter?.uuid ?? "");
   const games = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (schoolAt(at)));
   if (!fighter || !actor || !games) return no("gone");
   if (awaits(fighter)) return no("booked");
-  const coin = agreed({ school, judge: !user }, fighter, said);
+  // A way to end that is to the death is so whatever the sender said of it.
+  const death = said.death === true || storedGames(games).lists.some((list) => list.id === listId && list.ends === "death");
+  const coin = agreed({ school, judge: !user }, fighter, { ...said, death });
   if (!coin) return no("askJudge");
   // The games' turn is taken and given back before the school's: a decided contest takes them the other way round.
-  const entered = await enterFighter(games, actor, { listId, foe: foe.trim() });
+  const entered = await enterFighter(games, actor, { listId, foe: foe.trim(), ends: death ? "death" : "crowd", worth: fighter.worth ?? (isVeteran(fighter.uuid) ? null : school.terms.worth) });
   if (!entered.ok || !entered.boutId) return no(entered.reason === "entered" ? "booked" : "closed");
   const booked = { place: games.uuid, bout: entered.boutId, ...coin, death };
   await act(place, (now) => writeSchool(place, { fighters: withFighter(now, id, { booked }) }));

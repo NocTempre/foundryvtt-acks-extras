@@ -1,0 +1,7 @@
+{{!-- What is looked through: a page of the scene screen. An entry still takes a member dropped on it. --}}
+<section class="tab acks-extras-page acks-extras-ss {{tabs.done.cssClass}}" data-group="primary" data-tab="done">
+  {{#each done}}
+  <div class="acks-extras-ss-done" data-drop-entry="{{key}}"><span class="acks-extras-ss-name">{{name}}</span><span class="acks-extras-ss-soft">{{finds}}{{#if parts}} {{parts}}{{/if}}</span>
+    <button type="button" class="acks-btn acks-btn--sm acks-btn--secondary" data-action="again" data-key="{{key}}" aria-label="{{again}}">{{localize "ACKS-LOCATION.sceneSearch.screen.againButton"}}</button></div>
+  {{/each}}
+</section>

@@ -21,6 +21,9 @@ import { gearProfileFor } from "../../equipment/config.mjs";
 import { annotateItem } from "../../equipment/api.mjs";
 import { declaresSlots } from "../../lib/item-model.mjs";
 import { ANIMAL_TYPE, FLAG_GEAR } from "../../lib/constants.mjs";
+import { SURVIVAL_DOC } from "../../lib/survival.mjs";
+import { ensure, optTable, peeking } from "../../lib/tables.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 import {
   lineOfClaim, stampForEntry, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
   isAnimalEntry, cookbookEquipmentIds,
@@ -706,7 +709,7 @@ async function buildEquipmentItem(found, id, node) {
   if (!doc.system.cost && own.cost != null) doc.system.cost = own.cost;
   if (!doc.system.weight6 && own.weight6 != null) doc.system.weight6 = own.weight6;
   if (doc.type === ITEM_TYPE.weapon && !doc.system.damage && own.damage) doc.system.damage = own.damage;
-  if (own.vessel) withVessel(doc, own.vessel);
+  if (own.vessel) withVessel(doc, own.vessel.daily === undefined ? { ...own.vessel, daily: await dayWaterIn(own.vessel.holds.unit) } : own.vessel);
   return doc;
 }
 
@@ -909,17 +912,24 @@ export function withDays(doc, days) {
   cookbook.read = { ...cookbook.read, days };
 }
 
+/** A person's water for a day (RR p. 276) in the unit a vessel is measured in, from the imported ration; null in another unit or with no table. */
+async function dayWaterIn(unit) {
+  if (unit !== "gallon") return null;
+  await ensure(SURVIVAL_DOC, ["ration"]);
+  return peeking(() => numOrNull(optTable(SURVIVAL_DOC, "ration")?.waterGallons));
+}
+
 /**
  * Stamp what a vessel holds and what a person drinks in a day, from
  * `readStatedFigures`' `vessel` (`text-spans.mjs`): `cookbook.read.holds`
  * (`{amount, unit}`) and `cookbook.read.daily` (the same unit), and `perDay`
- * where the page counts the day in vessels. Nothing is written for a null reading.
+ * where the page counts the day in vessels. A vessel with no day's need known keeps its holding alone. Nothing is written for a null reading.
  */
 export function withVessel(doc, figures) {
   if (!figures) return;
   const flags = (doc.flags[MODULE_ID] ??= {});
   const cookbook = (flags.cookbook ??= {});
-  cookbook.read = { ...cookbook.read, holds: { ...figures.holds }, daily: figures.daily, ...(figures.perDay ? { perDay: figures.perDay } : {}) };
+  cookbook.read = { ...cookbook.read, holds: { ...figures.holds }, ...(figures.daily ? { daily: figures.daily } : {}), ...(figures.perDay ? { perDay: figures.perDay } : {}) };
 }
 
 /**

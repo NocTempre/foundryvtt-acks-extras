@@ -18,6 +18,92 @@
       "ink": "teal",
       "holdings": [
         "ax1.l1-area1"
+      ],
+      "seat": "ax1.l1-9",
+      "leader": {
+        "id": "ax1.l1-9-o0",
+        "title": {
+          "in": "ax1.l1-9-o0",
+          "at": [
+            6,
+            18
+          ],
+          "key": "tiwml9"
+        }
+      },
+      "members": [
+        {
+          "id": "ax1.l1-9-o1",
+          "title": {
+            "in": "ax1.l1-9-o1",
+            "at": [
+              7,
+              22
+            ],
+            "key": "1tq869r"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l1-area1",
+            "para": 0,
+            "at": [
+              476,
+              508
+            ],
+            "key": "xkgt2m"
+          }
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.l1-9",
+            "para": 3,
+            "at": [
+              33,
+              67
+            ],
+            "key": "1m57grj"
+          },
+          "note": {
+            "in": "ax1.l1-9",
+            "para": 3,
+            "at": [
+              76,
+              87
+            ],
+            "key": "87f4oo"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "friendly",
+          "source": {
+            "in": "ax1.l1-area1",
+            "para": 0,
+            "at": [
+              454,
+              613
+            ],
+            "key": "qh1w2a"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 37,
+          "x0": 306,
+          "x1": 590,
+          "y0": 200.27,
+          "y1": 302.27
+        }
       ]
     }
   },
@@ -41,7 +127,100 @@
       "holdings": [
         "ax1.l1-area2"
       ],
-      "leader": "ax1.npc12"
+      "leader": {
+        "id": "ax1.npc12",
+        "title": {
+          "in": "ax1.npc12",
+          "at": [
+            8,
+            20
+          ],
+          "key": "1kf9pbx"
+        }
+      },
+      "seat": "ax1.l1-17",
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l1-17",
+            "para": 4,
+            "at": [
+              400,
+              448
+            ],
+            "key": "1ucda8e"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.l1-17",
+            "para": 1,
+            "at": [
+              523,
+              592
+            ],
+            "key": "1pps3lh"
+          },
+          "hidden": true
+        }
+      ],
+      "joining": {
+        "who": {
+          "in": "ax1.l1-area2",
+          "para": 0,
+          "at": [
+            312,
+            358
+          ],
+          "key": "opbgi"
+        }
+      },
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "allied",
+          "source": {
+            "in": "ax1.l1-17",
+            "para": 1,
+            "at": [
+              453,
+              592
+            ],
+            "key": "ckss6z"
+          }
+        },
+        {
+          "to": "ax1.org11",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.l1-area2",
+            "para": 0,
+            "at": [
+              472,
+              534
+            ],
+            "key": "1ttv3o6"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 42,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 218.27,
+          "y1": 308.27
+        },
+        {
+          "page": 42,
+          "x0": 296,
+          "x1": 590,
+          "y0": 496.27,
+          "y1": 646.27
+        }
+      ]
     }
   },
   {
@@ -66,6 +245,117 @@
       ],
       "unheld": [
         "ax1.l1-32"
+      ],
+      "seat": "ax1.l1-31",
+      "leader": {
+        "id": "ax1.l1-31-o0",
+        "title": {
+          "in": "ax1.l1-31-o0",
+          "at": [
+            6,
+            15
+          ],
+          "key": "foha0i"
+        }
+      },
+      "members": [
+        {
+          "id": "ax1.l1-31-o1",
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l1-area3",
+            "para": 0,
+            "at": [
+              113,
+              159
+            ],
+            "key": "103rvaj"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.org3",
+            "para": 0,
+            "at": [
+              118,
+              153
+            ],
+            "key": "1isn3qi"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.l1-26",
+            "para": 0,
+            "at": [
+              191,
+              222
+            ],
+            "key": "1lgu5ir"
+          },
+          "note": {
+            "in": "ax1.l1-26",
+            "para": 0,
+            "at": [
+              320,
+              345
+            ],
+            "key": "u5aajl"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "allied",
+          "source": {
+            "in": "ax1.l1-area3",
+            "para": 0,
+            "at": [
+              197,
+              280
+            ],
+            "key": "19he4ym"
+          }
+        },
+        {
+          "to": "ax1.org8",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.org3",
+            "para": 2,
+            "at": [
+              6,
+              94
+            ],
+            "key": "1xlr0nw"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 43,
+          "x0": 26,
+          "x1": 305.99,
+          "y0": 350.27,
+          "y1": 416.27
+        },
+        {
+          "page": 54,
+          "x0": 300,
+          "x1": 590,
+          "y0": 323.5,
+          "y1": 363.5
+        }
       ]
     }
   },
@@ -88,6 +378,114 @@
       "ink": "rose",
       "holdings": [
         "ax1.l1-area5"
+      ],
+      "seat": "ax1.l1-60",
+      "leader": {
+        "id": "ax1.l1-60-o0",
+        "title": {
+          "in": "ax1.l1-60-o0",
+          "at": [
+            11,
+            26
+          ],
+          "key": "esnj7u"
+        }
+      },
+      "members": [
+        {
+          "id": "ax1.l1-60-o1",
+          "title": {
+            "in": "ax1.l1-60-o1",
+            "at": [
+              7,
+              29
+            ],
+            "key": "1ji7d57"
+          }
+        },
+        {
+          "id": "ax1.l1-60-o2",
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.org4",
+            "para": 0,
+            "at": [
+              194,
+              208
+            ],
+            "key": "8xxu8l"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.l1-area5",
+            "para": 0,
+            "at": [
+              328,
+              350
+            ],
+            "key": "exoenx"
+          },
+          "hidden": true
+        },
+        {
+          "text": {
+            "in": "ax1.l1-60",
+            "para": 2,
+            "at": [
+              109,
+              169
+            ],
+            "key": "lq60aj"
+          },
+          "when": {
+            "in": "ax1.l1-60",
+            "para": 2,
+            "at": [
+              170,
+              197
+            ],
+            "key": "z8tbyu"
+          },
+          "hidden": true
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org6",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.l1-area4",
+            "para": 0,
+            "at": [
+              96,
+              218
+            ],
+            "key": "18h7l5"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 46,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 572.27,
+          "y1": 650.27
+        },
+        {
+          "page": 48,
+          "x0": 296,
+          "x1": 590,
+          "y0": 370.27,
+          "y1": 472.27
+        }
       ]
     }
   },
@@ -113,6 +511,1635 @@
       ],
       "unheld": [
         "ax1.l1-74"
+      ],
+      "seat": "ax1.l1-75",
+      "leader": {
+        "id": "ax1.l1-75-o0"
+      },
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l1-75",
+            "para": 4,
+            "at": [
+              190,
+              217
+            ],
+            "key": "4btes8"
+          },
+          "when": {
+            "in": "ax1.l1-75",
+            "para": 4,
+            "at": [
+              218,
+              242
+            ],
+            "key": "17hjsgm"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.l1-75",
+            "para": 4,
+            "at": [
+              88,
+              122
+            ],
+            "key": "crzmth"
+          },
+          "note": {
+            "in": "ax1.l1-75",
+            "para": 4,
+            "at": [
+              31,
+              61
+            ],
+            "key": "19k7llm"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "rival",
+          "hidden": true,
+          "source": {
+            "in": "ax1.l1-75",
+            "para": 4,
+            "at": [
+              163,
+              293
+            ],
+            "key": "1csudik"
+          }
+        },
+        {
+          "to": "ax1.org1",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.l1-area6",
+            "para": 0,
+            "at": [
+              331,
+              385
+            ],
+            "key": "1ma95i1"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 51,
+          "x0": 26,
+          "x1": 305.99,
+          "y0": 158.27,
+          "y1": 224.27
+        },
+        {
+          "page": 53,
+          "x0": 306,
+          "x1": 590,
+          "y0": 81.27,
+          "y1": 159.27
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org6",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 6",
+    "anchor": {
+      "hash": "1swpxtj"
+    },
+    "pages": [
+      37
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "unheld": [
+        "ax1.l1-area4"
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.org6",
+            "para": 0,
+            "at": [
+              74,
+              98
+            ],
+            "key": "1cymfdh"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.org6",
+            "para": 0,
+            "at": [
+              324,
+              339
+            ],
+            "key": "1buz2ib"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org4",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.org6",
+            "para": 1,
+            "at": [
+              96,
+              218
+            ],
+            "key": "18h7l5"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 45,
+          "x0": 26,
+          "x1": 305.99,
+          "y0": 686.27,
+          "y1": 752.27
+        },
+        {
+          "page": 45,
+          "x0": 306,
+          "x1": 590,
+          "y0": 400.27,
+          "y1": 490.27
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org7",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 7",
+    "anchor": {
+      "hash": "qjme6f"
+    },
+    "pages": [
+      58
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "nameFrom": {
+        "in": "ax1.org7",
+        "at": [
+          0,
+          14
+        ],
+        "key": "1btzqoe"
+      },
+      "ink": "scarlet",
+      "seat": "ax1.l2-15",
+      "holdings": [
+        "ax1.l2-10",
+        "ax1.l2-15"
+      ],
+      "leader": {
+        "id": "ax1.l2-15-o0",
+        "title": {
+          "in": "ax1.l2-15-o0",
+          "at": [
+            16,
+            27
+          ],
+          "key": "1u89q2q"
+        }
+      },
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l2-15",
+            "para": 0,
+            "at": [
+              53,
+              94
+            ],
+            "key": "rl93f4"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "allied",
+          "source": {
+            "in": "ax1.l2-15",
+            "para": 0,
+            "at": [
+              0,
+              94
+            ],
+            "key": "m5duuq"
+          }
+        },
+        {
+          "to": "ax1.org8",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.l2-10",
+            "para": 0,
+            "at": [
+              282,
+              351
+            ],
+            "key": "15wa7vc"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 58,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 244.27,
+          "y1": 322.27
+        },
+        {
+          "page": 58,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 646.27,
+          "y1": 748.27
+        },
+        {
+          "page": 58,
+          "x0": 296,
+          "x1": 590,
+          "y0": 40.27,
+          "y1": 58.27,
+          "continues": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org8",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 8",
+    "anchor": {
+      "hash": "ff6a2y"
+    },
+    "pages": [
+      58
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "nameFrom": {
+        "in": "ax1.org8",
+        "at": [
+          0,
+          17
+        ],
+        "key": "1mt5hh9"
+      },
+      "seat": "ax1.l2-9",
+      "holdings": [
+        "ax1.l2-8",
+        "ax1.l2-9"
+      ],
+      "leader": {
+        "id": "ax1.l2-9-o0",
+        "title": {
+          "in": "ax1.l2-9-o0",
+          "at": [
+            9,
+            20
+          ],
+          "key": "1u89q2q"
+        }
+      },
+      "members": [
+        {
+          "id": "ax1.l2-8-o0",
+          "title": {
+            "in": "ax1.l2-8-o0",
+            "at": [
+              19,
+              33
+            ],
+            "key": "1wyi2om"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.l2-9",
+            "para": 0,
+            "at": [
+              364,
+              402
+            ],
+            "key": "3q6339"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org7",
+          "stance": "rival",
+          "source": {
+            "in": "ax1.l2-9",
+            "para": 0,
+            "at": [
+              41,
+              171
+            ],
+            "key": "mqbw5c"
+          }
+        },
+        {
+          "to": "ax1.org9",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.l2-8",
+            "para": 0,
+            "at": [
+              0,
+              95
+            ],
+            "key": "yh631u"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 56,
+          "x0": 296,
+          "x1": 590,
+          "y0": 238.27,
+          "y1": 388.27
+        },
+        {
+          "page": 58,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 40.27,
+          "y1": 118.27
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org9",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 9",
+    "anchor": {
+      "hash": "17cmub1"
+    },
+    "pages": [
+      61
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "nameFrom": {
+        "in": "ax1.org9",
+        "para": 0,
+        "at": [
+          63,
+          95
+        ],
+        "key": "xylnig"
+      },
+      "seat": "ax1.l2-38",
+      "holdings": [
+        "ax1.l2-21",
+        "ax1.l2-22",
+        "ax1.l2-38",
+        "ax1.l2-39"
+      ],
+      "leader": "ax1.npc11",
+      "members": [
+        "ax1.npc16",
+        {
+          "id": "ax1.l2-22-o1",
+          "count": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              198,
+              308
+            ],
+            "key": "1l5mp3n"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc11",
+            "para": 1,
+            "at": [
+              799,
+              812
+            ],
+            "key": "1vzjraz"
+          },
+          "hidden": true
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org1",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              93,
+              156
+            ],
+            "key": "1m69psv"
+          }
+        },
+        {
+          "to": "ax1.org2",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              93,
+              156
+            ],
+            "key": "1m69psv"
+          }
+        },
+        {
+          "to": "ax1.org3",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              93,
+              156
+            ],
+            "key": "1m69psv"
+          }
+        },
+        {
+          "to": "ax1.org4",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              93,
+              156
+            ],
+            "key": "1m69psv"
+          }
+        },
+        {
+          "to": "ax1.org7",
+          "stance": "friendly",
+          "source": {
+            "in": "ax1.l2-9",
+            "para": 0,
+            "at": [
+              104,
+              171
+            ],
+            "key": "o6s67t"
+          }
+        },
+        {
+          "to": "ax1.org8",
+          "stance": "rival",
+          "source": {
+            "in": "ax1.l2-8",
+            "para": 0,
+            "at": [
+              0,
+              95
+            ],
+            "key": "yh631u"
+          }
+        },
+        {
+          "to": "ax1.org11",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.prose14",
+            "para": 3,
+            "at": [
+              198,
+              308
+            ],
+            "key": "1l5mp3n"
+          }
+        },
+        {
+          "to": "ax1.org10",
+          "stance": "friendly",
+          "hidden": true,
+          "source": {
+            "in": "ax1.l2-39",
+            "para": 3,
+            "at": [
+              152,
+              233
+            ],
+            "key": "1y8weii"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 61,
+          "x0": 26,
+          "x1": 305.99,
+          "y0": 730.27,
+          "y1": 748.27
+        },
+        {
+          "page": 61,
+          "x0": 306,
+          "x1": 590,
+          "y0": 40.27,
+          "y1": 118.27,
+          "continues": true
+        },
+        {
+          "page": 64,
+          "x0": 27,
+          "x1": 39.57,
+          "y0": 166.27,
+          "y1": 175.26
+        },
+        {
+          "page": 64,
+          "x0": 27,
+          "x1": 98.37,
+          "y0": 175.27,
+          "y1": 187.26,
+          "continues": true
+        },
+        {
+          "page": 64,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 187.27,
+          "y1": 199.26,
+          "continues": true
+        },
+        {
+          "page": 64,
+          "x0": 27,
+          "x1": 29,
+          "y0": 199.27,
+          "y1": 211.26,
+          "continues": true
+        },
+        {
+          "page": 64,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 211.27,
+          "y1": 280.27,
+          "continues": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org10",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 10",
+    "anchor": {
+      "hash": "105zz0z"
+    },
+    "pages": [
+      65
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "nameFrom": {
+        "in": "ax1.org10",
+        "para": 0,
+        "at": [
+          52,
+          65
+        ],
+        "key": "14m3ncr"
+      },
+      "members": [
+        {
+          "id": "ax1.npc11",
+          "hidden": true
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.org10",
+            "para": 0,
+            "at": [
+              238,
+              276
+            ],
+            "key": "gtp1rl"
+          },
+          "hidden": true
+        },
+        {
+          "text": {
+            "in": "ax1.org10",
+            "para": 0,
+            "at": [
+              329,
+              390
+            ],
+            "key": "syx4ax"
+          },
+          "hidden": true
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org9",
+          "stance": "neutral",
+          "hidden": true,
+          "source": {
+            "in": "ax1.org10",
+            "para": 0,
+            "at": [
+              411,
+              547
+            ],
+            "key": "127bzzy"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org11",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 11",
+    "anchor": {
+      "hash": "1efmscr"
+    },
+    "pages": [
+      29
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "watch",
+      "nameFrom": {
+        "in": "ax1.prose1",
+        "para": 0,
+        "at": [
+          5,
+          25
+        ],
+        "key": "1f8100s"
+      },
+      "seat": "ax1.fort18",
+      "holdings": [
+        "ax1.fort1",
+        "ax1.fort2-3",
+        "ax1.fort4",
+        "ax1.fort5-8",
+        "ax1.fort9",
+        "ax1.fort10",
+        "ax1.fort12-13",
+        "ax1.fort14",
+        "ax1.fort15-17",
+        "ax1.fort18",
+        "ax1.fort19",
+        "ax1.fort21",
+        "ax1.fort22"
+      ],
+      "leader": {
+        "id": "ax1.npc1",
+        "title": {
+          "in": "ax1.npc1",
+          "at": [
+            0,
+            6
+          ],
+          "key": "1aw5bgl"
+        }
+      },
+      "members": [
+        {
+          "id": "ax1.npc5",
+          "title": {
+            "in": "ax1.npc5",
+            "at": [
+              0,
+              9
+            ],
+            "key": "1wwxxj6"
+          }
+        },
+        {
+          "id": "ax1.npc7",
+          "title": {
+            "in": "ax1.npc7",
+            "at": [
+              0,
+              8
+            ],
+            "key": "vbscar"
+          }
+        },
+        {
+          "id": "ax1.npc8",
+          "title": {
+            "in": "ax1.npc8",
+            "at": [
+              0,
+              13
+            ],
+            "key": "1ng97el"
+          }
+        },
+        {
+          "id": "ax1.npc9",
+          "title": {
+            "in": "ax1.npc9",
+            "at": [
+              0,
+              9
+            ],
+            "key": "fzxddb"
+          }
+        },
+        {
+          "id": "ax1.npc10",
+          "title": {
+            "in": "ax1.npc10",
+            "at": [
+              0,
+              9
+            ],
+            "key": "fzxddb"
+          }
+        }
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.npc1",
+            "para": 0,
+            "at": [
+              497,
+              544
+            ],
+            "key": "1aox7w3"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.prose24",
+            "para": 0,
+            "at": [
+              96,
+              124
+            ],
+            "key": "6t1v7m"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc1",
+            "para": 4,
+            "at": [
+              44,
+              74
+            ],
+            "key": "1rhogp4"
+          },
+          "when": {
+            "in": "ax1.npc1",
+            "para": 4,
+            "at": [
+              0,
+              42
+            ],
+            "key": "1fwj63f"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.prose24",
+            "para": 0,
+            "at": [
+              36,
+              65
+            ],
+            "key": "aqjmzh"
+          },
+          "note": {
+            "in": "ax1.prose24",
+            "para": 0,
+            "at": [
+              223,
+              293
+            ],
+            "key": "1rrhkg5"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.prose24",
+            "para": 3,
+            "at": [
+              145,
+              185
+            ],
+            "key": "3bfljb"
+          },
+          "note": {
+            "in": "ax1.prose24",
+            "para": 3,
+            "at": [
+              189,
+              251
+            ],
+            "key": "wrdgb8"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc8",
+            "para": 2,
+            "at": [
+              70,
+              142
+            ],
+            "key": "10v8oru"
+          },
+          "note": {
+            "in": "ax1.npc8",
+            "para": 2,
+            "at": [
+              143,
+              190
+            ],
+            "key": "8dwt0t"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc8",
+            "para": 2,
+            "at": [
+              305,
+              335
+            ],
+            "key": "u4ao5s"
+          },
+          "note": {
+            "in": "ax1.npc8",
+            "para": 2,
+            "at": [
+              336,
+              380
+            ],
+            "key": "oktl96"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc7",
+            "para": 4,
+            "at": [
+              161,
+              251
+            ],
+            "key": "r0c49l"
+          },
+          "note": {
+            "in": "ax1.npc7",
+            "para": 4,
+            "over": true,
+            "at": [
+              265,
+              396
+            ],
+            "key": "6m2ey4"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.fort22",
+            "para": 2,
+            "at": [
+              46,
+              60
+            ],
+            "key": "10ikas"
+          },
+          "note": {
+            "in": "ax1.fort22",
+            "para": 2,
+            "at": [
+              61,
+              99
+            ],
+            "key": "a5vmtm"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org2",
+          "stance": "hostile",
+          "source": {
+            "in": "ax1.prose24",
+            "para": 3,
+            "at": [
+              0,
+              252
+            ],
+            "key": "1lgnt4a"
+          }
+        },
+        {
+          "to": "ax1.org9",
+          "stance": "hostile",
+          "hidden": true,
+          "source": {
+            "in": "ax1.prose14",
+            "para": 4,
+            "at": [
+              112,
+              184
+            ],
+            "key": "86lg35"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 14,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 340.27,
+          "y1": 418.27
+        },
+        {
+          "page": 10,
+          "x0": 296,
+          "x1": 590,
+          "y0": 565.27,
+          "y1": 643.27
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org12",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 12",
+    "anchor": {
+      "hash": "rdmast"
+    },
+    "pages": [
+      30
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "merchant",
+      "nameFrom": {
+        "in": "ax1.prose24",
+        "para": 1,
+        "at": [
+          4,
+          18
+        ],
+        "key": "wxquqw"
+      },
+      "seat": "ax1.fort25",
+      "leader": {
+        "id": "ax1.npc6",
+        "title": {
+          "in": "ax1.npc6",
+          "at": [
+            0,
+            20
+          ],
+          "key": "17we00m"
+        }
+      },
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.prose24",
+            "para": 1,
+            "at": [
+              43,
+              80
+            ],
+            "key": "1rilfg2"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 0,
+            "at": [
+              758,
+              785
+            ],
+            "key": "2ll87d"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              1084,
+              1134
+            ],
+            "key": "3g7m93"
+          },
+          "when": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              1033,
+              1069
+            ],
+            "key": "55i71s"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              189,
+              230
+            ],
+            "key": "12milio"
+          },
+          "note": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              231,
+              332
+            ],
+            "key": "19jfs3j"
+          },
+          "percent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              300,
+              303
+            ],
+            "key": "7qvd50"
+          },
+          "friendPercent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              783,
+              785
+            ],
+            "key": "ezvv42"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              334,
+              370
+            ],
+            "key": "1wun918"
+          },
+          "note": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              372,
+              408
+            ],
+            "key": "dkj2d4"
+          },
+          "percent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              395,
+              402
+            ],
+            "key": "1xl0xkb"
+          },
+          "friendPercent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              783,
+              785
+            ],
+            "key": "ezvv42"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              414,
+              462
+            ],
+            "key": "8l6xk2"
+          },
+          "note": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              295,
+              307
+            ],
+            "key": "1vr1v6a"
+          },
+          "percent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              300,
+              303
+            ],
+            "key": "7qvd50"
+          },
+          "friendPercent": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              783,
+              785
+            ],
+            "key": "ezvv42"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 1,
+            "at": [
+              303,
+              357
+            ],
+            "key": "13k3zv6"
+          },
+          "note": {
+            "in": "ax1.npc6",
+            "para": 1,
+            "at": [
+              362,
+              413
+            ],
+            "key": "yhmhw4"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              860,
+              897
+            ],
+            "key": "dwpc3t"
+          },
+          "note": {
+            "in": "ax1.npc6",
+            "para": 2,
+            "at": [
+              812,
+              834
+            ],
+            "key": "174886r"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org11",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.npc6",
+            "para": 0,
+            "at": [
+              219,
+              362
+            ],
+            "key": "d6rrb4"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 30,
+          "x0": 296,
+          "x1": 590,
+          "y0": 650.27,
+          "y1": 740.27
+        },
+        {
+          "page": 31,
+          "x0": 26,
+          "x1": 305.99,
+          "y0": 40.27,
+          "y1": 238.27
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org13",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 13",
+    "anchor": {
+      "hash": "1vcd5yk"
+    },
+    "pages": [
+      12
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "temple",
+      "nameFrom": {
+        "in": "ax1.org13",
+        "at": [
+          0,
+          12
+        ],
+        "key": "1qawn72"
+      },
+      "ink": "white",
+      "seat": "ax1.fort11",
+      "holdings": [
+        "ax1.fort11"
+      ],
+      "leader": {
+        "id": "ax1.npc3",
+        "title": {
+          "in": "ax1.npc3",
+          "at": [
+            0,
+            9
+          ],
+          "key": "39f0rv"
+        }
+      },
+      "members": [
+        "ax1.fort11b-o0"
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.npc3",
+            "para": 0,
+            "at": [
+              75,
+              129
+            ],
+            "key": "mzeiur"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc3",
+            "para": 5,
+            "at": [
+              43,
+              86
+            ],
+            "key": "h80aup"
+          },
+          "when": {
+            "in": "ax1.npc3",
+            "para": 5,
+            "at": [
+              0,
+              41
+            ],
+            "key": "84ygqf"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.prose24",
+            "para": 4,
+            "at": [
+              44,
+              89
+            ],
+            "key": "2xijz5"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.fort11b",
+            "para": 1,
+            "at": [
+              136,
+              178
+            ],
+            "key": "1em8lfa"
+          },
+          "note": {
+            "in": "ax1.fort11b",
+            "para": 1,
+            "at": [
+              179,
+              267
+            ],
+            "key": "xl43t1"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc3",
+            "para": 4,
+            "at": [
+              263,
+              279
+            ],
+            "key": "17gl1j2"
+          },
+          "note": {
+            "in": "ax1.npc3",
+            "para": 4,
+            "at": [
+              188,
+              244
+            ],
+            "key": "4vi36l"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc3",
+            "para": 3,
+            "at": [
+              148,
+              188
+            ],
+            "key": "pglj39"
+          },
+          "note": {
+            "in": "ax1.npc3",
+            "para": 4,
+            "at": [
+              32,
+              55
+            ],
+            "key": "1oi3ed6"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org11",
+          "stance": "friendly",
+          "source": {
+            "in": "ax1.npc3",
+            "para": 0,
+            "at": [
+              0,
+              129
+            ],
+            "key": "1vmef5u"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 12,
+          "x0": 296,
+          "x1": 590,
+          "y0": 561.27,
+          "y1": 627.27
+        },
+        {
+          "page": 29,
+          "x0": 306,
+          "x1": 590,
+          "y0": 719.02,
+          "y1": 749.02
+        },
+        {
+          "page": 30,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 40.27,
+          "y1": 106.27,
+          "continues": true
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax1.org14",
+    "kind": "kind.organisation",
+    "book": "ax1",
+    "name": "Organisation 14",
+    "anchor": {
+      "hash": "1hhy6vo"
+    },
+    "pages": [
+      22
+    ],
+    "meta": {
+      "group": "Organisations"
+    },
+    "organisation": {
+      "kind": "other",
+      "nameFrom": {
+        "in": "ax1.org14",
+        "at": [
+          0,
+          9
+        ],
+        "key": "1jympxh"
+      },
+      "seat": "ax1.fort20",
+      "holdings": [
+        "ax1.fort20"
+      ],
+      "leader": "ax1.npc4",
+      "members": [
+        "ax1.fort20c-o0"
+      ],
+      "aims": [
+        {
+          "text": {
+            "in": "ax1.npc4",
+            "para": 3,
+            "at": [
+              314,
+              342
+            ],
+            "key": "mb6hi7"
+          },
+          "when": {
+            "in": "ax1.npc4",
+            "para": 3,
+            "at": [
+              287,
+              312
+            ],
+            "key": "17s7l2r"
+          },
+          "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax1.npc4",
+            "para": 4,
+            "at": [
+              191,
+              231
+            ],
+            "key": "1mebe7b"
+          },
+          "note": {
+            "in": "ax1.npc4",
+            "para": 4,
+            "at": [
+              118,
+              166
+            ],
+            "key": "fr3m56"
+          }
+        },
+        {
+          "text": {
+            "in": "ax1.npc4",
+            "para": 4,
+            "at": [
+              399,
+              415
+            ],
+            "key": "17gl1j2"
+          },
+          "note": {
+            "in": "ax1.npc4",
+            "para": 4,
+            "at": [
+              324,
+              380
+            ],
+            "key": "4vi36l"
+          }
+        }
+      ],
+      "relations": [
+        {
+          "to": "ax1.org11",
+          "stance": "neutral",
+          "source": {
+            "in": "ax1.fort20",
+            "para": 0,
+            "at": [
+              79,
+              186
+            ],
+            "key": "12klimp"
+          }
+        }
+      ]
+    },
+    "assists": {
+      "descAppend": [
+        {
+          "page": 22,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 616.27,
+          "y1": 718.27
+        },
+        {
+          "page": 30,
+          "x0": 16,
+          "x1": 295.99,
+          "y0": 614.27,
+          "y1": 704.27
+        }
       ]
     }
   }

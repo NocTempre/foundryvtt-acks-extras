@@ -29,6 +29,7 @@ import { signatureKept } from "../../magic/signature.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { listGate } from "../../magic/cast-plan.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { formulaList } from "../../magic/formula-list.mjs";
 import { isSummonSpell } from "../../magic/summon-spell.mjs";
 import { spellEffectOf } from "../../magic/spell-effect.mjs";
 import { declarationShown, fightPhrase } from "../../magic/declared-fight.mjs";
@@ -373,6 +374,7 @@ export function buildMagicTab(actor) {
     })),
     other: stands.other.map((l) => ({ n: l.level, rows: l.spells.map((entry) => rowOf(entry)) })),
     hasSpells: spells.length > 0,
+    formulas: formulaList(actor),
     signature,
     pools: pools.length,
     editable: actor.isOwner,

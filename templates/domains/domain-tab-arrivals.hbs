@@ -1,0 +1,30 @@
+{{!-- What is on its way to the domain. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.arrivals.active}} active{{/if}}" data-group="primary" data-tab="arrivals">
+  <div class="acks-extras-domain-sheet__block">
+    <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.land.arrival.hint"}}</p>
+    {{#if land.arrivals.length}}
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr><th>{{localize "ACKS-DOMAINS.land.arrival.from"}}</th><th>{{localize "ACKS-DOMAINS.field.label"}}</th><th>{{localize "ACKS-DOMAINS.land.arrival.what"}}</th><th>{{localize "ACKS-LIB.unit.gp"}}</th><th>{{localize "ACKS-DOMAINS.land.arrival.due"}}</th><th></th></tr>
+      </thead>
+      <tbody>
+        {{#each land.arrivals}}
+        <tr>
+          <td><input type="hidden" name="system.arrivals.{{index}}.id" value="{{id}}"><input type="text" name="system.arrivals.{{index}}.from" value="{{from}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.land.arrival.from'}}"></td>
+          <td><input type="text" name="system.arrivals.{{index}}.label" value="{{label}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.field.label'}}"></td>
+          <td><select name="system.arrivals.{{index}}.kind" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.land.arrival.what'}}">{{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td><input type="number" name="system.arrivals.{{index}}.gp" min="0" step="any" value="{{gp}}" {{@root.lock}} aria-label="{{localize 'ACKS-LIB.unit.gp'}}"></td>
+          <td>{{when}}</td>
+          <td class="row-actions">{{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="arrivals" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    {{#if canEdit}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="arrivals"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addRow"}}</button>
+    </div>
+    {{/if}}
+  </div>
+</div>

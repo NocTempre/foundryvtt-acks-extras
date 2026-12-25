@@ -15,7 +15,7 @@ const lot = (cardId, over = {}) => ({ cardId, name: `Lot ${cardId}`, kind: "item
 const coin = (cardId, count, cpEach) => lot(cardId, { kind: "coin", coin: { denom: `d${cpEach}`, count, cpEach }, worth: { cp: count * cpEach, source: "stated" } });
 const item = (cardId, cp, source = "stated", over = {}) => lot(cardId, { worth: { cp, source }, ...over });
 const claim = (holderId, name = "Someone") => ({ holderId, claimedBy: { actorUuid: `Actor.${holderId ?? "x"}`, actorName: name, placeUuid: null, placeName: "" } });
-const pot = (lots, over = {}) => ({ potId: "pot-1", name: "A pot", partyId: PARTY, mayDivide: true, faceDown: 0, lots, ...over });
+const pot = (lots, over = {}) => ({ potId: "pot-1", uuid: "Cards.pot-1", name: "A pot", partyId: PARTY, mayDivide: true, faceDown: 0, lots, ...over });
 const GM = { isGM: true, gmConnected: true };
 const PLAYER = { isGM: false, gmConnected: true };
 const view = (over) => buildTreasureView({ formationId: PARTY, seat: GM, ...over });
@@ -171,7 +171,7 @@ const row = (v, id) => v.members.find((m) => m.id === id);
   // Only the party's own pot is offered.
   const other = pot(lots, { potId: "pot-2", partyId: "party-2", name: "Other" });
   const both = view({ members, pots: [other, pot(lots)] });
-  eq(both.pots, [{ id: "pot-1", name: "A pot", selected: true }], "another party's pot is not offered, and the party's is preselected");
+  eq(both.pots, [{ id: "pot-1", uuid: "Cards.pot-1", name: "A pot", selected: true }], "another party's pot is not offered, and the party's is preselected");
   eq(view({ members, pots: [other] }).hasPots, false, "a world whose only pot is another party's has none");
   eq(view({ members, pots: [pot(lots, { potId: "pot-3" }), pot(lots)], draft: { potId: "pot-3" } }).pot.id, "pot-3", "a chosen pot stands");
   ok(view({ members, pots: [pot(lots, { faceDown: 2 })] }).undivided.some((u) => u.code === "faceDown"), "face-down cards are counted as a number");

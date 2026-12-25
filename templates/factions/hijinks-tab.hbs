@@ -1,32 +1,9 @@
-{{!-- The Hijinks tab: the syndicate and its limits, each hijink from order to lying low, and who waits for trial. Its fields carry data-syndicate, which hijinks-board.mjs writes. --}}
-<details class="section" open>
-  <summary>{{localize "ACKS-FACTIONS.hijinks.base"}}</summary>
-  {{#if hijinks.blank}}<p class="acks-extras-faction-hint">{{hijinks.blank}}</p>{{/if}}
-  <div class="syndicate-fields">
-    <label data-tooltip-text="{{hijinks.tip.marketClass}}"><span>{{localize "ACKS-FACTIONS.hijinks.field.marketClass"}}</span>
-      <select data-syndicate="base.marketClass" {{hijinks.lock}}>
-        {{#each hijinks.classOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.hideoutGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.hideoutGp"}}</span>
-      <input type="number" data-syndicate="base.hideoutGp" min="0" step="any" value="{{hijinks.base.hideoutGp}}" {{hijinks.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.treasuryGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.treasuryGp"}}</span>
-      <input type="number" data-syndicate="base.treasuryGp" step="any" value="{{hijinks.base.treasuryGp}}" {{hijinks.lock}}>
-    </label>
-    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.members"><span>{{localize "ACKS-FACTIONS.hijinks.field.members"}}</span> <strong>{{hijinks.members}}</strong></p>
-    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.level"><span>{{localize "ACKS-FACTIONS.hijinks.field.level"}}</span> <strong>{{hijinks.level}}</strong></p>
-  </div>
-  {{#if editable}}
-  <div class="faction-control-pick">
-    <button type="button" class="acks-btn acks-btn--secondary" data-action="syndicateTribute" data-tooltip="ACKS-FACTIONS.hijinks.tip.tribute"><i class="fas fa-coins" inert></i> {{localize "ACKS-FACTIONS.hijinks.tribute"}}</button>
-    <span class="acks-extras-faction-hint">{{hijinks.tribute}}</span>
-  </div>
-  {{/if}}
-</details>
-
+{{!-- A syndicate's three tabs: each hijink from order to lying low, who waits for trial, and the syndicate itself with its limits. Its fields carry data-syndicate, which hijinks-board.mjs writes. --}}
+<section class="tab faction-tab {{tabs.hijinks.cssClass}}" data-group="primary" data-tab="hijinks">
 <details class="section" open>
   <summary>{{localize "ACKS-FACTIONS.hijinks.list"}} ({{hijinks.rows.length}})</summary>
+  {{#if hijinks.blank}}<p class="acks-extras-faction-hint">{{hijinks.blank}}</p>{{/if}}
+  <div class="syndicate-cards">
   {{#each hijinks.rows}}
   <article class="syndicate-hijink" data-id="{{id}}" aria-label="{{name}}">
     <header>
@@ -106,6 +83,7 @@
   {{else}}
   <p class="acks-empty">{{localize "ACKS-FACTIONS.hijinks.none"}}</p>
   {{/each}}
+  </div>
   {{#if editable}}
   <div class="faction-control-pick">
     <label>{{localize "ACKS-FACTIONS.hijinks.order"}}
@@ -115,9 +93,11 @@
   </div>
   {{/if}}
 </details>
-
+</section>
+<section class="tab faction-tab {{tabs.trials.cssClass}}" data-group="primary" data-tab="trials">
 <details class="section" open>
   <summary>{{localize "ACKS-FACTIONS.hijinks.trial.list"}} ({{hijinks.arrests.length}})</summary>
+  <div class="syndicate-cards">
   {{#each hijinks.arrests}}
   <article class="syndicate-hijink" data-arrest="{{id}}" aria-label="{{name}}">
     <header>
@@ -163,9 +143,37 @@
   {{else}}
   <p class="acks-empty">{{localize "ACKS-FACTIONS.hijinks.trial.none"}}</p>
   {{/each}}
+  </div>
 </details>
-
-<details class="section">
+</section>
+<section class="tab faction-tab {{tabs.syndicate.cssClass}}" data-group="primary" data-tab="syndicate">
+<div class="faction-columns">
+<details class="section" open>
+  <summary>{{localize "ACKS-FACTIONS.hijinks.base"}}</summary>
+  {{#if hijinks.blank}}<p class="acks-extras-faction-hint">{{hijinks.blank}}</p>{{/if}}
+  <div class="syndicate-fields">
+    <label data-tooltip-text="{{hijinks.tip.marketClass}}"><span>{{localize "ACKS-FACTIONS.hijinks.field.marketClass"}}</span>
+      <select data-syndicate="base.marketClass" {{hijinks.lock}}>
+        {{#each hijinks.classOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.hideoutGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.hideoutGp"}}</span>
+      <input type="number" data-syndicate="base.hideoutGp" min="0" step="any" value="{{hijinks.base.hideoutGp}}" {{hijinks.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.hijinks.tip.treasuryGp"><span>{{localize "ACKS-FACTIONS.hijinks.field.treasuryGp"}}</span>
+      <input type="number" data-syndicate="base.treasuryGp" step="any" value="{{hijinks.base.treasuryGp}}" {{hijinks.lock}}>
+    </label>
+    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.members"><span>{{localize "ACKS-FACTIONS.hijinks.field.members"}}</span> <strong>{{hijinks.members}}</strong></p>
+    <p data-tooltip="ACKS-FACTIONS.hijinks.tip.level"><span>{{localize "ACKS-FACTIONS.hijinks.field.level"}}</span> <strong>{{hijinks.level}}</strong></p>
+  </div>
+  {{#if editable}}
+  <div class="faction-control-pick">
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="syndicateTribute" data-tooltip="ACKS-FACTIONS.hijinks.tip.tribute"><i class="fas fa-coins" inert></i> {{localize "ACKS-FACTIONS.hijinks.tribute"}}</button>
+    <span class="acks-extras-faction-hint">{{hijinks.tribute}}</span>
+  </div>
+  {{/if}}
+</details>
+<details class="section" open>
   <summary>{{localize "ACKS-FACTIONS.hijinks.takeover.title"}}</summary>
   <div class="syndicate-fields">
     <label data-tooltip="ACKS-FACTIONS.hijinks.tip.formerLevel"><span>{{localize "ACKS-FACTIONS.hijinks.field.formerLevel"}}</span>
@@ -184,3 +192,5 @@
   </div>
   {{/if}}
 </details>
+</div>
+</section>

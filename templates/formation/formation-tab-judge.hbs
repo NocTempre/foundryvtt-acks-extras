@@ -1,11 +1,6 @@
-{{!-- The Judge's tab, a GM seat's only part: the sheet never configures it for
+{{!-- The Judge's tools, a GM seat's only part: the sheet never configures it for
       a player, so nothing in it reaches a player's DOM. The head reads the
-      episode's state. On a journey: Where they are (the true hex and the
-      believed one, drawn, and Shift the truth), The episode (the lost
-      episode's controls), What the party is shown (with a player's seat
-      previewed), Navigation, quietly (when the throw is owed, and the throws
-      made), and The Judge's hand (the Judge's word on the country over the
-      map's). In every mode, Disease (expose the party to one), Other adventurers (make a party of NPCs met) and Ruler: the Judge's word on the scene's measurement. --}}
+      episode's state. In every mode: Disease (expose the party to one), Other adventurers (make a party of NPCs met) and Ruler, the Judge's word on the scene's measurement. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.judge.active}} active{{/if}}" data-group="primary" data-tab="judge">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -19,196 +14,19 @@
     <p class="acks-extras-party-sheet__head-state{{#if frame.heads.judge.open}} is-open{{/if}}">{{frame.heads.judge.state}}</p>
   </header>
 
-  {{#if travel.isJourney}}
-  {{! The truth (the shadow's hex while an episode keeps one, else the party
-      token's) beside the belief (the party token's). The believed plate is
-      dashed and gold while the two differ, and the compass names the way from
-      the belief to the truth. Shift the truth moves the shadow one hex and
-      leaves the belief standing; its middle cell rolls the face blind. }}
-  <section class="acks-extras-party-sheet__section" data-section="where">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.where"}}</h2>
-    {{#with travel.judge.where as |where|}}
-    <div class="acks-extras-where">
-      <div class="acks-extras-where__plate">
-        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" where.truth}}
-        <p class="acks-extras-where__caption">{{localize "ACKS-FORMATION.where.true"}}</p>
-      </div>
-      <div class="acks-extras-where__plate">
-        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" where.belief}}
-        <p class="acks-extras-where__caption{{#if where.differ}} is-differ{{/if}}">{{localize "ACKS-FORMATION.where.believed"}}</p>
-      </div>
-      <div class="acks-extras-where__side">
-        {{#if where.compass}}
-        <p class="acks-extras-where__compass"><i class="fa-solid fa-compass" inert></i> {{localize "ACKS-FORMATION.where.compassBadge" dir=where.compass.label}}</p>
-        {{else}}
-        <p class="hint">{{localize "ACKS-FORMATION.where.same"}}</p>
-        {{/if}}
-        {{#if where.pad}}
-        <p class="acks-extras-where__shift">{{localize "ACKS-FORMATION.where.shift"}}</p>
-        <div class="acks-extras-where__pad" role="group" aria-label="{{localize 'ACKS-FORMATION.where.shift'}}">
-          {{#each where.pad}}
-          {{#if empty}}
-          <span class="acks-extras-where__cell is-empty" inert></span>
-          {{else}}
-          <button type="button" class="acks-extras-where__cell{{#if roll}} is-roll{{/if}}" data-action="shiftTruth" data-direction="{{direction}}"
-                  aria-label="{{label}}" data-tooltip="{{label}}">{{#if roll}}<i class="fa-solid fa-dice" inert></i>{{else}}{{short}}{{/if}}</button>
-          {{/if}}
-          {{/each}}
-        </div>
-        {{/if}}
-      </div>
-    </div>
-    {{/with}}
-  </section>
-
-  <section class="acks-extras-party-sheet__section" data-section="episode">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.episode"}}</h2>
-    <div class="acks-extras-formation-lost">
-      {{#if travel.lost.active}}
-        <p class="acks-extras-formation-lost-astray">
-          <span data-tooltip="ACKS-FORMATION.tip.lost">{{localize "ACKS-FORMATION.lost.astraySince" days=travel.lost.days hexes=travel.lost.fakedHexes}}</span>
-        </p>
-      {{else if travel.lost.aware}}
-        <p class="acks-extras-formation-lost-astray">
-          <span data-tooltip="ACKS-FORMATION.tip.lost">{{localize "ACKS-FORMATION.lost.awareSince" days=travel.lost.days}}</span>
-        </p>
-      {{else if travel.lost.leftover}}
-        <p class="hint">{{localize "ACKS-FORMATION.lost.leftover"}}</p>
-      {{/if}}
-      {{#if travel.lost.open}}{{#if travel.lost.judgeNote}}<p class="hint">{{travel.lost.judgeNote}}</p>{{/if}}{{/if}}
-      <div class="acks-extras-formation-lost-actions">
-      {{#if travel.lost.active}}
-        <button type="button" data-action="lostDiscover"
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.discoverHint'}}">
-          <i class="fa-solid fa-eye"></i> {{localize "ACKS-FORMATION.lost.discover"}}
-        </button>
-      {{/if}}
-      {{#if travel.lost.open}}
-        <button type="button" data-action="lostReanchor"
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.reanchorHint'}}">
-          <i class="fa-solid fa-map-pin"></i> {{localize "ACKS-FORMATION.lost.reanchor"}}
-        </button>
-        <button type="button" data-action="lostEnd"
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.endHint'}}">
-          <i class="fa-solid fa-person-walking-arrow-loop-left"></i> {{localize "ACKS-FORMATION.lost.end"}}
-        </button>
-      {{else if travel.lost.leftover}}
-        <button type="button" data-action="lostReanchor"
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.leftoverMoveHint'}}">
-          <i class="fa-solid fa-map-pin"></i> {{localize "ACKS-FORMATION.lost.leftoverMove"}}
-        </button>
-        <button type="button" data-action="lostEnd"
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.leftoverClearHint'}}">
-          <i class="fa-solid fa-eraser"></i> {{localize "ACKS-FORMATION.lost.leftoverClear"}}
-        </button>
-      {{else}}
-        <button type="button" data-action="lostBegin" {{#unless travel.lost.hasHex}}disabled{{/unless}}
-                data-tooltip="{{localize 'ACKS-FORMATION.lost.beginHint'}}">
-          <i class="fa-solid fa-compass-drafting"></i> {{localize "ACKS-FORMATION.lost.begin"}}
-        </button>
-      {{/if}}
-      </div>
-      <div class="acks-extras-formation-travel-lostrow">
-        <input type="text" name="travel.lostNote" value="{{travel.lost.judgeNote}}"
-               aria-label="{{localize 'ACKS-FORMATION.travel.lostNote'}}"
-               placeholder="{{localize 'ACKS-FORMATION.travel.lostNotePlaceholder'}}">
-      </div>
-    </div>
-  </section>
-
-  {{! What a player's seat is shown of the hex the party believes it stands in:
-      the hex as the map reads it, or nothing. The preview is a player's own
-      rendering of the plate and the country, from the same view. }}
-  <section class="acks-extras-party-sheet__section" data-section="shown">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.shown"}}</h2>
-    <div class="acks-extras-shown">
-      <div class="acks-extras-shown__tiles" role="radiogroup" aria-label="{{localize 'ACKS-FORMATION.frame.section.shown'}}">
-        {{#each travel.judge.shown}}
-        <label class="acks-extras-shown__tile{{#if checked}} is-checked{{/if}}">
-          <input type="radio" name="travel.shown" value="{{value}}" {{#if checked}}checked{{/if}}>
-          <span class="acks-extras-shown__label">{{label}}</span>
-          <span class="acks-extras-shown__hint">{{hint}}</span>
-        </label>
-        {{/each}}
-      </div>
-      {{#with travel.judge.preview as |preview|}}
-      <div class="acks-extras-shown__preview">
-        <p class="acks-extras-shown__caption">{{localize "ACKS-FORMATION.shown.preview"}}</p>
-        {{> "modules/acks-extras/templates/formation/formation-plate.hbs" preview.plate}}
-        {{#with preview.country}}{{> "modules/acks-extras/templates/formation/formation-country.hbs"}}{{/with}}
-      </div>
-      {{/with}}
-    </div>
-  </section>
-
-  {{! When the day's navigation throw is owed, Throw now for the Judge's own
-      throw (it counts as the day's), and the throws made, newest first. }}
-  <section class="acks-extras-party-sheet__section" data-section="navigation">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.navigation"}}</h2>
-    {{#with travel.judge.navigation as |nav|}}
-    <div class="acks-extras-navigation">
-      <div class="acks-extras-navigation__owed">
-        <p class="acks-extras-navigation__line" data-state="{{nav.state}}">{{nav.line}}</p>
-        <button type="button" class="acks-btn--roll" data-action="navigationThrowNow" {{#unless nav.canThrow}}disabled{{/unless}}
-                data-tooltip="{{localize 'ACKS-FORMATION.navigation.throwNowHint'}}">
-          <i class="fa-solid fa-compass" inert></i> {{localize "ACKS-FORMATION.navigation.throwNow"}}
-        </button>
-      </div>
-      {{#if nav.history.length}}
-      <ol class="acks-extras-navigation__history">
-        {{#each nav.history}}
-        <li class="acks-extras-navigation__row{{#if strayed}} is-strayed{{/if}}">
-          <span class="acks-extras-navigation__day acks-nums">{{localize "ACKS-FORMATION.navigation.day" day=day}}</span>
-          <span class="acks-extras-navigation__hex acks-nums">{{hex}}</span>
-          {{#if figures}}<span class="acks-extras-navigation__figures acks-nums">{{figures}}</span>{{/if}}
-          <span class="acks-extras-navigation__verdict">{{verdict}}</span>
-          <span class="acks-extras-navigation__by">{{by}}</span>
-        </li>
-        {{/each}}
-      </ol>
-      {{else}}
-      <p class="hint">{{localize "ACKS-FORMATION.navigation.none"}}</p>
-      {{/if}}
-    </div>
-    {{/with}}
-  </section>
-
-  {{! One select per country key: blank leaves the map's reading standing. }}
-  <section class="acks-extras-party-sheet__section" data-section="hand">
-    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.hand"}}</h2>
-    <div class="acks-extras-country-hand">
-      {{#each countryOverrides}}
-      <div class="acks-extras-country-hand-row" data-key="{{key}}">
-        <label>{{label}}
-          <select name="{{name}}">
-            <option value="" {{#unless set}}selected{{/unless}}>{{localize "ACKS-FORMATION.country.hand.none"}}</option>
-            {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-            {{#each groups}}
-            <optgroup label="{{label}}">
-              {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-            </optgroup>
-            {{/each}}
-          </select>
-        </label>
-        {{#if set}}
-        <button type="button" class="acks-extras-country-clear" data-action="clearOverride" data-key="{{key}}"
-                aria-label="{{localize 'ACKS-FORMATION.country.chip.clear'}}"
-                data-tooltip="{{localize 'ACKS-FORMATION.country.chip.clear'}}"><i class="fa-solid fa-xmark" inert></i></button>
-        {{/if}}
-        <span class="acks-extras-country-hand-map">{{#if hasMap}}{{localize "ACKS-FORMATION.country.hand.mapReads" value=mapLabel}}{{else}}{{localize "ACKS-FORMATION.country.hand.mapSilent"}}{{/if}}</span>
-      </div>
-      {{/each}}
-    </div>
-  </section>
-  {{else}}
+  {{#unless travel.isJourney}}
   <p class="hint">{{localize "ACKS-FORMATION.frame.judge.offJourney"}}</p>
-  {{/if}}
+  {{/unless}}
 
+  <div class="acks-extras-judge-tools">
   <section class="acks-extras-party-sheet__section" data-section="disease">
     <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.disease.title"}}</h2>
     <div class="acks-extras-sightings__bar">
       <button type="button" class="acks-btn--roll" data-action="exposeDisease" data-tooltip="{{localize 'ACKS-FORMATION.disease.pressTip'}}">
         <i class="fa-solid fa-mosquito acks-extras-gi--rat" inert></i> {{localize "ACKS-FORMATION.disease.press"}}
+      </button>
+      <button type="button" class="acks-btn acks-btn--secondary" data-action="openSludge" data-tooltip="ACKS-FORMATION.sludge.openTip">
+        <i class="fa-solid fa-droplet" inert></i> {{localize "ACKS-FORMATION.sludge.name"}}
       </button>
     </div>
   </section>
@@ -238,5 +56,6 @@
     {{#if m.note}}<p class="hint">{{m.note}}</p>{{/if}}
   </section>
   {{/with}}
+  </div>
   {{/if}}
 </div>

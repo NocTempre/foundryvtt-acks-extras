@@ -11,13 +11,17 @@ import { openBook } from "../../scripts/importer/extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { BOOKS } from "../../scripts/importer/books.mjs";
 import { locatePageNumber, extractionLocates } from "../../scripts/importer/table-press.mjs";
-import { FILES, booksMissing } from "./reference-lib.mjs";
+import { COMMUNITY_FILES, FILES, booksMissing } from "./reference-lib.mjs";
 
 const bookless = booksMissing("test-extraction-pages");
 
+/** @type {Record<string, string>} */
+const files = { ...COMMUNITY_FILES, ...FILES };
+const away = new Set(Object.keys(COMMUNITY_FILES).filter((book) => booksMissing("test-extraction-pages, a community title", [book])));
+
 const docs = {};
 /** @type {(book: string) => Promise<{numPages: number}>} */
-const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(FILES[book]))).doc);
+const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(files[book]))).doc);
 
 let pass = 0;
 const failures = [];
@@ -61,8 +65,8 @@ for (const [docId, docRec] of Object.entries(TABLE_EXTRACTIONS)) {
       check(`${name}: has a locate`, locates);
       const short = BOOKS[args.book]?.short ?? args.book;
       check(`${name}: ${docId} source.pages names ${short} ${printedPage}`, Boolean(cited?.[short]?.has(printedPage)));
-      check(`${name}: reads a book with a reference file`, Boolean(FILES[args.book]));
-      if (bookless || !locates || !FILES[args.book]) continue;
+      check(`${name}: reads a book with a reference file`, Boolean(files[args.book]));
+      if (bookless || !locates || !files[args.book] || away.has(args.book)) continue;
       const doc = await open(args.book);
       const page = await locatePageNumber(doc, args);
       check(`${name}: located`, page != null);

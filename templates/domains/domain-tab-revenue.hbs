@@ -1,0 +1,4 @@
+{{!-- The month's revenue: its lines, the tribute the vassals pay, and the total over what is set. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.revenue.active}} active{{/if}}" data-group="primary" data-tab="revenue">
+  {{> "modules/acks-extras/templates/domains/domain-lines.hbs" lines=ledger.revenue others=ledger.otherRevenue othersArray="otherRevenue" lock=lock canEdit=canEdit revenue=true}}
+</div>

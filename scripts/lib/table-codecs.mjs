@@ -890,16 +890,32 @@ function stampResult(columns, r, i) {
 /* ------------------------- reading: documents to table JSON ------------------------- */
 
 /**
+ * Whether a table's columns are still the set its import wrote, by the digest on its stamp.
+ * @param {{flags?: unknown} | null | undefined} doc
+ * @returns {boolean}
+ */
+function columnsAsImported(doc) {
+  const stamp = ownFlags(doc)["cookbook"];
+  return isRecord(stamp) && columnsDigest(columnsOf(doc)) === stamp["sum"];
+}
+
+/**
  * A reader for `fromDocs`. `cell(doc, result, key)` reads one typed value
  * through the document's OWN columns: null where the column is gone, or the
  * value does not fit it. A null read for those two reasons is recorded in
  * `unread` (`Map` of `"<name>|<key>"` to `{name, key}`), so the caller can
- * say so once. `text(result)` is the result's words, `range(result)` its band.
+ * say so once; a column an import from before it never wrote is not. `text(result)` is the result's words, `range(result)` its band.
  * @returns {Reader}
  */
 export function makeReader() {
   /** @type {Map<string, {name: string, key: string}>} */
   const unread = new Map();
+  /** @type {Map<unknown, boolean>} */
+  const asImported = new Map();
+  const untouched = (/** @type {{flags?: unknown} | null | undefined} */ doc) => {
+    if (!asImported.has(doc)) asImported.set(doc, columnsAsImported(doc));
+    return asImported.get(doc);
+  };
   return {
     unread,
     text: (result) => htmlText(result?.description),
@@ -909,7 +925,7 @@ export function makeReader() {
       const value = rowOf(result)[key];
       const note = () => unread.set(`${doc?.name ?? ""}|${key}`, { name: doc?.name ?? "", key });
       if (!column) {
-        note();
+        if (!untouched(doc)) note();
         return null;
       }
       if (isBlank(value)) return null;
@@ -957,9 +973,7 @@ function editedOf(codec, table, docs) {
   const out = { columns: false, parts: [], added: false };
   for (const { subKey, doc } of docs) {
     const own = columnsOf(doc);
-    const have = columnsDigest(own);
-    const stamp = ownFlags(doc)["cookbook"];
-    if (have !== want && !(isRecord(stamp) && have === stamp["sum"])) out.columns = true;
+    if (columnsDigest(own) !== want && !columnsAsImported(doc)) out.columns = true;
     const rows = (doc.results ?? []).filter((result) => rowEdited(result, columns, later, own));
     if (subKey !== null) {
       if (rows.length) out.parts.push(subKey);

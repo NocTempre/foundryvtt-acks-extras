@@ -26,7 +26,7 @@ import { MODULE_ID } from "./constants.mjs";
  *    the figures the page gave, the printed name and who printed it, and the
  *    assembled Adventure's own record.
  *  - `relations` ids of the documents this one points at.
- *  - `scene`     a scene's own part keys (a zone, a link, a light and its ordinal).
+ *  - `scene`     a scene's own part keys (a zone, its sludge, a link, a light and its ordinal).
  *  - `row`       `part`, the key a table row carries: its engine key or ordinal.
  *  - `retiring`  keys written today that are folded into another or deleted; the
  *    gate holds each to the baseline of sites that still write it, so the list
@@ -37,7 +37,7 @@ export const STAMP_KEYS = Object.freeze({
   optional: Object.freeze(["merged", "edition", "url"]),
   record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash"]),
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
-  scene: Object.freeze(["zone", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
+  scene: Object.freeze(["zone", "sludge", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
   row: Object.freeze(["part", "added"]),
   retiring: Object.freeze([]),
 });

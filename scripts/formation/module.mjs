@@ -20,6 +20,7 @@ import {
 } from "./constants.mjs";
 import { countFight, countLeaver, countToken } from "./foes.mjs";
 import { onCombatEnd, onCombatRoundChange, onPartyCombatantCreated } from "./combat-bridge.mjs";
+import { CON_LOST_FLAG } from "./survival-marks.mjs";
 import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
 import { registerFillSource } from "../lib/stack-fill.mjs";
@@ -133,6 +134,7 @@ import { markLeaving, unmarkLeaving } from "./scene-leaving.mjs";
 import { RESIZE_OPTION, stepFinished, syncEnvironments, syncPartyTokenSize } from "./scene-sync.mjs";
 import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
+import { installHeldGlyph } from "./held-glyph.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { syncNightVisionTokens } from "../lib/token-sync.mjs";
 import { atRestChanged, dissolvingDeleted } from "./at-rest.mjs";
@@ -187,6 +189,7 @@ import {
 } from "./hex-stock.mjs";
 import { installEvasionActions } from "./evasion-card.mjs";
 import { installForayActions } from "./foray.mjs";
+import { installBattleArmy } from "./battle-army.mjs";
 import { installDisease } from "./disease.mjs";
 import { installTerrainFinds } from "./terrain-finds.mjs";
 import { installShiftedReaction } from "./shifted-reaction.mjs";
@@ -195,6 +198,8 @@ import { installAskCard } from "./ask-card.mjs";
 import { installSeaStoresCard } from "./sea-stores-card.mjs";
 import { registerCrossingDriver } from "./crossing-driver.mjs";
 import { registerRunning } from "./running.mjs";
+import { registerSludge } from "./sludge.mjs";
+import { installSludgeWindow } from "./sludge-window.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
 import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry, zoneEntryDue } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
@@ -236,6 +241,7 @@ Hooks.once("init", () => {
   registerDoorActivities();
   // A held condition (the mapper's Vulnerable, a crossing's) is the party sheet's to keep and refuses a hand-delete.
   registerManagedEffect(HELD_CONDITION_FLAG, "ACKS-FORMATION.heldCondition.owner");
+  registerManagedEffect(CON_LOST_FLAG, "ACKS-FORMATION.heldCondition.owner");
   game.settings.register(MODULE_ID, "ownXpDealing", {
     name: "ACKS-FORMATION.xp.settingName",
     hint: "ACKS-FORMATION.xp.settingHint",
@@ -262,6 +268,7 @@ Hooks.once("init", () => {
   installMetActions();
   installEvasionActions();
   installForayActions();
+  installBattleArmy();
   installTerrainFinds();
   installShiftedReaction();
   installDisease().catch((/** @type {unknown} */ error) => console.error(`${MODULE_ID} | failed to register the disease outcome`, error));
@@ -272,10 +279,13 @@ Hooks.once("init", () => {
   installAskCard((formationId, messageId, actorIds, edits) => requestPartyAction(formationId, "askedThrow", { messageId, actorIds, edits }, { sent: false }));
   registerCrossingDriver();
   registerRunning();
+  registerSludge();
+  installSludgeWindow();
   registerHazardEntry();
   installTrapDrop();
   installTrapMarkers();
   installColumnView();
+  installHeldGlyph();
   // Hides core's party-overview XP button, whose reckoning would disagree with
   // the formation's roster; off restores core untouched.
   installCoreXpSuppression();
@@ -509,11 +519,13 @@ Hooks.once("init", () => {
     "districtTravel",
     // Gate tolls and the syndicate's smuggling service.
     "gateTolls", "smuggling",
+    // The tax on found treasure, its fence, and what sewer sludge does.
+    "treasureTax", "treasureFence", "sewerSludge",
   ]);
   // Flight: the day-aloft, wind and load factors.
   expectTables(FLIGHT_DOC, ["aloftFactor", "windFactor", "loadFactors"]);
   // Hunger, thirst, exposure, fatigue and sleep (`lib/fatigue.mjs`), and what a day of rest heals (`rest.mjs`).
-  expectTables(SURVIVAL_DOC, ["food", "water", "exposure", "heat", "simplified", "fatigue", "sleep", "healing"]);
+  expectTables(SURVIVAL_DOC, ["food", "water", "exposure", "heat", "simplified", "fatigue", "sleep", "healing", "ration"]);
   // Living off the country: foraging, hunting and the dog pack.
   expectTables(FORAGING_DOC, [
     "targets", "forageTerrain", "forageTerritory", "survivalBonus", "partyGroupSize",
@@ -814,6 +826,22 @@ Hooks.once("init", () => {
         "formation-tabs",
         "formation-tab-wilderness",
         "formation-tab-sea",
+        "formation-crossing",
+        "formation-tab-plan",
+        "formation-clock-presses",
+        "formation-tab-night",
+        "formation-camp-party",
+        "formation-camp-heads",
+        "formation-camp-night",
+        "formation-tab-movement",
+        "formation-tab-course",
+        "formation-tab-stores",
+        "formation-tab-streets",
+        "formation-tab-country",
+        "formation-tab-points",
+        "formation-tab-waters",
+        "formation-tab-wind",
+        "formation-tab-forage",
         "formation-sky",
         "formation-day",
         "formation-camp-stores",
@@ -1178,9 +1206,17 @@ for (const hook of ["createItem", "updateItem", "deleteItem"]) {
 /* A member's effect light is a row on the Kit tab, read off the actor: an effect
  * created, changed or deleted on a member, or on an item they carry, redraws
  * the open sheets on this client. A drawing only, so every client does it; the
- * item hooks above already redraw the primary GM's. */
+ * item hooks above already redraw the primary GM's. A condition can change the
+ * member's speed, so the primary GM also stores the party's again. */
 const redrawForMember = (actor) => {
-  if (actor?.id && getFormationForActor(actor.id)) PartySheet.refreshAll();
+  /** @type {unknown} */
+  const formation = actor?.id ? getFormationForActor(actor.id) : null;
+  if (!formation) return;
+  PartySheet.refreshAll();
+  if (!isPrimaryGM()) return;
+  syncPartyActorSpeed(formation).catch((/** @type {unknown} */ error) => {
+    console.error(`${MODULE_ID} | party speed sync failed`, error);
+  });
 };
 for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
   Hooks.on(hook, (effect) => redrawForMember(effect?.parent?.documentName === "Actor" ? effect.parent : effect?.parent?.parent));

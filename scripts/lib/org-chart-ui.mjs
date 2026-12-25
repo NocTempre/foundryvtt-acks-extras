@@ -1256,6 +1256,13 @@ async function onDelete(_event, target) {
 }
 
 /**
+ * Does this group's sheet draw a chart: its own rows, or the branch of the chart that lists it?
+ * @param {Actor} actor the group whose sheet it is
+ * @returns {boolean}
+ */
+export const groupChartShown = (actor) => org.unitsOf(hostFor(actor).host).length > 0;
+
+/**
  * Is Start chart drawn on this group's sheet? It stands where the chart would draw, and is
  * offered while the group hosts no rows, no chart lists it and it holds a stack
  * (`startChartOffered`).

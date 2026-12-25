@@ -1,0 +1,31 @@
+{{!-- What a settlement of an age or in a land adds to the demand: a page of the merchandise sheet. --}}
+<section class="tab acks-extras-page acks-extras-page--columns {{tabs.demand.cssClass}}" data-group="primary" data-tab="demand">
+  <p class="hint acks-extras-page__wide">{{localize 'ACKS-MARKETS.merchandise.hint.environment'}}</p>
+  <div class="form-group acks-extras-page__wide">
+    <label>{{localize 'ACKS-MARKETS.merchandise.field.sharesDemandOf'}}</label>
+    <input type="text" name="system.sharesDemandOf" value="{{system.sharesDemandOf}}" data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+    <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.sharesDemandOf'}}</p>
+  </div>
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.age'}}</legend>
+    <div class="acks-extras-merchandise-grid">
+      {{#each ageColumns}}
+      <label class="acks-extras-merchandise-cell">
+        <span>{{label}}</span>
+        <input type="number" step="0.5" name="system.environment.{{key}}" value="{{value}}" data-dtype="Number" {{#unless @root.editable}}disabled{{/unless}}>
+      </label>
+      {{/each}}
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.terrain'}}</legend>
+    <div class="acks-extras-merchandise-grid">
+      {{#each terrainColumns}}
+      <label class="acks-extras-merchandise-cell">
+        <span>{{label}}</span>
+        <input type="number" step="0.5" name="system.environment.{{key}}" value="{{value}}" data-dtype="Number" {{#unless @root.editable}}disabled{{/unless}}>
+      </label>
+      {{/each}}
+    </div>
+  </fieldset>
+</section>

@@ -5,11 +5,12 @@
  * answers it. See docs/formation/DECISIONS.md, "The day's end is raised by
  * movement and answered by the Judge".
  */
-import { travelOf, storedTravelOf, endDay, setDayKind, dayIsSpent } from "./travel.mjs";
+import { travelOf, underRoof, storedTravelOf, endDay, setDayKind, dayIsSpent } from "./travel.mjs";
 import { travelReadout } from "./formation-view.mjs";
 import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs";
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
+import { restTheWinded } from "./running.mjs";
 import { sailDay } from "./sea-day.mjs";
 import { formationSets } from "./rules.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
@@ -34,7 +35,8 @@ async function daySpent(begun, { edits, sea }) {
   return { formation: /** @type {{id: string}} */ (record), sailed };
 }
 
-/** @typedef {{day: {miles: number, hexesEntered: number, kind: string}, weather: object, ground: string, camp: {heads: object}}} Closing What closing a day reads of `travelOf`. */
+/** @typedef {{day: number, told?: string[], provisions?: {stores?: import("./sea-stores-card.mjs").Stores}}} Closed The day `endDay` logged. */
+/** @typedef {{mode: string, day: {miles: number, hexesEntered: number, kind: string}, weather: object, ground: string, camp: {heads: object}}} Closing What closing a day reads of `travelOf`. */
 
 /**
  * Close the day: log what the panel was showing, then throw for whatever the
@@ -52,17 +54,18 @@ export async function closeDay(begun, { edits = {}, sea = {} } = {}) {
   // captured before the end of the day advances them (and ends the night's
   // going without sleep).
   /** @type {unknown} */
-  const now = travelOf(formation);
+  const now = underRoof(travelOf(formation));
   const t0 = /** @type {Closing} */ (now);
   const day = t0.day;
-  const entry = await endDay(formation.id, {
+  const entry = /** @type {Closed | null} */ (/** @type {unknown} */ (await endDay(formation.id, {
     miles: Math.round((sailed?.miles ?? day.miles) * 100) / 100,
     hexes: day.hexesEntered,
     edits,
     rations: { food: sea.food, water: sea.water },
-  });
-  await sailed?.tell(/** @type {{provisions?: {stores?: import("./sea-stores-card.mjs").Stores}} | null} */ (entry)?.provisions?.stores ?? null);
+  })));
+  await sailed?.tell(entry?.provisions?.stores ?? null);
   if (entry) await rollDayEncounters(getFormation(formation.id), entry);
+  if (entry && t0.mode === "delve") await restUnderground(formation.id);
   if (entry) {
     try {
       await runRestNight(getFormation(formation.id), {
@@ -72,12 +75,25 @@ export async function closeDay(begun, { edits = {}, sea = {} } = {}) {
         heads: t0.camp.heads,
         dayNo: entry.day,
         edits,
+        lines: entry.told ?? [],
       });
     } catch (error) {
       console.error(`${MODULE_ID} | the night's rest failed; the day still ends`, error);
     }
   }
   return entry;
+}
+
+/**
+ * A night underground ends the rest a delve's turns ran up, as a rested turn does.
+ * @param {string} formationId
+ * @returns {Promise<void>}
+ */
+async function restUnderground(formationId) {
+  await restTheWinded(getFormation(formationId));
+  await patchFormation(formationId, (/** @type {{clock: object}} */ record) => {
+    record.clock = { ...record.clock, turnsSinceRest: 0, winded: false };
+  });
 }
 
 /** Remember that the question has been put, so a drag does not put it again. */

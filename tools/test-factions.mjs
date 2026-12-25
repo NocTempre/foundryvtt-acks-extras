@@ -774,4 +774,19 @@ standingStep = 0;
   sit(true);
 }
 
+// --- dealings --------------------------------------------------------------------
+{
+  const { countedParts, rowAt, shareOf, turnsAway } = await import("../scripts/factions/dealings-logic.mjs");
+  const person = { alignment: "lawful", classes: ["Paladin"], party: [{ name: "Paladin", alignment: "lawful" }, { name: "Assassin", alignment: "neutral" }], ability: () => 2, spell: 3, rank: (/** @type {string} */ name) => (name === "Lamp lore" ? 3 : 0) };
+  const refuses = (/** @type {object} */ on) => turnsAway(/** @type {never} */ ({ does: "refuse", alignment: "", classes: "", ...on }), person);
+  assert.deepEqual([refuses({}), refuses({ alignment: "lawful" }), refuses({ alignment: "lawful", classes: "Thief" }), refuses({ alignment: "lawful", classes: "thief, PALADIN" }), refuses({ does: "buy", alignment: "lawful" })],
+    [false, true, false, true, false], "a line that states nothing turns nobody away, and one that states two things needs both");
+  const part = (/** @type {string} */ kind, /** @type {object} */ more) => ({ kind, label: kind, key: "", rank: 1, each: false, value: 1, ...more });
+  const parts = [part("ability", { key: "int" }), part("spell", {}), part("skill", { key: "Lamp lore", rank: 2 }), part("skill", { key: "Lamp lore", rank: 2, each: true }), part("skill", { key: "Lamp lore", rank: 4 }),
+    part("party", { key: "Assassin", value: 2 }), part("party", { key: "Assassin", alignment: "lawful" }), part("class", { key: "Assassin" }), part("gift", { value: 100 }), part("asked", { value: -4 }), part("asked", { value: 5 }), part("always", { value: null })];
+  assert.deepEqual(countedParts(parts, person, { gift: 250, counted: [9] }).map(({ value }) => value), [2, 3, 1, 2, 0, 2, 0, 0, 2, -4, 0, 0], "each part reads its own thing, and one the Judge ticks counts only then");
+  assert.deepEqual([-3, 2, 3, 7, 40].map((total) => rowAt([[2, 2], [3, 6], [7, 12]], total)), [1, 1, 2, 3, 3], "a total past either end falls on the end");
+  assert.deepEqual([shareOf(33.33, 65), shareOf(100, null)], [21.66, 0], "a share is to the copper");
+}
+
 console.log("test-factions: all checks passed");

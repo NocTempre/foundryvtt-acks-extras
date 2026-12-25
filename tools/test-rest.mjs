@@ -33,7 +33,7 @@ globalThis.foundry = {
     mergeObject: (a, b) => Object.assign(a, b),
   },
   abstract: { TypeDataModel: class {}, DataModel: class {} },
-  data: { fields: new Proxy({}, { get: () => FieldStub }), regionBehaviors: { RegionBehaviorType: class {} } },
+  data: { operators: { ForcedDeletion: Set }, fields: new Proxy({}, { get: () => FieldStub }), regionBehaviors: { RegionBehaviorType: class {} } },
   applications: {
     api: {
       ApplicationV2: class {},
@@ -88,6 +88,7 @@ const actors = new Map();
 globalThis.game = {
   settings: {
     get: (_module, key) => settings[key],
+    register: () => null,
     set: (_module, key, value) => {
       settings[key] = value;
       return value;
@@ -112,7 +113,12 @@ const { runProvisionDay, wornArmourStone, sheltered, foodDaysOf } = await import
 const { shelterOf } = await import("../scripts/formation/shelter.mjs");
 const { runRestNight, FATIGUE_FLAG } = await import("../scripts/formation/rest.mjs");
 const { conditionStacksOf } = await import("../scripts/lib/status-effects.mjs");
-const { SURVIVAL_DOC } = await import("../scripts/lib/survival.mjs");
+const { SURVIVAL_DOC, survivalOf } = await import("../scripts/lib/survival.mjs");
+const { writeSurvival } = await import("../scripts/formation/survival-marks.mjs");
+const { deposit } = await import("../scripts/formation/forage-run.mjs");
+const { closeDay } = await import("../scripts/formation/day-close.mjs");
+const { fedPartOf } = await import("../scripts/formation/provision-spend.mjs");
+const { registerAutomations } = await import("../scripts/lib/automations.mjs");
 
 const ok = testRound(() => undefined, (name) => {
   const left = rigSpent();
@@ -174,12 +180,73 @@ const PACK = (stone) => item("Pack", { weight6: stone * 6 });
 const CLOAK = () => item("Warm Cloak");
 const ability = (name) => ({ name, type: "ability", system: {} });
 
+/** @typedef {{_id?: string, statuses?: string[], changes?: {value: number}[], flags?: Record<string, Record<string, unknown>>}} MarkData */
+
+/** One effect on an actor stub. */
+class Mark {
+  /** @param {MarkData} data */
+  constructor({ _id, statuses, changes = [], flags = {}, ...rest }) {
+    Object.assign(this, rest);
+    this.id = _id ?? `e${++serial}`;
+    this.statuses = new Set(statuses);
+    this.changes = changes;
+    this.flags = flags;
+    this.disabled = false;
+  }
+
+  /** @type {(scope: string, key: string) => unknown} */
+  getFlag(scope, key) {
+    return this.flags[scope]?.[key];
+  }
+
+  /** @type {(scope: string, key: string, value: unknown) => Promise<void>} */
+  setFlag(scope, key, value) {
+    (this.flags[scope] ??= {})[key] = value;
+    return Promise.resolve();
+  }
+
+  /** @type {(patch: object) => Promise<object>} */
+  update(patch) {
+    return Promise.resolve(Object.assign(this, patch));
+  }
+}
+
+/**
+ * An actor stub's effects, as Foundry's collection answers for them.
+ * @augments {Array<Mark>}
+ */
+class Marks extends Array {
+  /** @type {(id: string) => boolean} */
+  has(id) {
+    return this.some((mark) => mark.id === id);
+  }
+
+  /** @type {(base: number) => number} */
+  added(base) {
+    let sum = base;
+    for (const { changes } of this) for (const { value } of changes) sum += value;
+    return sum;
+  }
+
+  /** @type {(...made: MarkData[]) => Promise<void>} */
+  adopt(...made) {
+    this.push(...made.map((data) => new Mark(data)));
+    return Promise.resolve();
+  }
+
+  /** @type {(ids: string[]) => Promise<void>} */
+  drop(ids) {
+    for (const id of ids) this.splice(this.findIndex((mark) => mark.id === id), 1);
+    return Promise.resolve();
+  }
+}
+
 /** An actor stub: flags, a death save, hit points, and a palette that makes and lifts effects. */
-function makeActor(name, { items = [], death = 12, con = 0, type = "character", entered = null } = {}) {
+function makeActor(name, { items = [], death = 12, con = 0, type = "character", entered = null, conScore = 0 } = {}) {
   const id = `a${++serial}`;
   // `entered` stands for the scores a Judge typed on a monster's Classification tab.
   const flags = entered ? { "acks-extras.extras": { scores: { ...entered } } } : {};
-  const effects = [];
+  const effects = new Marks();
   const actor = {
     id,
     name,
@@ -189,7 +256,7 @@ function makeActor(name, { items = [], death = 12, con = 0, type = "character", 
     img: "",
     items,
     effects,
-    system: { hp: { value: 30, max: 30 }, saves: { death: { value: death } }, scores: { con: { mod: con } } },
+    system: { hp: { value: 30, max: 30 }, saves: { death: { value: death } }, scores: { con: { mod: con, get value() { return effects.added(conScore); } } } },
     getFlag: (scope, key) => flags[`${scope}.${key}`],
     async setFlag(scope, key, value) {
       flags[`${scope}.${key}`] = value;
@@ -200,20 +267,14 @@ function makeActor(name, { items = [], death = 12, con = 0, type = "character", 
       this.system.hp.value -= dealt;
       damageLog.push([name, dealt]);
     },
-    async toggleStatusEffect(status, { active }) {
+    async toggleStatusEffect(/** @type {string} */ status, /** @type {{active: boolean}} */ { active }) {
       const at = effects.findIndex((e) => e.statuses.has(status));
-      if (active && at === -1) {
-        const effect = {
-          statuses: new Set([status]),
-          flags: {},
-          async setFlag(scope, key, value) {
-            (effect.flags[scope] ??= {})[key] = value;
-          },
-        };
-        effects.push(effect);
-      } else if (!active && at !== -1) effects.splice(at, 1);
+      if (active && at === -1) await effects.adopt({ statuses: [status] });
+      else if (!active && at !== -1) effects.splice(at, 1);
     },
-    has: (status) => effects.some((e) => e.statuses.has(status)),
+    createEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {MarkData[]} */ made) => effects.adopt(...made),
+    deleteEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {string[]} */ gone) => effects.drop(gone),
+    has: (/** @type {string} */ status) => effects.some((e) => e.statuses.has(status)),
   };
   actors.set(id, actor);
   return actor;
@@ -590,6 +651,95 @@ await ok("an unimported fatigue table tires nobody and the card says nothing of 
   registerTable(SURVIVAL, { priority: PRIORITY.WORLD, source: "test" });
 });
 
+/** Tables that starve and parch a body at once, each at its own rate. */
+const HARSH = { food: { underfedNoFood: 1, starvingNoFood: 1, conPerDay: 2, recoverPerDay: 1 }, water: { dehydratedNoWater: 1, conPerDay: 3, recoverPerDay: 4 } };
+const harsh = () => {
+  registerTable({ ...SURVIVAL, tables: { ...SURVIVAL.tables, ...HARSH } }, { priority: PRIORITY.WORLD, source: "test" });
+};
+/** @type {(kind: string, days: number) => object} */
+const ration = (kind, days) => ({ ...item(kind), id: `i${++serial}`, flags: { "acks-extras": { provision: { kind, perUnit: days, left: days } } }, update: () => null, setFlag: () => null, unsetFlag: () => null });
+const spentCards = () => /** @type {{content?: string, whisper?: string[]}[]} */ (chat).filter(({ content }) => content?.includes("without.spent.title"));
+/** @type {(actor: unknown) => import("../scripts/lib/survival.mjs").SurvivalState} */
+const stateOf = (actor) => survivalOf(/** @type {{getFlag: (scope: string, key: string) => unknown}} */ (actor).getFlag("acks-extras", "survival"));
+/**
+ * @param {unknown} record
+ * @returns {{travel: {mode: string, dayCount: number}, clock: {turnsSinceRest: number, winded: boolean}}}
+ */
+const asParty = (record) => /** @type {never} */ (record);
+const partyOf = (/** @type {string} */ id) => asParty(getFormation(id));
+/** The stored record, to write to. */
+const storedOf = (/** @type {string} */ id) => asParty(/** @type {{formations: Record<string, unknown>}} */ (settings).formations[id]);
+/** @type {(id: string, actor: unknown) => Promise<{water: string, spent: number, atWater: unknown}>} */
+const dayAt = async (id, actor) => {
+  const day = /** @type {{atWater?: unknown, spent: {water: number}}} */ (await runProvisionDay(partyOf(id)));
+  const { meal } = /** @type {{meal: {water: string}}} */ (memberOf(day, actor));
+  return { water: meal.water, spent: day.spent.water, atWater: day.atWater };
+};
+
+await ok("going without marks the character, takes the Constitution owed, and tells the Judges once at none left", async () => {
+  harsh();
+  const a = makeActor("Lost", { conScore: 9 });
+  await a.toggleStatusEffect("hungry", { active: true });
+  const id = makeFormation([a]);
+  await runProvisionDay(partyOf(id));
+  assert.deepEqual([a.has("underfed"), a.has("dehydrated"), a.system.scores.con.value], [true, true, 9]);
+  await runProvisionDay(partyOf(id));
+  assert.deepEqual([a.has("underfed"), a.has("starving"), a.system.scores.con.value], [false, true, 6], "one rung at a time, and thirst's day charged");
+  await runProvisionDay(partyOf(id));
+  assert.deepEqual([a.system.scores.con.value, spentCards().length], [1, 0]);
+  await runProvisionDay(partyOf(id));
+  await runProvisionDay(partyOf(id));
+  assert.ok(a.system.scores.con.value <= 0);
+  assert.equal(spentCards().length, 1, "told once");
+  assert.deepEqual(spentCards().map(({ whisper }) => whisper), [["gm1"]]);
+  assert.equal(a.system.hp.value, 30, "and nothing else is done");
+  await writeSurvival(a, { conLost: 0 });
+  assert.deepEqual([a.system.scores.con.value, a.effects.length, a.has("hungry")], [9, 1, true], "the marks go, a condition set by hand stays");
+});
+
+await ok("switched off, the count is kept and no mark stands", async () => {
+  const a = makeActor("Unmarked", { conScore: 9 });
+  await writeSurvival(a, { nourishment: "starving", conLost: 3 });
+  assert.equal(a.effects.length, 2);
+  registerAutomations();
+  settings.automateGoingWithout = false;
+  await writeSurvival(a, { nourishment: "starving", conLost: 4 });
+  assert.deepEqual([a.effects.length, stateOf(a).conLost], [0, 4]);
+  delete settings.automateGoingWithout;
+});
+
+await ok("at the water everyone drinks their day and the vessels fill; underground the road's river is not there", async () => {
+  /** @type {unknown[]} */
+  const filled = [];
+  const skin = { ...ration("water", 0), update: (/** @type {object} */ patch) => filled.push(patch) };
+  Object.assign(skin, { flags: { "acks-extras": { provision: { kind: "water", perUnit: 1, left: 0 } } } });
+  const a = makeActor("Drinker", { items: [ration("food", 9), skin], conScore: 9 });
+  const id = makeFormation([a], { following: "river" });
+  assert.deepEqual(await dayAt(id, a), { water: "full", spent: 0, atWater: { filled: 1 } });
+  assert.equal(filled.length, 1);
+  storedOf(id).travel.mode = "delve";
+  assert.deepEqual(await dayAt(id, a), { water: "none", spent: 0, atWater: undefined });
+  storedOf(id).travel.mode = "journey";
+  settings.automateDrinkAtWater = false;
+  assert.equal((await dayAt(id, a)).atWater, undefined, "the switch off, the vessels are drawn on");
+  delete settings.automateDrinkAtWater;
+});
+
+await ok("a day underground feeds the party, counts itself, rests it, and leaves the sky out of it", async () => {
+  const a = makeActor("Delver", { items: [ration("food", 9)], conScore: 9 });
+  const id = makeFormation([a], { mode: "delve", day: { kind: "camp" } });
+  setSky(id, { temperature: "cold", precipitation: "overcast" }, { hours: 9 });
+  storedOf(id).clock = { turnsSinceRest: 4, winded: true };
+  const entry = /** @type {{day: number, dayKind: string}} */ (await closeDay(partyOf(id)));
+  assert.deepEqual([entry.day, entry.dayKind, partyOf(id).travel.dayCount], [1, "delve", 1]);
+  assert.deepEqual([a.has("dehydrated"), a.has("hypothermic"), stateOf(a).nourishment], [true, false, "fed"]);
+  assert.deepEqual([partyOf(id).clock.turnsSinceRest, partyOf(id).clock.winded], [0, false]);
+  const [told] = /** @type {{content: string}[]} */ (restCards()).slice(-1);
+  assert.match(told?.content ?? "", /without\.told/u, "what the meals came to is on the night's card");
+  assert.equal(fedPartOf(a, partyOf(id)), 0, "the next day is a day to be fed again");
+  load();
+});
+
 await ok("only a Judge runs the night, and an empty order has none", async () => {
   const a = makeActor("Guarded");
   const id = makeFormation([a]);
@@ -600,6 +750,23 @@ await ok("only a Judge runs the night, and an empty order has none", async () =>
   assert.equal(await runRestNight(getFormation(makeFormation([])), { weather: CLEAR, day: { kind: "march" } }), null);
   assert.equal(chat.length, cards);
   assert.equal(fatigueOfActor(a), undefined);
+});
+
+await ok("found food, water and wood are given their weight, blank with no ration imported", async () => {
+  /** @type {Record<string, unknown>[]} */
+  let made = [];
+  const finder = { items: [], createEmbeddedDocuments: (/** @type {string} */ _type, /** @type {Record<string, unknown>[]} */ rows) => {
+    made = rows;
+    return rows;
+  } };
+  const weightOf = async (/** @type {string} */ kind) => {
+    await deposit(finder, kind, 3);
+    return /** @type {{system: {weight6?: number}}[]} */ (/** @type {unknown} */ (made)).map(({ system }) => system.weight6)[0];
+  };
+  registerTable({ ...SURVIVAL, tables: { ...SURVIVAL.tables, ration: { foodWeight6: 2, waterWeight6: 7 } } }, { priority: PRIORITY.WORLD, source: "test" });
+  assert.deepEqual([await weightOf("food"), await weightOf("fish"), await weightOf("water"), await weightOf("firewood")], [2, 2, 7, 6]);
+  load();
+  assert.deepEqual([await weightOf("food"), await weightOf("firewood")], [undefined, 6]);
 });
 
 console.log(`\ntest-rest: all ${passed} checks passed`);

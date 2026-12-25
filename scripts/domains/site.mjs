@@ -4,9 +4,11 @@
  * The construction projects a place keeps (RR 174-177): some days of work on
  * one, its upkeep where it is crude, mud thrown for, and a finished stronghold
  * entered on the domain that holds the place. The reckoning is `site-logic.mjs`.
- * Coin is counted on the project and the card, and taken from nobody's purse.
+ * Wages are counted on the project and the card, and leave the treasury of the
+ * domain that holds the place while their switch is on.
  */
 import { parseMoneyCp } from "../markets/rules/commissions.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
@@ -25,7 +27,8 @@ import { SITE_KINDS, WORKERS, costOf, crewOf, dayOf, designOf, laborOf, mostHead
 /** @typedef {import("./site-logic.mjs").Worker} Worker */
 /** @typedef {import("../lib/roll-card.mjs").RollCardRow} RollCardRow */
 /** @typedef {Actor.Stored & {system: {works: Work[]}}} SitePlace */
-/** @typedef {Actor.Stored & {system: {structures: object[], toObject: () => {structures: object[]}}}} Holder */
+/** @typedef {{id: string, label: string, improvement: number | null, landValue: number | null}} LandRow */
+/** @typedef {Actor.Stored & {system: {treasuryGp: number | null, structures: object[], territory: LandRow[], toObject: () => {structures: object[], territory: LandRow[]}}}} Holder */
 
 export const SITE_PREFIX = "ACKS-DOMAINS.site";
 const loc = makeLoc(SITE_PREFIX);
@@ -84,6 +87,9 @@ export const daysSince = (/** @type {Work} */ { lastAt }) => {
   const today = calendarDay();
   return lastAt === null || today === null ? 1 : Math.max(1, today - lastAt);
 };
+
+/** Whether every day up to today has been worked on a project, so another needs its number said. */
+export const workedToday = (/** @type {Work} */ { lastAt }) => lastAt !== null && calendarDay() === lastAt;
 
 /**
  * What stands in the project's way, in words. None of it stops a press.
@@ -150,15 +156,26 @@ export async function workOn(place, work, said) {
   if (!got || labor === null) return "blank";
   if (work.done >= labor && labor > 0) return "finished";
   if (got.built <= 0) return "idle";
+  const payer = got.paid > 0 && automationOn("automateBuildingPay") ? holdersOf(place)[0] ?? null : null;
+  if (payer) await payFrom(payer, got.paid);
   await writeWork(place, work.id, (held) => ({ done: held.done + got.built, spent: held.spent + got.paid, mudDays: got.mudLeft, ...(got.mudLeft === 0 ? { mud: "" } : {}), lastAt: calendarDay() }));
   await postWork(place, {
     title: loc("card.work"),
     work,
     rows: [...dayRows(work, tables, said), { name: loc("card.days", { n: gpText(got.days) }), detail: loc("card.paid", { gp: gpText(got.paid) }), total: gpText(got.built) }],
-    lines: [got.finished ? loc("card.finished") : loc("card.left", { gp: gpText(got.left), labor: gpText(labor) }), ...warningsOf(work, tables), loc("card.cite")],
+    lines: [got.finished ? loc("card.finished") : loc("card.left", { gp: gpText(got.left), labor: gpText(labor) }), payer ? loc("card.treasury", { gp: gpText(got.paid), name: payer.name, left: gpText(payer.system.treasuryGp) }) : "", ...warningsOf(work, tables), loc("card.cite")].filter(Boolean),
   });
   return "";
 }
+
+/**
+ * Take what is paid out of a domain's treasury, which may run into debt as a month may leave it.
+ * @param {Holder} domain
+ * @param {number} gp
+ */
+export const payFrom = (domain, gp) => inTurn(domain, async () => {
+  await domain.update(/** @type {never} */ ({ "system.treasuryGp": (domain.system.treasuryGp ?? 0) - gp }));
+});
 
 /**
  * Keep crude work up for some days (RR 176).
@@ -209,7 +226,23 @@ export const raisedBy = (actor) => /** @type {{system: {structures: {raisedAt: n
 export const holdersOf = (/** @type {SitePlace} */ place) => /** @type {Holder[]} */ (/** @type {unknown} */ (domainsHolding(place).filter((domain) => domain.isOwner)));
 
 /**
- * Enter a finished structure on the domain that holds the place.
+ * Enter finished work on the land: the tract it was begun for is worth more to each family, and the project is done with (RR 341).
+ * @param {Holder} domain
+ * @param {Work} work its design names the tract
+ * @returns {Promise<Holder | null>} null where the tract is gone or no figure is imported
+ */
+async function improveTract(domain, work) {
+  await siteSet.load();
+  const { stepGp } = /** @type {{improve?: {stepGp?: number}} | null} */ (optTable("domain", "landRules"))?.improve ?? {};
+  if (stepGp === undefined || domain.system.territory.every((row) => row.id !== work.design)) return null;
+  await inTurn(domain, async () => {
+    await domain.update(/** @type {never} */ ({ "system.territory": domain.system.toObject().territory.map((row) => (row.id === work.design ? { ...row, improvement: (row.improvement ?? 0) + stepGp } : row)) }));
+  });
+  return domain;
+}
+
+/**
+ * Enter a finished structure, or finished work on the land, on the domain that holds the place.
  * @param {SitePlace} place
  * @param {Work} work
  * @returns {Promise<Holder | null>} the domain, null where none can take it
@@ -219,6 +252,7 @@ export async function enterStructure(place, work) {
   if (!domain) return null;
   const tables = siteTables();
   const design = designOf(work, tables);
+  if (work.kind === "land") return improveTract(domain, work);
   const structure = { id: foundry.utils.randomID(), name: nameOf(work), count: 1, unitCapacity: design.units, shp: work.shp ?? design.shp, costGp: costOf(work, tables), raisedAt: game.time.worldTime, note: loc("raisedAt", { name: place.name }) };
   await inTurn(domain, async () => {
     await domain.update(/** @type {never} */ ({ "system.structures": [...domain.system.toObject().structures, structure] }));

@@ -369,7 +369,7 @@ export async function coatWith(item) {
     return false;
   }
   const esc = foundry.utils.escapeHTML;
-  const options = choices.map((choice) => `<option value="${choice.id}">${esc(`${referredName(choice)} (${roundsOf(choice)})`)}</option>`).join("");
+  const options = choices.map((choice) => `<option value="${choice.id}" data-uuid="${choice.uuid}">${esc(`${referredName(choice)} (${roundsOf(choice)})`)}</option>`).join("");
   const figures = useFigures();
   const shown = (/** @type {unknown} */ figure) => String(numOrNull(figure) ?? loc("poison.blank"));
   const hint = figures ? loc("poison.coat.hint", { missiles: shown(figures["missiles"]), darts: shown(figures["darts"]), cite: citeOf(RULEDATA_DOC, "poisonUse") ?? loc("poison.doseCite") }) : loc("poison.coat.hintBlank");

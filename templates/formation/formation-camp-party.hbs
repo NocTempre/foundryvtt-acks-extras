@@ -1,0 +1,21 @@
+{{!-- The day's two party-wide declarations, Water at hand and the day's traps:
+      the Camp tab's while a camp stands, the Day tab's with none, so each input
+      is in the form once at any time. Each carries the hidden `declared` marker
+      that makes an unticked box a written answer. --}}
+<div class="acks-extras-formation-camp-heads-party">
+  {{#if seat.ownsMember}}
+  <input type="hidden" name="travel.camp.declared" value="1">
+  <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">
+    <input type="checkbox" name="travel.camp.water" {{checked travel.camp.water}}>
+    {{localize "ACKS-FORMATION.travel.camp.water"}}
+  </label>
+  <input type="hidden" name="travel.day.declared" value="1">
+  <label data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}
+    <input type="number" min="0" step="1" name="travel.day.traps" value="{{travel.traps}}">
+  </label>
+  {{else}}
+  <span data-tooltip="{{localize 'ACKS-FORMATION.travel.camp.waterHint'}}">{{localize "ACKS-FORMATION.travel.camp.water"}}: {{#if travel.camp.water}}{{localize "ACKS-FORMATION.camp.heads.yes"}}{{else}}{{localize "ACKS-FORMATION.camp.heads.no"}}{{/if}}</span>
+  <span data-tooltip="{{localize 'ACKS-FORMATION.travel.day.trapsHint'}}">{{localize "ACKS-FORMATION.travel.day.trapsLabel"}}: {{travel.traps}}</span>
+  {{/if}}
+  {{#if travel.camp.waterAuto}}<span class="hint">{{localize "ACKS-FORMATION.travel.camp.waterAuto"}}</span>{{/if}}
+</div>

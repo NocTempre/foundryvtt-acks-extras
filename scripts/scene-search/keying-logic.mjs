@@ -1,6 +1,6 @@
 /**
  * Keying a place's things, on plain data: the edits a field of the keying rail
- * makes to the stored list, and the models the rail and the Things here tab
+ * makes to the stored list, and the models the rail and the Things tab
  * draw from. No Foundry, no documents, no dice. Words arrive through `t(key,
  * data)` (every key is under `ROOT` or the screen's own roots) so a suite
  * supplies its own.
@@ -23,7 +23,7 @@ import { HOLD, holdCountOf, holdsOf, withHold } from "./holds-logic.mjs";
 /** @typedef {import("./constants.mjs").SceneEntry} SceneEntry */
 /** @typedef {(key: string, data?: Record<string, unknown>) => string} Words */
 
-/** The lang prefix of every word the rail and the Things here tab say. */
+/** The lang prefix of every word the rail and the Things tab say. */
 export const ROOT = "ACKS-LOCATION.sceneSearch.keying.";
 
 const SCREEN = "ACKS-LOCATION.sceneSearch.screen.";
@@ -411,8 +411,18 @@ export function railOf(entry, entries, { names, proficiencies = [], letters = []
   };
 }
 
+/**
+ * The pages a rail has, in the order of their tabs: a map's own entry, which nothing here keys, has the one that says so.
+ * @param {object} rail as `railOf` answers it, with its `crossing` where it has one
+ * @returns {string[]}
+ */
+export function railPageIds(rail) {
+  if (!rail.keyable) return ["thing"];
+  return ["thing", ...(rail.lock ? ["lock"] : []), ...(rail.use ? ["use"] : []), "holds", "search", ...(rail.crossing ? ["crossing"] : [])];
+}
+
 /* -------------------------------------------- */
-/*  The Things here tab                          */
+/*  The Things tab                          */
 /* -------------------------------------------- */
 
 /**
@@ -447,7 +457,7 @@ function flagOf(entry, t) {
 }
 
 /**
- * The Things here tab as two lists: the place's own things, each a row that
+ * The Things tab as two lists: the place's own things, each a row that
  * opens its rail, and what the map says (doors and old-style trap zones, read
  * and never keyed).
  *

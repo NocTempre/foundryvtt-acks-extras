@@ -89,3 +89,6 @@ export const TOOL_CELLS = Object.freeze([
   { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },
   { key: "source", icon: "fa-solid fa-book-open" },
 ]);
+
+/** The flag under `flags["acks-extras"]` that marks a wound effect and holds its record. */
+export const WOUND_FLAG = "wound";

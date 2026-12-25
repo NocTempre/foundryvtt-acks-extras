@@ -566,19 +566,12 @@
     {{/if}}
   </section>
 
-  {{!-- --------------------------- Hijinks ---------------------------- --}}
-  {{#if tabs.hijinks}}
-  <section class="tab faction-tab {{tabs.hijinks.cssClass}}" data-group="primary" data-tab="hijinks">
-    {{> "modules/acks-extras/templates/factions/hijinks-tab.hbs"}}
-  </section>
-  {{/if}}
+  {{!-- -------------------------- Dealings --------------------------- --}}
+  {{> "modules/acks-extras/templates/factions/dealings-tab.hbs"}}
 
-  {{!-- --------------------------- Senate ----------------------------- --}}
-  {{#if tabs.senate}}
-  <section class="tab faction-tab {{tabs.senate.cssClass}}" data-group="primary" data-tab="senate">
-    {{> "modules/acks-extras/templates/factions/senate-tab.hbs"}}
-  </section>
-  {{/if}}
+  {{!-- ------------------------- Schemes ------------------------------ --}}
+  {{#if tabs.hijinks}}{{> "modules/acks-extras/templates/factions/hijinks-tab.hbs"}}{{/if}}
+  {{#if tabs.senate}}{{> "modules/acks-extras/templates/factions/senate-tab.hbs"}}{{/if}}
 
   {{!-- --------------------------- Notes ------------------------------ --}}
   <section class="tab faction-tab {{tabs.notes.cssClass}}" data-group="primary" data-tab="notes">

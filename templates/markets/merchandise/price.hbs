@@ -1,0 +1,39 @@
+{{!-- What a stone costs, and the stones each market class offers: a page of the merchandise sheet. --}}
+<section class="tab acks-extras-page acks-extras-page--columns {{tabs.price.cssClass}}" data-group="primary" data-tab="price">
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.prices'}}</legend>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.pricePerStoneGp'}}</label>
+      <input type="number" step="any" name="system.pricePerStoneGp" value="{{system.pricePerStoneGp}}" data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.pricePerStoneGp'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.priceStepGp'}}</label>
+      <input type="number" step="any" name="system.priceStepGp" value="{{system.priceStepGp}}" data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.priceStepGp'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.tariffExempt'}}</label>
+      <input type="checkbox" name="system.tariffExempt" {{checked system.tariffExempt}} {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.tariffExempt'}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.seasonalPrice'}}</label>
+      <input type="checkbox" name="system.seasonalPrice" {{checked system.seasonalPrice}} {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.seasonalPrice'}}</p>
+    </div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.dailyStones'}}</legend>
+    <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.dailyStones'}}</p>
+    <div class="acks-extras-merchandise-grid">
+      {{#each dailyStones}}
+      <div class="acks-extras-merchandise-cell">
+        <label for="{{@root.item.id}}-stones-{{index}}">{{label}}</label>
+        <input type="number" step="any" id="{{@root.item.id}}-stones-{{index}}" name="system.dailyStones.{{index}}" value="{{value}}" data-dtype="Number" {{#unless @root.editable}}disabled{{/unless}}>
+        <label><input type="checkbox" name="system.scarceIn.{{index}}" {{checked scarce}} aria-label="{{scarceAria}}" data-tooltip="ACKS-MARKETS.merchandise.hint.scarceIn" {{#unless @root.editable}}disabled{{/unless}}> {{localize 'ACKS-MARKETS.merchandise.field.scarce'}}</label>
+      </div>
+      {{/each}}
+    </div>
+  </fieldset>
+</section>

@@ -1,9 +1,7 @@
 {{!-- The location sheet's Research tab (scripts/magic/research-tab.mjs `prepareResearchTab`):
-      the facility values, then each open project with its researchers, costs,
-      credited research and components bucket, with the days posted and credited
-      as a strip and, beneath it, the posted days listed with an X to withdraw each,
-      a days-due box while the due cannot be computed, the pace a day is
-      worked at and the Post control (a Judge's opens a prompt for a range of days). A control
+      a list of the facilities and the projects beside the one picked there. The facilities show their values; a project
+      shows its figures and the Finish control with the reason it is held, then one page at a time (the sheet's
+      `research` tab group): days, components, costs, subject, people, experiment. A control
       writes by its own listener, so the sheet's submit-on-change never sees it;
       the pace radios belong to no form (`form` names none), so their value is
       never submitted with the sheet, and their group name carries the window's
@@ -11,213 +9,25 @@
       sheet's lock may lift for a viewer (`VIEWER_CONTROLS`): a radio of a
       project the viewer cannot act on, a Post already used today and a Finish the project does not allow
       yet do not. No id is written: a label wraps its control or names it by
-      `aria-label`. Finish carries its reason beside it while it is disabled. --}}
+      `aria-label`. --}}
 <div class="acks-extras-research">
-  <section class="acks-extras-research__band">
-    <h3 class="acks-extras-research__legend">{{localize "ACKS-MAGIC.research.facilities"}}</h3>
-    {{#each research.facilities}}
-    <div class="acks-extras-research__facility">
-      {{#if editable}}
-      <label class="acks-extras-research__facility-label" data-tooltip-text="{{tip}}">{{label}}
-        <input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-facility="{{key}}" value="{{value}}" placeholder="{{unit}}" aria-label="{{inputLabel}}">
-      </label>
-      {{else}}
-      <span class="acks-extras-research__facility-label" data-tooltip-text="{{tip}}">{{label}}</span>
-      <span class="acks-nums acks-extras-research__facility-value" data-tooltip-text="{{tip}}">{{#if text}}{{text}} {{unit}}{{/if}}</span>
-      {{/if}}
-      {{#if usersText}}<span class="acks-tag">{{usersText}}</span>{{/if}}
-    </div>
-    {{/each}}
-  </section>
-
-  <section class="acks-extras-research__band">
-    <h3 class="acks-extras-research__legend">
-      <span>{{localize "ACKS-MAGIC.research.projects"}}</span>
-      {{#if research.canCreate}}
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="newResearchProject" data-research-control><i class="fa-solid fa-plus" inert></i> {{research.createLabel}}</button>
-      {{/if}}
-    </h3>
+  <div class="acks-extras-research__panes">
+  <section class="acks-extras-research__side" aria-label="{{localize "ACKS-MAGIC.research.projects"}}">
+    {{#if research.canCreate}}
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="newResearchProject" data-research-control><i class="fa-solid fa-plus" inert></i> {{research.createLabel}}</button>
+    {{/if}}
     {{#if research.noLinked}}<p class="acks-extras-research__cap">{{localize "ACKS-MAGIC.research.noLinked"}}</p>{{/if}}
     {{#unless research.projects.length}}{{#unless research.noLinked}}<p class="acks-extras-research__cap">{{localize "ACKS-MAGIC.research.noProjects"}}</p>{{/unless}}{{/unless}}
 
-    {{#each research.projects}}
-    <article class="acks-extras-research__project" data-project-id="{{id}}" data-kind="{{kind}}">
-      <header class="acks-extras-research__ph">
-        <span class="acks-extras-research__tile" data-research-subject-drop>
-          {{#if img}}<img src="{{img}}" alt="" inert>{{else}}<i class="fa-solid {{glyph}}" inert></i>{{/if}}
-        </span>
-        <span class="acks-extras-research__title">
-          {{#if can}}
-          <input type="text" class="acks-extras-research__subject" data-research-control data-research-field="subject.name" value="{{subjectName}}" placeholder="{{subjectLabel}}" aria-label="{{subjectLabel}}">
-          {{else}}
-          <span class="acks-extras-research__pname">{{name}}</span>
-          {{/if}}
-          <span class="acks-extras-research__cap">{{caption}}</span>
-        </span>
-        {{#if day.text}}<span class="acks-tag acks-nums is-{{day.tone}}" tabindex="0" aria-label="{{day.aria}}" data-tooltip-text="{{day.tip}}">{{day.text}}</span>{{/if}}
-        {{#if formula}}<span class="acks-tag is-{{formula.tone}}" tabindex="0" data-tooltip-text="{{formula.tip}}"><i class="fa-solid fa-scroll" inert></i> {{formula.text}}</span>{{/if}}
-        {{#each verdicts}}
-        <span class="acks-tag{{#if tone}} is-{{tone}}{{/if}}" tabindex="0" aria-label="{{aria}}" data-tooltip-text="{{tip}}"><i class="fa-solid {{glyph}}" inert></i>{{#if text}} {{text}}{{/if}}</span>
-        {{/each}}
-        {{#if can}}
-        <button type="button" class="acks-extras-ctl" data-action="closeResearchProject" data-research-control aria-label="{{closeLabel}}" data-tooltip-text="{{closeLabel}}"><i class="fa-solid fa-xmark" inert></i></button>
-        {{/if}}
-      </header>
-
-      <div class="acks-extras-research__who">
-        <span class="acks-tag" tabindex="0" data-tooltip-text="{{researcher.rate.tip}}"><img class="acks-extras-research__face" src="{{researcher.img}}" alt="" inert> {{researcher.name}} · {{researcher.role}}{{#if researcher.rate.text}} · {{researcher.rate.text}}{{else}} <i class="fa-solid fa-book" inert></i>{{/if}}</span>
-        {{#each assistants}}
-        <span class="acks-tag{{#if rate.tone}} is-{{rate.tone}}{{/if}}" tabindex="0" data-tooltip-text="{{rate.tip}}">{{name}} · {{role}}{{#if rate.text}} · {{rate.text}}{{else}} <i class="fa-solid fa-book" inert></i>{{/if}}
-          {{#if ../can}}<button type="button" class="acks-extras-ctl acks-extras-research__x" data-action="removeResearchAssistant" data-research-control data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip-text="{{removeLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
-        </span>
-        {{/each}}
-        {{#if can}}{{#if addChoices.length}}
-        <select class="acks-input" data-research-add-assistant data-research-control aria-label="{{addLabel}}">
-          <option value="">{{addLabel}}</option>
-          {{#each addChoices}}<option value="{{uuid}}">{{name}}</option>{{/each}}
-        </select>
-        {{/if}}{{/if}}
-      </div>
-
-      {{#if strip.show}}
-      <div class="acks-extras-research__days" role="img" aria-label="{{strip.aria}}">{{#each strip.cells}}<i{{#if this}} class="is-{{this}}"{{/if}}></i>{{/each}}</div>
-      {{/if}}
-
-      {{#if postedList.show}}
-      <ul class="acks-extras-research__posted" aria-label="{{postedList.aria}}">
-        {{#each postedList.rows}}
-        <li class="acks-extras-research__posted-row" data-posted-day="{{day}}">
-          <span>{{label}}</span>
-          <span class="acks-tag{{#if tag.tone}} is-{{tag.tone}}{{/if}}"{{#if tag.tip}} tabindex="0" data-tooltip-text="{{tag.tip}}"{{/if}}>{{tag.text}}</span>
-          {{#if canWithdraw}}<button type="button" class="acks-extras-ctl" data-action="withdrawResearchDay" data-research-control data-day="{{day}}" aria-label="{{withdrawLabel}}" data-tooltip-text="{{withdrawLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}
-        </li>
-        {{/each}}
-      </ul>
-      {{/if}}
-
-      {{#with creature}}
-      <div class="acks-extras-research__creature" role="group" aria-label="{{legend}}">
-        {{#each figures}}
-        <label class="acks-extras-research__figure" data-tooltip-text="{{tip}}">{{label}}
-          {{#if ../editable}}<input type="number" class="acks-input acks-input--num" step="any" data-research-control data-research-field="creature.{{key}}" value="{{value}}">{{else}}<span class="acks-nums">{{text}}</span>{{/if}}
-        </label>
-        {{/each}}
-        {{#each marks}}
-        <label class="acks-extras-research__figure" data-tooltip-text="{{tip}}"><input type="checkbox"{{#if ../editable}} data-research-control data-research-field="creature.{{key}}"{{else}} disabled{{/if}}{{#if checked}} checked{{/if}}> {{label}}</label>
-        {{/each}}
-        {{#each warnings}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</span>{{/each}}
-      </div>
-      {{/with}}
-
-      {{#with experiment}}{{#if show}}
-      <div class="acks-extras-research__creature" role="group" aria-label="{{label}}">
-        <label class="acks-extras-research__figure" data-tooltip-text="{{tip}}">{{label}}
-          {{#if editable}}<select class="acks-input" data-research-control data-research-field="experiment.method">{{#each methods}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{else}}<span>{{text}}</span>{{/if}}
-        </label>
-        {{#each picks}}
-        <label class="acks-extras-research__figure">{{label}}
-          {{#if ../editable}}<select class="acks-input" data-research-control data-research-field="experiment.picks.{{at}}">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{else}}<span>{{text}}</span>{{/if}}
-        </label>
-        {{/each}}
-        {{#if risk}}<span class="acks-extras-research__cap">{{risk}}{{#if gains}} · {{gains}}{{/if}}</span>{{/if}}
-        {{#if warning}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{warning.tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{warning.text}}</span>{{/if}}
-      </div>
-      {{/if}}{{/with}}
-
-      {{#if design}}
-      <div class="acks-extras-research__creature"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="designResearchItem" data-research-control data-tooltip-text="{{design.tip}}"><i class="fa-solid fa-wand-sparkles" inert></i> {{design.label}}</button></div>
-      {{/if}}
-
-      <div class="acks-extras-research__parts">
-        {{#if hasLevel}}
-        <span>{{levelLabel}}</span>
-        {{#if can}}
-        <input type="number" class="acks-input acks-input--num" min="1" step="1" data-research-control data-research-field="level" value="{{level}}" aria-label="{{levelLabel}}" data-tooltip-text="{{levelTip}}">
-        {{else}}
-        <span class="acks-nums" data-tooltip-text="{{levelTip}}">{{level}}</span>
-        {{/if}}
-        {{/if}}
-        {{#if common}}
-        {{#if common.editable}}
-        <label class="acks-extras-research__check" data-tooltip-text="{{common.tip}}"><input type="checkbox" data-research-control data-research-field="common"{{#if common.checked}} checked{{/if}}> {{common.label}}</label>
-        {{else}}
-        <span data-tooltip-text="{{common.tip}}">{{common.rowLabel}}</span>
-        <span data-tooltip-text="{{common.tip}}">{{common.rowText}}</span>
-        {{/if}}
-        {{/if}}
-        {{#if sample}}
-        {{#if sample.editable}}
-        <label class="acks-extras-research__check" data-tooltip-text="{{sample.tip}}"><input type="checkbox" data-research-control data-research-field="sample"{{#if sample.checked}} checked{{/if}}> {{sample.label}}</label>
-        {{else}}
-        <span data-tooltip-text="{{sample.tip}}">{{sample.rowLabel}}</span>
-        {{/if}}
-        {{/if}}
-        {{#each costs}}
-        <span data-tooltip-text="{{tip}}">{{label}}</span>
-        {{#if editable}}
-        <input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-control data-research-field="costs.{{key}}" value="{{value}}" aria-label="{{inputLabel}}" data-tooltip-text="{{tip}}">
-        {{else}}
-        <span class="acks-nums" data-tooltip-text="{{tip}}">{{text}}</span>
-        {{/if}}
-        {{/each}}
-        <span>{{paid.label}}</span>
-        {{#if paid.editable}}
-        <input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-control data-research-field="paid.material" value="{{paid.value}}" aria-label="{{paid.inputLabel}}" data-tooltip-text="{{paid.tip}}">
-        {{else}}
-        <span class="acks-nums" data-tooltip-text="{{paid.tip}}">{{paid.text}}</span>
-        {{/if}}
-        <span>{{progress.label}}</span>
-        <span class="acks-extras-research__progress" data-tooltip-text="{{progress.tip}}">
-          <span class="acks-extras-research__bar" style="--pct: {{progress.pct}}%"></span>
-          <span class="acks-nums">{{progress.text}}</span>
-        </span>
-        <span{{#if due.byHand}} data-tooltip-text="{{due.tip}}"{{/if}}>{{due.label}}</span>
-        {{#if due.byHand}}
-        <input type="number" class="acks-input acks-input--num" min="1" step="1" data-research-control data-research-field="dueDays" value="{{due.value}}" aria-label="{{due.inputLabel}}" data-tooltip-text="{{due.tip}}">
-        {{else}}
-        <span class="acks-nums" data-research-due data-tooltip-text="{{due.tip}}">{{due.text}}</span>
-        {{/if}}
-        <span>{{postedRow.label}}</span>
-        <span class="acks-nums" data-tooltip-text="{{postedRow.tip}}">{{postedRow.text}}</span>
-        <span>{{throwLabel}}</span>
-        <span class="acks-tag acks-nums" data-tooltip-text="{{throw.tip}}">{{#if throw.text}}{{throw.text}}{{else}}<i class="fa-solid fa-book" inert></i>{{/if}}</span>
-      </div>
-
-      {{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}
-
-      {{#if addPower.show}}
-      <div class="acks-extras-research__power">
-        <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="toggleResearchPower" data-research-control aria-expanded="{{addPower.open}}" data-tooltip-text="{{addPower.tip}}"><i class="fa-solid fa-star-shooting acks-extras-gi--star-swirl" inert></i> {{addPower.label}}</button>
-        {{#if addPower.open}}
-        <div class="acks-extras-research__power-row">
-          <span class="acks-extras-research__pills" role="group" aria-label="{{addPower.pillsLabel}}">
-            {{#each addPower.kinds}}<button type="button" class="acks-extras-research__pill" data-action="pickResearchPower" data-research-control data-kind="{{key}}" aria-pressed="{{pressed}}">{{label}}</button>{{/each}}
-          </span>
-          <input type="number" class="acks-input acks-input--num" min="1" max="{{addPower.max}}" step="1" value="{{addPower.amount}}" data-research-power-amount{{#unless addPower.disabled}} data-research-control{{/unless}} aria-label="{{addPower.amountLabel}}"{{#if addPower.disabled}} disabled{{/if}}>
-          <span class="acks-extras-research__cap" tabindex="0" data-tooltip-text="{{addPower.heldTip}}">{{addPower.heldText}}</span>
-          <button type="button" class="acks-btn acks-btn--secondary" data-action="addResearchPower"{{#unless addPower.disabled}} data-research-control{{/unless}}{{#if addPower.disabled}} disabled{{/if}}>{{addPower.addLabel}}</button>
-          {{#if addPower.note}}<span class="acks-extras-research__cap">{{addPower.note}}</span>{{/if}}
-        </div>
-        {{/if}}
-      </div>
-      {{/if}}
-
-      <footer class="acks-extras-research__foot">
-        <span class="acks-extras-research__pace" role="radiogroup" aria-label="{{pace.legend}}">
-          <span class="acks-extras-research__cap">{{pace.legend}}</span>
-          {{#each pace.options}}
-          <label data-tooltip-text="{{tip}}"><input type="radio" form="acks-extras-research-pace" name="{{../pace.name}}-{{@root.partId}}" value="{{value}}" data-research-pace{{#if ../can}} data-research-control{{/if}}{{#if checked}} checked{{/if}}{{#unless ../can}} disabled{{/unless}}> {{label}}</label>
-          {{/each}}
-        </span>
-        <span class="acks-extras-research__acts">
-          {{#if post.can}}<button type="button" class="acks-btn acks-btn--secondary" data-action="postResearchDays" data-research-control data-tooltip-text="{{post.tip}}">{{post.label}}</button>{{/if}}
-          {{#if finish.tag}}<span class="acks-tag is-ok" tabindex="0" data-tooltip-text="{{finish.tag.tip}}">{{finish.tag.text}}</span>{{/if}}
-          <button type="button" class="acks-btn acks-btn--secondary{{#unless finish.tag}} acks-btn--roll{{/unless}}" data-action="finishResearchProject"{{#if finish.live}} data-research-control{{else}} disabled{{/if}} data-tooltip-text="{{finish.tip}}">{{finish.label}}</button>
-        </span>
-        <span class="acks-extras-research__verdict">{{finish.why}}</span>
-      </footer>
-    </article>
-    {{/each}}
+    <ul class="acks-extras-research__list">
+      <li><button type="button" class="acks-extras-research__row acks-extras-pick{{#if research.facilitiesShown}} is-on{{/if}}" data-action="showResearchProject" data-research-control data-pick-facilities aria-current="{{#if research.facilitiesShown}}true{{else}}false{{/if}}"><span class="acks-extras-research__pname">{{localize "ACKS-MAGIC.research.facilities"}}</span></button></li>
+      {{#each research.projects}}
+      <li><button type="button" class="acks-extras-research__row acks-extras-pick{{#if shown}} is-on{{/if}}" data-action="showResearchProject" data-research-control data-pick-project="{{id}}" aria-current="{{#if shown}}true{{else}}false{{/if}}">
+        <span class="acks-extras-research__pname">{{name}}</span>
+        <span class="acks-extras-research__cap">{{kindLabel}} · {{localize "ACKS-MAGIC.research.pctDone" n=progress.pct}}</span>
+      </button></li>
+      {{/each}}
+    </ul>
 
     {{#if research.awaiting.length}}
     <ul class="acks-extras-research__awaiting">
@@ -240,4 +50,240 @@
     </details>
     {{/if}}
   </section>
+
+  {{#if research.facilitiesShown}}
+  <section class="acks-extras-research__project" aria-label="{{localize "ACKS-MAGIC.research.facilities"}}">
+    <p class="acks-hint">{{localize "ACKS-MAGIC.research.facilitiesHint"}}</p>
+    <div class="acks-extras-research__fields">
+      {{#each research.facilities}}
+      <label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}} ({{unit}})</span>
+        {{#if editable}}<input type="number" class="acks-input acks-input--num" min="0" step="any" data-research-facility="{{key}}" value="{{value}}" aria-label="{{inputLabel}}">{{else}}<span class="acks-nums">{{#if text}}{{text}}{{else}}—{{/if}}</span>{{/if}}
+      </label>
+      {{/each}}
+    </div>
+  </section>
+  {{/if}}
+
+  {{#each research.projects}}{{#if shown}}
+  <article class="acks-extras-research__project acks-extras-leaves" data-project-id="{{id}}" data-kind="{{kind}}">
+    <header class="acks-extras-research__ph">
+      <span class="acks-extras-research__tile" data-research-subject-drop data-tooltip-text="{{kindLabel}}">
+        {{#if img}}<img src="{{img}}" alt="" inert>{{else}}<i class="fa-solid {{glyph}}" inert></i>{{/if}}
+      </span>
+      {{#if can}}
+      <input type="text" class="acks-input acks-extras-research__subject" data-research-control data-research-field="subject.name" value="{{subjectName}}" placeholder="{{subjectLabel}}" aria-label="{{subjectLabel}}">
+      {{else}}
+      <span class="acks-extras-research__pname">{{name}}</span>
+      {{/if}}
+      {{#if can}}<button type="button" class="acks-btn acks-btn--secondary" data-action="closeResearchProject" data-research-control aria-label="{{closeLabel}}">{{localize "ACKS-MAGIC.research.closeShort"}}</button>{{/if}}
+    </header>
+
+    <div class="acks-extras-tiles">
+      {{#each tiles}}
+      <span class="acks-extras-tile" tabindex="0" data-tooltip-text="{{tip}}">
+        <i class="acks-extras-tile__glyph fa-solid {{glyph}}" inert></i>
+        <span class="acks-extras-tile__value acks-nums">{{text}}{{#if due}} / <span data-research-due>{{due}}</span>{{/if}}</span>
+        <span class="acks-extras-tile__name">{{label}}</span>
+      </span>
+      {{/each}}
+    </div>
+
+    {{#if tagged}}
+    <div class="acks-extras-research__tags">
+      {{#if formula}}<span class="acks-tag is-{{formula.tone}}" tabindex="0" data-tooltip-text="{{formula.tip}}"><i class="fa-solid fa-scroll" inert></i> {{formula.text}}</span>{{/if}}
+      {{#each verdicts}}
+      <span class="acks-tag{{#if tone}} is-{{tone}}{{/if}}" tabindex="0" aria-label="{{aria}}" data-tooltip-text="{{tip}}"><i class="fa-solid {{glyph}}" inert></i>{{#if text}} {{text}}{{/if}}</span>
+      {{/each}}
+    </div>
+    {{/if}}
+
+    <div class="acks-extras-research__acts">
+      <button type="button" class="acks-btn{{#unless finish.tag}} acks-btn--roll{{/unless}}" data-action="finishResearchProject"{{#if finish.live}} data-research-control{{else}} disabled{{/if}} data-tooltip-text="{{finish.tip}}">{{finish.label}}</button>
+      {{#if finish.why}}<span class="acks-hint">{{finish.why}}</span>{{/if}}
+    </div>
+
+    {{> "templates/generic/tab-navigation.hbs" tabs=pages verticalTabs=false}}
+
+    <section class="tab acks-extras-research__page {{pages.days.cssClass}}" data-group="research" data-tab="days">
+      <div class="acks-extras-research__fields">
+        <div class="acks-extras-research__field">
+          <span>{{pace.legend}}</span>
+          {{#if pace.only}}<span data-tooltip-text="{{pace.only.tip}}">{{pace.only.label}}</span>{{else}}
+          <span class="acks-extras-research__pace" role="radiogroup" aria-label="{{pace.legend}}">
+            {{#each pace.options}}
+            <label data-tooltip-text="{{tip}}"><input type="radio" form="acks-extras-research-pace" name="{{../pace.name}}-{{@root.partId}}" value="{{value}}" data-research-pace{{#if ../can}} data-research-control{{/if}}{{#if checked}} checked{{/if}}{{#unless ../can}} disabled{{/unless}}> {{label}}</label>
+            {{/each}}
+          </span>
+          {{/if}}
+        </div>
+        {{#if due.byHand}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{due.tip}}"><span>{{due.label}}</span>
+          <input type="number" class="acks-input acks-input--num" min="1" step="1" data-research-control data-research-field="dueDays" value="{{due.value}}" aria-label="{{due.inputLabel}}">
+        </label>
+        {{/if}}
+      </div>
+      {{#if strip.show}}
+      <div class="acks-extras-research__days" role="img" aria-label="{{strip.aria}}">{{#each strip.cells}}<i{{#if this}} class="is-{{this}}"{{/if}}></i>{{/each}}</div>
+      <p class="acks-hint">{{strip.text}}</p>
+      {{/if}}
+      {{#if postedList.show}}
+      <table class="acks-table acks-table--compact acks-extras-research__table" aria-label="{{postedList.aria}}">
+        <thead><tr>{{#each postedList.heads}}<th scope="col"{{#if @first}} class="acks-nums"{{/if}}>{{this}}</th>{{/each}}<td></td></tr></thead>
+        <tbody>
+          {{#each postedList.rows}}
+          <tr data-posted-day="{{day}}">
+            <td class="acks-nums">{{day}}</td>
+            <td>{{pace}}</td>
+            <td>{{#if state.tip}}<span class="acks-tag is-{{state.tone}}" tabindex="0" data-tooltip-text="{{state.tip}}">{{state.text}}</span>{{else}}{{state.text}}{{/if}}</td>
+            <td class="acks-extras-research__end">{{#if canWithdraw}}<button type="button" class="acks-extras-ctl" data-action="withdrawResearchDay" data-research-control data-day="{{day}}" aria-label="{{withdrawLabel}}" data-tooltip-text="{{withdrawLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{else}}
+      <p class="acks-empty">{{postedList.none}}</p>
+      {{/if}}
+      {{#if post.can}}<div class="acks-extras-research__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="postResearchDays" data-research-control data-tooltip-text="{{post.tip}}"><i class="fa-solid fa-calendar-plus" inert></i> {{post.label}}</button></div>{{/if}}
+    </section>
+
+    {{#if pages.components}}
+    <section class="tab acks-extras-research__page {{pages.components.cssClass}}" data-group="research" data-tab="components">
+      {{#if bucket}}{{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}{{/if}}
+      {{#if addPower.show}}
+      <div class="acks-extras-research__power">
+        {{#if addPower.open}}
+        <div class="acks-extras-research__power-row">
+          <span class="acks-extras-research__pills" role="group" aria-label="{{addPower.pillsLabel}}">
+            {{#each addPower.kinds}}<button type="button" class="acks-extras-research__pill" data-action="pickResearchPower" data-research-control data-kind="{{key}}" aria-pressed="{{pressed}}">{{label}}</button>{{/each}}
+          </span>
+          <span>{{addPower.pillsLabel}}</span>
+          <input type="number" class="acks-input acks-input--num" min="1" max="{{addPower.max}}" step="1" value="{{addPower.amount}}" data-research-power-amount{{#unless addPower.disabled}} data-research-control{{/unless}} aria-label="{{addPower.amountLabel}}"{{#if addPower.disabled}} disabled{{/if}}>
+          <span class="acks-extras-research__cap" tabindex="0" data-tooltip-text="{{addPower.heldTip}}">{{addPower.heldText}}</span>
+          <button type="button" class="acks-btn acks-btn--secondary" data-action="addResearchPower"{{#unless addPower.disabled}} data-research-control{{/unless}}{{#if addPower.disabled}} disabled{{/if}}>{{addPower.addLabel}}</button>
+          {{#if addPower.note}}<span class="acks-extras-research__cap">{{addPower.note}}</span>{{/if}}
+          <button type="button" class="acks-extras-ctl acks-extras-research__shut" data-action="toggleResearchPower" data-research-control aria-expanded="true" aria-label="{{localize "ACKS-MAGIC.research.addPowerClose"}}"><i class="fa-solid fa-xmark" inert></i></button>
+        </div>
+        {{else}}
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="toggleResearchPower" data-research-control aria-expanded="false" data-tooltip-text="{{addPower.tip}}"><i class="fa-solid fa-star-shooting acks-extras-gi--star-swirl" inert></i> {{addPower.label}}</button>
+        {{/if}}
+      </div>
+      {{/if}}
+    </section>
+    {{/if}}
+
+    {{#if pages.costs}}
+    <section class="tab acks-extras-research__page {{pages.costs.cssClass}}" data-group="research" data-tab="costs">
+      <div class="acks-extras-research__fields">{{> "modules/acks-extras/templates/magic/research-costs.hbs"}}</div>
+    </section>
+    {{/if}}
+
+    <section class="tab acks-extras-research__page {{pages.subject.cssClass}}" data-group="research" data-tab="subject">
+      <div class="acks-extras-research__fields">
+        {{#if hasLevel}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{levelTip}}"><span>{{levelLabel}}</span>
+          {{#if can}}<input type="number" class="acks-input acks-input--num" min="1" step="1" data-research-control data-research-field="level" value="{{level}}">{{else}}<span class="acks-nums">{{level}}</span>{{/if}}
+        </label>
+        {{/if}}
+        {{#if room}}{{#with room}}
+        <label class="acks-extras-research__field"><span>{{label}}</span>
+          {{#if editable}}<select class="acks-input" data-research-control data-research-field="room">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{else}}<span>{{text}}</span>{{/if}}
+        </label>
+        {{/with}}{{/if}}
+        {{#if study}}{{> "modules/acks-extras/templates/magic/research-costs.hbs"}}{{/if}}
+        {{#if common}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{common.tip}}"><span>{{common.rowLabel}}</span>
+          {{#if common.editable}}<input type="checkbox" data-research-control data-research-field="common"{{#if common.checked}} checked{{/if}}>{{else}}<span>{{common.rowText}}</span>{{/if}}
+        </label>
+        {{/if}}
+        {{#if sample}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{sample.tip}}"><span>{{sample.rowLabel}}</span>
+          <input type="checkbox"{{#if sample.editable}} data-research-control data-research-field="sample"{{else}} disabled{{/if}}{{#if sample.checked}} checked{{/if}}>
+        </label>
+        {{/if}}
+        {{#if creature}}
+        {{#with creature}}
+        {{#each figures}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          {{#if ../editable}}<input type="number" class="acks-input acks-input--num" step="any" data-research-control data-research-field="creature.{{key}}" value="{{value}}">{{else}}<span class="acks-nums">{{text}}</span>{{/if}}
+        </label>
+        {{/each}}
+        {{#each marks}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          <input type="checkbox"{{#if ../editable}} data-research-control data-research-field="creature.{{key}}"{{else}} disabled{{/if}}{{#if checked}} checked{{/if}}>
+        </label>
+        {{/each}}
+        {{/with}}
+        {{/if}}
+      </div>
+      {{#if creature.warnings.length}}
+      <div class="acks-extras-research__tags">
+        {{#each creature.warnings}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</span>{{/each}}
+      </div>
+      {{/if}}
+      {{#if design}}
+      <div class="acks-extras-research__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="designResearchItem" data-research-control data-tooltip-text="{{design.tip}}"><i class="fa-solid fa-wand-sparkles" inert></i> {{design.label}}</button></div>
+      {{/if}}
+      {{#if replaces}}{{> "modules/acks-extras/templates/lib/bucket.hbs" replaces}}{{/if}}
+    </section>
+
+    {{#if pages.experiment}}
+    <section class="tab acks-extras-research__page {{pages.experiment.cssClass}}" data-group="research" data-tab="experiment">
+      <div class="acks-extras-research__fields">
+        {{#with experiment}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          {{#if editable}}<select class="acks-input" data-research-control data-research-field="experiment.method">{{#each methods}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{else}}<span>{{text}}</span>{{/if}}
+        </label>
+        {{#each picks}}
+        <label class="acks-extras-research__field"><span>{{label}}</span>
+          {{#if ../editable}}<select class="acks-input" data-research-control data-research-field="experiment.picks.{{at}}">{{#each options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{else}}<span>{{text}}</span>{{/if}}
+        </label>
+        {{/each}}
+        {{/with}}
+      </div>
+      {{#if experiment.risk}}<p class="acks-hint">{{experiment.risk}}{{#if experiment.gains}} · {{experiment.gains}}{{/if}}</p>{{/if}}
+      {{#if experiment.warning}}<div class="acks-extras-research__tags"><span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{experiment.warning.tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{experiment.warning.text}}</span></div>{{/if}}
+    </section>
+    {{/if}}
+
+    <section class="tab acks-extras-research__page {{pages.people.cssClass}}" data-group="research" data-tab="people">
+      <table class="acks-table acks-table--compact acks-extras-research__table">
+        <thead><tr>{{#each peopleHeads}}<th scope="col"{{#if @last}} class="acks-nums"{{/if}}>{{this}}</th>{{/each}}<td></td></tr></thead>
+        <tbody>
+          {{#with researcher}}
+          <tr>
+            <td><span class="acks-extras-research__who"><img class="acks-extras-research__face" src="{{img}}" alt="" inert> {{name}}</span></td>
+            <td>{{role}}</td>
+            <td class="acks-nums"><span tabindex="0" data-tooltip-text="{{rate.tip}}">{{#if rate.text}}{{rate.text}}{{else}}<i class="fa-solid fa-book" inert></i>{{/if}}</span></td>
+            <td></td>
+          </tr>
+          {{/with}}
+          {{#each assistants}}
+          <tr>
+            <td><span class="acks-extras-research__who"><img class="acks-extras-research__face" src="{{img}}" alt="" inert> {{name}}</span></td>
+            <td>{{role}}</td>
+            <td class="acks-nums"><span class="{{#if rate.tone}}acks-tag is-{{rate.tone}}{{/if}}" tabindex="0" data-tooltip-text="{{rate.tip}}">{{#if rate.text}}{{rate.text}}{{else}}<i class="fa-solid fa-book" inert></i>{{/if}}</span></td>
+            <td class="acks-extras-research__end">{{#if ../can}}<button type="button" class="acks-extras-ctl" data-action="removeResearchAssistant" data-research-control data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip-text="{{removeLabel}}"><i class="fa-solid fa-xmark" inert></i></button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      <div class="acks-extras-research__fields">
+        {{#if can}}{{#if addChoices.length}}
+        <label class="acks-extras-research__field"><span>{{addLabel}}</span>
+          <select class="acks-input" data-research-add-assistant data-research-control>
+            <option value="">{{localize "ACKS-MAGIC.research.addChoose"}}</option>
+            {{#each addChoices}}<option value="{{uuid}}">{{name}}</option>{{/each}}
+          </select>
+        </label>
+        {{/if}}{{/if}}
+        {{#if casterLevel}}{{#with casterLevel}}
+        <label class="acks-extras-research__field" data-tooltip-text="{{tip}}"><span>{{label}}</span>
+          {{#if editable}}<input type="number" class="acks-input acks-input--num" min="1" step="1" data-research-control data-research-field="casterLevel" value="{{value}}" placeholder="{{worked}}">{{#unless value}}<span class="acks-hint">{{localize "ACKS-MAGIC.research.casterLevelRead"}}</span>{{/unless}}{{else}}<span class="acks-nums">{{#if value}}{{value}}{{else}}{{worked}}{{/if}}</span>{{/if}}
+        </label>
+        {{/with}}{{/if}}
+      </div>
+    </section>
+  </article>
+  {{/if}}{{/each}}
+  </div>
 </div>

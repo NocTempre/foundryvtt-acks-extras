@@ -60,6 +60,8 @@ export const COMMUNITY_FILES = {
   cat: path.join(LIB_COMMUNITY, "The OSR Catgirl_ Nine Lives of Adventure", "The_OSR_Catgirl.pdf"),
   dtc: path.join(LIB_COMMUNITY, "ACKS Custom Class_ Dwarven Trader", "Dwarven_Trader_Class.pdf"),
   oys: path.join(LIB_COMMUNITY, "The Shucked Oyster", "The-Shucked-Oyster-Single-Page-Layout.pdf"),
+  // An article with no fixed file name, found by its title.
+  vop: path.join(localPath("reference"), fs.globSync("*/*/Vagaries of Peace*.pdf", { cwd: localPath("reference") })[0] ?? "Vagaries of Peace.pdf"),
 };
 
 /**

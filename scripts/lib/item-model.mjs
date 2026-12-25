@@ -7,6 +7,7 @@
 
 import { MODULE_ID, FLAG_DISPLAY_NAME, FLAG_GEAR, VARIATION_TYPE, ANIMAL_TYPE } from "./constants.mjs";
 import { WEAR_SLOTS, HAND_SLOTS, slotCapacity, ITEM_TYPE, PHYSICAL_ITEM_TYPES, ACTOR_TYPE, WIELDED_WEAPON, isNaturalMark } from "./vocab.mjs";
+import { divideFill, joinFill } from "./fill-share.mjs";
 import { containedInOf, isDescriptor, quantityOf, isStackable, stackSignature } from "./storage-logic.mjs";
 import { getPath, setPath } from "./dotted-path.mjs";
 import { nameSides, nameWith } from "./name-match.mjs";
@@ -561,7 +562,7 @@ export function canDivide(item) {
 /**
  * Divide `count` off a stack into a row of its own beside it — the same
  * thing, in the same container, under the same owner — and leave the rest
- * where it was. The copy is made before the stack is reduced, so a divide cut
+ * where it was, what the stack holds shared between them (`divideFill`). The copy is made before the stack is reduced, so a divide cut
  * short leaves a duplicate and never a loss; a reduce that is refused or throws
  * deletes the copy again. Nothing is written unless the row can be divided
  * (`canDivide`) and the count falls strictly inside the stack.
@@ -597,13 +598,14 @@ async function divideNow(item, count, also) {
   const copy = item.toObject();
   delete copy._id;
   foundry.utils.setProperty(copy, q.path, take);
+  const kept = { [q.path]: q.value - take, ...divideFill(copy, take, q.value) };
   if (copy.system && "quantitybank" in copy.system) copy.system.quantitybank = 0;
   if (copy.flags[MODULE_ID]?.[FLAG_GEAR]?.wornAt) copy.flags[MODULE_ID][FLAG_GEAR].wornAt = "";
   const made = await createCopyBeside(item, copy, copyIdFor(item, q.value), descriptorsFor(item));
   if (!made) return null;
-  // A pending change is the expanded object a hook was handed, so the count
-  // joins it as a nested key; with none, the count is the whole write.
-  const write = also ? setPath(foundry.utils.deepClone(also), q.path, q.value - take) : { [q.path]: q.value - take };
+  // A pending change is the expanded object a hook was handed, so what the
+  // stack keeps joins it as nested keys; with none, that is the whole write.
+  const write = also ? Object.entries(kept).reduce((change, [path, n]) => setPath(change, path, n), foundry.utils.deepClone(also)) : kept;
   let reduced;
   try {
     reduced = await item.update(write);
@@ -655,8 +657,9 @@ async function joinNow(item, onto) {
   const signature = stackSignature(from, { byOwner: true });
   if (!q || !target || signature === null || signature !== stackSignature(into, { byOwner: true })) return null;
   if ((containedInOf(from) || null) !== (containedInOf(into) || null)) return null;
-  if (!sameDescription(item, onto)) return null;
-  await onto.update({ [target.path]: target.value + q.value });
+  const poured = joinFill(into, from);
+  if (!poured || !sameDescription(item, onto)) return null;
+  await onto.update({ [target.path]: target.value + q.value, ...poured });
   if (Number(from.system?.quantitybank) > 0) await item.update({ [q.path]: 0 });
   else await deleteDescribed(item);
   return onto;
@@ -704,7 +707,7 @@ export function foldIntoRest(item) {
     if (items.get && !items.get(item.id)) return null; // folded away by an earlier turn
     const signature = stackSignature(item.toObject(), { byOwner: true });
     if (signature === null) return null;
-    const rest = items.find((i) => i.id !== item.id && stackSignature(i.toObject(), { byOwner: true }) === signature && (stackCountOf(i) ?? 0) > 0 && sameDescription(i, item));
+    const rest = items.find((i) => i.id !== item.id && stackSignature(i.toObject(), { byOwner: true }) === signature && (stackCountOf(i) ?? 0) > 0 && joinFill(item, i) !== null && sameDescription(i, item));
     return rest ? joinStacks(rest, item) : null;
   });
 }

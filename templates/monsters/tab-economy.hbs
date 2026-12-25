@@ -1,0 +1,50 @@
+{{!-- The Economy tab: what it costs to keep and move, what it fights at in battle, and what it sells for. --}}
+<div class="content flexcol acksm-content acksm-content--captions">
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.section.economy"}}</legend>
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.expeditionSpeed"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.expeditionSpeed" value="{{extras.secondary.expeditionSpeed}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.supplyCost"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.supplyCost" value="{{extras.secondary.supplyCost}}"></div></div>
+          </div>
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brIndividual"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.individual" value="{{extras.secondary.battleRating.individual}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brIndividualMax"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.individualMax" value="{{extras.secondary.battleRating.individualMax}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brUnit"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.unit" value="{{extras.secondary.battleRating.unit}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.brUnitMax"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.battleRating.unitMax" value="{{extras.secondary.battleRating.unitMax}}"></div></div>
+      </div>
+    </fieldset>
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.section.values"}}
+        <a class="acks-extras-ctl" data-action="addRow" data-path="secondary.trainedValue"><i class="fa-solid fa-plus"></i></a></legend>
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedAdult"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.adult" value="{{extras.secondary.untrainedValue.adult}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedJuvenile"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.juvenile" value="{{extras.secondary.untrainedValue.juvenile}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.untrainedBaby"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.untrainedValue.baby" value="{{extras.secondary.untrainedValue.baby}}"></div></div>
+      </div>
+      <div class="acksm-rows">
+        {{#if extras.secondary.trainedValue.length}}
+        <div class="acksm-row acksm-row--caps" aria-hidden="true"><span>{{localize "ACKS-MONSTERS.taming.field.role"}}</span><span>{{localize "ACKS-MONSTERS.field.trainedWorth"}}</span><span>{{localize "ACKS-MONSTERS.field.note"}}</span><span></span></div>
+        {{/if}}
+        {{#each extras.secondary.trainedValue as |row i|}}
+        <div class="acksm-row">
+          <select name="{{@root.x}}.secondary.trainedValue.{{i}}.role" aria-label="{{localize 'ACKS-MONSTERS.taming.field.role'}}">{{selectOptions @root.choices.trainedRole selected=row.role localize=true}}</select>
+          <input type="number" step="any" name="{{@root.x}}.secondary.trainedValue.{{i}}.value" value="{{row.value}}" placeholder="{{localize 'ACKS-LIB.unit.gp'}}">
+          <input type="text" name="{{@root.x}}.secondary.trainedValue.{{i}}.note" value="{{row.note}}" placeholder="{{localize 'ACKS-MONSTERS.field.note'}}">
+          <a class="acks-extras-ctl acks-extras-ctl--danger" data-action="removeRow" data-path="secondary.trainedValue" data-index="{{i}}"><i class="fa-solid fa-trash"></i></a>
+        </div>
+        {{/each}}
+      </div>
+    </fieldset>
+
+</div>

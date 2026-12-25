@@ -132,6 +132,11 @@ changes wears the Errata mark. An entry marked
 - **Where:** RR p.387 rounds a dungeon's experience per family up, JJ p.102 to the nearest, for the same penalty.
 - **What the module does:** the domain's month follows JJ p.102.
 
+## jj-p112-bidding-war
+
+- **Where:** JJ p.112, a cost "increased 500%": the sentence makes it six times the cost, the example five.
+- **What the module does:** follows the sentence; the Vagaries window edits the figure.
+
 ## rr-p459-pillage-example
 
 - **Where:** RR p.459, the example's 3,500gp stronghold secures "4 square miles"; by RR p.338 it is about 6. The module reads the table.

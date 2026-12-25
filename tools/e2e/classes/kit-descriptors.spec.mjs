@@ -25,7 +25,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} tagged
  * @property {(page: Page, type: string, fields: string[]) => Promise<{ name: string, at: Record<string, unknown> }[]>} indexRows
  */
-const { test, expect } = fixtures;
+const { test, expect, pickFrom } = fixtures;
 const { live, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
@@ -92,7 +92,7 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   };
   for (const key of ["str", "int", "wis", "dex", "con", "cha"]) await roll(page.locator(`[data-action="rollScore"][data-score="${key}"]:enabled`).first(), key);
   await roll(page.locator('[data-action="rollTemplate"]'), "template");
-  await page.locator('select[name="acks-class"]').selectOption(cls.uuid);
+  await pickFrom(page.locator('select[name="acks-class"]'), cls.uuid);
   await expect(page.locator('select[name="acks-template"]')).toHaveValue("1");
   await page.locator('button[type="submit"]').click();
   await expect(page).toHaveCount(0);

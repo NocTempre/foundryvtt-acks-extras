@@ -1,7 +1,7 @@
 /* global CONST, game, Image, getComputedStyle */
 /**
  * The plate: a drawing of the hex a party stands in, for the party sheet's
- * frame and the Judge tab's two plates.
+ * frame and the Judge's Where page's two plates.
  *
  * `plateGeometry` is pure — the cell under a point, the roads and the water
  * that cross it, the stock's points and the party's mark, all in the plate's

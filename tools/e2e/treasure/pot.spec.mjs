@@ -8,9 +8,13 @@
  * the opening. Every name and figure is the test's own; the coin's worth per
  * piece is invented, so nothing here is a printed figure.
  */
-import { test, expect, live, label, opens, openSheet, tab, shut, sidebarTab, viewScene, card, dialog, stored, rig, cp, held, units, playerIds, person, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, opens, openSheet, tab, shut, sidebarTab, viewScene, card, dialog, stored, rig, cp, held, units, playerIds, person, tagOf, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
 
 /** A coin's worth per piece and the stack sizes the tests use, all invented. */
 const PIECE = 7;
@@ -19,6 +23,7 @@ const SECOND_STACK = 25;
 const HELD = 3;
 const PROVIDER = "flags.acks-extras.storage.provider";
 const CARD = "flags.acks-extras.card";
+/** @type {(key: string, data?: Record<string, string | number>) => string} */
 const T = (key, data) => label(`ACKS-TREASURE.${key}`, data);
 
 /** A money item the Judge's directory lists, of `quantity` pieces worth `PIECE` copper each. */
@@ -79,7 +84,7 @@ async function turnAndTake(player, pwin, id, { taker, bystander }) {
   await expect(pick).toBeVisible();
   await expect(pick.locator(`select[name="actor"] option[value="${bystander.uuid}"]`), "a character the seat does not own is not offered").toHaveCount(0);
   await expect(pick.locator(`select[name="actor"] option[value="${taker.uuid}"]`)).toHaveCount(1);
-  await pick.locator('select[name="actor"]').selectOption(taker.uuid);
+  await pickFrom(pick.locator('select[name="actor"]'), String(taker.uuid));
   await pick.locator('[data-action="ok"]').click();
   await expect(pick).toHaveCount(0);
   await expect(slot.getByText(T("card.to", { name: taker.actor.name }))).toBeVisible();
@@ -152,7 +157,7 @@ test("closing the pot files what nobody took at the place once and leaves the ta
   await win.locator('[data-action="closePot"]').click();
   const pick = dialog(judge, T("close.title"));
   await expect(pick).toBeVisible();
-  await pick.locator('select[name="place"]').selectOption(place.uuid);
+  await pickFrom(pick.locator('select[name="place"]'), place.uuid);
   await pick.locator('[data-action="ok"]').click();
   await stored(judge, uuid, "name").toBeNull();
 

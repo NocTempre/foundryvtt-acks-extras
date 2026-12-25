@@ -1,0 +1,6 @@
+[
+  {"id": "ax6.door1", "kind": "kind.door", "book": "ax6", "name": "Door 1", "anchor": {"hash": "1is645n", "as": "runin"}, "pages": [10], "statedDoor": {}},
+  {"id": "ax6.door2", "kind": "kind.door", "book": "ax6", "name": "Door 2", "anchor": {"hash": "ynj9gq", "as": "runin"}, "pages": [11], "statedDoor": {}},
+  {"id": "ax6.door3", "kind": "kind.door", "book": "ax6", "name": "Door 3", "anchor": {"hash": "1w8ph3u", "as": "runin"}, "pages": [11], "statedDoor": {"grid": 2}},
+  {"id": "ax6.door4", "kind": "kind.door", "book": "ax6", "name": "Door 4", "anchor": {"hash": "dl30ao", "as": "runin"}, "pages": [11], "statedDoor": {"force": [462, 463]}, "assists": {"stopKeys": ["11hgyhe"]}}
+]

@@ -1,0 +1,1 @@
+- A page still waiting for a book's tables no longer shows under every tab of its window, and each small button is tall enough to press.

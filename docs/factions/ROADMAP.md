@@ -72,14 +72,8 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - **A relation between an organisation and a person.** What a guild thinks of
   one character is a ledger row and an attitude item, not a stance; a named
   enmity with a person has no row of its own.
-- **The syndicate's consignment service.** A body marked
-  `services.smuggling` (the AX3 import names one) carries a party's loads past
-  the gates for the terms the city-travel document's `smuggling` table
-  imports: a monthly cap, a fee on the goods' value, an interception chance,
-  and an arrival in a rolled number of days at one of its places. The shape
-  drawn on 2026-09-30: `consignments` rows on the faction holding the loads'
-  snapshot from `acksExtras.markets.removeLoads`, the fee spent through the
-  gold adapter, delivery on the world-time watcher by `createEmbeddedDocuments`
-  onto the chosen place stamped for the trader, an intercepted consignment
-  reported to the Judge. The thief's smuggling hijink is thrown on the
-  Hijinks tab and moves no loads.
+- **A consignment on its way.** A service that carries goods takes its fee and
+  leaves the goods with their owner. Moving them past the gates on the terms the
+  city-travel document's `smuggling` table imports (a cap, a chance of loss, an
+  arrival after some days) is unbuilt. The thief's smuggling hijink moves no loads
+  either.

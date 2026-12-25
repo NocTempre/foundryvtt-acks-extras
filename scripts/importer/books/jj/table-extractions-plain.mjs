@@ -47,10 +47,9 @@ export const plainExtractions = {
     },
   },
   judgeTables: {
-    pages: "JJ 94, 116, 191, 210, 217, 222, 225-226, 235, 245, 258",
+    pages: "JJ 94, 191, 210, 217, 222, 225-226, 235, 245, 258",
     tables: {
       throwTargets: plainGrid({ page: 94, locate: "Proficiency Throw Attribute Modifiers", column: { xMin: 46, xMax: 510, yMin: 103, yMax: 179 }, label: 203, rows: 7, cells: { targetValue: { x: 205, w: 81 }, attributeModifier: { x: 288, w: 107 }, otherRules: { x: 397, w: 113 } } }),
-      vagariesOfBattle: plainGrid({ page: 116, locate: "Vagaries of Battle", column: { xMin: 52, xMax: 454, yMin: 500, yMax: 736 }, label: 89, rows: 21, cells: { vagaryOfBattle: { x: 91, w: 363 } }, rolled: "rows" }),
       dungeonType: plainGrid({ page: 235, locate: "DUNGEON TYPE", column: { xMin: 462, xMax: 562, yMin: 191, yMax: 415 }, label: 490, rows: 20, cells: { dungeonType: { x: 492, w: 70 } }, rolled: "rows" }),
       humanRealms: plainGrid({ page: 245, locate: "Demographics of Leveled NPCs in", column: { xMin: 329, xMax: 557, yMin: 161, yMax: 317 }, label: 371, rows: 14, cells: { frequency: { x: 373, w: 56 }, possibleRealm: { x: 431, w: 126 } } }),
       demiHumanRealms: plainGrid({ page: 245, locate: "Demographics of Leveled NPCs in", column: { xMin: 329, xMax: 544, yMin: 371, yMax: 527 }, label: 371, rows: 14, cells: { frequency: { x: 373, w: 56 }, possibleRealm: { x: 431, w: 113 } } }),

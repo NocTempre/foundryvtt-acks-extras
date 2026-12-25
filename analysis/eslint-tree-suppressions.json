@@ -219,15 +219,7 @@
     }
   },
   "scripts/classes/casting.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
-    },
     "no-unsanitized/property": {
-      "count": 1
-    }
-  },
-  "scripts/classes/grants.mjs": {
-    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -238,11 +230,6 @@
   },
   "scripts/classes/module.mjs": {
     "own/automations": {
-      "count": 1
-    }
-  },
-  "scripts/classes/power-chip.mjs": {
-    "import-x/no-cycle": {
       "count": 1
     }
   },
@@ -1486,14 +1473,9 @@
       "count": 1
     }
   },
-  "scripts/magic/repertoire.mjs": {
-    "import-x/no-cycle": {
-      "count": 1
-    }
-  },
   "scripts/magic/research-outcome-live.mjs": {
     "import-x/no-cycle": {
-      "count": 2
+      "count": 1
     }
   },
   "scripts/magic/research-project-live.mjs": {

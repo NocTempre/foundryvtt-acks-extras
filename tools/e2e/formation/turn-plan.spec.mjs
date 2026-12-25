@@ -105,7 +105,7 @@ async function ground(judge, ledger, { onScene = false } = {}) {
  */
 async function dungeonOf(page, party) {
   const sheet = await openSheet(page, party.uuid);
-  await tab(sheet, "mode");
+  await tab(sheet, "plan");
   return sheet;
 }
 
@@ -142,7 +142,7 @@ async function tables(page, title, name) {
 
 /**
  * An ability of the member's own with a throw of the test's, bound to Search
- * through the audit window's Used-for select. The sheet is left on the Dungeon tab.
+ * through the audit window's Used-for select. The sheet is left on the Turn plan tab.
  * @param {Page} judge
  * @param {Ledger} ledger
  * @param {Locator} base
@@ -157,7 +157,7 @@ async function bindSearch(judge, ledger, base, actor) {
   await audit.getByRole("combobox", { name: label("ACKS-FORMATION.audit.usedForLabel", { name: knack.name }), exact: true }).selectOption("search");
   await stored(judge, knack.uuid, "flags.acks-extras.checkKey").toBe("search");
   await shut(audit);
-  await tab(base, "mode");
+  await tab(base, "plan");
   return knack;
 }
 
@@ -299,7 +299,7 @@ test("Turn spends one turn and rolls the searcher on one card to the Judges, at 
     await clockOf(judge, fid, { turnsTotal: 0 });
 
     await rig(judge, 0.025);
-    await base.locator('[data-tab="mode"] [data-action="advanceTurn"]').click();
+    await base.locator('[data-tab="plan"] [data-action="advanceTurn"]').click();
     await clockOf(judge, fid, { turnsTotal: 1 });
     await planOf(judge, party).toEqual({ [thief.id]: expect.objectContaining({ key: SEARCH, resolvedTurn: 1 }) });
 
@@ -402,6 +402,7 @@ test("a click rolls at once and the card shows its working; the right-click boar
     const sheet = await dungeonOf(judge, party);
     await bindSearch(judge, ledger, sheet, thief);
     const title = R("searchMethodical");
+    await tab(sheet, "mode");
     await rig(judge, TEN);
 
     await searchOf(sheet).click();
@@ -455,8 +456,10 @@ test("a player's change to its own member's throw is rolled on the Judge's card,
     await bindSearch(judge, ledger, base, thief);
     await bindSearch(judge, ledger, base, fighter);
     await rig(judge, TEN);
+    const seat = await dungeonOf(player, party);
+    await tab(seat, "mode");
     /** @type {Locator} */
-    const win = await opens(searchOf(await dungeonOf(player, party)), "right");
+    const win = await opens(searchOf(seat), "right");
     await expect(win.getByRole("spinbutton")).toHaveCount(2);
     await figureOf(win, thief, "modifier").fill("4");
     await win.getByRole("button", { name: label("ACKS-LIB.throwDialog.once"), exact: true }).click();

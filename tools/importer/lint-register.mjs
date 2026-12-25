@@ -17,6 +17,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { regionRoute } from "../../scripts/importer/transforms/region-scene.mjs";
+import { lineCreatureOf } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { STAT_SLOTS } from "../../scripts/importer/text-spans.mjs";
 import { staleProblems } from "./cookbook-inputs.mjs";
 import { isRoomRow } from "./reference-lib.mjs";
@@ -26,7 +27,7 @@ import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys
 import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
-import { assignmentProblems, labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
+import { assignmentProblems, dealingProblems, labelProblems, scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
 import { spellExtractionProblems, spellcastingModProblems } from "./spell-extraction-rules.mjs";
 import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/importer/condition-labels.mjs";
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
@@ -205,7 +206,7 @@ const STATED_FIGURE_SHAPES = Object.freeze({ cost: "coin", weight: "unit", damag
 /**
  * The shape problems of an equipment entry's `statedFigures` (a register row's, or
  * a compiled entry's): an equipment row only, a non-empty record of the known
- * figures, each of the shape its figure takes, and a vessel's `holds` and `daily` together.
+ * figures, each of the shape its figure takes, and a vessel's `daily` with its `holds`.
  * Types only: what a span holds is the compiler's proof (`statedFiguresProblems`),
  * which needs the PDF.
  * @param {object} e a register row or a cookbook entry
@@ -222,8 +223,8 @@ function statedFiguresShapeProblems(e, id) {
     const problem = statedFigureProblem(id, k, x);
     if (problem) out.push(problem);
   }
-  if ((v.holds === undefined) !== (v.daily === undefined)) out.push(`${id}: statedFigures states a vessel's holds and daily together`);
-  if (v.perDay !== undefined && v.holds === undefined) out.push(`${id}: statedFigures.perDay belongs with a vessel's holds and daily`);
+  if (v.daily !== undefined && v.holds === undefined) out.push(`${id}: statedFigures states a vessel's daily with its holds`);
+  if (v.perDay !== undefined && (v.holds === undefined || v.daily === undefined)) out.push(`${id}: statedFigures.perDay belongs with a vessel's holds and daily`);
   return out;
 }
 
@@ -590,9 +591,7 @@ function capStrings(obj, label, keyPath = "") {
  * vocabulary. Any other word in the block would be a printed name shipping
  * inside the row that exists to avoid it.
  */
-const ORG_KEYS = new Set(["kind", "ink", "nameFrom", "seat", "holdings", "unheld", "leader", "members", "controls", "relations", "aims", "senators", "services", "note"]);
-/** The services a body may offer, in this module's own vocabulary. */
-const ORG_SERVICES = ["smuggling"];
+const ORG_KEYS = new Set(["kind", "ink", "nameFrom", "seat", "holdings", "unheld", "leader", "members", "controls", "relations", "aims", "senators", "services", "joining", "duties", "note"]);
 /** The functions a place may be tagged with (`meta.role`), a location row only. */
 const PLACE_ROLES = ["gate"];
 const orgRows = []; // checked against every row once all are read
@@ -623,10 +622,11 @@ function checkOrganisation(e, id, bookId) {
   for (const k of Object.keys(o)) if (!ORG_KEYS.has(k)) err(`${id}: organisation has an unknown key "${k}"`);
   if (!FACTION_KINDS.includes(o.kind)) err(`${id}: organisation.kind ${JSON.stringify(o.kind)} is not a faction kind (${FACTION_KINDS.join("|")})`);
   if (o.ink !== undefined && !(typeof o.ink === "string" && Object.hasOwn(FACTION_INKS, o.ink))) err(`${id}: organisation.ink ${JSON.stringify(o.ink)} is not an ink (${Object.keys(FACTION_INKS).join("|")})`);
-  if (o.nameFrom !== undefined && (o.nameFrom !== "seat" || typeof o.seat !== "string")) err(`${id}: organisation.nameFrom is "seat", beside a seat to take the name from`);
   const idOk = (v) => typeof v === "string" && COMPOSITE_ID.test(v) && v.startsWith(`${bookId}.`);
+  if (o.nameFrom !== undefined && !(o.nameFrom === "seat" ? typeof o.seat === "string" : isCut(o.nameFrom, idOk))) err(`${id}: organisation.nameFrom is "seat", beside a seat to take the name from, or a cut of the page`);
   orgTiesProblems(o, id, idOk);
   orgAimProblems(o, id, idOk);
+  for (const p of dealingProblems(o, id, (v) => isCut(/** @type {never} */ (v), idOk), idOk)) err(p);
   orgRelationProblems(o, id, idOk);
 }
 
@@ -639,7 +639,7 @@ function orgAimProblems(o, id, idOk) {
   }
 }
 
-/** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} The ids an organisation block names: its seat, services, leader, members, holdings and controls. */
+/** @type {(o: Organisation, id: string, idOk: (v: unknown) => boolean) => void} The ids an organisation block names: its seat, leader, members, holdings and controls. */
 function orgTiesProblems(o, id, idOk) {
   // A person's place in a body may be concealed, so leader and members take an
   // id or `{id, hidden, title, count}` — nothing else, or a typo'd key reads as a public tie.
@@ -650,9 +650,6 @@ function orgTiesProblems(o, id, idOk) {
     err(`${id}: organisation.senators is a senate's list, each {id?, name, party} with the name and party cut from the page`);
   }
   for (const k of ["seat"]) if (o[k] !== undefined && !idOk(o[k])) err(`${id}: organisation.${k} must be an entry id of this book`);
-  if (o.services !== undefined && (!Array.isArray(o.services) || o.services.some((s) => !ORG_SERVICES.includes(s)))) {
-    err(`${id}: organisation.services must be an array drawn from ${ORG_SERVICES.join("|")}`);
-  }
   if (o.leader !== undefined && !personOk(o.leader)) err(`${id}: organisation.leader must be an entry id of this book, or {id, hidden}`);
   if (o.members !== undefined && (!Array.isArray(o.members) || !o.members.every(personOk))) {
     err(`${id}: organisation.members must be an array of entry ids of this book, each an id or {id, hidden, title, count}`);
@@ -1205,19 +1202,22 @@ for (const problem of [...scenarioProblems(allRows), ...rosterProblems(allRows),
 for (const { id, o } of orgRows) {
   const want = (key, value, test, what) => {
     const shape = rowShapes.get(value);
+    const line = lineCreatureOf(value);
+    // A creature made from a room's own stat line has no row; the compile proves the line.
+    if (!shape && line && test === isPerson && isPlace(rowShapes.get(line.place) ?? { group: "" })) return;
     if (!shape) err(`${id}: organisation.${key} names "${value}", which no row defines`);
     else if (!test(shape)) err(`${id}: organisation.${key} names "${value}", which is not ${what}`);
   };
   const isPlace = (s) => s.kind === "kind.location" && !s.group.endsWith(" — Overview");
-  const isPerson = (s) => s.kind === "kind.npc";
+  const isPerson = (/** @type {{kind: string}} */ s) => s.kind === "kind.npc" || s.kind.startsWith("kind.monster");
   const isQuarter = (s) => s.kind === "kind.location" && s.group.endsWith(" — Overview") && !regionGroupOf(s.group);
   // A person is an id or `{id, hidden}`; the id is what must resolve either way,
   // so an id hidden behind a concealed tie is checked like any other.
   const personId = (v) => (typeof v === "string" ? v : typeof v?.id === "string" ? v.id : "");
   if (typeof o.seat === "string") want("seat", o.seat, isPlace, "a keyed place");
-  if (personId(o.leader)) want("leader", personId(o.leader), isPerson, "a person");
+  if (personId(o.leader)) want("leader", personId(o.leader), isPerson, "a person or a creature");
   for (const v of Array.isArray(o.holdings) ? o.holdings : []) want("holdings", v, isPlace, "a keyed place");
-  for (const v of Array.isArray(o.members) ? o.members : []) if (personId(v)) want("members", personId(v), isPerson, "a person");
+  for (const v of Array.isArray(o.members) ? o.members : []) if (personId(v)) want("members", personId(v), isPerson, "a person or a creature");
   for (const v of Array.isArray(o.controls) ? o.controls : []) want("controls", v, isQuarter, "a quarter's overview");
   for (const r of Array.isArray(o.relations) ? o.relations : []) {
     if (typeof r?.to === "string") want("relations", r.to, (s) => s.kind === "kind.organisation", "an organisation");

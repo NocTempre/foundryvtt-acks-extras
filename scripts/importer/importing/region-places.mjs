@@ -19,6 +19,7 @@
  * `marketPlaceId`, which `poi-binding.mjs` holds and this file re-exports), which
  * the domain step reaches through `adventure-places.mjs`'s re-export.
  */
+import { pictureMarket } from "./book-pictures.mjs";
 import { noteLost } from "../blank-reads.mjs";
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookTextBlock, keepParagraphs, stampedHtml, sumsUpdate } from "../prose.mjs";
@@ -260,9 +261,9 @@ async function countedRows(bookId, row, node, entries, run) {
   const stated = /** @type {import("../transforms/place-occupants.mjs").TextOccupantRow[]|undefined} */ (row.occupantsInText);
   /** @type {{uuid: string}[]} */
   const rows = [];
-  for (const { of, index, quantity, formula } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
+  for (const { of, index, quantity, formula, note } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
     const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((of ? await pressedRow(bookId, of, entries[of]) : null) ?? {});
-    const occupants = roomOccupants(of, { occupants: [{ index }] }, printing?.fields ?? {}).map((occupant) => ({ ...occupant, quantity, formula }));
+    const occupants = roomOccupants(of, { occupants: [{ index }] }, printing?.fields ?? {}).map((occupant) => ({ ...occupant, quantity, formula, note }));
     if (printing) rows.push(...(await run.roomRows(bookId, of, occupants, printing)));
   }
   return rows;
@@ -784,12 +785,13 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
             // A forced or merged repair counts each place it wrote a profile onto, once.
             if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
           }
+          await pictureMarket(bookId, place, profile);
           if (corrected) await noteErratum(place, entryId, "erratumMoved", corrected);
           else if (record?.gridClassErratum) await noteErratum(place, entryId, "erratumClass", record.gridClassErratum);
           else if (record?.familiesErratum) await noteErratum(place, entryId, "erratumFamilies", record.familiesErratum, record);
           if (fresh) counts.made++;
           else if (paired) counts.paired++;
-          else if (wrote.marketClass || wrote.families || wrote.demand || wrote.gateToll) counts.updated++;
+          else if (Object.values(wrote).some(Boolean)) counts.updated++;
           else counts.kept++;
         }
         // A corrected market no band holds: the page prints its name and no

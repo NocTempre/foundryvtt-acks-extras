@@ -14,7 +14,7 @@
     "meta": {
       "parent": "ax3.poi11"
     },
-    "occupantRefs": {"0": null}
+    "occupantNotes": {"0": [597, 828]}, "occupantRefs": {"0": null}
   },
   {"id": "ax3.special11u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 1", "anchor": {"hash": "ogp5ve", "as": "runin"}, "pages": [87], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [69, 94], "at": [67, 68], "cost": {"gp": [96, 98]}, "weight": {"at": [102, 103], "unit": [104, 106]}}, {"good": [116, 145], "at": [114, 115], "cost": {"gp": [147, 149]}, "weight": {"at": [153, 154], "unit": [155, 157]}}, {"good": [167, 203], "at": [165, 166], "cost": {"gp": [205, 208]}, "weight": {"at": [215, 217], "unit": [218, 220]}}, {"good": [246, 268], "at": [242, 245], "cost": {"gp": [270, 271]}}]}
@@ -30,7 +30,7 @@
     },
     "pages": [
       87
-    ],
+    ], "occupantsInText": [{"of": "ax3.special11-4", "index": 0, "count": [129, 132], "note": [109, 213]}],
     "meta": {
       "space": "ax3.special11u",
       "parent": "ax3.special11u"
@@ -55,6 +55,7 @@
     "pages": [
       88
     ],
+    "occupantsInText": [{"of": "ax3.special11u-7", "index": 4, "count": [40, 44]}],
     "meta": {
       "space": "ax3.special11u",
       "parent": "ax3.special11u"
@@ -85,7 +86,7 @@
   {"id": "ax3.special11u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 7", "anchor": {"hash": "1q6fd49", "as": "runin"}, "pages": [89], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
       {"kind": "fixture", "name": [349, 365], "holds": [{"good": [3463, 3495], "cost": {"gp": [3497, 3501]}}, {"good": [3510, 3541], "at": [3506, 3509], "cost": {"gp": [3543, 3546]}}, {"good": [3561, 3590], "at": [3556, 3560], "cost": {"gp": [3592, 3594]}}, {"good": [3608, 3630], "at": [3604, 3607], "cost": {"gp": [3632, 3634]}}, {"good": [3646, 3668], "cost": {"gp": [3670, 3673]}}, {"good": [3680, 3702], "cost": {"gp": [3704, 3707]}}, {"good": [3714, 3735], "cost": {"gp": [3737, 3740]}}, {"good": [3753, 3782], "at": [3749, 3752], "cost": {"gp": [3784, 3787]}}]}
     ],
-    "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null, "6": null, "7": null}},
+    "occupantNotes": {"0": [787, 926], "1": [787, 926], "5": [787, 926], "6": [787, 926], "7": [787, 926]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null, "6": null, "7": null}},
   {
     "id": "ax3.special11u-8-9",
     "kind": "kind.location",

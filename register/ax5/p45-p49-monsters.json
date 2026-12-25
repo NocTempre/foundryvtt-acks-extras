@@ -141,5 +141,28 @@
     "pages": [49],
     "meta": { "group": "New Monsters" },
     "assists": { "headingLines": { "minH": 10, "caps": true }, "columns": [40, 300] }
+  },
+  {
+    "id": "ax5.shieldApe",
+    "kind": "kind.monsterLegacy",
+    "book": "ax5",
+    "name": "Shield Ape",
+    "anchor": { "hash": "1jffpv1" },
+    "pages": [50],
+    "meta": { "group": "New Monsters" },
+    "assists": { "headingLines": { "minH": 10, "caps": true }, "columns": [54, 310], "variantCol": "Shield Ape", "statBlockY": [86, 312], "descStartY": 316,
+      "skips": [
+        { "page": 50, "box": { "x0": 125, "x1": 290, "y0": 88, "y1": 100 }, "reason": "variant-columns" }
+      ] }
+  },
+  {
+    "id": "ax5.eliteApe",
+    "kind": "kind.monsterLegacy",
+    "book": "ax5",
+    "name": "Elite Ape",
+    "anchor": { "hash": "1jffpv1" },
+    "pages": [50],
+    "meta": { "group": "New Monsters" },
+    "assists": { "headingLines": { "minH": 10, "caps": true }, "columns": [54, 310], "variantCol": "Elite Ape", "statBlockY": [86, 312], "descStartY": 316 }
   }
 ]

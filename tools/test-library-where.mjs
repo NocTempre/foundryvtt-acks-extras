@@ -47,7 +47,7 @@ await ok("the stamp field is declared once on the Item index, and only once howe
   assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, []);
   declareLibraryIndexFields();
   declareLibraryIndexFields();
-  assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, [STAMP, `${STAMP.slice(0, -2)}merged`, "flags.acks-extras.templatePart", "flags.acks-extras.extras.aliasOf", "flags.acks-extras.extras.category", "flags.acks-extras.extras.powerValue", "flags.acks-extras.kit", "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]);
+  assert.deepEqual(globalThis.CONFIG.Item.compendiumIndexFields, [STAMP, `${STAMP.slice(0, -2)}merged`, "flags.acks-extras.templatePart", "flags.acks-extras.extras.aliasOf", "flags.acks-extras.extras.category", "flags.acks-extras.extras.powerValue", "flags.acks-extras.kit", "flags.acks-extras.spell.type", "flags.acks-extras.spell.lists", "system.forceMod", "system.helpers", "system.helpersAdd", "system.batter", "system.openChance"]);
 });
 
 await ok("module.mjs declares it at init, beside the plate", () => {

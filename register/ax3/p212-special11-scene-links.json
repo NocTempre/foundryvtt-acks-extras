@@ -88,5 +88,20 @@
       ],
       "note": "The stair to the basement, both ways."
     }
+  },
+  {
+    "id": "ax3.link10",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 10",
+    "pages": [214],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.special20Plan", "box": { "x0": 279, "x1": 291, "y0": 346, "y1": 367 }, "place": "ax3.poi20", "note": "The walled flight at the south edge of the outline plan." },
+        { "scene": "ax3.special20uPlan", "box": { "x0": 418, "x1": 430, "y0": 698, "y1": 708 }, "place": "ax3.special20u-10", "note": "The flight on the basement plan." }
+      ],
+      "note": "The stair to the basement, both ways. No number on the upper plan names it: it is the one flight drawn where the lower room's text puts its top."
+    }
   }
 ]

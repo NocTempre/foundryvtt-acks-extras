@@ -907,6 +907,8 @@ const LIST_OPS = {
       "system.market.candidates": (location.system.candidates ?? []).map((c) => c.toObject?.() ?? c).filter((c) => c.id !== id),
     }),
   patchCandidate,
+  addCandidate: (/** @type {Actor.Stored & {system: {toObject: () => {market: {candidates: object[]}}}}} */ location, /** @type {{row: object}} */ { row }) =>
+    location.update(/** @type {never} */ ({ "system.market.candidates": [...location.system.toObject().market.candidates, { ...row, id: foundry.utils.randomID() }] })),
   takeHeads: (location, { candidateId, count }) =>
     location.update({
       "system.market.candidates": (location.system.candidates ?? []).flatMap((c) => {

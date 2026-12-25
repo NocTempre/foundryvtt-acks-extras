@@ -35,7 +35,7 @@ const scenesOf = (id) => {
   const cookbook = JSON.parse(fs.readFileSync(new URL(`../../cookbook/${id}.json`, import.meta.url), "utf8"));
   return /** @type {{scenes: Record<string, Scene>}} */ (cookbook).scenes;
 };
-const books = ["ax1", "ax2", "ax5", "ax6", "oys"];
+const books = ["ax1", "ax2", "ax3", "ax5", "ax6", "oys"];
 
 /**
  * Whether a ray from a point meets no wall.

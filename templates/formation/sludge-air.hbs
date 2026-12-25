@@ -1,0 +1,23 @@
+{{!-- The fumes: a row for each person who breathes them. --}}
+<section class="tab acks-extras-sludge-page {{tab.cssClass}}" data-group="primary" data-tab="air">
+  <p class="hint">{{localize "ACKS-FORMATION.sludge.air.hint"}}</p>
+  <ul class="acks-extras-sludge-people">
+    {{#each air}}
+    <li data-person="{{id}}">
+      <img src="{{img}}" alt="">
+      <span class="acks-extras-sludge-who"><b>{{name}}</b>{{#if note}}<small>{{note}}</small>{{/if}}</span>
+      <span class="acks-extras-sludge-state">
+        {{#if weak}}<span class="acks-tag acks-tag--danger">{{localize "ACKS-FORMATION.sludge.air.failed"}}</span>{{/if}}
+        {{#if saved}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-FORMATION.sludge.air.saved"}}</span>{{/if}}
+        {{#if owes}}<span class="acks-tag">{{#if count}}{{localize "ACKS-FORMATION.sludge.owesMany" n=count}}{{else}}{{localize "ACKS-FORMATION.sludge.owes"}}{{/if}}</span><button type="button" class="acks-extras-frame__mini" data-action="sludgeSave" data-kind="air" data-tooltip="ACKS-FORMATION.sludge.roll" aria-label="{{localize 'ACKS-FORMATION.sludge.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+      </span>
+      <span class="acks-extras-ctls">
+        <button type="button" class="acks-extras-ctl{{#if cloth}} is-on{{/if}}" data-action="sludgeCloth" aria-pressed="{{#if cloth}}true{{else}}false{{/if}}" data-tooltip="ACKS-FORMATION.sludge.cloth" aria-label="{{localize 'ACKS-FORMATION.sludge.cloth'}}"><i class="fa-solid fa-head-side-mask" inert></i></button>
+        {{#if weak}}<button type="button" class="acks-extras-ctl" data-action="sludgeClear" data-tooltip="ACKS-FORMATION.sludge.clear" aria-label="{{localize 'ACKS-FORMATION.sludge.clear'}}"><i class="fa-solid fa-wind" inert></i></button>{{/if}}
+      </span>
+    </li>
+    {{else}}
+    <li class="is-none">{{localize "ACKS-FORMATION.sludge.nobody"}}</li>
+    {{/each}}
+  </ul>
+</section>

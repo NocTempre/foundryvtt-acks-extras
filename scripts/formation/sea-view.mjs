@@ -1,7 +1,7 @@
 // @ts-check
 /* global game */
 /**
- * What the party sheet draws of a voyage: the At sea tab's waters, wind and
+ * What the party sheet draws of a voyage: its waters, wind and
  * course, and the journey's speed and day read off the vessel in place of a
  * march. Every figure a Judge may change is a control on the Judge's seat and a
  * reading on any other.

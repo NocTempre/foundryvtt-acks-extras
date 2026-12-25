@@ -8,13 +8,16 @@
  * there, so the sheet's own form never sees it.
  */
 import { troopRow } from "../henchmen/rules/troops.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { withSwap } from "../lib/table-swaps.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { landTyped } from "../lib/typing-kept.mjs";
 import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
 import { AWARENESS, PEOPLES, SIDES, SITUATION_IDS, STAGES, STANCES, TERRAINS, TROOPS, UNIT_KINDS, UNIT_STATES, ZONES, armyRating, barredZones, breaking, heroRating, holding, isPiece, pursuitOf, stands, stepsOf, unitsOf, upcoming } from "./battle-logic.mjs";
-import { BATTLE_PREFIX, battleSet, battleTables, canFight, countCost, fightOn, foray, meet, partsText, pursue, pieceUnits, ratingRows, reliefNow, sideName, stakeRows, stepText, titleOf, volleyNow, writeBattle, writeBattles } from "./battle.mjs";
+import { BATTLE_PREFIX, battleSet, battleTables, canFight, countCost, fightOn, foray, forayVagaries, meet, partsText, pursue, pieceUnits, ratingRows, reliefNow, sideName, stakeRows, stepText, titleOf, volleyNow, writeBattle, writeBattles } from "./battle.mjs";
+import { companiesFor, owesLosses, unitsFrom, writeLosses } from "./battle-army.mjs";
 import { ENGINES } from "./siege-logic.mjs";
 import { SIEGE_PREFIX } from "./siege.mjs";
 
@@ -105,6 +108,7 @@ export async function prepareBattles(sheet, context) {
         fights: ready && canFight(battle) && battle.stage === "fight" && battle.units.length > 0,
         pursues: ready && battle.stage === "pursuit" && battle.loser !== "",
         counts: ready && battle.stage === "aftermath" && battle.loser !== "",
+        owes: battle.units.some((unit) => owesLosses(battle, unit)),
         next: loc("next", { step: stepText(battle, due.step) }),
       };
     }),
@@ -256,17 +260,21 @@ const sideChoices = (chosen) => options("side", SIDES, chosen);
  * Whom the heroes of an army meet when they foray.
  * @returns {Promise<import("./battle.mjs").ForayPlan | null>}
  */
-function askForay(/** @type {Battle} */ battle) {
+async function askForay(/** @type {Battle} */ battle, /** @type {import("../lib/table-swaps.mjs").TableSwap} */ swap) {
+  const drawer = forayVagaries();
+  await drawer?.ready();
+  const come = () => (drawer ? `${pickRow("vagary", [{ value: "", label: loc("board.vagaryRolled") }, ...drawer.choices()])}${numberRow("vagaries", { tip: loc("board.vagariesTip") })}` : "");
   const stakes = stakeRows().map(({ br, name }) => ({ value: String(br), label: `${br} — ${name}` }));
   return askBoard({
     title: loc("boardTitle", { step: loc("foray"), name: titleOf(battle) }),
-    content: `${hint(loc("board.forayHint"))}${pickRow("side", sideChoices("a"))}${pickRow("zone", options("zone", battle.assault ? ["center"] : FIELDS, "center"))}${pickRow("range", options("range", [...(battle.assault ? ["artillery"] : []), "missile", "melee"], "melee"))}<div class="form-group"><label for="battle-stake">${esc(loc("board.stake"))}</label><input type="number" id="battle-stake" name="stake" min="0" step="0.5" value="1" list="battle-stakes"><datalist id="battle-stakes">${stakes.map(({ value, label }) => `<option value="${value}">${esc(label)}</option>`).join("")}</datalist></div>${numberRow("groups")}`,
-    read: (said) => /** @type {import("./battle.mjs").ForayPlan} */ ({ side: said("side"), zone: said("zone"), range: said("range"), stake: numOrNull(said("stake")) ?? 0, groups: numOrNull(said("groups")) }),
+    tables: drawer ? { keys: ["vagaries.battle"], swap } : null,
+    content: () => `${hint(loc("board.forayHint"))}${pickRow("side", sideChoices("a"))}${pickRow("zone", options("zone", battle.assault ? ["center"] : FIELDS, "center"))}${pickRow("range", options("range", [...(battle.assault ? ["artillery"] : []), "missile", "melee"], "melee"))}<div class="form-group"><label for="battle-stake">${esc(loc("board.stake"))}</label><input type="number" id="battle-stake" name="stake" min="0" step="0.5" value="1" list="battle-stakes"><datalist id="battle-stakes">${stakes.map(({ value, label }) => `<option value="${value}">${esc(label)}</option>`).join("")}</datalist></div>${numberRow("groups")}${come()}`,
+    read: (said) => /** @type {import("./battle.mjs").ForayPlan} */ ({ side: said("side"), zone: said("zone"), range: said("range"), stake: numOrNull(said("stake")) ?? 0, groups: numOrNull(said("groups")), vagary: said("vagary") ?? "", vagaries: numOrNull(said("vagaries")) }),
   });
 }
 
 /** @type {(side: SideKey) => Unit} */
-const freshUnit = (side) => ({ id: foundry.utils.randomID(), side, name: "", kind: "infantry", troops: null, br: null, zone: "reserve", missile: false, loose: false, led: false, officer: null, morale: 0, wage: null, xp: null, state: "steady", left: null, breach: false, engine: "" });
+const freshUnit = (side) => ({ id: foundry.utils.randomID(), side, name: "", kind: "infantry", troops: null, br: null, zone: "reserve", missile: false, loose: false, led: false, officer: null, morale: 0, wage: null, xp: null, state: "steady", left: null, breach: false, engine: "", groupUuid: "", stackKey: "", written: false });
 
 /** @typedef {{side: SideKey, people: string, troop: string, units: number, troops: number | null}} Raise */
 
@@ -295,6 +303,23 @@ async function askUnits(/** @type {SideKey} */ side) {
     once: ADD(),
   }));
   return said === null ? null : raised(said);
+}
+
+/** The companies a hand marks, as units of this army. */
+async function askCompanies(/** @type {SideKey} */ side, /** @type {Battle} */ battle) {
+  const companies = await companiesFor(battle);
+  if (companies.length === 0) {
+    notifyGuidance("warn", loc("bringNone"));
+    return null;
+  }
+  const { unitMen = null, unitLarge = null, unitGigantic = null } = battleTables().figures;
+  const said = await /** @type {Promise<{ids: string[], sizes: import("./battle-army.mjs").Sizes} | null>} */ (askBoard({
+    title: loc("bringTitle", { side: sideName(battle, side) }),
+    content: `${hint(loc(unitMen === null ? "bringFigures" : "bringHint"))}${companies.map(({ group, troops }) => `<div class="form-group"><label for="battle-${esc(group.id)}">${esc(loc("bringRow", { name: group.name, n: String(troops) }))}</label><input type="checkbox" id="battle-${esc(group.id)}" name="${esc(group.id)}"></div>`).join("")}${numberRow("men", { value: unitMen })}${numberRow("large", { value: unitLarge })}${numberRow("huge", { value: unitGigantic })}`,
+    read: (valueOf) => ({ ids: companies.map(({ group }) => group.id).filter((id) => valueOf(id) === "1"), sizes: { men: numOrNull(valueOf("men")), large: numOrNull(valueOf("large")), huge: numOrNull(valueOf("huge")) } }),
+    once: ADD(),
+  }));
+  return said && companies.filter(({ group }) => said.ids.includes(group.id)).flatMap((company) => unitsFrom(company, freshUnit(side), said.sizes));
 }
 
 /** @typedef {{name: string, count: number, ac: number, hd: number, abilities: number, infantry: number}} Hero */
@@ -367,10 +392,10 @@ const tellBlank = (/** @type {boolean} */ done) => {
 
 /**
  * A press that adds to the army it stands under.
- * @param {(side: SideKey) => Unit[] | Promise<Unit[] | null>} ask
+ * @param {(side: SideKey, battle: Battle) => Unit[] | Promise<Unit[] | null>} ask
  */
 const adding = (ask) => onBattle(async (place, battle, { target }) => {
-  const units = await ask(idIn(target, "side") === "b" ? "b" : "a");
+  const units = await ask(idIn(target, "side") === "b" ? "b" : "a", battle);
   if (units) await writeBattle(place, battle.id, (held) => ({ units: [...held.units, ...units] }));
 });
 
@@ -396,6 +421,7 @@ export const BATTLE_ACTIONS = {
   }),
   battleMeet: onBattle((place, battle) => meet(place, battle)),
   battleAddUnits: adding(askUnits),
+  battleBring: adding(askCompanies),
   battleAddHero: adding(askHero),
   battleAddBlank: adding((side) => [freshUnit(side)]),
   battleEditUnit: onBattle((place, battle, { target }) => {
@@ -412,14 +438,21 @@ export const BATTLE_ACTIONS = {
     if (said) tellBlank(await fightOn(place, battle, said));
   })),
   battleForay: rollAction(onBattle(async (place, battle) => {
-    const said = await askForay(battle);
-    if (said) tellBlank(await foray(place, battle, said));
+    await withSwap(async (swap) => {
+      const said = await askForay(battle, swap);
+      if (said) tellBlank(await foray(place, battle, said));
+    });
   })),
   battlePursue: rollAction(onBattle(async (place, battle, { event }) => {
     const said = asksBoard(event) ? await askPursuit(place, battle) : { modifier: battle.chase };
     if (said) tellBlank(await pursue(place, battle, said));
   })),
   battleCount: onBattle(async (place, battle) => {
-    tellBlank(await countCost(place, battle));
+    const counted = await countCost(place, battle);
+    tellBlank(counted);
+    if (counted && automationOn("automateBattleLosses")) await writeLosses(place, battle.id, loc);
+  }),
+  battleLosses: onBattle(async (place, battle) => {
+    if (!(await writeLosses(place, battle.id, loc))) notifyGuidance("warn", loc("lossesNone"));
   }),
 };

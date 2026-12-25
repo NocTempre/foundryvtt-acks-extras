@@ -716,13 +716,51 @@
 }
 
 /* The location sheet's Research tab (templates/magic/research-tab.hbs). Type
-   rides the --acks-fs-* ramp; the tab is a column of bands, and the sheet's own
-   body scrolls it. */
+   rides the --acks-fs-* ramp; the sheet's own body scrolls it. */
 .acks-extras-research {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-4);
   min-inline-size: 0;
+  container-type: inline-size;
+}
+
+.acks-extras-research__panes {
+  display: grid;
+  grid-template-columns: minmax(14ch, 1fr) minmax(0, 3fr);
+  gap: var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras-research__side {
+  display: grid;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-research .acks-extras-research__list {
+  display: grid;
+  gap: var(--acks-sp-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-research .acks-extras-research__list > li {
+  margin: 0;
+}
+
+.acks-extras-research .acks-extras-research__row {
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  inline-size: 100%;
+  block-size: auto;
+  gap: var(--acks-sp-1);
+  padding: var(--acks-sp-3);
+  text-align: start;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: normal;
 }
 
 .acks-extras-research__band {
@@ -753,54 +791,93 @@
   line-height: var(--acks-lh-snug);
 }
 
-.acks-extras-research__facility {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-3) var(--acks-sp-4);
+.acks-extras-research__project {
+  display: grid;
+  gap: var(--acks-sp-4);
+  min-inline-size: 0;
   font-family: var(--acks-font-ui);
+}
+
+/* A page of the project shown: Foundry hides the others. */
+.acks-extras-research__page.active {
+  display: grid;
+  gap: var(--acks-sp-4);
+}
+
+/* Labelled fields: every label starts on one edge, and every field on another. */
+.acks-extras-research__fields {
+  display: grid;
+  grid-template-columns: 12.5em 11ch minmax(0, 1fr);
+  gap: var(--acks-sp-3) var(--acks-sp-5);
   font-size: var(--acks-fs-label);
 }
 
-.acks-extras-research__facility-label {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-  min-inline-size: 8ch;
+.acks-extras-research__field {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  place-items: center start;
 }
 
-.acks-extras-research .acks-extras-research__facility input.acks-input {
-  inline-size: 10ch;
+.acks-extras-research .acks-extras-research__field input.acks-input {
+  inline-size: 100%;
+  text-align: end;
 }
 
-.acks-extras-research__facility-value {
-  min-inline-size: 6ch;
+.acks-extras-research .acks-extras-research__field select.acks-input {
+  inline-size: auto;
+  min-inline-size: 22ch;
+  max-inline-size: 100%;
 }
 
-.acks-extras-research__project {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
-  padding: var(--acks-sp-4);
-  border: var(--acks-border-soft);
-  background: var(--acks-paper-pure);
-  font-family: var(--acks-font-ui);
-  min-inline-size: 0;
+/* The list folds on top of the project where the window leaves no room beside it, and the labels give way. */
+@container (max-width: 34em) {
+  .acks-extras-research__panes {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .acks-extras-research__fields {
+    grid-template-columns: minmax(0, 1fr) 11ch minmax(0, max-content);
+  }
+}
+
+.acks-extras-research .acks-extras-research__power-row input.acks-input {
+  inline-size: 7ch;
+}
+
+.acks-extras-research__field > :is(select, .acks-extras-research__pace) {
+  grid-column: 2 / -1;
+}
+
+.acks-extras-research .acks-extras-research__table {
+  margin: 0;
+}
+
+.acks-extras-research .acks-extras-research__table :is(td, th) {
+  vertical-align: middle;
+}
+
+.acks-extras-research .acks-hint {
+  margin: 0;
+}
+
+/* The days and the acts take what they need; the words between share the rest. */
+.acks-extras-research__table :is(.acks-nums, thead td, .acks-extras-research__end) {
+  inline-size: 1%;
+  white-space: nowrap;
 }
 
 .acks-extras-research__ph {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-3) var(--acks-sp-4);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: var(--acks-sp-4);
 }
 
 .acks-extras-research__tile {
   display: inline-grid;
   place-items: center;
   inline-size: 2.4em;
-  block-size: 2.4em;
-  flex: none;
   overflow: hidden;
   background: var(--acks-tint);
   border: var(--acks-border-hair);
@@ -819,13 +896,6 @@
   block-size: 1.4em;
 }
 
-.acks-extras-research__title {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 12ch;
-  min-inline-size: 0;
-}
-
 .acks-extras-research__pname,
 .acks-extras-research__subject {
   font-family: var(--acks-font-display);
@@ -840,22 +910,10 @@
   gap: var(--acks-sp-2) var(--acks-sp-3);
 }
 
-.acks-extras-research__x {
-  inline-size: 1.6em;
-  block-size: 1.6em;
-  padding: 0;
-  font-size: var(--acks-fs-fine);
-}
-
-/* A made creature's figures, and what an experiment is worked by: labelled boxes that wrap. */
-.acks-extras-research__creature {
+.acks-extras-research__tags {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-3) var(--acks-sp-5);
-  border-block-start: var(--acks-border-soft);
-  padding-block-start: var(--acks-sp-3);
-  font-size: var(--acks-fs-label);
+  gap: var(--acks-sp-2) var(--acks-sp-3);
 }
 
 .acks-extras-research__figure {
@@ -964,52 +1022,21 @@
   margin: 0;
 }
 
-.acks-extras-research__parts {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: center;
-  gap: var(--acks-sp-2) var(--acks-sp-5);
-  font-size: var(--acks-fs-label);
-}
-
-.acks-extras-research .acks-extras-research__parts input.acks-input {
-  inline-size: 10ch;
-}
-
-.acks-extras-research__check {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras-research__progress {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras-research__bar {
-  display: inline-block;
-  inline-size: 8em;
-  block-size: 0.6em;
-  background: linear-gradient(to right, var(--acks-extras-bar-fill) calc(var(--pct, 0%) - 2px), var(--acks-extras-bar-edge) calc(var(--pct, 0%) - 2px) var(--pct, 0%), var(--acks-tint) var(--pct, 0%));
-  border: var(--acks-border-hair);
-}
-
 .acks-extras-research .acks-tag.is-ok {
   border-color: var(--acks-success);
   background: var(--acks-success-tint);
   color: var(--acks-success-ink);
 }
 
-.acks-extras-research .acks-tag.is-warn {
+.acks-extras-research .acks-tag.is-warn,
+.acks-extras.party-sheet .acks-tag.is-pow.is-warn {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
   color: var(--acks-ink);
 }
 
-.acks-extras-research .acks-tag.is-pow {
+.acks-extras-research .acks-tag.is-pow,
+.acks-extras.party-sheet .acks-tag.is-pow {
   border-color: var(--acks-extras-magic);
   background: var(--acks-extras-magic-tint);
   color: var(--acks-extras-magic-ink);
@@ -1023,43 +1050,24 @@
 
 .acks-extras-research__days i {
   block-size: 0.7em;
-  background: var(--acks-tint);
-  border: var(--acks-border-hair);
+  border: var(--acks-rule-hair) dashed var(--acks-spot);
 }
 
 .acks-extras-research__days i.is-c {
+  border-style: solid;
   border-color: var(--acks-extras-magic);
   background: var(--acks-extras-magic);
 }
 
 .acks-extras-research__days i.is-p {
+  border-style: solid;
   border-color: var(--acks-extras-magic);
   background: var(--acks-extras-magic-tint);
 }
 
 .acks-extras-research__days i.is-w {
   background: var(--acks-warning-tint);
-  border: var(--acks-rule-hair) dashed var(--acks-warning);
-}
-
-.acks-extras-research__posted {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-1);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-label);
-}
-
-.acks-extras-research__posted-row {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: var(--acks-sp-4);
-  align-items: center;
-  border-block-end: var(--acks-border-soft);
-  padding-block: var(--acks-sp-1);
+  border: var(--acks-rule-hair) solid var(--acks-warning);
 }
 
 .acks-extras-research-prompt {
@@ -1141,26 +1149,10 @@
 }
 
 .acks-extras-research__acts {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-3);
-}
-
-.acks-extras-research__foot {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
   flex-wrap: wrap;
-  gap: var(--acks-sp-4);
-  border-block-start: var(--acks-border-soft);
-  padding-block-start: var(--acks-sp-3);
-}
-
-.acks-extras-research__verdict {
-  flex: 1 1 100%;
-  font-size: var(--acks-fs-label);
-  font-weight: var(--acks-weight-medium);
-  color: var(--acks-warning-ink);
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
 }
 
 .acks-extras-research__closed {
@@ -1170,12 +1162,17 @@
 
 /* The Add power row under a project's components bucket, and the cast rituals waiting on a placement. */
 .acks-extras-research__power {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  justify-items: start;
   gap: var(--acks-sp-3);
 }
 
+.acks-extras-research__shut {
+  margin-inline-start: auto;
+}
+
 .acks-extras-research__power-row {
+  justify-self: stretch;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1186,12 +1183,14 @@
 }
 
 .acks-extras-research__pills {
+  align-self: stretch;
   display: inline-flex;
   flex-wrap: wrap;
   gap: var(--acks-sp-2);
 }
 
 .acks-extras-research__pill {
+  block-size: auto;
   min-block-size: 1.8em;
   padding: 0 var(--acks-sp-4);
   font-size: var(--acks-fs-label);
@@ -1375,4 +1374,21 @@
   align-items: flex-start;
   min-width: 0;
   font-size: var(--acks-fs-label);
+}
+
+/* The location sheet's Libraries tab (templates/magic/library-tab.hbs), on the Research tab's two panes. */
+
+/* No picture leads a room's name, so the name takes the row. */
+.acks-extras-rooms .acks-extras-research__ph {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.acks-extras-rooms .acks-extras-research__field > :is(.acks-extras-research__pills, .acks-extras-rooms__told) {
+  grid-column: 2 / -1;
+}
+
+.acks-extras-rooms__barred {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(18ch, 1fr));
+  gap: var(--acks-sp-2);
 }

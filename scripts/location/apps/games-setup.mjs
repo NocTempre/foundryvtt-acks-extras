@@ -4,13 +4,16 @@
  * The plain form a Judge sets a place's games up on: the bill and its
  * pictures, how a contest ends and the table each way is rolled on, what every
  * result of those tables stands for, how many contests a day holds, and what
- * the house does about its bets. It saves as it is typed in, and an import
+ * the house does about its bets, how the crowd judges the beaten, and what
+ * putting games on costs. A tab holds each. It saves as it is typed in, and an import
  * fills the same fields.
  */
 import { LANG_PREFIX, MODULE_ID } from "../constants.mjs";
 import { storedGames, writeGames } from "../games/acts.mjs";
 import { tableOf } from "../games/draw.mjs";
-import { SIDES } from "../games/logic.mjs";
+import { VERDICTS } from "../games/crowd-logic.mjs";
+import { CROWD_FIGURES, ENDS, SIDES, SPONSOR_FIGURES } from "../games/logic.mjs";
+import { BY_WORTH } from "../games/ring-xp.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { bindSockets, drawSocket, isRollTable, socketView } from "../../lib/document-socket.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
@@ -83,6 +86,24 @@ async function listView(games, list, index) {
   return { ...list, index, results, socket: socketView({ key: `list-${list.id}`, legend: loc(list.fighters ? "fighterTable" : "contestTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: list.tableUuid }) };
 }
 
+/**
+ * What each result of the crowd's table may be said to mean.
+ * @param {Games["crowd"]} crowd
+ */
+async function crowdView({ tableUuid, map, ...figures }) {
+  const table = await tableOf(tableUuid);
+  const results = (table?.results.contents ?? []).toSorted((x, y) => x.range[0] - y.range[0]).map((result) => {
+    const [from, to] = result.range;
+    return { at: from, range: from === to ? String(from) : `${from}-${to}`, text: htmlText(result.description || result.name), verdict: map.find((one) => one.at === from)?.verdict ?? "" };
+  });
+  return {
+    results,
+    socket: socketView({ key: "crowd", legend: loc("crowdTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: tableUuid }),
+    figures: CROWD_FIGURES.map((key) => ({ key, label: loc(`crowd.${key}`), value: figures[key] })),
+    verdicts: { "": loc("verdict.none"), ...Object.fromEntries(VERDICTS.map((one) => [one, loc(`verdict.${one}`)])) },
+  };
+}
+
 /** The setup form of one place's games. */
 class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
@@ -99,7 +120,16 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   };
 
   /** @override */
-  static PARTS = { form: { template: `modules/${MODULE_ID}/templates/location/games-setup.hbs`, templates: [`modules/${MODULE_ID}/templates/lib/bucket.hbs`], scrollable: [""] } };
+  static TABS = {
+    primary: {
+      tabs: [{ id: "bill", icon: "fa-solid fa-scroll" }, { id: "day", icon: "fa-solid fa-calendar-day" }, { id: "lists", icon: "fa-solid fa-hand-fist" }, { id: "crowd", icon: "fa-solid fa-people-group" }, { id: "sponsor", icon: "fa-solid fa-crown" }],
+      initial: "bill",
+      labelPrefix: `${GAMES_PREFIX}.setupTab`,
+    },
+  };
+
+  /** @override */
+  static PARTS = { tabs: { template: "templates/generic/tab-navigation.hbs" }, form: { template: `modules/${MODULE_ID}/templates/location/games-setup.hbs`, templates: [`modules/${MODULE_ID}/templates/lib/bucket.hbs`], scrollable: [".tab.active"] } };
 
   /** @type {GamesPlace} */
   #place;
@@ -122,7 +152,12 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const games = storedGames(this.#place);
-    return Object.assign(context, { games, shift: socketView({ key: "shift", legend: loc("shiftTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: games.shiftUuid }), pictures: ["paper", "mark", "left", "right"].map((key) => ({ key, label: loc(`picture.${key}`), value: games[/** @type {"paper"} */ (key)] })), lists: await Promise.all(games.lists.map((list, i) => listView(games, list, i))) });
+    return Object.assign(context, {
+      games, tabs: this._prepareTabs("primary"), crowd: await crowdView(games.crowd),
+      xpByChoices: { "": loc("xpByDice"), [BY_WORTH]: loc("xpByWorth") },
+      endsChoices: Object.fromEntries(ENDS.map((one) => [one, loc(`endsIs.${one || "none"}`)])),
+      sponsorFigures: SPONSOR_FIGURES.map((key) => ({ key, label: loc(`sponsorTerm.${key}`), hint: loc(`sponsorHint.${key}`), value: games.sponsoring[key] })),
+      shift: socketView({ key: "shift", legend: loc("shiftTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: games.shiftUuid }), pictures: ["paper", "mark", "left", "right"].map((key) => ({ key, label: loc(`picture.${key}`), value: games[/** @type {"paper"} */ (key)] })), lists: await Promise.all(games.lists.map((list, i) => listView(games, list, i))) });
   }
 
   /**
@@ -144,7 +179,8 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
     const lists = Object.fromEntries(storedGames(this.#place).lists.map((list) => [`list-${list.id}`, { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => this.#writeList(list.id, { tableUuid: uuid }) }]));
-    bindSockets(element, { ...lists, shift: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { shiftUuid: uuid }) } });
+    bindSockets(element, { ...lists, shift: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { shiftUuid: uuid }) },
+      crowd: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { crowd: { ...storedGames(this.#place).crowd, tableUuid: uuid, map: [] } }) } });
   }
 
   /**
@@ -173,15 +209,17 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSubmit(_event, _form, typedIn) {
     const { object } = typedIn;
     if (!game.user.isGM) return;
-    const { lists: typed = {}, ...rest } = /** @type {Partial<Games> & {lists?: Record<string, Partial<GameList>>}} */ (foundry.utils.expandObject(object));
+    const { lists: typed = {}, meant = {}, ...rest } = /** @type {Partial<Games> & {lists?: Record<string, Partial<GameList>>, meant?: Record<string, string>}} */ (foundry.utils.expandObject(object));
     const byIndex = /** @type {Record<string, Partial<GameList>>} */ (typed);
-    await writeGames(this.#place, { ...rest, lists: storedGames(this.#place).lists.map((list, i) => ({ ...list, ...byIndex[i] })) });
+    const held = storedGames(this.#place);
+    const map = Object.entries(meant).map(([at, verdict]) => ({ at: Number(at), verdict }));
+    await writeGames(this.#place, { ...rest, crowd: { ...held.crowd, ...rest.crowd, map: map.length > 0 ? map : held.crowd.map }, lists: storedGames(this.#place).lists.map((list, i) => ({ ...list, ...byIndex[i] })) });
   }
 
   /** @this {GamesSetup} */
   static async #addList() {
     const { lists } = storedGames(this.#place);
-    await writeGames(this.#place, { lists: [...lists, { id: foundry.utils.randomID(), name: loc("newList", { n: lists.length + 1 }), share: 1, prize: null, tableUuid: "", fighters: false, fresh: false }] });
+    await writeGames(this.#place, { lists: [...lists, { id: foundry.utils.randomID(), name: loc("newList", { n: lists.length + 1 }), share: 1, prize: null, tableUuid: "", fighters: false, fresh: false, ends: "" }] });
   }
 
   /**
@@ -232,7 +270,7 @@ function askRow(games, list, row) {
       number("oddsA", row.oddsA), number("oddsB", row.oddsB, loc("oddsHint")), number("value", row.value, loc("bout.valueHint")),
       tick("house", row.house), tick("once", row.once),
       number("again", row.again, loc("row.againHint")),
-      fieldHtml({ name: "on", kind: "select", label: loc("row.on"), value: row.on || list.id, options: games.lists.map((one) => ({ value: one.id, label: one.name })) }),
+      fieldHtml({ name: "on", kind: "select", label: loc("row.on"), value: row.on || list.id, options: games.lists.map(({ id, name }) => ({ value: id, label: name })) }),
       number("times", row.times),
     ].join(""),
     read: (valueOf) => {

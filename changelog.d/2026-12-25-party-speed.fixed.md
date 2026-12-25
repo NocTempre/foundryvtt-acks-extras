@@ -1,0 +1,1 @@
+- **The party's stored speed follows its members' conditions.** A condition that slows a member, put on or taken off, now changes the speed on the party's own actor at once. Before, it waited for the next change to a member's gear or figures. (The party actor, in the **Actors** tab of the sidebar.)

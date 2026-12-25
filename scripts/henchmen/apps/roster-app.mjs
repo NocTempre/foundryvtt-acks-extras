@@ -478,7 +478,7 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
     const newId = await pickOne({
       title: loc("transferTitle", { name: actor.name }),
       name: "employerId",
-      options: candidates.map((a) => ({ value: a.id, label: a.name })),
+      options: candidates.map((/** @type {{id: string, uuid: string, name: string}} */ a) => ({ value: a.id, uuid: a.uuid, label: a.name })),
     });
     const newEmployer = newId ? game.actors.get(newId) : null;
     if (!newEmployer) return;

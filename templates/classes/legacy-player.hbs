@@ -12,7 +12,7 @@
       <label>{{localize "ACKS-CLASSES.legacy.setPlayer"}}</label>
       <div class="form-fields">
         <select name="player">
-          {{#each players}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          {{#each players}}<option value="{{id}}" data-uuid="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
         </select>
         <button type="button" data-action="setPlayer">{{localize "ACKS-CLASSES.legacy.setPlayerButton"}}</button>
       </div>

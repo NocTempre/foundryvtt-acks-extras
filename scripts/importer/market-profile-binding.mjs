@@ -126,13 +126,13 @@ export const goodLabel = (grid, column) => String(grid?.header?.[column] ?? grid
  * @param {object} args
  * @param {Array<{rows: Array<{key: string, cells: object}>, header?: object, labels?: object}>} args.grids executed grid
  *   outputs; a sideways grid's `labels` are its goods' printed names, which its column-keyed `header` does not hold
- * @param {Record<string, {families?: string, marketClass?: string, gridClassErratum?: string|null, familiesErratum?: string|null, gateToll?: string|null}>} [args.records]
+ * @param {Record<string, {families?: string, marketClass?: string, gridClassErratum?: string|null, familiesErratum?: string|null, gateToll?: string|null, treasureTax?: TreasureTaxRow|null}>} [args.records]
  *   domain-record reads by market key; `gridClassErratum` says the grid's class for that row is a
  *   misprint, `familiesErratum` that the record's own family count is one, so none is read from it;
- *   `gateToll` "city" switches the market to its city's own gate toll
+ *   `gateToll` "city" switches the market to its city's own gate toll, and `treasureTax` says the city taxes treasure found under it
  * @param {(column: string, header?: string) => string|null} args.resolve see `goodsResolver`
  * @returns {Array<{market: string, marketClass: number|null, gridClass: number|null, recordClass: number|null,
- *   families: number|null, familiesErratum: string|null, gateToll: "city"|null, demand: Array<{category: string, modifier: number}>,
+ *   families: number|null, familiesErratum: string|null, gateToll: "city"|null, treasureTax: TreasureTaxRow|null, demand: Array<{category: string, modifier: number}>,
  *   unmapped: Array<{column: string, header: string}>, duplicates: string[], classConflict: boolean}>}
  */
 export function marketProfiles({ grids = [], records = {}, resolve }) {
@@ -172,6 +172,7 @@ export function marketProfiles({ grids = [], records = {}, resolve }) {
         demand.push({ category, modifier });
       }
       const record = records[row.key] ?? null;
+      const { gateToll = null, treasureTax = null, familiesErratum = null } = record ?? {};
       const gridClass = parseMarketClass(row.cells?.[CLASS_COLUMN]);
       const recordClass = parseMarketClass(record?.marketClass);
       out.push({
@@ -183,9 +184,10 @@ export function marketProfiles({ grids = [], records = {}, resolve }) {
         recordClass,
         // A record that declares its family count a misprint supplies none, so
         // the place keeps whatever count it holds.
-        families: record?.familiesErratum ? null : parseFamilies(record?.families),
-        familiesErratum: record?.familiesErratum ?? null,
-        gateToll: record?.gateToll ?? null,
+        families: familiesErratum ? null : parseFamilies(record?.families),
+        familiesErratum,
+        gateToll,
+        treasureTax,
         demand,
         unmapped,
         duplicates,
@@ -202,6 +204,20 @@ export function marketProfiles({ grids = [], records = {}, resolve }) {
  * place's name and is dropped.
  */
 export const placeName = (title) => String(title ?? "").replace(/\s*\([^()]*\)\s*$/u, "").trim();
+
+/** @typedef {{page: number, crop: object, fenceRefuses?: "lawful"}} TreasureTaxRow A record's word that its city taxes treasure: the city's picture, and whom its fence turns away. */
+
+/**
+ * What a record's treasure tax switches on in a market's goods: nothing where a Judge has said, unless forced.
+ * @param {{goods?: {treasureTax?: {on?: boolean | null}}} | null} market
+ * @param {{treasureTax?: TreasureTaxRow | null}} profile
+ * @param {boolean} forced
+ * @returns {Record<string, Record<string, boolean>>}
+ */
+function treasureWrites(market, { treasureTax }, forced) {
+  if (!treasureTax || (!forced && typeof market?.goods?.treasureTax?.on === "boolean")) return {};
+  return { treasureTax: { on: true }, ...(treasureTax.fenceRefuses === "lawful" ? { treasureFence: { refusesLawful: true } } : {}) };
+}
 
 /** The cookbook id a market row is claimed under. */
 export const marketEntryId = (book, market) => `${book}.${market}`;
@@ -242,7 +258,8 @@ export function baseIsForceable(goods, source) {
  * The update that lands a profile on a place. Class and families are written
  * only where the place holds none; the base demand only where
  * `baseIsImportable`. The gate toll a record switches to (`profile.gateToll`) is
- * written only where the place holds none, so a Judge's explicit choice stands.
+ * written only where the place holds none, so a Judge's explicit choice stands;
+ * its tax on treasure (`profile.treasureTax`) the same.
  * A place with no market yet gains the whole subtree. A
  * `corrected` market (one a grid's errata names) whose base this same page
  * stocked takes the class with the base: an earlier import wrote both from the
@@ -250,11 +267,11 @@ export function baseIsForceable(goods, source) {
  * @param {object|null} market the place's current `system.market`
  * @param {object} profile one `marketProfiles` row
  * @param {{book: string, page: string}} source
- * @param {{corrected?: boolean, force?: boolean|{marketClass?: boolean, families?: boolean, demand?: boolean, gateToll?: boolean}}} [options]
- *   `force` writes the class, families and gate toll over what the place holds,
+ * @param {{corrected?: boolean, force?: boolean|{marketClass?: boolean, families?: boolean, demand?: boolean, gateToll?: boolean, treasureTax?: boolean}}} [options]
+ *   `force` writes the class, families, gate toll and treasure tax over what the place holds,
  *   and the base unless a later printing wrote it (`baseIsForceable`): `true`
- *   for all four, or per field
- * @returns {{update: object, wrote: {marketClass: boolean, families: boolean, demand: boolean, gateToll: boolean}}}
+ *   for all of them, or per field
+ * @returns {{update: object, wrote: {marketClass: boolean, families: boolean, demand: boolean, gateToll: boolean, treasureTax: boolean}}}
  */
 export function marketProfileUpdate(market, profile, source, { corrected = false, force = false } = {}) {
   const forces = (field) => force === true || !!force?.[field];
@@ -263,7 +280,8 @@ export function marketProfileUpdate(market, profile, source, { corrected = false
   const writeFamilies = profile.families !== null && (forces("families") || (market?.urbanFamilies ?? null) === null);
   const writeDemand = profile.demand.length > 0 && (forces("demand") ? baseIsForceable(market?.goods, source) : baseIsImportable(market?.goods, source));
   const writeGateToll = (profile.gateToll ?? null) !== null && (forces("gateToll") || (market?.goods?.gateToll ?? null) === null);
-  const wrote = { marketClass: writeClass, families: writeFamilies, demand: writeDemand, gateToll: writeGateToll };
+  const treasure = treasureWrites(market, profile, forces("treasureTax"));
+  const wrote = { marketClass: writeClass, families: writeFamilies, demand: writeDemand, gateToll: writeGateToll, treasureTax: Object.keys(treasure).length > 0 };
   if (!market) {
     return {
       wrote,
@@ -274,6 +292,7 @@ export function marketProfileUpdate(market, profile, source, { corrected = false
           goods: {
             ...(writeDemand ? { demand: profile.demand, dmProfile: { source } } : {}),
             ...(writeGateToll ? { gateToll: profile.gateToll } : {}),
+            ...treasure,
           },
         },
       },
@@ -287,6 +306,7 @@ export function marketProfileUpdate(market, profile, source, { corrected = false
     update["system.market.goods.dmProfile.source"] = source;
   }
   if (writeGateToll) update["system.market.goods.gateToll"] = profile.gateToll;
+  for (const [group, terms] of Object.entries(treasure)) for (const [key, value] of Object.entries(terms)) update[`system.market.goods.${group}.${key}`] = value;
   return { update, wrote };
 }
 

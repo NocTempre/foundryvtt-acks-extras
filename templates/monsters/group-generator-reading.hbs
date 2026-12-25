@@ -1,30 +1,7 @@
-{{!-- The Group generator's reading: the choices the page leaves, a reading of what the press will make and the unit rows. It waits
-      on the monsters document. Nothing here is rolled. The fieldset greys the
-      fields as one for a seat that cannot write the chart. Every caption wraps its control. --}}
-<div class="acks-extras-gen-reading">
-  <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
-    <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.make"}}</legend>
-  {{#if choicesShown}}
-  <section class="acks-extras-gen-sec">
-    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.choices"}}</h3>
-    {{#each sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}
-    <div class="acks-extras-gen-row">
-      {{#each silent}}
-      <label class="acks-extras-gen-pick" data-tooltip-text="{{tip}}">
-        <span class="acks-extras-gen-cap">{{label}}</span>
-        <select name="choice-{{name}}">{{#each options}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
-      </label>
-      {{/each}}
-    </div>
-    {{#if rules.length}}
-    <div class="acks-extras-gen-row">
-      <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.rulesLabel"}}</span>
-      {{#each rules}}<label class="acks-extras-gen-check"><input type="checkbox" name="rules-{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
-    </div>
-    {{/if}}
-  </section>
-  {{/if}}
-
+{{!-- The Group generator's reading, beside every page: the picked creature and what the press will make. It waits on the monsters
+      document. Nothing here is rolled. --}}
+<aside class="acks-extras-gen-reading">
+  {{#if head.picture}}<img class="acks-extras-portrait" src="{{head.picture}}" alt="">{{/if}}
   <section class="acks-extras-gen-sec">
     <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.make"}}</h3>
     {{#if lone}}
@@ -56,39 +33,4 @@
       <p class="acks-extras-gen-hint">{{unavailable}}</p>
     {{/if}}
   </section>
-
-  {{#if unitsShown}}
-  <section class="acks-extras-gen-sec">
-    <h3 class="acks-extras-gen-h">{{localize "ACKS-MONSTERS.generator.units"}}</h3>
-    {{#each units}}
-    <div class="acks-extras-gen-row">
-      <span class="acks-extras-gen-unitname">{{label}}</span>
-      {{#if unsure}}
-      <span class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.unitUnsure"}}</span>
-      {{else}}
-      {{#if shared}}
-      <label class="acks-extras-gen-pick">
-        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.unitShare"}}</span>
-        <select name="share-{{key}}" aria-label="{{shareLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitShareTip">
-          <option value="">{{localize "ACKS-MONSTERS.generator.unitRolled"}}</option>
-          {{#each shares}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      {{/if}}
-      {{#if troops}}
-      <label class="acks-extras-gen-pick">
-        <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.unitTroop"}}</span>
-        <select name="troop-{{key}}" aria-label="{{troopLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitTroopTip">
-          <option value="">{{localize "ACKS-MONSTERS.generator.unitRolled"}}</option>
-          {{#each troopOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-      {{/if}}
-      <button type="button" class="acks-extras-ctl" data-action="slotRoll" data-key="{{key}}" aria-label="{{dieLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitDieTip"><i class="fa-solid fa-dice" aria-hidden="true"></i></button>
-      {{/if}}
-    </div>
-    {{/each}}
-  </section>
-  {{/if}}
-  </fieldset>
-</div>
+</aside>

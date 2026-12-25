@@ -28,6 +28,8 @@ import { participantsOf } from "./xp-shares.mjs";
 import { TabGroupsMixin } from "../lib/tab-groups.mjs";
 import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs, modeTabOf } from "./frame-view.mjs";
 import { aboard } from "./sea.mjs";
+import { baseShown } from "./base-view.mjs";
+import { crossingShown } from "./crossing.mjs";
 import { drawPlate } from "./plate.mjs";
 import { attachPlanNotes } from "./turn-plan.mjs";
 import { travelOf } from "./travel.mjs";
@@ -240,8 +242,8 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   /**
    * The band, the frame (the art row, the Key, the warnings), the tab row, and
    * one part per tab. `_configureRenderParts` drops what a seat or a formation
-   * does not have (the Judge's tab on a player's seat, the Camp tab with no camp
-   * standing) and picks the mode tab's template.
+   * does not have (the Judge's tabs on a player's seat, the Camp tab with no camp
+   * standing, another mode's pages) and picks the mode tab's template.
    */
   static PARTS = {
     band: { template: `${T}/formation-band.hbs` },
@@ -249,31 +251,45 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     tabs: { template: `${T}/formation-tabs.hbs` },
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
-      templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
-        `${T}/formation-sky.hbs`, `${T}/formation-day.hbs`, `${T}/formation-camp-stores.hbs`,
-      ],
+      templates: [`${T}/formation-strip.hbs`, `${T}/formation-clock-presses.hbs`],
       scrollable: [""],
     },
+    plan: { template: `${T}/formation-tab-plan.hbs`, templates: [`${T}/formation-clock-presses.hbs`], scrollable: [""] },
+    crossing: { template: `${T}/formation-crossing.hbs`, scrollable: [""] },
+    day: { template: `${T}/formation-day.hbs`, templates: [`${T}/formation-camp-party.hbs`], scrollable: [""] },
+    movement: { template: `${T}/formation-tab-movement.hbs`, scrollable: [""] },
+    course: { template: `${T}/formation-tab-course.hbs`, scrollable: [""] },
+    stores: { template: `${T}/formation-tab-stores.hbs`, templates: [`${T}/formation-camp-stores.hbs`], scrollable: [""] },
+    streets: { template: `${T}/formation-tab-streets.hbs`, scrollable: [""] },
+    night: { template: `${T}/formation-tab-night.hbs`, templates: [`${T}/formation-camp-heads.hbs`], scrollable: [""] },
+    base: { template: `${T}/formation-base.hbs`, scrollable: [""] },
+    country: { template: `${T}/formation-tab-country.hbs`, templates: [`${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`], scrollable: [""] },
+    points: { template: `${T}/formation-tab-points.hbs`, scrollable: [""] },
+    forage: { template: `${T}/formation-tab-forage.hbs`, scrollable: [""] },
+    waters: { template: `${T}/formation-tab-waters.hbs`, templates: [`${T}/formation-country-card.hbs`], scrollable: [""] },
+    wind: { template: `${T}/formation-tab-wind.hbs`, scrollable: [""] },
+    sky: { template: `${T}/formation-sky.hbs`, templates: [`${T}/formation-country-card.hbs`], scrollable: [""] },
     order: { template: `${T}/formation-tab-order.hbs`, scrollable: ["", ".members"] },
     skills: { template: `${T}/formation-tab-skills.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
     standing: { template: `${T}/formation-tab-standing.hbs`, scrollable: ["", ".acks-extras-party-grid"] },
     kit: { template: `${T}/formation-tab-kit.hbs`, scrollable: [""] },
     sightings: { template: `${T}/formation-tab-sightings.hbs`, scrollable: [""] },
-    camp: { template: `${T}/formation-tab-camp.hbs`, templates: [`${T}/formation-camp-heads.hbs`], scrollable: [""] },
-    judge: {
-      template: `${T}/formation-tab-judge.hbs`,
-      templates: [`${T}/formation-plate.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`],
-      scrollable: [""],
-    },
+    camp: { template: `${T}/formation-tab-camp.hbs`, templates: [`${T}/formation-camp-heads.hbs`, `${T}/formation-camp-party.hbs`, `${T}/formation-camp-night.hbs`], scrollable: [""] },
+    where: { template: `${T}/formation-tab-where.hbs`, templates: [`${T}/formation-plate.hbs`], scrollable: [""] },
+    astray: { template: `${T}/formation-tab-astray.hbs`, scrollable: [""] },
+    navigation: { template: `${T}/formation-tab-navigation.hbs`, scrollable: [""] },
+    shown: { template: `${T}/formation-tab-shown.hbs`, templates: [`${T}/formation-plate.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`], scrollable: [""] },
+    hand: { template: `${T}/formation-tab-hand.hbs`, scrollable: [""] },
+    judge: { template: `${T}/formation-tab-judge.hbs`, scrollable: [""] },
   };
 
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
-    { id: "expedition", icon: "fa-shoe-prints", label: "ACKS-LIB.tabGroup.expedition", tabs: ["mode", "sightings", "camp"] },
+    { id: "expedition", icon: "fa-shoe-prints", label: "ACKS-LIB.tabGroup.expedition", tabs: ["mode", "plan", "crossing", "day", "movement", "course", "stores", "streets", "night", "base", "sightings", "camp"] },
+    { id: "surroundings", icon: "fa-mountain-sun", label: "ACKS-LIB.tabGroup.surroundings", tabs: ["country", "points", "waters", "wind", "forage", "sky"] },
     { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["order", "skills", "standing"] },
     { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["kit"] },
-    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["judge"] },
+    { id: "judge", icon: "fa-eye", label: "ACKS-LIB.tabGroup.judge", tabs: ["where", "astray", "navigation", "shown", "hand", "judge"] },
   ];
 
   static TABS = {
@@ -338,9 +354,9 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   /** Stamp the generation before `_configureRenderParts`, the render's first read of the formation. */
   _configureRenderOptions(options) {
     this.#readAt = PartySheet.#generation;
-    // Core redraws every part on each update of the party actor; a write that changed only the feed redraws the tab row, the Sightings tab and the mode tab, which prints the last foraging.
+    // Core redraws every part on each update of the party actor; a write that changed only the feed redraws the tab row, the Sightings tab and the Forage tab, which prints the last foraging.
     if (this.rendered && this.formation && !options.parts && options.renderContext === "updateActor" && changesOnlyFeed(options.renderData)) {
-      options.parts = ["tabs", "mode", "sightings"];
+      options.parts = this.#partIds(this.formation).filter((id) => ["tabs", "forage", "sightings"].includes(id));
     }
     super._configureRenderOptions(options);
   }
@@ -399,9 +415,9 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
     // The Kit tab's Light here line reads the party scene's darkness, its placed lights, the party token's place and the light any token there carries; none of those writes the formation.
     const onPartyScene = (sceneId) => Boolean(sceneId) && this.formation?.sceneId === sceneId;
     const onSceneLight = (scene, changes) => onPartyScene(scene?.id) && (foundry.utils.hasProperty(changes, "environment") || foundry.utils.hasProperty(changes, "darkness"));
-    // The Wilderness tab's found points read the party scene's hex stock, and its Search and Survey presses read whether a Judge's client is connected.
+    // The Points tab's found points read the party scene's hex stock, and its Search and Survey presses read whether a Judge's client is connected.
     const onStock = (scene, changes) => onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`);
-    // The Judge tab's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
+    // The Judge's tools page's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
     const onMeasure = (scene, changes) => {
       const mine = changes?.flags?.[MODULE_ID];
       return onPartyScene(scene?.id) && Boolean(mine) && MEASURE_OVERRIDE_FLAG in mine;
@@ -438,7 +454,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
 
   /**
    * The parts this seat renders (`framePartIds`): a player's list never holds
-   * `judge`, so nothing Judge-only reaches a player's DOM. The mode tab's
+   * a Judge's page, so nothing Judge-only reaches a player's DOM. The mode tab's
    * template follows the formation's travel mode.
    */
   _configureRenderParts(options) {
@@ -458,7 +474,21 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
 
   /** The part ids this seat renders for a formation: the one list the render, the tab row and the stale-part sweep share. */
   #partIds(formation) {
-    return framePartIds({ isGM: game.user.isGM, hasFormation: Boolean(formation), camp: campTabStands(formation) });
+    return framePartIds({ ...this.#frameSeat(formation), hasFormation: Boolean(formation) });
+  }
+
+  /**
+   * What the tab row and the parts are chosen by.
+   * @param {ReturnType<typeof formationForActor>} formation
+   * @returns {import("./frame-view.mjs").FrameSeat}
+   */
+  #frameSeat(formation) {
+    const without = [
+      ...(baseShown(formation) ? [] : ["base"]),
+      ...(crossingShown(formation) ? [] : ["crossing"]),
+      ...(formation && !userOwnsMember(formation, game.user) && !game.user.isGM ? ["day", "night"] : []),
+    ];
+    return { mode: formation ? travelOf(formation).mode : "delve", isGM: game.user.isGM, atSea: aboard(formation), camp: campTabStands(formation), without };
   }
 
   /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
@@ -474,13 +504,7 @@ export class PartySheet extends TabGroupsMixin(RulesMixin(WatchMixin(PicksMixin(
   _prepareTabs(group) {
     if (group !== "primary") return super._prepareTabs(group);
     const formation = this.formation;
-    const tabs = frameTabs({
-      mode: formation ? travelOf(formation).mode : "delve",
-      isGM: game.user.isGM,
-      atSea: aboard(formation),
-      camp: campTabStands(formation),
-      sightings: formation ? sightingsView(formation).count : 0,
-    });
+    const tabs = frameTabs({ ...this.#frameSeat(formation), sightings: formation ? sightingsView(formation).count : 0 });
     if (tabs.every((t) => !(t.id === this.tabGroups.primary))) this.tabGroups.primary = tabs[0].id;
     return Object.fromEntries(
       tabs.map((tab) => {

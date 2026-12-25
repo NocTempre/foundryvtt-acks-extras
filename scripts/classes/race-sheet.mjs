@@ -9,6 +9,7 @@ import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
+import { artOf, loadArt, ownPicture } from "../lib/scene-art.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -66,7 +67,13 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   };
 
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`, scrollable: [".acks-extras-classes-body"] },
+    head: { template: `modules/${MODULE_ID}/templates/classes/race-sheet-head.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    form: { template: `modules/${MODULE_ID}/templates/classes/race-sheet.hbs`, scrollable: [""] },
+  };
+
+  static TABS = {
+    primary: { tabs: [{ id: "basics" }, { id: "values" }, { id: "traits" }, { id: "building" }, { id: "description" }], initial: "basics", labelPrefix: `${LANG_PREFIX}.race.tab` },
   };
 
   /** @override */
@@ -75,6 +82,9 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     const context = await super._prepareContext(options);
     const sys = this.item.system;
     context.item = this.item;
+    const own = ownPicture(this.item);
+    if (!own) await loadArt();
+    context.picture = own || artOf(`race-${sys.key}`);
     context.system = sys;
     context.editable = this.isEditable;
     context.citePlaceholder = String(sourceOf(this.item).cite ?? "");

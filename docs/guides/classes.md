@@ -17,15 +17,15 @@ Each reference row of the constructor leads with the name of its document, which
 opens it, and a reference nothing answers is marked. Every list is a drop zone
 for abilities from the Items sidebar or a compendium, a starting template also
 takes weapons, armour, items and spells, and a drop a list does not take says
-what it does take. The Overview tab states the class's combat training.
+what it does take. The **Combat** tab, under **Overview**, states the class's combat training.
 
 On a class's sheet:
 
-1. Open the **Overview** tab. Type `all` under **Weapons**. You see **Combat training**.
+1. Open the **Overview → Combat** tab. Type `all` under **Weapons**. You see **Combat training**.
 
    ![](../releases/v2026.11.14/classes-sheet.png)
 
-   *The Overview tab: the class's combat training beside its chassis.*
+   *The class's combat training beside its chassis.*
 
 2. Open the **Magic** tab. You see **Traditions**.
 
@@ -263,26 +263,26 @@ the sheet:
 
 ## Advanced mode — the class builder
 
-The **Builder** tab is the Judges Journal's custom-class workflow. It never
+The **Builder** group of tabs is the Judges Journal's custom-class workflow. It never
 replaces the simple constructor and never blocks: printed tables stay
 hand-editable, and the accounting line reports points spent, power picks left and
 the 2nd-level XP cost without enforcing them.
 
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Reed Warden` under **Name**. Pick **Class** under **Type**.
-3. Press **Create Item**. Open the **Overview → Builder** tab.
+3. Press **Create Item**. Open the **Builder → Build values** tab.
 4. Tick **Advanced mode (Judges Journal class builder)**. You see **Build points spent**.
 5. Type `1` under **Hit Die value**. Type `2` under **Fighting value**.
 
    ![](../releases/v3.8.0/classes-builder.png)
 
-   *The Builder tab: the build values and the accounting line.*
+   *The build values and the accounting line.*
 
 The build values are Hit Die, Fighting, Thievery and its chosen skills, one row
 per magic value (arcane and divine arrive with the Judges Journal import; other
 traditions once their tables are in the world) and a racial value spent against a
 bound race document, whose rung of 0 also counts. A class with no race pays
-nothing for one. Trade-offs and custom powers have their own lists. **Derive
+nothing for one. Magic, skills, trade-offs and custom powers have a tab each once the mode is on. **Derive
 class tables** shows what it will write and every question the tables could not
 answer, then applies it as one update.
 

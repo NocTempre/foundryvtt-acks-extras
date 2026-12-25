@@ -14,8 +14,9 @@
       </tbody>
     </table>
     {{#each grown}}<p><strong>{{name}}: {{moved}}</strong> ({{localize "ACKS-DOMAINS.month.card.now" n=after}}){{#if how}}<br>{{how}}{{/if}}{{#if held}}<br>{{held}}{{/if}}</p>{{/each}}
-    <p><strong>{{morale}}{{#if level}} ({{level}}){{/if}}</strong>{{#if roll}}<br>{{roll}}{{/if}}{{#if parts}}<br>{{parts}}{{/if}}</p>
+    <p><strong>{{morale}}</strong>{{#if roll}}<br>{{roll}}{{/if}}{{#if parts}}<br>{{parts}}{{/if}}</p>
     {{#each loans}}<p>{{this}}</p>{{/each}}
+    {{#each notes}}<p>{{this}}</p>{{/each}}
     {{#if left}}<p>{{left}}</p>{{/if}}
     {{#if changed}}<p>{{changed}}</p>{{/if}}
     <p data-cited="{{cite}}" class="hint">{{cite}}</p>

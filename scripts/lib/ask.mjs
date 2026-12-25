@@ -104,7 +104,7 @@ export async function askOne({ title, label = "", labelClass = "", name = "value
  * Ask for one of `options`.
  * @param {object} opts
  * @param {string} opts.title        the window title
- * @param {{value: string, label: string, disabled?: boolean}[]} opts.options  the choices, in order
+ * @param {{value: string, label: string, uuid?: string, disabled?: boolean}[]} opts.options  the choices, in order; one with a `uuid` is a document, offered in a socket
  * @param {string} [opts.lead]       a paragraph above the field
  * @param {string} [opts.label]      the select's caption; the bare control when omitted
  * @param {string} [opts.name]       the control's name
@@ -119,7 +119,7 @@ export async function askOne({ title, label = "", labelClass = "", name = "value
  * @returns {Promise<string|null>} the chosen value, or null when dismissed
  */
 export async function pickOne({ title, options, lead = "", label = "", name = "choice", selected, selectAttrs = {}, labelClass = "", hint = "", okLabel, icon, classes, modal = false }) {
-  const choices = options.map((o) => `<option value="${esc(o.value)}"${o.disabled ? " disabled" : ""}${selected !== undefined && o.value === selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
+  const choices = options.map((o) => `<option value="${esc(o.value)}"${o.uuid ? ` data-uuid="${esc(o.uuid)}"` : ""}${o.disabled ? " disabled" : ""}${selected !== undefined && o.value === selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
   const control = `<select name="${esc(name)}"${attrsOf(selectAttrs)}>${choices}</select>`;
   const intro = lead ? `<p>${esc(lead)}</p>` : "";
   return ask({ title, icon, name, okLabel, classes, modal, content: `${intro}${fieldMarkup({ label, labelClass, control, hint })}` });

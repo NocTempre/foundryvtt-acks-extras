@@ -1,0 +1,135 @@
+{{!-- The Dealings group's tabs: what the organisation does for outsiders, how one joins it with what a member owes and gets, and what its interview is thrown on. dealings-tab.mjs draws and writes them. --}}
+{{#*inline "dealingControls"}}
+{{#if @root.canCurate}}
+<span class="acks-extras-ctls">
+  <button type="button" class="acks-extras-ctl" data-action="dealingRaise" aria-label="{{localize 'ACKS-FACTIONS.dealings.raise'}}: {{name}}" data-tooltip="ACKS-FACTIONS.dealings.raise" {{#unless raised}}disabled{{/unless}}><i class="fas fa-arrow-up" inert></i></button>
+  <button type="button" class="acks-extras-ctl" data-action="dealingEdit" aria-label="{{localize 'ACKS-FACTIONS.dealings.edit.one'}}: {{name}}" data-tooltip="ACKS-FACTIONS.dealings.edit.one"><i class="fas fa-pen" inert></i></button>
+  <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dealingRemove" aria-label="{{localize 'ACKS-FACTIONS.dealings.delete'}}: {{name}}" data-tooltip="ACKS-FACTIONS.dealings.delete"><i class="fas fa-trash" inert></i></button>
+</span>
+{{/if}}
+{{/inline}}
+{{#if tabs.services}}
+<section class="tab faction-tab {{tabs.services.cssClass}}" data-group="primary" data-tab="services">
+  <details class="section" data-dealing-list="services" open>
+    <summary>{{localize "ACKS-FACTIONS.dealings.services"}}</summary>
+    {{#each dealings.services}}
+    <div class="faction-aim faction-term" data-index="{{this.index}}">
+      <i class="fas {{this.glyph}} faction-term-mark" inert></i>
+      <div><strong data-prose>{{this.text}}</strong>{{#if this.note}}<span class="faction-aim-when" data-prose>{{this.note}}</span>{{/if}}{{#if this.away}}<span class="faction-aim-when is-bad">{{localize "ACKS-FACTIONS.dealings.away" names=this.away}}</span>{{/if}}</div>
+      {{#if this.hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}
+      {{#if this.percent}}<strong class="faction-figure">{{this.percent}}%</strong>{{/if}}
+      {{#if this.page}}<span data-cited="{{this.page}}">{{this.page}}</span>{{/if}}
+      {{#if this.act}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="serviceUse"><i class="fas fa-coins" inert></i> {{this.act}}</button>{{/if}}
+      {{> dealingControls name=this.text raised=this.raised}}
+    </div>
+    {{else}}
+    <p class="acks-empty">{{localize "ACKS-FACTIONS.dealings.noServices"}}</p>
+    {{/each}}
+    {{#if canCurate}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="dealingAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.dealings.add.services"}}</button>{{/if}}
+  </details>
+</section>
+{{/if}}
+{{#if tabs.joining}}
+<section class="tab faction-tab {{tabs.joining.cssClass}}" data-group="primary" data-tab="joining">
+  {{#if dealings.applicants}}
+  <details class="section" open>
+    <summary>{{localize "ACKS-FACTIONS.dealings.applicants"}} ({{dealings.applicants.length}})</summary>
+    {{#each dealings.applicants}}
+    <article class="faction-applicant" data-uuid="{{this.uuid}}" aria-label="{{this.name}}">
+      <div class="faction-person">
+        {{#if this.img}}<img src="{{this.img}}" alt="">{{else}}<i class="fas fa-user" inert></i>{{/if}}
+        <div><a data-action="openDoc" data-uuid="{{this.uuid}}">{{this.name}}</a><span class="acks-extras-faction-hint">{{this.line}}</span></div>
+      </div>
+      {{#if this.parts}}
+      <ul class="faction-figures">
+        {{#each this.parts}}
+        <li><strong class="faction-figure">{{this.signed}}</strong>
+          {{#if this.asked}}<label data-index="{{this.index}}"><input type="checkbox" data-applicant="counted" {{checked this.on}} {{#unless @root.canCurate}}disabled{{/unless}}> {{this.label}}</label>{{else}}<span>{{this.label}}</span>{{/if}}</li>
+        {{/each}}
+        {{#if @root.dealings.joining.targetText}}<li class="is-target"><strong class="faction-figure">{{@root.dealings.joining.targetText}}</strong> <span>{{localize "ACKS-FACTIONS.dealings.admitted"}}</span></li>{{/if}}
+      </ul>
+      {{/if}}
+      <div class="faction-applicant-acts">
+        {{#if @root.canCurate}}
+        {{#if this.takesGift}}<label>{{localize "ACKS-FACTIONS.dealings.field.gift"}} <input type="number" data-applicant="gift" min="0" step="any" value="{{this.gift}}"></label>{{/if}}
+        <label>{{localize "ACKS-FACTIONS.dealings.field.days"}} <input type="number" data-applicant="days" min="0" step="1" value="{{this.days}}"></label>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="joiningTakeIn"><i class="fas fa-user-plus" inert></i> {{localize "ACKS-FACTIONS.dealings.takeIn"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="joiningTurnDown"><i class="fas fa-xmark" inert></i> {{localize "ACKS-FACTIONS.dealings.turnDown"}}</button>
+        {{/if}}
+        {{#if this.mayFace}}<button type="button" class="acks-btn acks-btn--roll{{#unless @first}} acks-btn--secondary acks-btn--sm{{/unless}}" data-action="joiningFace" data-tooltip="ACKS-LIB.throwDialog.boardTip" {{#if this.early}}disabled data-shut{{/if}}><i class="fas fa-dice" inert></i> {{@root.dealings.joining.call}}</button>{{/if}}
+      </div>
+    </article>
+    {{/each}}
+  </details>
+  {{/if}}
+  <div class="faction-columns">
+    {{#if dealings.joining.open}}
+    <details class="section" open>
+      <summary>{{localize "ACKS-FACTIONS.dealings.join"}}</summary>
+      {{#if dealings.joining.hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}
+      {{#if dealings.joining.set}}
+      {{#if dealings.joining.who}}<div class="faction-aim faction-term"><i class="fas fa-scroll faction-term-mark" inert></i><strong>{{localize "ACKS-FACTIONS.dealings.field.who"}}</strong><span class="faction-term-said" data-prose>{{dealings.joining.who}}</span></div>{{/if}}
+      {{#if dealings.joining.feeText}}<div class="faction-aim faction-term"><i class="fas fa-coins faction-term-mark" inert></i><strong>{{localize "ACKS-FACTIONS.dealings.field.fee"}}</strong><span class="faction-term-said">{{dealings.joining.feeText}}</span></div>{{/if}}
+      {{#if dealings.joining.waitText}}<div class="faction-aim faction-term"><i class="fas fa-hourglass-half faction-term-mark" inert></i><strong>{{localize "ACKS-FACTIONS.dealings.field.wait"}}</strong><span class="faction-term-said">{{dealings.joining.waitText}}</span></div>{{/if}}
+      {{#if dealings.joining.throwText}}<div class="faction-aim faction-term"><i class="fas fa-dice faction-term-mark" inert></i><strong>{{localize "ACKS-FACTIONS.dealings.admitted"}}</strong><span class="faction-term-said">{{dealings.joining.throwText}}</span></div>{{/if}}
+      {{#if dealings.joining.page}}<p><span data-cited="{{dealings.joining.page}}">{{dealings.joining.page}}</span></p>{{/if}}
+      {{else}}
+      <p class="acks-empty">{{localize "ACKS-FACTIONS.dealings.noWayIn"}}</p>
+      {{/if}}
+      <div class="faction-control-pick">
+        {{#if dealings.mayAsk}}<button type="button" class="acks-btn {{#if dealings.applicants}}acks-btn--secondary{{/if}} acks-btn--sm" data-action="joiningAsk"{{#if isGM}} data-tooltip="ACKS-LIB.throwDialog.boardTip"{{/if}}><i class="fas fa-hand" inert></i> {{localize "ACKS-FACTIONS.dealings.ask"}}</button>{{/if}}
+        {{#if canCurate}}
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="joiningEdit"><i class="fas fa-pen" inert></i> {{localize "ACKS-FACTIONS.dealings.setWayIn"}}</button>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="joiningTakeIn"><i class="fas fa-user-plus" inert></i> {{localize "ACKS-FACTIONS.dealings.takeInMember"}}</button>
+        {{/if}}
+      </div>
+    </details>
+    {{/if}}
+    <details class="section" data-dealing-list="duties" open>
+      <summary>{{localize "ACKS-FACTIONS.dealings.duties"}}</summary>
+      {{#each dealings.duties}}
+      <div class="faction-aim faction-term" data-index="{{this.index}}">
+        <strong data-prose>{{this.text}}</strong>
+        <span class="faction-term-said">{{this.figure}}</span>
+        {{#if this.hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}
+        {{#if this.page}}<span data-cited="{{this.page}}">{{this.page}}</span>{{/if}}
+        {{> dealingControls name=this.text raised=this.raised}}
+      </div>
+      {{else}}
+      <p class="acks-empty">{{localize "ACKS-FACTIONS.dealings.noDuties"}}</p>
+      {{/each}}
+      {{#if canCurate}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="dealingAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.dealings.add.duties"}}</button>{{/if}}
+    </details>
+  </div>
+</section>
+{{/if}}
+{{#if tabs.interview}}
+<section class="tab faction-tab {{tabs.interview.cssClass}}" data-group="primary" data-tab="interview">
+  <div class="faction-columns">
+    <details class="section" data-dealing-list="parts" open>
+      <summary>{{localize "ACKS-FACTIONS.dealings.parts"}}</summary>
+      {{#each dealings.joining.parts}}
+      <div class="faction-aim faction-term" data-index="{{this.index}}"><strong>{{this.label}}</strong><span class="faction-term-said">{{this.worth}}</span>{{> dealingControls name=this.label raised=this.raised}}</div>
+      {{else}}
+      <p class="acks-empty">{{localize "ACKS-FACTIONS.dealings.noParts"}}</p>
+      {{/each}}
+      {{#if canCurate}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="dealingAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.dealings.add.parts"}}</button>{{/if}}
+    </details>
+    {{#if canCurate}}
+    <section data-dealing-table>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" dealings.joining.socket}}
+      {{#each dealings.joining.outcomes}}
+      <div class="faction-aim faction-term" data-index="{{this.at}}">
+        <span class="faction-term-text" data-prose>{{this.text}}</span>
+        <select data-outcome="does" aria-label="{{localize 'ACKS-FACTIONS.dealings.leads'}}">{{#each this.options}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select>
+        {{#if this.waits}}
+        <input type="text" class="faction-wait" data-outcome="wait" value="{{this.wait}}" aria-label="{{localize 'ACKS-FACTIONS.dealings.field.wait'}}">
+        <select data-outcome="waitUnit" aria-label="{{localize 'ACKS-FACTIONS.dealings.field.waitUnit'}}">{{#each this.units}}<option value="{{this.value}}"{{#if this.selected}} selected{{/if}}>{{this.label}}</option>{{/each}}</select>
+        {{/if}}
+      </div>
+      {{/each}}
+    </section>
+    {{/if}}
+  </div>
+</section>
+{{/if}}

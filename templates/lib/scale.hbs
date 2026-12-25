@@ -8,7 +8,7 @@
 <div class="acks-extras-scale" role="group" aria-label="{{label}}">
   {{#each steps}}
   <button type="button" class="acks-extras-scale__step{{#if now}} is-for-now{{/if}}" data-action="{{../press}}" data-step="{{value}}"
-          aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</button>
+          aria-pressed="{{#if on}}true{{else}}false{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-extras-scale__mark acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</button>
   {{/each}}
 </div>
 {{else if field}}
@@ -19,6 +19,6 @@
 </div>
 {{else}}
 <div class="acks-extras-scale" role="img" aria-label="{{reading}}">
-  {{#each steps}}<span class="acks-extras-scale__step{{#if on}} is-on{{/if}}{{#if now}} is-for-now{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</span>{{/each}}
+  {{#each steps}}<span class="acks-extras-scale__step{{#if on}} is-on{{/if}}{{#if now}} is-for-now{{/if}}" {{#if tip}}data-tooltip-text="{{tip}}"{{/if}}>{{#if mark}}<span class="acks-extras-scale__mark acks-nums">{{mark}}</span> {{/if}}{{label}}{{#if why}}<small>{{why}}</small>{{/if}}</span>{{/each}}
 </div>
 {{/if}}

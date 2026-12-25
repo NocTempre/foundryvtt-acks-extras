@@ -1,0 +1,43 @@
+{{!-- The Wind page of a voyage: today's wind, set by hand or thrown. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.wind.active}} active{{/if}}" data-group="primary" data-tab="wind" data-section="wind">
+  {{#if formation}}
+  {{#with travel.sea as |sea|}}
+    {{#if sea.judge}}
+    <div class="acks-extras-formation-travel-weather">
+      <div class="acks-extras-formation-travel-weather-gen">
+        <label data-tooltip="{{localize 'ACKS-FORMATION.sea.usualHint'}}">{{localize "ACKS-FORMATION.sea.usual"}}
+          <select name="travel.sea.usual">
+            {{#each sea.usual}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        <input type="hidden" name="travel.sea.declared" value="1">
+        <label class="checkbox" data-tooltip="{{localize 'ACKS-FORMATION.sea.autoHint'}}">
+          <input type="checkbox" name="travel.sea.auto" {{checked sea.auto}}>
+          {{localize "ACKS-FORMATION.sea.auto"}}
+        </label>
+        <button type="button" class="acks-btn--roll" data-action="seaWindRoll" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}">
+          <i class="fa-solid fa-wind" inert></i> {{localize "ACKS-FORMATION.sea.wind.roll"}}
+        </button>
+      </div>
+      <div class="acks-extras-formation-travel-weather-bands">
+        <label>{{localize "ACKS-FORMATION.sea.field.strengthShort"}}
+          <select name="travel.sea.wind">
+            {{#each sea.strengths}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        <label>{{localize "ACKS-FORMATION.sea.field.fromShort"}}
+          <select name="travel.sea.from">
+            {{#each sea.froms}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+        </label>
+        <label data-tooltip="{{localize 'ACKS-FORMATION.sea.carryHint'}}">{{localize "ACKS-FORMATION.sea.carry"}}
+          <input type="number" step="1" name="travel.sea.carry" value="{{sea.carry}}">
+        </label>
+      </div>
+    </div>
+    {{else}}
+    <p>{{sea.wind.strength}} &middot; {{sea.wind.from}}</p>
+    {{/if}}
+  {{/with}}
+  {{/if}}
+</section>

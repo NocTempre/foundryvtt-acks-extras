@@ -168,6 +168,82 @@ then warns which fight holds the caster and offers **Cast now**, which spends th
 slot and places creatures at once with no declaration. A Player has only
 **Declare**.
 
+## Magic research
+
+A place's sheet has the research tab: **Work → Research**. The list at its left holds
+**Facilities**, where the library, workshop, laboratory and mortuary are typed in gold,
+and under it the projects. A click on one opens it beside the list: its figures and
+**Finish and throw** on top, and the rest on the pages **Days**, **Components**,
+**Costs**, **Subject**, **People** and **Experiment**. A project's researcher is a
+character recorded under **Who is here** ([places](location.md#say-who-is-here)).
+
+### Start a project
+
+1. Open the **Work → Research** tab. Press **New project**.
+2. Pick **Copying a formula** under **Kind**. Type `Ember` under **Subject**. Type `1` under **Level of effect**.
+3. Press **Start**. You see **Pages to copy**.
+
+The project's picture takes the spell, item or creature the work is about. The
+costs, or the pages and days, fill in from your book (RR ch. 5 and 8), and each
+can be typed over. An item's cost comes from **Design item** on the **Subject** page. A yellow tag
+warns of a caster level too low, a facility too small or a repertoire that is
+full; it stops only what the page stops for a Player.
+
+| Kind | What a finished project does |
+| --- | --- |
+| Spell research | writes the spell in the spell book |
+| Copying a formula | the same, from a book or scroll at hand, with no throw |
+| Practising a spell | puts a spell whose formula is known in the repertoire |
+| Item creation | gives the researcher the item |
+| Identification | marks the item identified |
+| Learning a ritual | puts the ritual in the repertoire |
+| Ritual | casts it, then asks where the effect goes |
+| Construct design | adds the design to the formulas |
+| Construct manufacture, Crossbreeding, Necromancy | makes the creature |
+| Reading a treatise | marks the treatise read |
+
+### Keep libraries for members
+
+A place can hold several libraries and workrooms, each with its own value, people and
+formulas, beside the one value typed on the research tab, which stays open to all: leave
+that one blank where only members may work.
+
+1. Open the **Work → Libraries** tab. Press **Add a room**.
+2. Type `Reading room` under **Name**. Type `5000` under **Value (gp)**.
+3. Type `1` under **Arcane spells from level**. Type `2` under **To level**.
+
+On the room's **Access** page, membership of the faction that holds the place, a least
+caster level and the people under **Always let in** say who may use it. A project reads
+the most valuable room its researcher may use; **Worked in** on the project picks
+another, such as one fewer people share. A Player who is not let in is refused, and a
+Judge is warned.
+
+The room's formulas are every arcane spell your world holds of those levels and types,
+and any spell dropped on **Added by hand**. A formula chosen in the **Copy for** socket
+on the **Formulas** page starts a copying project, which the research tab then shows.
+
+**Members** at the top of the list shows what the faction asks; the pen changes it. **Pay**
+there takes the dues owed from the purse, and a right click pays another sum or marks it
+worked off. A finished project's card reminds a member of dues, of the copy owed and of
+the faction's share. Nothing is paid by itself, and each reminder is a switch under
+**Automations** in the module's settings.
+
+### Work on it and finish
+
+**Pay**, on the **Costs** page, takes the material cost from the researcher's purse; a right click pays
+another sum. The **Components** page takes what is dropped on it. **Post days…**, on the **Days**
+page, books the days of work, and each is credited once the world's clock has passed it. **Finish and
+throw** is live when the work is done: a click throws and posts a card with every
+part of the throw, and a right click opens the figures first.
+
+A repertoire with no room shows **Spell it replaces** on the **Subject** page, which takes a spell of that
+level, dropped or picked from its list. The spell replaced stays in the spell book. The formulas a
+character holds beside their spell books are under **Formulas** on the character sheet's
+**Magic** tab, where a formula found or bought is added by dropping what it makes.
+
+What is filled in for you can be turned off under **Settings tab → Game Settings →
+ACKS II — Extras → Automations**.
+
 ## Importing your spells
 
 The import reads your Revised Rulebook into one document per printed spell and

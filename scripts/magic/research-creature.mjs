@@ -9,6 +9,8 @@
  */
 
 import { cleanDesign } from "./item-design.mjs";
+import { workingLevel } from "./research-needs.mjs";
+import { isStudy } from "./research-study.mjs";
 import { experimentLevel, experimentView } from "./research-experiment.mjs";
 
 /** The kinds of project that make a creature, or the design of one. */
@@ -19,9 +21,6 @@ const CREATURE_KINDS = Object.freeze(["design", "construct", "crossbreed", "necr
  * @param {unknown} kind
  */
 export const makesCreature = (kind) => isCreatureKind(kind) && kind !== "design";
-
-/** The costs a creature's own figures give, in the order of the panel. */
-const WORKED_COSTS = Object.freeze(/** @type {const} */ (["material", "component", "research"]));
 
 /** The marks a creature carries, and the kinds each is asked of. */
 const MARKS = Object.freeze({
@@ -111,36 +110,12 @@ function creatureCost({ hd, minor, major }, row) {
  * The costs a creature's figures give its project: only necromancy is paid in components too.
  * @param {string} kind
  * @param {Creature} creature
- * @param {CreationRow | null} row
+ * @param {unknown} tables
  * @returns {Costs}
  */
-function workedCosts(kind, creature, row) {
-  const gp = creatureCost(creature, row);
+export function creatureCosts(kind, creature, tables) {
+  const gp = creatureCost(creature, creationRow(tables, kind));
   return { material: gp, component: kind === "necromancy" ? gp : null, research: gp };
-}
-
-/**
- * A changed project with its costs worked again. A cost a hand typed stays: only one
- * that is blank, or is still what the earlier figures gave, is written.
- * @param {unknown} earlier null for a project being started
- * @param {unknown} changed
- * @param {unknown} tables
- * @returns {unknown}
- */
-export function withWorkedCosts(earlier, changed, tables) {
-  const before = /** @type {CreatureProject | null} */ (earlier);
-  const after = /** @type {CreatureProject} */ (changed);
-  if (!isCreatureKind(after.kind)) return after;
-  const row = creationRow(tables, after.kind);
-  const was = before ? workedCosts(before.kind, before.creature, row) : null;
-  const now = workedCosts(after.kind, after.creature, row);
-  const costs = { ...after.costs };
-  for (const key of WORKED_COSTS) {
-    const typed = before !== null && after.costs[key] !== before.costs[key];
-    const free = costs[key] === null || costs[key] === was?.[key];
-    if (!typed && free && now[key] !== null) costs[key] = now[key];
-  }
-  return { ...after, costs };
 }
 
 /**
@@ -177,7 +152,7 @@ export function costRaise(project, tables) {
 export const creationFacility = (row) => (row ? { present: true, byHand: false, cite: null, bonus: { step: row.bonusPer, size: row.bonus, cap: row.bonusCap } } : null);
 
 /** The kinds whose maker reads the level of effect: a creature is read by its cost, and only a necromancy's substitutes keep the level. */
-const LEVEL_KINDS = Object.freeze(["spell", "item", "identify", "ritual", "necromancy"]);
+const LEVEL_KINDS = Object.freeze(["spell", "item", "identify", "ritual", "learn", "necromancy", "copy", "practice"]);
 
 /**
  * The page's limits this project is past, each a key and what its words name.
@@ -225,17 +200,17 @@ function creatureView(project, { tables, loc, can, maker, known }) {
 /**
  * The parts of a project the tab draws for what is made and how it is experimented with.
  * @param {unknown} drawn
- * @param {{tables: unknown, loc: Localize, can: boolean, known: boolean, reads: {levelOf: (uuid: string) => number | null, intBonusOf: (uuid: string) => number | null, giftedOf: (uuid: string) => boolean}}} at
+ * @param {{tables: unknown, loc: Localize, can: boolean, known: boolean, reads: {levelOf: (uuid: string) => number | null, eligibleLevelOf: (project: unknown) => number | null, intBonusOf: (uuid: string) => number | null, giftedOf: (uuid: string) => boolean}}} at
  */
 export function makingView(drawn, { reads, ...at }) {
   const project = /** @type {CreatureProject & {researcher: string, itemDesign: object | null, experiment: import("./research-experiment.mjs").Experiment}} */ (drawn);
   const { researcher, kind } = project;
-  const level = reads.levelOf(researcher);
+  const level = workingLevel(project, reads.levelOf);
   return {
     hasLevel: LEVEL_KINDS.includes(kind),
     // An item is priced by its effects in a window of its own (`apps/item-design-window.mjs`).
     design: kind === "item" && (at.can || project.itemDesign !== null) ? { label: at.loc("design"), tip: at.loc("designTip", { cite: at.loc("cite.itemDesign") }) } : null,
-    creature: creatureView(project, { ...at, maker: { level, int: reads.intBonusOf(researcher) } }),
-    experiment: experimentView(project, { ...at, level: experimentLevel(level, reads.giftedOf(researcher), at.tables) }),
+    creature: creatureView(project, { ...at, maker: { level: reads.eligibleLevelOf(drawn), int: reads.intBonusOf(researcher) } }),
+    experiment: isStudy(kind) ? null : experimentView(project, { ...at, level: experimentLevel(level, reads.giftedOf(researcher), at.tables) }),
   };
 }

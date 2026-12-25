@@ -1,0 +1,62 @@
+{{!-- This month: what waits for the ruler, each with its press or the page it
+      is kept on (scripts/domains/apps/ruler-board.mjs); the figures a month asks
+      for; and the press that runs it. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.month.active}} active{{/if}}" data-group="primary" data-tab="month">
+  <ul class="acks-extras-domain-needs">
+    {{#each needs}}
+    <li data-need="{{key}}"{{#if work}} data-work-id="{{work.id}}" data-uuid="{{work.uuid}}"{{/if}}>
+      <i class="{{icon}}" inert></i>
+      <span class="acks-extras-domain-needs__text">{{#if work}}<button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{work.uuid}}">{{name}}</button>{{else}}<b>{{name}}</b>{{/if}}
+        {{text}}{{#if warning}} <span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{warning}}</span>{{/if}}{{#if cite}} <span class="acks-extras-domain-hint" data-cited="{{cite}}">{{cite}}</span>{{/if}}</span>
+      {{#with press}}
+      {{#if tab}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="goTab" data-tab="{{tab}}">{{label}} <i class="fa-solid fa-arrow-right" inert></i></button>
+      {{else}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="{{action}}" data-tooltip="{{tip}}"><i class="{{icon}}" inert></i> {{label}}</button>{{/if}}
+      {{/with}}
+    </li>
+    {{else}}
+    <li class="acks-empty">{{localize "ACKS-DOMAINS.needs.nothing"}}</li>
+    {{/each}}
+  </ul>
+  {{#if month.blank}}<p class="acks-extras-domain-hint">{{month.blank}}</p>{{/if}}
+  <div class="acks-extras-domain-fields">
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.adventured">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.adventured"}}</span>
+        <input type="checkbox" name="system.month.adventured" {{checked system.month.adventured}} {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.administered">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.administered"}}</span>
+        <input type="checkbox" name="system.month.administered" {{checked system.month.administered}} {{lock}}>
+        {{#if land.days}}<span class="acks-extras-domain-hint">{{land.days}}</span>{{/if}}
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.oversaw">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.oversaw"}}</span>
+        <input type="checkbox" name="system.month.oversaw" {{checked system.month.oversaw}} {{lock}}>
+      </label>
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.recruiting">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.recruiting"}}</span>
+        <input type="checkbox" name="system.month.recruiting" {{checked system.month.recruiting}} {{lock}}>
+      </label>
+      {{#if month.vagaryAsked}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.vagary">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.vagary"}}</span>
+        <input type="text" name="system.month.vagary" value="{{system.month.vagary}}" {{lock}}>
+      </label>
+      {{/if}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.investGp">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.investGp"}}</span>
+        <input type="number" name="system.month.investGp" min="0" step="any" value="{{system.month.investGp}}" {{lock}}>
+      </label>
+      {{#if month.townInvests}}
+      <label class="acks-extras-domain-field" data-tooltip="ACKS-DOMAINS.month.tip.urbanInvestGp">
+        <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.month.field.urbanInvestGp"}}</span>
+        <input type="number" name="system.month.urbanInvestGp" min="0" step="any" value="{{system.month.urbanInvestGp}}" {{lock}}>
+      </label>
+      {{/if}}
+  </div>
+  {{#if isGM}}
+  <div class="acks-extras-domain-sheet__actions">
+    <button type="button" class="acks-btn acks-btn--roll" data-action="runMonth" data-tooltip="ACKS-DOMAINS.month.tip.run"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.month.run"}}</button>
+    <span class="acks-extras-domain-hint">{{month.note}} {{month.changed}}</span>
+  </div>
+  {{/if}}
+</div>

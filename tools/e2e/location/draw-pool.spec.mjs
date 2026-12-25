@@ -31,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, to: { x: number, y: number }) => Promise<void>} walkToken
  * @property {(page: Page, hour: number) => Promise<void>} advanceToHour
  */
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, tab, opens, card, stored, wholeOf, removeDoc, walkToken, advanceToHour } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -77,7 +77,7 @@ async function mapped(judge, ledger, at) {
   for (const [i, room] of [at.near, at.far].entries()) {
     const region = await ledger.create("Region", { name: room.name, shapes: [{ type: "rectangle", x: 600 + i * 600, y: 200, width: 400, height: 500, rotation: 0, hole: false }] }, { parent: scene.uuid });
     const config = await openSheet(judge, region.uuid);
-    await config.locator("select").filter({ has: judge.locator(`option[value="${room.uuid}"]`) }).selectOption(room.uuid);
+    await pickFrom(config.locator("select").filter({ has: judge.locator(`option[value="${room.uuid}"]`) }), room.uuid);
     await stored(judge, room.uuid, "system.regionUuid").toBe(region.uuid);
   }
   return token;

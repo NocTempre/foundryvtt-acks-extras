@@ -1,0 +1,62 @@
+{{!-- The Turn plan of a delve: what each member spends the stationary turn on. A row with no entry keeps watch; the seats that may choose for a member get the select and Lock, and a reason that stops every choice is shown. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.plan.active}} active{{/if}}" data-group="primary" data-tab="plan" data-section="plan">
+  {{#if plan.rows.length}}
+    {{#if plan.rest}}
+    <p class="acks-extras-turn-plan-rest{{#if plan.rest.rests}} is-rest{{/if}}">
+      {{#if plan.rest.rests}}{{localize "ACKS-FORMATION.plan.restsThisTurn"}}{{else}}{{localize "ACKS-FORMATION.plan.restNeeds" names=plan.rest.missing}}{{/if}}
+    </p>
+    {{/if}}
+    <ul class="acks-extras-turn-plan-rows">
+      {{#each plan.rows}}
+      <li class="acks-extras-turn-plan-row" data-plan-actor="{{this.actorId}}">
+        <span class="acks-extras-turn-plan-name">{{this.name}}</span>
+        <span class="acks-extras-turn-plan-entry"{{#if this.entry.what}} data-tooltip-text="{{this.entry.what}}"{{/if}}>
+          {{#if this.entry}}
+          {{this.entry.label}}{{#if this.entry.where}} · {{this.entry.where}}{{/if}}{{#if this.entry.figure}} · <span class="acks-nums" data-tooltip-text="{{this.entry.figure.tip}}">{{this.entry.figure.text}}</span>{{/if}}{{#if this.entry.done}} · {{localize "ACKS-FORMATION.plan.done"}}{{else}}{{#if this.entry.multi}} · <span class="acks-nums" data-tooltip-text="{{this.entry.tip}}">{{localize "ACKS-FORMATION.plan.turnsLeft" remaining=this.entry.remaining turns=this.entry.turns}}</span>{{/if}}{{/if}}
+          {{else}}
+          {{localize "ACKS-FORMATION.plan.keepsWatch"}}
+          {{/if}}
+        </span>
+        {{#if this.block}}<span class="acks-extras-turn-plan-block">{{this.block}}</span>{{/if}}
+        {{#if this.canControl}}
+        <span class="acks-extras-turn-plan-controls">
+          {{#if this.hasChoices}}
+          <select data-pick="plan-{{this.actorId}}" aria-label="{{localize 'ACKS-FORMATION.plan.choose' name=this.name}}">
+            {{#each this.options}}
+            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.label}}</option>
+            {{/each}}
+            {{#each this.groups}}
+            <optgroup label="{{this.label}}">
+              {{#each this.options}}
+              <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
+              {{/each}}
+            </optgroup>
+            {{/each}}
+          </select>
+          <button type="button" data-action="planLock" aria-label="{{localize 'ACKS-FORMATION.plan.lockHint'}}" data-tooltip="">
+            <i class="fa-solid fa-lock" inert></i> {{localize "ACKS-FORMATION.plan.lock"}}
+          </button>
+          {{/if}}
+          {{#if this.entry}}
+          <button type="button" data-action="planUnlock" aria-label="{{localize 'ACKS-FORMATION.plan.unlockHint'}}" data-tooltip="">
+            <i class="fa-solid fa-eye" inert></i> {{localize "ACKS-FORMATION.plan.keepWatch"}}
+          </button>
+          {{/if}}
+        </span>
+        {{/if}}
+        {{#if this.note}}<span class="acks-extras-turn-plan-note is-{{this.note.kind}}" role="status">{{this.note.text}}</span>{{/if}}
+      </li>
+      {{/each}}
+    </ul>
+    <p class="hint">{{localize "ACKS-FORMATION.plan.hint"}}</p>
+    {{#if seat.ownsMember}}
+    <div class="acks-extras-regard__foot">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="searchHere"
+              data-tooltip="{{localize 'ACKS-FORMATION.plan.searchHereTip'}}">
+        {{localize "ACKS-FORMATION.plan.searchHere"}}
+      </button>
+      {{> "modules/acks-extras/templates/formation/formation-clock-presses.hbs"}}
+    </div>
+    {{/if}}
+  {{else}}<p class="hint">{{localize "ACKS-FORMATION.plan.nobody"}}</p>{{/if}}
+</section>

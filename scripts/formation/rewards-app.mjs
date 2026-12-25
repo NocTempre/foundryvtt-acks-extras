@@ -22,6 +22,9 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const LANG_PREFIX = "ACKS-FORMATION.rewards";
 const loc = makeLoc(LANG_PREFIX);
 
+/** The window's pages, each a part of its own under its tab's id. */
+const PAGES = ["experience", "treasure", "shares"];
+
 /** How long typing rests before the preview is drawn again, so a figure is read whole. */
 const SETTLE_MS = 150;
 
@@ -102,7 +105,7 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   }
 
   static DEFAULT_OPTIONS = {
-    // no-scroll: this window scrolls at its body PART root, not at
+    // no-scroll: this window scrolls inside each page PART, not at
     // `.window-content`, so core keeps the scroll position across the draw every
     // typed figure causes; the scroller lives in styles/formation.css.
     classes: ["acks-ui", "acks-extras", "acks-extras-rewards-window", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--sheet", "acks-extras-win--tall"],
@@ -117,8 +120,11 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/formation/rewards.hbs`, scrollable: [""] },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    ...Object.fromEntries(PAGES.map((id) => [id, { template: `modules/${MODULE_ID}/templates/formation/rewards-${id}.hbs`, scrollable: [".acks-extras-rewards-body"] }])),
   };
+
+  static TABS = { primary: { tabs: [{ id: "experience" }, { id: "treasure" }, { id: "shares" }], initial: "experience", labelPrefix: `${LANG_PREFIX}.tab` } };
 
   get formation() {
     return getFormation(this.#formationId);
@@ -263,15 +269,25 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
   }
 
   /**
-   * The experience and treasure sections, once the bands and the wage ladder have settled.
+   * A page's figures, once the bands and the wage ladder have settled.
    * @override
-   * @param {string} _partId
+   * @param {string} partId
    * @param {{formation?: object}} context
    */
-  async _prepareRulesPart(_partId, context) {
-    const formation = context.formation;
-    if (!formation) return context;
+  async _prepareRulesPart(partId, context) {
+    const { formation } = context;
+    if (!formation || partId === "tabs") return context;
+    if (partId === "experience") await this.#experiencePage(formation, context);
+    else this.#treasurePages(formation, context);
+    return context;
+  }
 
+  /**
+   * What the foes and the treasure are worth, and what each member gains of it.
+   * @param {object} formation
+   * @param {Record<string, unknown>} context
+   */
+  async #experiencePage(formation, context) {
     const actors = participantsOf(formation);
     const unread = actors.filter((actor) => !this.#bonuses.has(actor));
     if (unread.length) for (const [actor, bonus] of await readBonuses(unread)) this.#bonuses.set(actor, bonus);
@@ -284,7 +300,14 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       excluded: xp.excluded,
       canDeal: total > 0 && xp.rows.length > 0 && !this.#busy,
     };
+  }
 
+  /**
+   * The pot's lots and the members' shares, which the Treasure and Shares pages draw.
+   * @param {object} formation
+   * @param {Record<string, unknown>} context
+   */
+  #treasurePages(formation, context) {
     const { view } = this.#treasureView(formation);
     const reasonKey = WHY_KEY[view.divide.reason];
     context.treasure = {
@@ -312,7 +335,6 @@ export default class RewardsApp extends RulesMixin(WatchMixin(HandlebarsApplicat
       divideReason: reasonKey ? game.i18n.localize(reasonKey) : "",
       outcome: this.#outcome,
     };
-    return context;
   }
 
   /** The focused field inside the window, named so the next draw can find it again; null where focus is elsewhere. */

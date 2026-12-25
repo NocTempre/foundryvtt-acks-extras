@@ -36,7 +36,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 /** @typedef {{ judge: Page, player: Page, ford: string, harbor: string, trader: string, wagon: string, token: string }} Road */
 
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, opens, tab, shut, stored, coin, advanceDay, advanceMonths, rig, walkToken, walkGuide, playerIds, heldItem } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -91,7 +91,7 @@ async function trade(win, { way, stones, hold }) {
   const desk = win.locator(`[data-good="${GOOD}"]`).first();
   await desk.locator(`[data-offer-way][value="${way}"]`).click();
   await desk.locator('[data-offer="stones"]').fill(String(stones));
-  await desk.locator('[data-offer="hold"]').selectOption(hold);
+  await pickFrom(desk.locator('[data-offer="hold"]'), hold);
   await desk.locator('[data-action="ventureTrade"]').click();
 }
 
@@ -152,11 +152,11 @@ async function loadUp(on) {
   await stored(judge, ford, `${TRIP}.offers.0.state`).toBe("agreed");
   const take = await opens(win.locator('[data-carriage="take"]'));
   await take.locator('[name="amount"]').fill(String(CARGO));
-  await take.locator('[name="holdUuid"]').selectOption(wagon);
+  await pickFrom(take.locator('[name="holdUuid"]'), wagon);
   await submit(take);
   await stored(judge, ford, `${TRIP}.offers.0.state`).toBe("taken");
   await stored(judge, wagon, "items.length").toBe(2);
-  await win.locator("[data-venture-watch]").selectOption(trader);
+  await pickFrom(win.locator("[data-venture-watch]"), trader);
   await stored(judge, ford, `${VENTURE}.0.watchUuid`).toBe(trader);
   await stored(judge, ford, `${VENTURE}.0.handled.length`).toBe(0);
   await advanceDay(judge);
@@ -206,7 +206,7 @@ async function setRoute({ judge, ford, harbor, trader }) {
   await page.locator('[name="name"]').press("Tab");
   const route = await heldItem(judge, trader, "Old road");
   for (const [name, value, at] of /** @type {[string, string, string][]} */ ([["system.markets.0", ford, "markets.0"], ["system.markets.1", harbor, "markets.1"], ["system.goods.0", GOOD, "goods.0"]])) {
-    await page.locator(`[name="${name}"]`).selectOption(value);
+    await pickFrom(page.locator(`[name="${name}"]`), value);
     await stored(judge, route, `system.${at}`).toBe(value);
   }
   await shut(page);

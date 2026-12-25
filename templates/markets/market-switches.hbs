@@ -17,6 +17,15 @@
   </button>
   {{/each}}
   {{/if}}
+  {{#if isGM}}
+  <span class="acks-extras-ctls">
+    <button type="button" class="acks-location-btn" aria-pressed="{{#if taxesTreasure}}true{{else}}false{{/if}}" data-action="toggleTreasureTax" data-tooltip="{{localize 'ACKS-MARKETS.treasure.taxedHint'}}">
+      <i class="fas fa-scale-balanced"></i> {{localize "ACKS-MARKETS.treasure.taxed"}}:
+      {{#if taxesTreasure}}{{localize "ACKS-MARKETS.on"}}{{else}}{{localize "ACKS-MARKETS.off"}}{{/if}}
+    </button>
+    <button type="button" class="acks-extras-ctl" data-action="treasureTerms" data-tooltip="{{localize 'ACKS-MARKETS.treasure.terms'}}" aria-label="{{localize 'ACKS-MARKETS.treasure.terms'}}"><i class="fa-solid fa-pen" inert></i></button>
+  </span>
+  {{/if}}
   {{#if gateToll.canSet}}
   <button type="button" class="acks-location-btn" aria-pressed="{{#if gateToll.city}}true{{else}}false{{/if}}" data-action="toggleGateToll"
           aria-label="{{gateToll.aria}}" data-tooltip-text="{{gateToll.tip}}">
@@ -24,7 +33,7 @@
   </button>
   {{/if}}
   {{#with magicStock}}
-  <label data-cited="{{cite}}" data-tooltip-text="{{cite}}">{{localize "ACKS-MARKETS.magicStock.modeLabel"}}
+  <label class="acks-extras-stock-mode" data-cited="{{cite}}" data-tooltip-text="{{cite}}">{{localize "ACKS-MARKETS.magicStock.modeLabel"}}
     <select data-stock-mode {{#if busy}}disabled{{/if}}>
       {{#each modes}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
     </select>

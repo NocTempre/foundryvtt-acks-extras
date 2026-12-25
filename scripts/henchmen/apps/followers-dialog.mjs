@@ -18,7 +18,7 @@ import { drawTroopSocket } from "./troop-socket.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
-  troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
+  rollTroopType, troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,
 } from "../rules/followers.mjs";
 import { countFields, grantCount, showCounts, typedCounts } from "./follower-counts.mjs";
 import { getStronghold } from "../facts.mjs";
@@ -33,18 +33,6 @@ const loc = makeLoc(LANG_PREFIX);
 /** A grant's formula, as the importer wrote it, rolled; the total. */
 async function roll(formula) {
   return (await new Roll(String(formula)).evaluate()).total;
-}
-
-/**
- * Roll one platoon-type row on a troop table, with the die its own bands reach
- * (lib `bandDie`); null where the table is not imported or its bands reach none.
- */
-async function rollTroopType(tableId) {
-  const rows = getTable("followers", "troopTypeTables").tables?.[tableId];
-  const die = bandDie(rows);
-  if (!rows || !die) return null;
-  const total = await roll(die);
-  return { die, total, type: bracketRow(rows, total)?.type ?? "?" };
 }
 
 /** A class row's stronghold, as the select shows it: name and value, the name alone where the value was not read, nothing where neither was. */
@@ -181,7 +169,7 @@ export async function openFollowersDialog(actor) {
       const platoonCite = platoonSizeCite() ? ` (${platoonSizeCite()})` : "";
       const types = [];
       for (let i = 0; i < platoons; i++) {
-        const t = troopTable ? await rollTroopType(troopTable) : null;
+        const t = troopTable ? await rollTroopType(troopTable, roll) : null;
         types.push(t ? `${esc(t.type)} (${t.die}: ${t.total})` : loc("troopsGeneric"));
       }
       const troopLevel = knownLevel(grant.level);

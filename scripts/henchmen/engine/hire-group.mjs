@@ -232,20 +232,28 @@ export function billedRootOf(card) {
   return null;
 }
 
-/** Make a new mercenary company named `name` for the employer, its unit block written with the create, and start its wage clock. A company begins at the loyalty the starting-loyalty reads give a hire, and with none set where they are not imported. */
-async function createCompany(employer, location, name) {
-  const loyalty = startingLoyalty({ base: hireStart().figure, bounds: adapter.loyaltyBounds(ACTOR_TYPE.character) });
+/**
+ * Make a new mercenary company named `name` for the employer, its unit block written with the create, and start its wage clock. A company begins at the loyalty the starting-loyalty reads give a hire, and with none set where they are not imported.
+ * @param {unknown} leader the employer's actor; null for troops no actor leads yet
+ * @param {unknown} place the location's actor, or null
+ * @param {unknown} name
+ * @param {{loyalty?: number|null, ownership?: object}} [opts] a loyalty that stands in place of a hire's, and the owners where there is no employer
+ */
+export async function createCompany(leader, place, name, { loyalty: base = hireStart().figure, ownership = {} } = {}) {
+  const employer = /** @type {{uuid: string, system: {details?: {level?: number}}} | null} */ (leader);
+  const location = /** @type {{uuid: string} | null} */ (place);
+  const loyalty = startingLoyalty({ base, bounds: adapter.loyaltyBounds(ACTOR_TYPE.character) });
   const group = await Actor.implementation.create({
     name: name || newCompanyName(employer),
     type: GROUP_TYPE,
-    ownership: employerOwnership(employer),
+    ownership: employer ? employerOwnership(employer) : ownership,
     system: {
       unit: {
         category: "mercenary",
-        employerUuid: employer.uuid,
+        employerUuid: employer?.uuid ?? "",
         locationUuid: location?.uuid ?? "",
         // The employer commands until an officer is written over this.
-        officerLevel: Number(employer.system?.details?.level ?? 0) || 0,
+        officerLevel: Number(employer?.system.details?.level) || 0,
         ...(loyalty === null ? {} : { loyalty }),
       },
     },

@@ -1,7 +1,8 @@
 // @ts-check
 /**
  * The Revised Rulebook's table extraction for the `domain` document that the
- * shared extractions do not hold: the favors and duties chart (RR 346).
+ * shared extractions do not hold, the favors and duties chart (RR 346) and what
+ * getting, surveying and improving land takes (RR 337-341) among them.
  * Anchors only: every name and figure is read from the Judge's own copy at
  * import (docs/importer/PIPELINE.md), and `transforms/favors.mjs` lays them out
  * as rows. A file here never imports another book's folder or
@@ -51,6 +52,41 @@ export const domainExtractions = {
           { key: `${key}Dice`, findRe: `${label}\\s*(\\d+d\\d+(?:\\s*\\+\\s*\\d+)?)\\s*[×x]`, group: 1, take: "printed" },
           { key: `${key}Times`, findRe: `${label}\\s*\\d+d\\d+(?:\\s*\\+\\s*\\d+)?\\s*[×x]\\s*(\\d+)`, group: 1, take: "int" },
         ]),
+      },
+      // What land costs to buy (RR 337), how near a city makes a new domain's
+      // class (RR 338), what improves land (RR 341), and what beating the
+      // bandits does for a domain's morale (RR 351).
+      landRules: {
+        shape: "proseValues",
+        valueBlocks: [
+          { id: "price", printedPage: 337, locate: "Acquiring the Domain", locateBare: true, values: [
+            { key: "acreGp", find: "civilized territory typically costs", take: "gp", span: 8 },
+            { key: "hexSqMiles", findRe: "encompass a\\s*(\\d+)-?\\s*square\\s*mile territory\\s*\\(one 6-mile", group: 1, take: "int" },
+          ] },
+          { id: "nearness", printedPage: 338, locate: "Land Value", locateBare: true, values: ["civilized", "borderlands"].map((key) => ({ key, findRe: `classified as\\s*${key}\\s*if all of its\\s*territory is within\\s*(\\d+)`, group: 1, take: "int" })) },
+          { id: "survey", printedPage: 338, locate: "Land Value", locateBare: true, values: [{ key: "misread", find: "fails with an unmodified", take: "int", span: 6 }] },
+          { id: "improve", printedPage: 341, locate: "Improving Land", locateBare: true, values: [
+            { key: "costGp", findRe: "as a\\s*([\\d,]+)\\s*gp construction project", group: 1, take: "int" },
+            { key: "stepGp", findRe: "6-mile hex by\\s*(\\d+)\\s*gp", group: 1, take: "int" },
+            { key: "mostGp", find: "never be increased by more than", take: "gp", span: 8 },
+            { key: "ceilingGp", find: "never to more than", take: "gp", span: 8 },
+          ] },
+          { id: "bandits", printedPage: 351, locate: "Dealing with Bandits", locateBare: true, values: [
+            { key: "beaten", find: "morale of his domain is increased by", take: "int", span: 6 },
+          ] },
+        ],
+      },
+      // The land surveyor's target by terrain (RR 338), by the grounds this module travels over.
+      landSurvey: {
+        shape: "proseValues",
+        printedPage: 338,
+        locate: "Land Value",
+        locateBare: true,
+        column: { xMin: 45, xMax: 300 },
+        yMin: 636,
+        yMax: 692,
+        values: Object.entries({ grassland: "clear,grass", scrubland: "scrub,hills", hills: "scrub,hills", barrens: "barren,desert", desert: "barren,desert", mountains: "mountains,forest", forest: "mountains,forest", swamp: "swamp,jungle", jungle: "swamp,jungle" })
+          .map(([key, row]) => ({ key, findRe: `${row.replaceAll(/(?<=.)(?=.)/gu, "\\s*")}\\s*(\\d+)\\+`, group: 1, take: "int" })),
       },
       // What raises a domain's classification at a month's end (RR 340): the
       // three ways into each class, and how much further along the prestige
@@ -151,6 +187,39 @@ export const domainExtractions = {
         values: [
           { key: "first", findRe: "(half) the requested", group: 1, take: "fractionWord" },
           { key: "second", find: "begins mustering troops.", take: "fractionWord", span: 20 },
+        ],
+      },
+      // What a domain's own people give an army (RR 430, 432-433): how many to how many families, how the
+      // untrained stand, what calling the militia costs the domain's morale, and how followers stand.
+      levies: {
+        shape: "proseValues",
+        valueBlocks: [
+          { id: "conscript", printedPage: 430, locate: "Conscripts", locateBare: true, column: { xMin: 295 }, values: [
+            { key: "count", findRe: "up to (\\d+) conscripts? per \\d+ peasant", group: 1, take: "int" },
+            { key: "families", findRe: "up to \\d+ conscripts? per (\\d+) peasant", group: 1, take: "int" },
+            { key: "hitDie", findRe: "have (\\d+d\\d+) hit points each", group: 1, take: "dice" },
+            { key: "morale", find: "have morale scores of", take: "signed", span: 6 },
+          ] },
+          { id: "conscriptLoyalty", printedPage: 432, locate: "Conscript Morale", locateBare: true, column: { xMax: 295 }, values: [
+            { key: "loyalty", findRe: "and loyalty of ([+-]?\\d+)", group: 1, take: "int" },
+          ] },
+          { id: "militia", printedPage: 432, locate: "Militia", locateBare: true, column: { xMax: 295 }, values: [
+            { key: "count", findRe: "up to (\\d+) additional peasants per \\d+ families", group: 1, take: "int" },
+            { key: "families", findRe: "up to \\d+ additional peasants per (\\d+) families", group: 1, take: "int" },
+            { key: "smallCost", find: "domain morale is also reduced by", take: "int", span: 6 },
+            { key: "smallCount", findRe: "by levying (\\d+) or fewer peasants", group: 1, take: "int" },
+            { key: "largeCost", findRe: "families, and by (\\d+) points? by levying", group: 1, take: "int" },
+          ] },
+          { id: "clanhold", printedPage: 433, locate: "Clanhold Warriors", locateBare: true, column: { xMax: 320 }, values: [
+            { key: "count", findRe: "up to (\\d+) clanhold warriors? per peasant family", group: 1, take: "int" },
+            { key: "veterans", findRe: "one-?\\s*(third|quarter|fourth|half) of clanhold warriors levied are veterans", group: 1, take: "fractionWord" },
+          ] },
+          { id: "follower", printedPage: 433, locate: "Follower Morale", locateBare: true, column: { xMax: 320 }, values: [
+            { key: "loyalty", find: "loyalty score for followers is", take: "signed", span: 5 },
+            { key: "fanaticLoyalty", findRe: "or (\\+\\d+) for fanatical", group: 1, take: "signed" },
+            { key: "morale", findRe: "by mercenary type (\\+\\d+) for ordinary", group: 1, take: "signed" },
+            { key: "fanaticMorale", findRe: "for ordinary followers or (\\+\\d+) for", group: 1, take: "signed" },
+          ] },
         ],
       },
       // The loyalty a vassal who is no henchman starts from (RR 347).

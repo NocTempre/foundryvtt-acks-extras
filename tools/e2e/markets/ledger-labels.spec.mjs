@@ -1,6 +1,6 @@
 // @ts-check
 /**
- * A market's ledger (Location sheet, GM View tab, Market ledger) labels every
+ * A market's ledger (Location sheet, Ledgers tab, Market ledger) labels every
  * kind of row it holds, and a trader's history on the Trade tab counts a stay
  * settled at a month's end beside the venture's other rows. The rows are the
  * market's own `system.market.marketLog`, one for every kind of row the module
@@ -43,16 +43,15 @@ const TRADERS_OWN = new Set(["ventureCancelled", "ventureLeft", "ventureStay"]);
 const LISTED = 30;
 
 /**
- * Opens a market's GM View and reads its ledger: each row carries its own kind's label.
+ * Opens a market's Ledgers and reads its ledger: each row carries its own kind's label.
  * @param {Page} judge
  * @param {string} uuid
  * @param {Row[]} rows
  */
 async function readLedger(judge, uuid, rows) {
   const sheet = await openSheet(judge, uuid);
-  await tab(sheet, "gmView");
-  const ledgerBox = sheet.locator('[data-tab="gmView"] details').filter({ hasText: label("ACKS-HENCHMEN.location.marketLog") });
-  await ledgerBox.locator("summary").click();
+  await tab(sheet, "gmLedger");
+  const ledgerBox = sheet.locator('section[data-tab="gmLedger"] section').filter({ hasText: label("ACKS-HENCHMEN.location.marketLog") });
   for (const { kind, key, note } of rows) {
     const shown = ledgerBox.locator("tr").filter({ hasText: note });
     await expect(shown, `the ledger row of kind ${kind}`).toContainText(label(key));
@@ -85,7 +84,7 @@ test("a market's ledger labels every row and the trader's history holds the sett
     system: { market: { marketLog: held.map(({ kind, note, time, actorUuid, gp }) => ({ time, type: kind, note, actorUuid, gp, ref: "" })) } },
   });
 
-  // GM View, Market ledger: every kind of row carries its own label, and the day it was written.
+  // Ledgers, Market ledger: every kind of row carries its own label, and the day it was written.
   for (let from = LISTED; from < rows.length; from += LISTED) {
     const held = rows.slice(from, from + LISTED);
     const { sheet: other } = await readLedger(judge, (await marketOf(held)).uuid, held);

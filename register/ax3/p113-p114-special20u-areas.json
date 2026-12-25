@@ -93,7 +93,7 @@
   {"id": "ax3.special20u-9", "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 9", "anchor": {"hash": "g2nqz1", "as": "runin"}, "pages": [114], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u"}, "things": [
       {"kind": "floor", "holds": [{"good": [250, 271], "cost": {"gp": [273, 274]}, "weight": {"at": [278, 279], "unit": [280, 282]}}, {"good": [294, 310], "at": [288, 293], "cost": {"gp": [312, 314]}, "weight": {"at": [318, 319], "unit": [320, 322]}}]}
     ],
-    "occupantRefs": {"0": null}},
+    "occupantNotes": {"0": [407, 477]}, "occupantRefs": {"0": null}},
   {
     "id": "ax3.special20u-10",
     "kind": "kind.location",

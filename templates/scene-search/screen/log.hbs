@@ -1,0 +1,10 @@
+{{!-- What happened in this search: a page of the scene screen. --}}
+<section class="tab acks-extras-page acks-extras-ss {{tabs.log.cssClass}}" data-group="primary" data-tab="log">
+  <ul class="acks-extras-ss-log">
+    {{#each log}}
+    <li><b>{{head}}</b> {{text}}{{#if throw}} <span data-tooltip="ACKS-LOCATION.sceneSearch.screen.log.throwTip">{{throw}}</span>{{/if}}</li>
+    {{else}}
+    <li>{{localize "ACKS-LOCATION.sceneSearch.screen.log.empty"}}</li>
+    {{/each}}
+  </ul>
+</section>

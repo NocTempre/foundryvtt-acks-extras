@@ -10,7 +10,7 @@ import { DIALOG_CLASSES } from "../lib/ask.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fieldHtml } from "../lib/roll-dialog.mjs";
 import { escape as esc, isPrimaryGM, makeLoc } from "../lib/util.mjs";
-import { artOf, loadArt } from "./pages.mjs";
+import { artOf, loadArt } from "../lib/scene-art.mjs";
 import { artState, HEIGHTS, LANG, screenUp, setArtState } from "./state.mjs";
 
 const loc = makeLoc(LANG);

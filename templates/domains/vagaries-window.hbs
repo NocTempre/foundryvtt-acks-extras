@@ -1,0 +1,62 @@
+{{!-- The Vagaries window (scripts/domains/apps/vagaries-window.mjs): an army's campaign, then what is in force on it or
+      on the domain. A `data-field` box writes the record as it changes; one with `data-row` writes that vagary. --}}
+<section class="acks-extras-sacrifice-body acks-extras-foray">
+  <header class="acks-extras-sacrifice-head">
+    {{#if img}}<img class="acks-extras-sacrifice-portrait" src="{{img}}" alt="" inert>{{/if}}
+    <h2 class="acks-extras-sacrifice-who">{{name}}</h2>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="vagaryRoll" data-tooltip="ACKS-DOMAINS.vagary.window.rollTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.vagary.window.roll"}}</button>
+    {{#unless army}}<button type="button" class="acks-btn acks-btn--roll" data-action="vagaryRoll" data-kind="peace" data-tooltip="ACKS-DOMAINS.vagary.window.rollPeaceTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-DOMAINS.vagary.window.rollPeace"}}</button>{{/unless}}
+  </header>
+
+  {{#if army}}{{> "templates/generic/tab-navigation.hbs"}}{{/if}}
+
+  <div class="acks-extras-vagaries__panes">
+  {{#with campaign}}
+  <fieldset class="acks-extras-devotion__set tab {{../tabs.campaign.cssClass}}" data-group="primary" data-tab="campaign">
+    <legend><h3>{{localize "ACKS-DOMAINS.vagary.window.campaign"}}</h3></legend>
+    <div class="acks-extras-foray__fields">
+      <label data-tooltip="ACKS-DOMAINS.vagary.window.whereTip">{{localize "ACKS-DOMAINS.vagary.window.where"}}<select class="acks-input" data-field="where">{{#each places}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      {{#if away}}<label data-tooltip="ACKS-DOMAINS.vagary.window.sinceTip">{{localize "ACKS-DOMAINS.vagary.window.since"}}<input type="text" class="acks-input" data-field="since" value="{{since}}" placeholder="—"></label>{{/if}}
+      <label data-tooltip="ACKS-DOMAINS.vagary.window.foeTip">{{localize "ACKS-DOMAINS.vagary.window.foe"}}<select class="acks-input" data-field="foe"><option value="">—</option>{{#each foes}}<option value="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}</select></label>
+      <label data-tooltip="ACKS-DOMAINS.vagary.window.modifierTip">{{localize "ACKS-DOMAINS.vagary.board.modifier"}}<input type="number" class="acks-input" step="1" data-field="modifier" value="{{modifier}}" placeholder="—"></label>
+    </div>
+    {{#if next}}<p class="acks-extras-foray__basis">{{next}}</p>{{/if}}
+    <h4>{{localize "ACKS-DOMAINS.vagary.window.engines"}}</h4>
+    {{#each engines}}
+    <div class="acks-extras-devotion__row">
+      <label>{{name}} <input type="checkbox" data-field="manned" data-uuid="{{uuid}}"{{#if manned}} checked{{/if}}> {{localize "ACKS-DOMAINS.vagary.window.manned"}}</label>
+      <button type="button" class="acks-extras-ctl" data-action="vagaryEngineOut" data-uuid="{{uuid}}" aria-label="{{localize 'ACKS-DOMAINS.vagary.window.engineOut'}}: {{name}}" data-tooltip="ACKS-DOMAINS.vagary.window.engineOut"><i class="fa-solid fa-xmark" inert></i></button>
+    </div>
+    {{/each}}
+    <div class="acks-extras-foray__fields">
+      <label>{{localize "ACKS-DOMAINS.vagary.window.addEngine"}}<select class="acks-input" data-field="engine"><option value="">—</option>{{#each pieces}}<option value="{{uuid}}">{{name}}</option>{{/each}}</select></label>
+    </div>
+  </fieldset>
+  {{/with}}
+
+  <fieldset class="acks-extras-devotion__set {{#if army}}tab {{tabs.inForce.cssClass}}{{/if}}" data-group="primary" data-tab="inForce">
+    <legend><h3>{{localize "ACKS-DOMAINS.vagary.window.inForce"}}</h3></legend>
+    {{#unless rows.length}}<p class="hint">{{localize "ACKS-DOMAINS.vagary.window.empty"}}</p>{{/unless}}
+    {{#each rows}}
+    <article class="acks-extras-foray__row" data-vagary="{{id}}" aria-label="{{name}}">
+      <header>
+        <input type="text" class="acks-input" data-row="{{id}}" data-field="name" value="{{name}}" aria-label="{{localize 'ACKS-DOMAINS.field.label'}}">
+        <button type="button" class="acks-extras-ctl" data-action="vagaryEnd" data-row="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.vagary.window.end'}}: {{name}}" data-tooltip="ACKS-DOMAINS.vagary.window.end"><i class="fa-solid fa-xmark" inert></i></button>
+      </header>
+      <div class="acks-extras-foray__fields">
+        <label data-tooltip="ACKS-DOMAINS.vagary.window.untilTip">{{localize "ACKS-DOMAINS.vagary.window.until"}}<input type="text" class="acks-input" data-row="{{id}}" data-field="until" value="{{until}}" placeholder="{{localize 'ACKS-DOMAINS.vagary.window.openEnded'}}"></label>
+        {{#each effects}}<label>{{label}}<input type="number" class="acks-input" step="any" data-row="{{../id}}" data-field="effect" data-key="{{key}}" value="{{value}}" placeholder="—"></label>{{/each}}
+        <label>{{localize "ACKS-DOMAINS.vagary.window.more"}}<select class="acks-input" data-row="{{id}}" data-field="more"><option value="">—</option>{{#each more}}<option value="{{key}}">{{label}}</option>{{/each}}</select></label>
+      </div>
+      {{#if begins}}<p class="acks-extras-foray__basis">{{begins}}</p>{{/if}}
+      {{#if past}}<p class="acks-extras-foray__basis">{{localize "ACKS-DOMAINS.vagary.window.past"}}</p>{{/if}}
+      {{#if leaves}}<p class="acks-extras-foray__basis">{{leaves}}</p>{{/if}}
+      <textarea class="acks-input" rows="2" data-row="{{id}}" data-field="note" aria-label="{{localize 'ACKS-DOMAINS.field.note'}}">{{note}}</textarea>
+    </article>
+    {{/each}}
+    <div class="acks-extras-foray__acts">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="vagaryAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.vagary.window.add"}}</button>
+    </div>
+  </fieldset>
+  </div>
+</section>

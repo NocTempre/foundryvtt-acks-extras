@@ -1,0 +1,29 @@
+{{!-- Who puts the games on, for how much, and what the money goes on (scripts/location/apps/sponsor-window.mjs). --}}
+<section class="tab {{tabs.budget.cssClass}}" data-group="primary" data-tab="budget">
+  <div class="acks-extras-frame__cols is-2">
+    <div>
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" who}}
+      {{#if purse}}<p class="hint">{{purse}}</p>{{/if}}
+      <div class="form-group"><label>{{localize "ACKS-LOCATION.sponsor.budget"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="budget" value="{{plan.budget}}"></div>{{#if least}}<p class="hint">{{#if belowLeast}}<i class="fa-solid fa-triangle-exclamation" inert></i> {{/if}}{{least}}</p>{{/if}}</div>
+      <div class="form-group"><label>{{localize "ACKS-LOCATION.games.ends"}}</label><div class="form-fields"><select name="ends">{{selectOptions endsChoices selected=plan.ends}}</select></div><p class="hint">{{localize "ACKS-LOCATION.sponsor.endsHint"}}</p></div>
+    </div>
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.sponsor.goesOn"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.sponsor.aside"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.sponsor.spent"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.sponsor.part"}}</th>
+      </tr></thead>
+      <tbody>
+        {{#each kinds}}
+        <tr><td>{{label}}</td><td class="acks-nums"><input type="number" min="0" step="any" name="shares.{{kind}}" value="{{share}}" aria-label="{{label}}: {{localize 'ACKS-LOCATION.sponsor.aside'}}"></td><td class="acks-nums">{{spent}}</td><td class="acks-nums">{{part}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+  </div>
+  <p class="hint">{{localize "ACKS-LOCATION.sponsor.asideHint"}}</p>
+  <div class="section-actions">
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="schoolsChoose"{{#unless schools}} disabled{{/unless}}><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.sponsor.schoolsChoose"}}</button>
+    {{#unless schools}}<p class="hint">{{localize "ACKS-LOCATION.sponsor.noSchools"}}</p>{{/unless}}
+  </div>
+</section>

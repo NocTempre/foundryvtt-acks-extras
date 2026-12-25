@@ -15,6 +15,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { isSummonSpell, summonOptionsOf, libraryTwin } from "./summon-spell.mjs";
 import { flattenAt } from "./cast-rows.mjs";
 import { modifierFigure } from "./cast-mods.mjs";
+import { hdOf } from "./cast-gates.mjs";
+import { creatureKinds } from "../lib/actor-read.mjs";
 import { formulaBounds } from "../lib/dice-bounds.mjs";
 import { rowInInvocationRange } from "../lib/vocab.mjs";
 import { byCookbookId, cookbookId } from "../lib/library.mjs";
@@ -75,12 +77,26 @@ export const summonRowsAt = (rows, at = null) =>
 export const summonRoll = (rows, creature, at = null) => (summonFitting(summonRowsAt(rows, at), creature).find((row) => row.roll)?.roll ?? "").trim();
 
 /**
- * The rows that fit a creature: those that name it and those with no ref (an
- * open pick fits any creature).
- * @param {import("./summon-spell.mjs").SummonOption[]} rows  `summonRowsOf`'s
- * @param {{source: object|null, sourceRef?: string}} creature  the creature in hand, or the ref a seat that could not open it names it by
+ * Is this creature within the Hit Dice and of the types a row allows? What cannot be read of it is no bar.
+ * @param {import("./summon-spell.mjs").SummonOption} row
+ * @param {{source: Parameters<typeof hdOf>[0] | null, level?: number|null}} creature
+ * @returns {boolean}
  */
-export const summonFitting = (rows, creature) => rows.filter((row) => !row.ref || rowNames(row.ref, creature));
+function rowAllows({ hdCap, vsKinds = [] }, { source, level = null }) {
+  if (!source) return true;
+  const cap = modifierFigure({ value: hdCap }, level);
+  if (cap !== null && (hdOf(source) ?? 0) > cap) return false;
+  const kinds = creatureKinds(source);
+  return vsKinds.length === 0 || kinds.size === 0 || vsKinds.some((kind) => kinds.has(kind.toLowerCase()));
+}
+
+/**
+ * The rows that fit a creature: those that name it and those with no ref (an
+ * open pick), where its Hit Dice and type are ones the row allows.
+ * @param {import("./summon-spell.mjs").SummonOption[]} rows  `summonRowsOf`'s
+ * @param {{source: object|null, sourceRef?: string, level?: number|null}} creature  the creature in hand, or the ref a seat that could not open it names it by
+ */
+export const summonFitting = (rows, creature) => rows.filter((row) => (!row.ref || rowNames(row.ref, creature)) && rowAllows(row, creature));
 
 /**
  * The most creatures one row lets a cast call: the most its `roll` can give where
@@ -88,17 +104,22 @@ export const summonFitting = (rows, creature) => rows.filter((row) => !row.ref |
  * where it states one, else its `amount`; null where it states neither, or its
  * `max` cannot be read yet (no caster level). The row is read at the
  * invocation level `at` carries first (`flattenAt`), so a `max` keyed on it
- * resolves before the caster level reads it.
- * @param {{amount?: number, max?: *, roll?: string}} row  one of `summonRowsOf`'s
- * @param {{level?: number|null, at?: {invocationLevel?: number|null}|null}} [from]
+ * resolves before the caster level reads it. A `max` in Hit Dice is as many
+ * creatures as fit in it whole, none where one alone is past it, and null for a
+ * creature whose Hit Dice cannot be read.
+ * @param {{amount?: number, max?: *, maxHd?: boolean, roll?: string}} row  one of `summonRowsOf`'s
+ * @param {{level?: number|null, at?: {invocationLevel?: number|null}|null, source?: object|null}} [from]
  * @returns {number|null}
  */
-export function summonCeiling(row, { level = null, at = null } = {}) {
+export function summonCeiling(row, { level = null, at = null, source = null } = {}) {
   if (row.roll) return formulaBounds(row.roll)?.max ?? null;
   // A row that states a max states its ceiling by it alone: a max that reads null here (no level, below a ladder's first rung) is a blank, and the amount does not stand in.
   if (row.max != null) {
     const figure = modifierFigure({ value: flattenAt(row, at).max }, level);
-    return Number.isFinite(figure) && figure > 0 ? figure : null;
+    if (!Number.isFinite(figure) || figure <= 0) return null;
+    if (row.maxHd !== true) return figure;
+    const hd = source ? hdOf(source) : null;
+    return hd === null ? null : Math.floor(figure / hd);
   }
   return Number(row.amount) > 0 ? Number(row.amount) : null;
 }
@@ -112,9 +133,9 @@ export function summonCeiling(row, { level = null, at = null } = {}) {
  * @returns {number|null}
  */
 export function summonCeilingFor(rows, { source = null, sourceRef = "", level = null, at = null } = {}) {
-  const fitting = summonFitting(summonRowsAt(rows, at), { source, sourceRef });
+  const fitting = summonFitting(summonRowsAt(rows, at), { source, sourceRef, level });
   if (!fitting.length) return null;
-  const ceilings = fitting.map((row) => summonCeiling(row, { level, at }));
+  const ceilings = fitting.map((row) => summonCeiling(row, { level, at, source }));
   return ceilings.every((c) => c !== null) ? Math.max(...ceilings) : null;
 }
 
@@ -211,12 +232,12 @@ export function judgeSummon(rows, pick, { source = null, level = null, at = null
  * The refusal this feature adds to a placement, or null.
  * - `badSpell`: a seat that may not summon bare names a spell that is no
  *   summoning spell;
- * - `notNamed`: the spell's rows at the request's invocation level name creatures and this is not one of them;
+ * - `notNamed`: none of the spell's rows at the request's invocation level names this creature and allows its Hit Dice and type;
  * - `badCount`: more creatures than the ceiling every row that fits states at
  *   the request's caster level (`cast`, where the request names one; a `max`
  *   with no level states none yet). A Judge's count is not refused: the cast's
  *   verdict warns a Judge, and a refusal here would make that warning false.
- * A row with no ref is an open pick and fits any creature; a row stating no
+ * A row with no ref is an open pick and fits any creature it allows; a row stating no
  * ceiling sets no limit; a spell with no rows asks nothing.
  * @param {{spell?: object|null, count: number, user?: {isGM?: boolean}|null, source: object|null, cast?: {casterLevel?: number|null, invocationLevel?: number|null}|null}} req  `registerSummonPolicy`'s request
  * @param {{byCookbookId: Function, fromUuidSync: Function}} [lookups]
@@ -229,7 +250,7 @@ export function summonRefusal(req, lookups = worldLookups()) {
   const all = summonRowsOf(spell, lookups);
   if (!all.length) return null;
   const rows = summonRowsAt(all, req.cast);
-  if (!summonFitting(rows, { source: req.source }).length) return "notNamed";
+  if (!summonFitting(rows, { source: req.source, level: req.cast?.casterLevel ?? null }).length) return "notNamed";
   const ceiling = summonCeilingFor(rows, { source: req.source, level: req.cast?.casterLevel ?? null, at: { invocationLevel: req.cast?.invocationLevel ?? null } });
   if (user?.isGM !== true && ceiling !== null && count > ceiling) return "badCount";
   return null;

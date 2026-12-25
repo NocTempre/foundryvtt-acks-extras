@@ -968,7 +968,7 @@ step (**Importing points of interest…**).
 - **A lair has its monster.** A lair whose listing names an ACKS II monster
   carries that monster, never a copy of it, and finds it whenever the Monstrous
   Manual is imported: nothing needs repairing. The first line of the place's
-  **Who is here** shows it. A stat line made before its monster was imported is bound by a
+  **People** tab shows it. A stat line made before its monster was imported is bound by a
   **Repair** of the book on the **Adventures** tab.
 
 **A lair's in-lair encounter is rolled once, and only from its world copy.** The
@@ -977,11 +977,11 @@ happens there:
 
 - **On arrival.** Once a lair's Scene is in the world, your party's token placed
   on it, or teleported onto it, rolls the monster's in-lair count once, writes
-  it as a hidden line of the place's **Who is here**, and whispers a roll card
+  it as a hidden line of the place's **People** tab, and whispers a roll card
   to the Judges. Entering the Scene again rolls nothing; with the line taken
   off, the next arrival rolls again. The first GM seat to be present rolls it.
-- **With the die on its line.** A lair with no Scene is rolled from **Who is
-  here** on its place sheet's **Contents** tab (Judges only). The line says why
+- **With the die on its line.** A lair with no Scene is rolled on its place
+  sheet's **People → People** tab (Judges only). The line says why
   nothing was rolled where the monster's in-lair entry counts something other
   than bodies or prints no count; the Judges are told that once by a card too.
 - **A place on the Judge's shelf does not roll.** Its die is disabled, and

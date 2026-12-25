@@ -186,7 +186,7 @@
       {"kind": "container", "name": [300, 322], "holds": [{"coin": "gp", "at": [495, 500]}, {"coin": "sp", "at": [507, 512]}]},
       {"kind": "floor", "holds": [{"good": [328, 344], "at": [324, 327], "cost": {"gp": [346, 348]}, "weight": {"at": [352, 353], "unit": [354, 356]}}]}
     ]},
-  {"id": "ax3.special75u-11", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 11", "anchor": {"hash": "13baup8", "as": "runin"}, "pages": [187], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
+  {"id": "ax3.special75u-11", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 11", "anchor": {"hash": "13baup8", "as": "runin"}, "pages": [187], "occupantsInText": [{"of": "ax3.special75u-12", "index": 3, "count": [213, 216], "note": [437, 550]}, {"of": "ax3.special75u-12", "index": 5, "count": [230, 233], "note": [437, 550]}], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
       {"kind": "container", "name": [104, 110], "holds": [{"coin": "sp", "at": [197, 202]}]}
     ]},
   {
@@ -205,6 +205,6 @@
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
     },
-    "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null}
+    "occupantNotes": {"0": [346, 432], "2": [346, 432]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null, "4": null, "5": null}
   }
 ]

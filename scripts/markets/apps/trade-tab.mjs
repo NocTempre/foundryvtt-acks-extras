@@ -78,6 +78,8 @@ import { askDay, askStay, askTrade } from "./figures-form.mjs";
 import { bindSpellDesk, spellDesk } from "./spell-desk.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
+import { TREASURE_ACTIONS } from "./treasure-terms-form.mjs";
+import { taxTerms } from "../engine/treasure-terms.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
 import { ENCHANTING_ACTIONS, enchantingRows, openMagicCommission, pickMagicCommission } from "./magic-commission.mjs";
 import { entryPayload } from "./venture-entry.mjs";
@@ -264,6 +266,7 @@ export async function prepareTradeTab(sheet, context) {
   context.masterworkContact = Boolean(goods.masterworkContact);
   context.playersSeeDemand = Boolean(goods.playersSeeDemand);
   context.priceSwitches = ["wearPrices", "resetPrices"].map((rule) => ({ rule, on: Boolean(goods[rule]), label: loc(`drift.rule.${rule}`), tip: loc(`drift.tip.${rule}`) }));
+  context.taxesTreasure = taxTerms(location).on;
   // The gate-toll switch: the procedure in force by name, and the page it is read from.
   // Drawn to the seat that may press it (`gateTollSwitchOpenTo`).
   const cityToll = gateTollOf(location) === "city";
@@ -741,7 +744,7 @@ export const TRADE_TAB_ACTIONS = {
       notifyGuidance("warn", locationLoc("market.exchangeNothing", { name: trader.name }));
       return;
     }
-    const options = stacks.map((i) => `<option value="${i.id}">${foundry.utils.escapeHTML(i.name)} ×${coinCount(i)} (${coinRate(i)} cp)</option>`).join("");
+    const options = stacks.map((i) => `<option value="${i.id}" data-uuid="${i.uuid}">${foundry.utils.escapeHTML(i.name)} ×${coinCount(i)} (${coinRate(i)} cp)</option>`).join("");
     const denoms = (await coinDenominations(stacks))
       .map(([cv, name]) => `<option value="${cv}">${foundry.utils.escapeHTML(locationLoc("market.exchangeDenom", { name, cp: cv }))}</option>`).join("");
     const form = await foundry.applications.api.DialogV2.prompt({
@@ -941,6 +944,8 @@ export const TRADE_TAB_ACTIONS = {
     await this.actor.update({ [`system.market.goods.${rule}`]: !this.actor.system.market.goods[rule], ...(rule === "resetPrices" ? { "system.market.goods.priceWatch": { since: null, tries: 0 } } : {}) });
     this.render();
   },
+
+  ...TREASURE_ACTIONS,
 
   /** Whether the market's gate charges its city's own toll and duty or its class's (`gateTollOf`); written as the name of the one now in force. Refused to a seat `gateTollSwitchOpenTo` does not open it to. */
   async toggleGateToll() {

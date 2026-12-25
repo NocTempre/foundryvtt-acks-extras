@@ -1,0 +1,31 @@
+{{!-- The Life cycle tab: the ages it reaches and how it breeds. --}}
+<div class="content flexcol acksm-content acksm-content--captions">
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.section.lifespan"}}
+        <label class="acksm-cb"><input type="checkbox" name="{{x}}.secondary.oviparous" {{#if extras.secondary.oviparous}}checked{{/if}}> {{localize "ACKS-MONSTERS.field.oviparous"}}</label>
+      </legend>
+      <div class="flexrow acksm-wrap">
+        {{#each ages as |age key|}}
+        <div class="form-group acksm-narrow"><label>{{localize age.label}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{@root.x}}.secondary.lifespan.{{key}}" value="{{lookup @root.extras.secondary.lifespan key}}"></div></div>
+        {{/each}}
+      </div>
+      <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.lifespan"}}</p>
+    </fieldset>
+
+  <fieldset>
+      <legend>{{localize "ACKS-MONSTERS.section.reproduction"}}</legend>
+      <div class="flexrow">
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.reproCount"}}</label>
+          <div class="form-fields"><input type="text" name="{{x}}.secondary.reproduction.count" value="{{extras.secondary.reproduction.count}}" placeholder="1d4"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.youngType"}}</label>
+          <div class="form-fields"><select name="{{x}}.secondary.reproduction.youngType">{{selectOptions choices.youngType selected=extras.secondary.reproduction.youngType localize=true blank=""}}</select></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.interval"}}</label>
+          <div class="form-fields"><input type="number" step="any" name="{{x}}.secondary.reproduction.interval" value="{{extras.secondary.reproduction.interval}}"></div></div>
+        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.intervalUnit"}}</label>
+          <div class="form-fields"><select name="{{x}}.secondary.reproduction.intervalUnit">{{selectOptions choices.intervalUnit selected=extras.secondary.reproduction.intervalUnit localize=true blank=""}}</select></div></div>
+      </div>
+    </fieldset>
+
+</div>

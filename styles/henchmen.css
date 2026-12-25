@@ -257,6 +257,22 @@
   font-size: var(--acks-fs-label);
 }
 
+/* The games, the school or the unrest of a place: its name, then its presses. */
+.acks-extras.acks-extras-location-sheet .acks-extras-place-venue {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  padding-block: var(--acks-sp-3);
+}
+
+/* The Things page scrolls at its two columns, not whole. */
+.acks-extras.acks-extras-location-sheet section.location-tab.active:has(> .acks-extras-keying-tab) {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
 /* A section's add control, directly under its summary. The row is what puts it
    on the right margin. */
 .acks-extras.acks-extras-location-sheet .section-actions {
@@ -304,6 +320,11 @@
 .acks-extras.acks-extras-location-sheet .bucket-header {
   margin: var(--acks-sp-4) 0 var(--acks-sp-1);
   border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras.acks-extras-location-sheet .acks-extras-place-venue > .bucket-header {
+  flex: 1 1 auto;
+  margin: 0;
 }
 
 .acks-extras.acks-extras-location-sheet .acks-extras-sort {
@@ -361,6 +382,37 @@
 
 .acks-extras.acks-extras-location-sheet .demographic-row input {
   flex: 0 0 4em;
+}
+
+.acks-extras.acks-extras-location-sheet :is(.slander-row, .demographic-row) > :is(select, input[type="text"]),
+.acks-extras.acks-extras-location-sheet .slander-row--caps > span {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.acks-extras.acks-extras-location-sheet .demographic-row--caps > span {
+  flex: 0 0 4em;
+}
+
+.acks-extras.acks-extras-location-sheet .slander-row--caps > span:last-child {
+  flex: 0 0 1.6em;
+}
+
+.acks-extras.acks-extras-location-sheet :is(.slander-row--caps, .demographic-row--caps) {
+  align-items: end;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+/* The one pick among the market's switches stands on a line of its own. */
+.acks-extras.acks-extras-location-sheet .acks-extras-stock-mode {
+  flex: 1 1 100%;
+}
+
+/* A list's caption stands over its rows. */
+.acks-extras.acks-extras-location-sheet :is(.acks-extras-rarity-overrides, .acks-extras-class-shifts) {
+  display: block;
+  margin-block-start: var(--acks-sp-5);
 }
 
 /* The caption and its add button share one line, as the rarity overrides'

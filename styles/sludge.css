@@ -1,0 +1,75 @@
+/* The sludge window: the sewers beside what they do, the tabs and their page beside the picture. */
+.acks-extras-sludge-body {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template: auto minmax(0, 1fr) / minmax(12rem, 36%) minmax(0, 1fr);
+  column-gap: var(--acks-sp-4);
+  min-height: 0;
+}
+
+.acks-extras-sludge-body > * {
+  grid-column: 2;
+}
+
+.acks-extras-sludge-body > .acks-extras-scene {
+  grid-area: 1 / 1 / span 2 / 1;
+}
+
+.acks-extras-sludge-page {
+  min-height: 0;
+  overflow: auto;
+}
+
+.acks-extras-sludge-people {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-sludge-people > li {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr) auto auto;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  margin: 0;
+  padding: var(--acks-sp-2) 0;
+  border-block-end: 1px solid var(--acks-rule-color-soft);
+}
+
+.acks-extras-sludge-people > li.is-none {
+  display: block;
+}
+
+.acks-extras-sludge-people img {
+  inline-size: 2.6em;
+  block-size: 2.6em;
+  border: 0;
+  object-fit: cover;
+  object-position: 50% 10%;
+}
+
+.acks-extras-sludge-who {
+  display: grid;
+}
+
+.acks-extras-sludge-state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.acks-extras-sludge-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+}
+
+.acks-extras-sludge-figures > .form-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 4.5em;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  margin: 0;
+}

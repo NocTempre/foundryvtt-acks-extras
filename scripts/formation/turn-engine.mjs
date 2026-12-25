@@ -1,5 +1,6 @@
 /* global game, foundry, ChatMessage, Roll, fromUuid, Hooks */
 import { makeLoc, gmIds, tenths } from "../lib/util.mjs";
+import { keptCheck, keptParams } from "./kept-encounters.mjs";
 import { isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { traceLine } from "../lib/roll-dialog.mjs";
@@ -28,6 +29,7 @@ import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/ti
 import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, getPartyToken, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
 import { fightBeside, followMove } from "./fight-rounds.mjs";
 import { restTheWinded } from "./running.mjs";
+import { sludgeTurn } from "./sludge.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
@@ -160,11 +162,12 @@ async function setWindedMarkers(formation, winded) {
  * @param {object} [o]
  * @param {object|null} [o.zones] the zones to read in place of those under the party token (`entryZones`'s answer, for a crossing)
  * @param {boolean} [o.night] whether it is dark; the world clock's reading by default
- * @returns {{zones: object, die: string|null, every: number|null, target: number|null,
+ * @param {boolean} [o.own] false leaves out a place's own table (`location/unrest/`)
+ * @returns {{kept?: import("../location/unrest/fields.mjs").UnrestPlace, zones: object, die: string|null, every: number|null, target: number|null,
  *   distance: string|null, entryOnly: boolean, from: Record<"die"|"every"|"target"|"distance", "zone"|"setting"|"import"|null>}}
  *   `zones` is `delveZones`'s answer
  */
-export function getEncounterParams(formation, { zones: given = null, night = isNightNow() } = {}) {
+export function getEncounterParams(formation, { zones: given = null, night = isNightNow(), own = true } = {}) {
   const zones = given ?? delveZones(formation, { night });
   const zone = zones.fields;
   const imported = importedEncounterCadence();
@@ -183,6 +186,8 @@ export function getEncounterParams(formation, { zones: given = null, night = isN
     zone.encounterTarget, stated(game.settings.get(MODULE_ID, "encounterTarget")), imported.target, 1,
   );
   const { die, distance } = imported;
+  const kept = own ? keptParams(formation, zones, { every, everyFrom, distance, entryOnly }) : null;
+  if (kept) return kept;
   return {
     zones, die, every, target, distance, entryOnly,
     from: { die: die ? "import" : null, every: everyFrom, target: targetFrom, distance: distance ? "import" : null },
@@ -268,7 +273,10 @@ async function zonePlaceCard(uuid) {
  * counted and offered to the Judge on a card of their own (`ENCOUNTER_DRAWN`).
  */
 export async function encounterCheck(formation, { manual = false, params = null, zones: given = null, night, entering = "", base = "", over = null } = {}) {
-  const resolved = params ?? getEncounterParams(formation, { zones: given, ...(night === undefined ? {} : { night }) });
+  const read = (zones, own) => getEncounterParams(formation, { zones, own, ...(night === undefined ? {} : { night }) });
+  let resolved = params ?? read(given, true);
+  // The board may answer with a table other than the one the place keeps.
+  if (resolved.kept && over && over.choice.uuid !== resolved.kept.system.unrest.kept.uuid) resolved = read(resolved.zones, false);
   const { zones, target, die } = resolved;
   const party = /** @type {import("./encounter-delve.mjs").Party} */ (formation);
   const use = encounterUse(party, zones?.layers);
@@ -277,6 +285,7 @@ export async function encounterCheck(formation, { manual = false, params = null,
     return false;
   }
   if (!over?.met && (target == null || die == null)) return false;
+  if (resolved.kept && !over?.met) return keptCheck(formation, resolved, { now: !manual && !entering ? totalRounds(formation.clock) : null, base: base ? baseTokenOf(formation) : "" });
 
   const roll = over?.met ? null : await new Roll(die).evaluate();
   const encounter = !roll || roll.total >= target;
@@ -499,6 +508,7 @@ export function burnTurns(formation, turns, notes) {
 /** Per-turn bookkeeping: rest, lights, spells, and the encounter throw. */
 async function onTurnCompleted(formation, notes, resting) {
   if (resting) await restTheWinded(formation);
+  await sludgeTurn(formation, resting);
   /* --- Rest & winded (RR p. 271) --- */
   if (!restEnforced()) {
     // No rest is owed: none is counted, and a winded party is released without a card line.

@@ -3677,6 +3677,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "holds": {
+          "at": [
+            28,
+            30
+          ],
+          "unit": [
+            31,
+            37
+          ]
+        }
+      },
       "icon": "icons/containers/barrels/barrel-oak-tan.webp",
       "fields": {
         "name": {

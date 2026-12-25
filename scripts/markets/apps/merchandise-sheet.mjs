@@ -9,12 +9,26 @@ import {
 } from "../merchandise-keys.mjs";
 import { racialFromRows, raceKeyOf } from "../merchandise-form.mjs";
 import { makeLoc, unset } from "../../lib/util.mjs";
+import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { sourceOf } from "../../lib/source-stamp.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 
 const MERCHANDISE_PREFIX = `${LANG}.merchandise`;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
+
+const TEMPLATES = `modules/${MODULE_ID}/templates/markets/merchandise`;
+
+/** The sheet's pages, in the order of their tabs. */
+const PAGES = [
+  { id: "details", icon: "fa-solid fa-scroll" },
+  { id: "price", icon: "fa-solid fa-coins" },
+  { id: "demand", icon: "fa-solid fa-scale-balanced" },
+  { id: "peoples", icon: "fa-solid fa-people-group" },
+  { id: "random", icon: "fa-solid fa-dice" },
+  { id: "names", icon: "fa-solid fa-tags" },
+  { id: "description", icon: "fa-solid fa-book" },
+];
 
 /** Roman numerals for the market classes, class I first. */
 const CLASS_NUMERALS = Object.freeze(["I", "II", "III", "IV", "V", "VI"]);
@@ -25,12 +39,12 @@ const LIST_FIELDS = Object.freeze(["aliases", "lootKinds", "itemCategories"]);
 /**
  * Sheet for a merchandise Item, the hand-editing half of the catalogue: a Judge
  * adding a good, or overriding one for their world (a world Item with the same
- * key wins over the imported one). The body scrolls inside the window, not the
- * frame, so scroll position survives the re-render each field change causes.
+ * key wins over the imported one). Each page scrolls by itself, so its place
+ * survives the re-render each field change causes.
  */
 export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-merchandise-sheet", "acks-extras-win--board"],
     tag: "form",
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
@@ -40,12 +54,14 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     },
   };
 
+  /** The picture and name, the tab row, and one part to a page. */
   static PARTS = {
-    form: {
-      template: `modules/${MODULE_ID}/templates/markets/merchandise-sheet.hbs`,
-      scrollable: [".acks-extras-merchandise-body"],
-    },
+    header: { template: `${TEMPLATES}/header.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    ...Object.fromEntries(PAGES.map(({ id }) => [id, { template: `${TEMPLATES}/${id}.hbs`, scrollable: [""] }])),
   };
+
+  static TABS = { primary: { tabs: PAGES, initial: "details", labelPrefix: `${MERCHANDISE_PREFIX}.tab` } };
 
   /** @override */
   async _prepareContext(options) {
@@ -53,6 +69,7 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     const system = this.item.system;
     const t = makeLoc(MERCHANDISE_PREFIX);
     context.item = this.item;
+    context.tabs = this._prepareTabs("primary");
     context.system = system;
     context.editable = this.isEditable;
     context.descriptionHTML = await enrichFor(this.item, system.description);
@@ -97,6 +114,17 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     // A `<string-tags>` element reads its starting tags from a comma-joined `value` attribute.
     context.listValues = Object.fromEntries(LIST_FIELDS.map((field) => [field, (system[field] ?? []).join(",")]));
     return context;
+  }
+
+  /**
+   * @param {object} context
+   * @param {object} options
+   * @override
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    this.element.classList.toggle("acks-extras-merchandise-editable", this.isEditable);
+    keyboardTabs(this.element);
   }
 
   /**

@@ -1,0 +1,9 @@
+{{!-- The Country page of a journey: the country as the map reads it under the party's token. The Judge's word over it is set on the Judge's hand page; a card only shows it. Where the party is shown nothing of its hex every seat reads the one line. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.country.active}} active{{/if}}" data-group="primary" data-tab="country" data-section="country">
+  {{#if formation}}
+    {{#if travel.shownUnknown}}
+    <p class="acks-extras-shown-overline">{{localize "ACKS-FORMATION.shown.overline"}}</p>
+    {{/if}}
+    {{#with travel.country}}{{> "modules/acks-extras/templates/formation/formation-country.hbs"}}{{/with}}
+  {{/if}}
+</section>

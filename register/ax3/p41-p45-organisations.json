@@ -724,9 +724,6 @@
     "organisation": {
       "kind": "syndicate",
       "seat": "ax3.poi11",
-      "services": [
-        "smuggling"
-      ],
       "leader": {
         "id": "ax3.npc1",
         "hidden": true,
@@ -913,6 +910,82 @@
             "key": "ufihuc"
           },
           "hidden": true
+        }
+      ],
+      "services": [
+        {
+          "does": "buy",
+          "text": {
+            "in": "ax3.residents1",
+            "para": 1,
+            "at": [
+              59,
+              98
+            ],
+            "key": "6p8hn0"
+          },
+          "note": {
+            "in": "ax3.residents1",
+            "para": 1,
+            "at": [
+              219,
+              262
+            ],
+            "key": "1ayyser"
+          },
+          "percent": {
+            "in": "ax3.residents1",
+            "para": 1,
+            "at": [
+              187,
+              190
+            ],
+            "key": "6wtek4"
+          },
+          "friendPercent": {
+            "in": "ax3.residents1",
+            "para": 1,
+            "at": [
+              245,
+              248
+            ],
+            "key": "14if239"
+          }
+        },
+        {
+          "does": "carry",
+          "text": {
+            "in": "ax3.residents1",
+            "para": 0,
+            "at": [
+              453,
+              499
+            ],
+            "key": "dsi2cf"
+          },
+          "percent": {
+            "in": "ax3.residents1",
+            "para": 0,
+            "at": [
+              506,
+              509
+            ],
+            "key": "7qvd50"
+          }
+        },
+        {
+          "does": "refuse",
+          "text": {
+            "in": "ax3.residents1",
+            "para": 1,
+            "at": [
+              558,
+              641
+            ],
+            "key": "1i2rp6b"
+          },
+          "alignment": "lawful",
+          "classes": "Paladin, Bladedancer, Cleric, Priestess"
         }
       ]
     },
@@ -1767,6 +1840,69 @@
             "key": "10qdn0k"
           }
         }
+      ],
+      "services": [
+        {
+          "text": {
+            "in": "ax3.poi8",
+            "para": 3,
+            "at": [
+              419,
+              457
+            ],
+            "key": "10iki93"
+          },
+          "note": {
+            "in": "ax3.poi8",
+            "para": 3,
+            "at": [
+              462,
+              486
+            ],
+            "key": "162ljrx"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi8",
+            "para": 3,
+            "over": true,
+            "at": [
+              665,
+              698
+            ],
+            "key": "1w0hqs4"
+          },
+          "note": {
+            "in": "ax3.poi8",
+            "para": 4,
+            "at": [
+              61,
+              133
+            ],
+            "key": "xba1z7"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi8",
+            "para": 4,
+            "at": [
+              135,
+              160
+            ],
+            "key": "1cv3t38"
+          },
+          "note": {
+            "in": "ax3.poi8",
+            "para": 4,
+            "at": [
+              165,
+              176
+            ],
+            "key": "g6ip2b"
+          }
+        }
       ]
     }
   },
@@ -1807,6 +1943,199 @@
               457
             ],
             "key": "x7ry56"
+          }
+        }
+      ],
+      "joining": {
+        "who": {
+          "in": "ax3.poi10",
+          "para": 1,
+          "at": [
+            270,
+            314
+          ],
+          "key": "vfvrpo"
+        },
+        "fee": {
+          "in": "ax3.poi10",
+          "para": 1,
+          "at": [
+            365,
+            369
+          ],
+          "key": "dlpwxx"
+        }
+      },
+      "duties": [
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              345,
+              360
+            ],
+            "key": "17uue3y"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              365,
+              415
+            ],
+            "key": "q1ey7s"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              584,
+              596
+            ],
+            "key": "1bkjdzt"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              574,
+              579
+            ],
+            "key": "9wsmf7"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              607,
+              631
+            ],
+            "key": "1i5p869"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              598,
+              602
+            ],
+            "key": "14tmxce"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              642,
+              656
+            ],
+            "key": "1vspfwq"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              633,
+              637
+            ],
+            "key": "14tmxce"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              667,
+              680
+            ],
+            "key": "16hw3ze"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              658,
+              662
+            ],
+            "key": "qq8rt5"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              691,
+              705
+            ],
+            "key": "18pdzs5"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              682,
+              686
+            ],
+            "key": "ph2gcr"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              719,
+              748
+            ],
+            "key": "lk82wc"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              711,
+              714
+            ],
+            "key": "wip05b"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              767,
+              805
+            ],
+            "key": "1resqa2"
+          },
+          "figure": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              824,
+              837
+            ],
+            "key": "1vzx88o"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.poi10",
+            "para": 1,
+            "at": [
+              846,
+              895
+            ],
+            "key": "161l6j3"
           }
         }
       ]
@@ -2139,7 +2468,252 @@
           }
         }
       ],
-      "ink": "blue"
+      "ink": "blue",
+      "services": [
+        {
+          "does": "refuse",
+          "text": {
+            "in": "ax3.org16",
+            "para": 4,
+            "at": [
+              562,
+              628
+            ],
+            "key": "1a5nlf5"
+          }
+        }
+      ],
+      "joining": {
+        "who": {
+          "in": "ax3.org16",
+          "para": 4,
+          "at": [
+            119,
+            311
+          ],
+          "key": "19ll9mh"
+        },
+        "fee": {
+          "in": "ax3.org16",
+          "para": 4,
+          "at": [
+            392,
+            396
+          ],
+          "key": "ph2gcr"
+        },
+        "wait": {
+          "in": "ax3.org16",
+          "para": 4,
+          "at": [
+            487,
+            490
+          ],
+          "key": "w625as"
+        },
+        "waitUnit": "week",
+        "dice": {
+          "in": "ax3.org16",
+          "para": 5,
+          "at": [
+            75,
+            78
+          ],
+          "key": "clhytr"
+        },
+        "target": {
+          "in": "ax3.org16",
+          "para": 5,
+          "at": [
+            540,
+            543
+          ],
+          "key": "8aukiy"
+        },
+        "parts": [
+          {
+            "kind": "ability",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                115,
+                124
+              ],
+              "key": "mfoe5t"
+            },
+            "key": "int"
+          },
+          {
+            "kind": "spell",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                146,
+                165
+              ],
+              "key": "1ssz5nk"
+            }
+          },
+          {
+            "kind": "skill",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                256,
+                265
+              ],
+              "key": "elw9fh"
+            },
+            "key": "Alchemy",
+            "rank": 3,
+            "value": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                203,
+                205
+              ],
+              "key": "efwnq4"
+            }
+          },
+          {
+            "kind": "skill",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                267,
+                278
+              ],
+              "key": "1ltvdkm"
+            },
+            "key": "Loremastery",
+            "value": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                203,
+                205
+              ],
+              "key": "efwnq4"
+            }
+          },
+          {
+            "kind": "skill",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                280,
+                299
+              ],
+              "key": "j1cd50"
+            },
+            "key": "Magical Engineering",
+            "value": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                203,
+                205
+              ],
+              "key": "efwnq4"
+            }
+          },
+          {
+            "kind": "skill",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                411,
+                430
+              ],
+              "key": "p93mtg"
+            },
+            "key": "Collegiate Wizardry",
+            "value": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                387,
+                389
+              ],
+              "key": "dlxun7"
+            }
+          },
+          {
+            "kind": "gift",
+            "label": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                338,
+                368
+              ],
+              "key": "1t9umvv"
+            },
+            "value": {
+              "in": "ax3.org16",
+              "para": 5,
+              "at": [
+                326,
+                334
+              ],
+              "key": "1ywazgj"
+            }
+          }
+        ]
+      },
+      "duties": [
+        {
+          "text": {
+            "in": "ax3.org16",
+            "para": 7,
+            "at": [
+              403,
+              435
+            ],
+            "key": "1a2krts"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org16",
+            "para": 7,
+            "at": [
+              440,
+              498
+            ],
+            "key": "7acdid"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org16",
+            "para": 9,
+            "at": [
+              110,
+              225
+            ],
+            "key": "14q4vnd"
+          }
+        },
+        {
+          "text": {
+            "in": "ax3.org16",
+            "para": 9,
+            "at": [
+              258,
+              293
+            ],
+            "key": "9b3i9a"
+          }
+        }
+      ]
     },
     "assists": {
       "descAppend": [
@@ -2593,7 +3167,211 @@
           "hidden": true
         }
       ],
-      "ink": "grey"
+      "ink": "grey",
+      "joining": {
+        "who": {
+          "in": "ax3.special69u",
+          "para": 11,
+          "at": [
+            0,
+            148
+          ],
+          "key": "1wjld99"
+        },
+        "dice": "reaction",
+        "title": {
+          "in": "ax3.vettingResult",
+          "para": 4,
+          "at": [
+            43,
+            50
+          ],
+          "key": "1boqi82"
+        },
+        "table": "ax3.vettingResult",
+        "hidden": true,
+        "parts": [
+          {
+            "kind": "ability",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                305,
+                319
+              ],
+              "key": "uwcgm"
+            },
+            "key": "cha"
+          },
+          {
+            "kind": "party",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                360,
+                381
+              ],
+              "key": "9ddhu6"
+            },
+            "key": "Assassin",
+            "value": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                329,
+                331
+              ],
+              "key": "f9vgt1"
+            }
+          },
+          {
+            "kind": "party",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                415,
+                459
+              ],
+              "key": "1il9rpl"
+            },
+            "key": "Paladin, Bladedancer, Cleric, Priestess",
+            "alignment": "lawful",
+            "value": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                391,
+                393
+              ],
+              "key": "f9vgt1"
+            }
+          },
+          {
+            "kind": "asked",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                503,
+                533
+              ],
+              "key": "v68b7u"
+            },
+            "value": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                473,
+                475
+              ],
+              "key": "f9vgt1"
+            }
+          },
+          {
+            "kind": "asked",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                606,
+                639
+              ],
+              "key": "1j0k54s"
+            },
+            "value": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                576,
+                578
+              ],
+              "key": "f9vgt1"
+            }
+          },
+          {
+            "kind": "asked",
+            "label": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                673,
+                740
+              ],
+              "key": "16u2ie7"
+            },
+            "value": {
+              "in": "ax3.special69u",
+              "para": 12,
+              "at": [
+                646,
+                648
+              ],
+              "key": "dlxun7"
+            }
+          }
+        ],
+        "outcomes": [
+          {
+            "at": 1,
+            "does": "refuse"
+          },
+          {
+            "at": 2,
+            "does": "refuse"
+          },
+          {
+            "at": 3,
+            "does": "refuse"
+          },
+          {
+            "at": 4,
+            "does": "wait",
+            "wait": {
+              "in": "ax3.vettingResult",
+              "para": 3,
+              "at": [
+                40,
+                43
+              ],
+              "key": "w625as"
+            },
+            "waitUnit": "day"
+          },
+          {
+            "at": 5,
+            "does": "admit"
+          }
+        ]
+      },
+      "duties": [
+        {
+          "text": {
+            "in": "ax3.special69u",
+            "para": 13,
+            "at": [
+              85,
+              167
+            ],
+            "key": "187icju"
+          },
+          "hidden": true
+        },
+        {
+          "text": {
+            "in": "ax3.special69u",
+            "para": 13,
+            "at": [
+              469,
+              488
+            ],
+            "key": "y0llou"
+          },
+          "hidden": true
+        }
+      ]
     }
   },
   {

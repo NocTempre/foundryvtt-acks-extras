@@ -12,13 +12,15 @@
 /** @typedef {"right" | "center" | "left"} Zone */
 /** @typedef {"infantry" | "lightInfantry" | "cavalry" | "lightCavalry" | "flyer" | "artillery" | "engine"} UnitKind */
 /** @typedef {"steady" | "wavering" | "disordered" | "rallied" | "routed" | "destroyed"} UnitState */
-/** @typedef {{id: string, side: SideKey, name: string, kind: UnitKind, troops: number | null, br: number | null, zone: string, missile: boolean, loose: boolean, led: boolean, officer: number | null, morale: number, wage: number | null, xp: number | null, state: UnitState, left: number | null, breach: boolean, engine: string}} Unit One counter of an army; `breach` where it goes in through one, `engine` which piece it works. */
+/** @typedef {{id: string, side: SideKey, name: string, kind: UnitKind, troops: number | null, br: number | null, zone: string, missile: boolean, loose: boolean, led: boolean, officer: number | null, morale: number, wage: number | null, xp: number | null, state: UnitState, left: number | null, breach: boolean, engine: string, groupUuid: string, stackKey: string, written: boolean}} Unit One counter of an army; `breach` where it goes in through one, `engine` which piece it works, `groupUuid` and `stackKey` the company it came from and `written` once its losses are back there. */
 /** @typedef {{name: string, stance: string, strategic: number, leader: boolean, morale: number, right: number | null, center: number | null, left: number | null, surprised: boolean, ground: boolean, trapped: boolean, homeland: number, attack: number, relief: number, fresh: number}} Side `fresh` is how many of its units were destroyed or disordered this turn. */
 /** @typedef {{id: string, name: string, awareness: string, situation: string, terrain: string, stage: string, turn: number, step: number, loser: string, chase: number | null, assault: boolean, dungeon: boolean, capacity: number | null, breaches: number, a: Side, b: Side, units: Unit[]}} Battle */
 /** @typedef {{id: string, name: string, value: number | null, share?: number | null}} ModifierRow */
-/** @typedef {Partial<Record<"goodAt" | "goodBr" | "greatAt" | "greatBr" | "missile" | "melee" | "open" | "broken" | "close" | "loose" | "groups" | "heroPer" | "heroRound" | "breakShare" | "waver" | "rally" | "unscreened" | "perTurn" | "always" | "destroyedDead" | "routedDead" | "routedHurt" | "deserted" | "taken" | "winnerOfficer" | "loserOfficer" | "wageMonths" | "prisonerGp" | "leaderShare" | "troopXp" | "artillery" | "wall" | "mounted" | "hook" | "repeats", number>>} Figures */
+/** @typedef {Partial<Record<"goodAt" | "goodBr" | "greatAt" | "greatBr" | "missile" | "melee" | "open" | "broken" | "close" | "loose" | "groups" | "heroPer" | "heroRound" | "breakShare" | "waver" | "rally" | "unscreened" | "perTurn" | "always" | "destroyedDead" | "routedDead" | "routedHurt" | "deserted" | "taken" | "winnerOfficer" | "loserOfficer" | "wageMonths" | "prisonerGp" | "leaderShare" | "troopXp" | "artillery" | "wall" | "mounted" | "unitMen" | "unitLarge" | "unitGigantic" | "calamityLost" | "calamityMore" | "restWeeks" | "hook" | "repeats", number>>} Figures */
 /** @typedef {{attack: ModifierRow[], moraleBands: {id: string, min: number | null, max: number | null}[], moraleModifiers: ModifierRow[], pursuit: {id: string, target: number | null}[], figures: Figures}} BattleTables */
 /** @typedef {{id: string, value: number}} Part One modifier that applies. */
+
+const PERCENT = 100;
 
 export const SIDES = Object.freeze(/** @type {const} */ (["a", "b"]));
 export const STANCES = Object.freeze(["offensive", "defensive", "evasive"]);
@@ -412,9 +414,29 @@ export function pursuitOf(battle, loser, { pursuit, figures }) {
 /** The units run down: the victor picks the best of them, the beaten general the least (RR 469). */
 export const runDown = (/** @type {Unit[]} */ units, /** @type {number} */ count, /** @type {boolean} */ victorPicks) => units.toSorted((one, two) => (victorPicks ? -1 : 1) * ((one.br ?? 0) - (two.br ?? 0))).slice(0, count);
 
+/**
+ * How many stand in each unit a body of troops makes: as few units as its size allows, filled evenly (RR 435).
+ * @param {number} troops
+ * @param {number | null} most null where the size was not read: one unit
+ * @returns {number[]}
+ */
+export function unitSizes(troops, most) {
+  const units = most ? Math.ceil(troops / most) : 1;
+  return Array.from({ length: units }, (_, i) => Math.floor(troops / units) + (i < troops % units ? 1 : 0));
+}
+
+/**
+ * How many calamities a unit's battle was to its loyalty (RR 429): one for routing, one for the share it lost, dead or hurt. One read without the share counts none for it.
+ * @param {{unit: Unit, dead: number, back: number, deserted: number, prisoners: number}} toll
+ * @param {Figures} figures
+ */
+export function calamitiesOf({ unit, dead, back, deserted, prisoners }, { calamityLost }) {
+  const lost = dead + back + deserted + prisoners;
+  return (unit.state === "routed" ? 1 : 0) + (calamityLost !== undefined && lost > 0 && lost * PERCENT >= (unit.troops ?? 0) * calamityLost ? 1 : 0);
+}
+
 /** @typedef {{unit: Unit, dead: number, back: number, deserted: number, prisoners: number, left: number}} Toll What became of one unit's troops. */
 
-const PERCENT = 100;
 const part = (/** @type {number} */ of, /** @type {number | undefined} */ percent) => Math.ceil((of * (percent ?? 0)) / PERCENT);
 
 /**

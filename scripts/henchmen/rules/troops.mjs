@@ -351,6 +351,23 @@ export function serviceOfKind(kind) {
   return { veteran: kind === "veteran", special: kind === "elite" || kind === "eliteMarine" ? kind : null };
 }
 
+/** What a stack keeps of where its troops came from, whatever they are trained into (`engine/army.mjs`). */
+const ORIGIN_KEYS = Object.freeze(/** @type {const} */ (["source", "domain", "raisedAt", "shift", "qualify", "unpaid", "home"]));
+
+/** @typedef {{type?: string, veteran?: boolean, special?: string | null, source?: string, domain?: string, raisedAt?: number, shift?: number, qualify?: number, unpaid?: boolean, home?: boolean}} Service */
+
+/** @type {(stack: unknown) => Service} What a stack's `service` says; nothing for a stack that has none. */
+export const serviceIn = (stack) => /** @type {{service?: Service} | null | undefined} */ (stack)?.service ?? {};
+
+/** The part of a stack's `service` that says where its troops came from. */
+export const originOf = (/** @type {Service} */ service) => Object.fromEntries(ORIGIN_KEYS.flatMap((key) => (service[key] === undefined ? [] : [[key, service[key]]])));
+
+/** A stack's base morale by its kind, with what its people's mood moved it by as they were raised (`service.shift`, RR 432); null where the kind's figure is not stored. */
+export function serviceMorale(/** @type {Service} */ service) {
+  const { morale } = /** @type {{morale: number | null}} */ (serviceFigures(/** @type {never} */ (service)) ?? { morale: null });
+  return morale === null ? null : morale + (service.shift ?? 0);
+}
+
 /**
  * What a body of a hired human stack is paid and starts at, by its `service`
  * (`type`, `veteran`, `special`), read from the stored tables. A regular troop

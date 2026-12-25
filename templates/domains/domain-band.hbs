@@ -16,9 +16,10 @@
   <div class="acks-extras-domain-sheet__morale" role="group" aria-label="{{localize 'ACKS-DOMAINS.sheet.morale'}}">
     <label><span>{{localize "ACKS-DOMAINS.field.moraleCurrent"}}</span>
       <input class="acks-nums" type="number" step="1" name="system.morale.current" value="{{system.morale.current}}"
-             placeholder="{{localize 'ACKS-DOMAINS.frame.atBase'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.moraleCurrent'}}"></label>
+             placeholder="{{morale.now}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.moraleCurrent'}}"></label>
     <label><span>{{localize "ACKS-DOMAINS.field.moraleBase"}}</span>
-      <input class="acks-nums" type="number" step="1" name="system.morale.base" value="{{system.morale.base}}"></label>
+      <input class="acks-nums" type="number" step="1" name="system.morale.base" value="{{system.morale.base}}"
+             placeholder="{{morale.base}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.moraleBase'}}"></label>
   </div>
   {{else}}
   <span class="acks-extras-domain-sheet__crest"><img src="{{actor.img}}" alt="" inert></span>

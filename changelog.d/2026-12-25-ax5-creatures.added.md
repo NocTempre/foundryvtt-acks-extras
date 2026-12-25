@@ -1,0 +1,1 @@
+- **AX5's encounter creatures and its two missing monsters import**, with their own figures (Actors sidebar tab). Its people carry the proficiencies, spells and alignment their lines print.

@@ -10,6 +10,7 @@ import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { ROOT } from "./env.mjs";
 import { stepsOf } from "./guide-steps.mjs";
+import { pickFrom } from "./helpers.mjs";
 import { cutWords, floated, shot, windowMeasure } from "./shot.mjs";
 
 /** @import { Locator, Page } from "@playwright/test" */
@@ -89,7 +90,7 @@ const ACTS = {
     if (within) await tabNamed(held, within).last().click();
   }],
   press: [(where, { what }) => control(where, what), pressOn],
-  pick: [(where, act) => field(where, act.where), (at, { what }) => at.selectOption({ label: what })],
+  pick: [(where, act) => field(where, act.where), (at, { what }) => pickFrom(at, { label: what })],
   type: [(where, act) => field(where, act.where), (at, { what }) => at.fill(what).then(() => at.blur())],
   enter: [(where) => where.locator("input[type=text]"), (at, { what }) => at.fill(what)],
   tick: [(where, { what }) => box(where, what, "input[type=checkbox], input[type=radio]"), tickTo(true)],

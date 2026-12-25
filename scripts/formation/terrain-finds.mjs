@@ -68,9 +68,9 @@ const printed = (key) => /** @type {Record<string, string | number> | null} */ (
 /**
  * The members and what they carry with, the carrier first of those who can lift a find.
  * @param {Party} formation
- * @returns {{id: string, name: string, eligible: boolean}[]}
+ * @returns {{id: string, uuid: string, name: string, eligible: boolean}[]}
  */
-const carriers = (formation) => /** @type {{actor: {id: string, name: string}, eligible: boolean}[]} */ (/** @type {unknown} */ (forageThrowers(formation))).map(({ actor, eligible }) => ({ id: actor.id, name: actor.name, eligible }));
+const carriers = (formation) => /** @type {{actor: {id: string, uuid: string, name: string}, eligible: boolean}[]} */ (/** @type {unknown} */ (forageThrowers(formation))).map(({ actor, eligible }) => ({ id: actor.id, uuid: actor.uuid, name: actor.name, eligible }));
 
 /**
  * The actors of the marching order.
@@ -385,7 +385,7 @@ function control(key, field, value, formation) {
   /** @type {string} */
   let input;
   if (field.input === "tick") input = `<input type="checkbox" ${at}${value === true ? " checked" : ""}>`;
-  else if (field.input === "carrier") input = `<select ${at}>${carriers(formation).map((c) => `<option value="${esc(c.id)}"${c.id === value ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
+  else if (field.input === "carrier") input = `<select ${at}>${carriers(formation).map((c) => `<option value="${esc(c.id)}" data-uuid="${esc(c.uuid)}"${c.id === value ? " selected" : ""}>${esc(c.name)}</option>`).join("")}</select>`;
   else input = `<input type="${field.input === "number" ? "number" : "text"}" ${field.input !== "number" ? "" : 'min="0" step="any" '}${at} value="${esc(String(value ?? ""))}">`;
   return `<div class="form-group"><label for="find-${field.key}">${esc(field.label ?? loc(`${key}.${field.key}`))}</label>${input}</div>`;
 }

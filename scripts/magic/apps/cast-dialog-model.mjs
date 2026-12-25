@@ -678,6 +678,17 @@ function summonView(ctx, pick, judged, { cite, level, inv }) {
 /* -------------------------------------------- */
 
 /**
+ * What an option says of its target's will, in a choice between moving or helping one that is willing and one that saves against it.
+ * @param {{rows: {row: {type?: string, saveEffect?: string, appliesTo?: string}}[]}[]} options
+ * @param {{row: {type?: string, saveEffect?: string, appliesTo?: string}}[]} rows the option's own
+ * @returns {string[]}
+ */
+function consentOf(options, rows) {
+  const saves = (/** @type {typeof rows} */ of) => of.some(({ row }) => ["capability", "movement", "teleport"].includes(row.type ?? "") && row.appliesTo === "target" && row.saveEffect === "negates");
+  return options.some((option) => saves(option.rows)) ? [loc(saves(rows) ? "dialog.unwilling" : "dialog.willing")] : [];
+}
+
+/**
  * The template's data from the cast's context and the seat's state.
  *
  * @param {object} ctx  the cast's context (`askContext` in `cast-spell.mjs`)
@@ -702,11 +713,11 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
     id: group.id,
     legend: loc("dialog.pickLegend"),
     label: loc("dialog.pick"),
-    options: (group.options ?? group.rows.map((entry) => ({ token: entry.key, rows: [entry] }))).map(({ token, rows }) => ({
+    options: (group.options ?? group.rows.map((entry) => ({ token: entry.key, rows: [entry] }))).map(({ token, rows }, _at, all) => ({
       key: token,
       selected: token === picks[group.id],
       rows: rows.map(({ row }) => effectRow(row, statusImg)),
-      label: rows.map(({ row }) => describeSpellEffect(row).text).join(" · "),
+      label: [...rows.map(({ row }) => describeSpellEffect(row).text), ...consentOf(all, rows)].join(" · "),
     })),
   }));
   const kind = kindOf(kept, st);

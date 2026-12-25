@@ -1,7 +1,6 @@
 {{!-- A list of favors or duties: a label, its gold and how it is paid, whether it counts as garrison and whether it lasts, and a note per row.
-      Context: {array, title, rows, lock, canEdit}. --}}
+      Context: {array, rows, lock, canEdit}. --}}
 <div class="acks-extras-domain-sheet__block">
-  <h3 class="acks-extras-domain-sheet__block-title">{{localize title}} ({{rows.length}})</h3>
   {{#if rows.length}}
   <table class="acks-table acks-extras-domain-table">
     <thead>
@@ -14,9 +13,9 @@
     <tbody>
       {{#each rows}}
       <tr>
-        <td><input type="hidden" name="system.{{../array}}.{{index}}.id" value="{{id}}" />
+        <td><input type="hidden" name="system.{{../array}}.{{index}}.id" value="{{id}}">
             <input type="text" name="system.{{../array}}.{{index}}.label" value="{{label}}" {{@root.lock}}
-                   aria-label="{{localize 'ACKS-DOMAINS.field.label'}}" /></td>
+                   aria-label="{{localize 'ACKS-DOMAINS.field.label'}}"></td>
         <td><input type="number" name="system.{{../array}}.{{index}}.gp" min="0" step="any" value="{{gp}}" {{@root.lock}} aria-label="{{localize 'ACKS-LIB.unit.gp'}}"></td>
         <td><select name="system.{{../array}}.{{index}}.pays" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.pays'}}">{{#each payOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
             <select name="system.{{../array}}.{{index}}.arrives" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.favor.field.arrives'}}" data-tooltip="ACKS-DOMAINS.favor.tip.arrives">{{#each arriveOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
@@ -27,7 +26,7 @@
             {{else}}<input type="hidden" name="system.{{../array}}.{{index}}.paidGp" value="{{paidGp}}">{{/if}}
             <input type="hidden" name="system.{{../array}}.{{index}}.at" value="{{at}}"></td>
         <td><input type="text" name="system.{{../array}}.{{index}}.note" value="{{note}}" {{@root.lock}}
-                   aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" placeholder="{{localize 'ACKS-DOMAINS.field.note'}}" /></td>
+                   aria-label="{{localize 'ACKS-DOMAINS.field.note'}}" placeholder="{{localize 'ACKS-DOMAINS.field.note'}}"></td>
         <td class="row-actions">
           {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="{{../array}}" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
         </td>
@@ -35,12 +34,15 @@
       {{/each}}
     </tbody>
   </table>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-DOMAINS.favor.none"}}</p>
   {{/if}}
   {{#if canEdit}}
   <div class="acks-extras-domain-sheet__actions">
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="{{array}}">
       <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addRow"}}
     </button>
+    {{#if isGM}}{{#if roll}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="rollFavor" data-tooltip="ACKS-DOMAINS.favor.tip.roll"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-DOMAINS.favor.roll"}}</button>{{/if}}{{/if}}
   </div>
   {{/if}}
 </div>

@@ -1,0 +1,8 @@
+{{!-- The good's picture and name, over every page of the merchandise sheet. --}}
+<header class="acks-extras-merchandise-header">
+  <img class="profile-img" src="{{item.img}}" data-edit="img" data-action="editImage" alt="{{item.name}}">
+  <div class="acks-extras-merchandise-headmain">
+    <input name="name" type="text" value="{{item.name}}" aria-label="{{localize 'ACKS-MARKETS.merchandise.field.name'}}"
+           placeholder="{{localize 'ACKS-MARKETS.merchandise.field.name'}}" {{#unless editable}}disabled{{/unless}}>
+  </div>
+</header>

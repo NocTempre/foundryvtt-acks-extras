@@ -47,7 +47,7 @@ import {
 } from "../group-encounter-logic.mjs";
 import { factionView, pressJoin, pressLeave, pressMakeOwn, pressOpen } from "../group-faction.mjs";
 import { genChipsFor } from "../gen-chips.mjs";
-import { ORG_ACTIONS, bindOfficerDrops, chartContext, nestedGroups, officerFiguresTipOf, restoreHeldDrafts, startChartShown } from "../org-chart-ui.mjs";
+import { ORG_ACTIONS, bindOfficerDrops, chartContext, groupChartShown, nestedGroups, officerFiguresTipOf, restoreHeldDrafts, startChartShown } from "../org-chart-ui.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { pinOptionRows } from "../template-logic.mjs";
 import { bindPinLabels, pinContext } from "../template-pins.mjs";
@@ -61,6 +61,7 @@ import { coinOrderView } from "../coin-order.mjs";
 import { isCurrency } from "../item-model.mjs";
 import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
+import { keyboardTabs } from "../tab-keys.mjs";
 import { WatchMixin } from "../watch-mixin.mjs";
 import { getPath } from "../dotted-path.mjs";
 import { RulesMixin } from "../rules/rules-mixin.mjs";
@@ -91,8 +92,8 @@ const dialogContent = (name, view) =>
  */
 export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet", "acks-extras-win--form", "acks-extras-win--tall"],
-    window: { resizable: true, contentClasses: ["acks-lib-group-content"] },
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet", "acks-extras-win--board"],
+    window: { resizable: true },
     form: { submitOnChange: true, closeOnSubmit: false },
     actions: {
       deploy: GroupSheet.#onDeploy,
@@ -108,6 +109,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       kitsOpen: GroupSheet.#onKitsOpen,
       kitBody: GroupSheet.#onKitBody,
       inspectUnit: GroupSheet.#onInspectUnit,
+      armyVagaries: GroupSheet.#onArmyVagaries,
       ...ORG_ACTIONS,
       joinFaction: GroupSheet.#onJoinFaction,
       makeFaction: GroupSheet.#onMakeFaction,
@@ -116,14 +118,31 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     },
   };
 
+  /** The warning and the totals over every page, the tab row, and one part to a page, its id the tab's. */
   static PARTS = {
     head: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-head.hbs` },
-    org: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-org.hbs`, scrollable: [".acks-extras-org__scroll"] },
-    summary: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-summary.hbs` },
-    stacks: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-stacks.hbs` },
-    purse: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-purse.hbs` },
-    foot: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-foot.hbs` },
-    description: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-description.hbs` },
+    tabs: { template: "templates/generic/tab-navigation.hbs" },
+    stacks: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-stacks.hbs`, scrollable: [""] },
+    order: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-org.hbs`, scrollable: ["", ".acks-extras-org__scroll"] },
+    groups: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-groups.hbs`, scrollable: [""] },
+    unit: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-foot.hbs`, scrollable: [""] },
+    purse: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-purse.hbs`, scrollable: [""] },
+    description: { template: `modules/${MODULE_ID}/templates/lib/group-sheet-description.hbs`, scrollable: [""] },
+  };
+
+  static TABS = {
+    primary: {
+      tabs: [
+        { id: "stacks", icon: "fa-solid fa-layer-group" },
+        { id: "order", icon: "fa-solid fa-sitemap" },
+        { id: "groups", icon: "fa-solid fa-people-group" },
+        { id: "unit", icon: "fa-solid fa-shield-halved" },
+        { id: "purse", icon: "fa-solid fa-coins" },
+        { id: "description", icon: "fa-solid fa-book" },
+      ],
+      initial: "stacks",
+      labelPrefix: "ACKS-LIB.group.tab",
+    },
   };
 
   /**
@@ -177,7 +196,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
    * @override
    */
   _ruleParts() {
-    return { org: [this.#troops], stacks: [this.#wages, this.#kits], foot: [this.#wages, this.#troops] };
+    return { order: [this.#troops], stacks: [this.#wages, this.#kits], unit: [this.#wages, this.#troops] };
   }
 
   /**
@@ -232,8 +251,9 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     // A blank unit loyalty carries the page that prints the figures, nothing else.
     // The three unit score inputs hold the ranges this group's own fields do.
     context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
+    const purseShown = !context.isMonsterBand || coin.length > 0;
     context.purse = {
-      shown: !context.isMonsterBand || coin.length > 0,
+      shown: purseShown,
       rows: coin.map((row) => ({ id: row.id, name: row.name, img: row.img, count: coinCount(row), gp: gold([row]) })),
       gp: gold(coin),
       order: order.shown ? order : null,
@@ -247,9 +267,26 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     context.employers = GroupSheet.#employerChoices(sys.unit?.employerUuid ?? "");
     context.reveal = judge && sys.reveal ? this.#revealView() : null;
     context.faction = factionView(this.actor, this.isEditable);
-    context.startChart = startChartShown(this.actor);
-    context.nestedGroups = nestedGroups(this.actor);
+    const startChart = startChartShown(this.actor);
+    context.startChart = startChart;
+    const inside = nestedGroups(this.actor);
+    context.nestedGroups = inside;
+    context.tabs = this.#pagesShown({
+      order: startChart || groupChartShown(this.actor),
+      groups: inside.length > 0,
+      unit: this.isEditable || Boolean(context.faction),
+      purse: purseShown,
+    });
     return context;
+  }
+
+  /**
+   * The tabs of the pages that have something on them; an open page that has lost its own gives way to the stacks.
+   * @param {Record<string, boolean>} shown whether a page is there, by its id; a page not named always is
+   */
+  #pagesShown(shown) {
+    if (shown[this.tabGroups.primary ?? ""] === false) this.tabGroups.primary = "stacks";
+    return Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => shown[id] !== false));
   }
 
   /**
@@ -266,9 +303,9 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
       context.partNotImported = context.rulesNotImported;
       return context;
     }
-    if (partId === "org") context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
+    if (partId === "order") context.orgChart = await chartContext(this.actor, this, { isGM: game.user.isGM });
     else if (partId === "stacks") await this.#stacksPart(context);
-    else if (partId === "foot") this.#footPart(context);
+    else if (partId === "unit") this.#footPart(context);
     return context;
   }
 
@@ -331,6 +368,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
     context.unitCommand = this.isEditable ? (services.get("unit-command")?.of(this.actor) ?? null) : null;
     // The Inspect press of the feature that trains units: a label and a tooltip, or none where no feature answers or this unit has nothing to inspect.
+    context.armyVagaries = this.isEditable && game.user.isGM && services.get("army-vagaries") !== null;
     context.unitInspect = this.isEditable ? (services.get("unit-inspect")?.of(this.actor) ?? null) : null;
   }
 
@@ -394,6 +432,7 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    keyboardTabs(this.element);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
   }
@@ -655,6 +694,11 @@ export class GroupSheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsAppli
   /** The strip's Kits…: the kit feature opens its window onto the whole group. */
   static async #onKitsOpen() {
     await services.get("group-kits")?.open?.(this.actor, { scope: "group" });
+  }
+
+  /** The vagaries of war this army has met, in their own window (the `army-vagaries` contract). */
+  static async #onArmyVagaries() {
+    await services.get("army-vagaries")?.open(this.actor);
   }
 
   /** The Unit section's Inspect: the feature that trains units asks who inspects and writes what the inspection gives. */

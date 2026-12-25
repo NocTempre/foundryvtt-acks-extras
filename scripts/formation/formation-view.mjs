@@ -70,6 +70,7 @@ import { shadowFor, shadowsOf, truePositionToken } from "./shadow.mjs";
 import {
   travelOf, trueTravelOf, countryOf, tokenCentre, dayBudget, dayIsSpent, effectiveSeason, navigationOwed,
   ancillarySlots, ancillarySlotsProvenance, DAY_KINDS, ANCILLARY_ACTIVITIES, FOLLOWING_KINDS, ROAD_KINDS, SHOWN_KINDS, TERRITORY_KEYS,
+  underRoof,
 } from "./travel.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { compassBetween, compassPad } from "./plate.mjs";
@@ -134,6 +135,7 @@ import { buildCrossingView, canCross } from "./crossing.mjs";
 import { formatTurns, SPELL_SOURCES, turnDistance } from "./turn-engine.mjs";
 import { travelDays } from "./travel-ledger.mjs";
 import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
+import { heldView } from "./held-spells.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
 import { survivalStateOf, foodDaysOf, waterDaysOf } from "./provision-day.mjs";
@@ -387,6 +389,8 @@ export function buildFormationView(formation) {
   // Each member's own say on how they travel is a journey's; a fight freezes it.
   const going = journeying ? { load, pool: carrierPool(), t: travelOf(formation) } : null;
   const haltsColumn = realMembers(formation).some((m) => holdsColumn(getMemberActor(m), m, load));
+  const held = heldView(formation, { journey: journeying });
+  view.held = held;
   let ordinal = 0;
   view.members = formation.members.slice(0, count).map((member, index) => {
     const grid = {
@@ -461,6 +465,7 @@ export function buildFormationView(formation) {
       summonLost: isSummonMember(member)
         ? (SUMMON_LOST_BADGE[summonLostOf(member, isMemberDeployed(member) ? memberOwnToken(member)?.actor : null)] ?? null)
         : null,
+      held: held.badges.get(member.actorId) ?? null,
       blind: dark && !canSeeInDark(actor),
       // Read only for a member the dark slows, so a party with nobody dimmed reads no table.
       blindTip: dark && !canSeeInDark(actor) ? blindTip() : "",
@@ -517,9 +522,8 @@ export function buildFormationView(formation) {
   view.strip = buildStripView(formation, speed, view.travel);
   view.campNight = campNightView(formation, { isGM: Boolean(game.user?.isGM) });
   // The night rows are drawn in one place at a time: on the Camp tab while a camp
-  // stands (a journey's or a city stay's), on the Wilderness tab's Day section
-  // while a journey has none. The sheet reads them at the root.
-  view.campHeads = view.travel.isJourney || campTabStands(formation)
+  // stands (a journey's or a city stay's), on the Night tab while a journey has none. The sheet reads them at the root.
+  view.campHeads = !view.travel.isSettlement || campTabStands(formation)
     ? campHeadsView(formation, travelOf(formation), { isGM: Boolean(game.user?.isGM), gmConnected: Boolean(game.users?.activeGM) })
     : null;
 
@@ -583,10 +587,10 @@ export function buildFormationView(formation) {
   const mode = travelOf(formation).mode;
   view.base = baseView(formation);
   view.plan = mode === "journey" || mode === "settlement" ? null : planView(formation);
-  // The crossing: the Dungeon tab's section, drawn from the party actor's own flag.
+  // The crossing: the Crossing tab, drawn from the party actor's own flag.
   view.crossing = mode === "journey" || mode === "settlement" ? null : buildCrossingView(formation);
 
-  view.warnings = buildWarnings(formation, speed);
+  view.warnings = [...held.warnings, ...buildWarnings(formation, speed)];
   return view;
 }
 
@@ -1842,7 +1846,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
     shownUnknown: blank && !asPlayer,
   };
   if (isSettlement) return { ...view, settlement: buildSettlementView(formation, t) };
-  if (!isJourney) return view;
+  if (!isJourney) return { ...view, camp: buildCampView(formation, underRoof(t)) };
   view.plate = believedPlate(formation, t, { judge: !asPlayer, blank, hexLabel: standing });
   // The Judge's "This hex" block; a player's view carries none of the stock,
   // only the points the party has found (`found`).
@@ -1851,7 +1855,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.camp = buildCampView(formation, t, expeditionMiles(formation), view.hexStock);
 
   const opt = (value, label, selected) => ({ value, label, selected });
-  // The country as read: four cards, the climate the Sky section reads, and
+  // The country as read: four cards, the climate the Sky tab reads, and
   // the table the encounters draw on. The band's chips read the two lists.
   const country = buildCountryView(formation, t, { judge: !asPlayer });
   view.country = blank ? { unknown: true, cards: [], climate: country.climate, encountersDrawOn: null } : country;
@@ -1942,7 +1946,7 @@ export function buildTravelView(formation, { asPlayer = !game.user?.isGM } = {})
   view.log = finished.days.map((e) => ({
     ...e,
     hex: blank ? "" : e.hex,
-    kindLabel: game.i18n.localize(DAY_KINDS[e.dayKind]?.label ?? DAY_KINDS.march.label),
+    kindLabel: game.i18n.localize(DAY_KINDS[e.dayKind]?.label ?? STRIP_MODES[e.dayKind] ?? DAY_KINDS.march.label),
     weatherLine: [e.weather?.temperature, e.weather?.precipitation, e.weather?.wind]
       .map((k) => TEMPERATURE_BANDS[k] ?? PRECIPITATION_KINDS[k] ?? WIND_BANDS[k])
       .filter(Boolean)
@@ -2120,7 +2124,7 @@ function navigationView(formation, t) {
 }
 
 /**
- * The Judge tab's context on a journey: what the party is shown (`shown`, the
+ * The Judge's pages' context on a journey: what the party is shown (`shown`, the
  * radio tiles of `SHOWN_KINDS`, and `preview`, a player's plate, hex and
  * country from `buildTravelView`'s own `asPlayer` branch), where they are
  * (`whereView`) and the navigation throw (`navigationView`).
@@ -2218,7 +2222,7 @@ function paintBrushFor(layer, key, t) {
 
 /**
  * The Country section's context. Each card — ground, road, following,
- * territory, and the climate the Sky section reads — carries the value
+ * territory, and the climate the Sky tab reads — carries the value
  * `travelOf` resolved, the source that answered it (`provenance`), what the
  * map alone says under it (`mapValue`), the chip their difference earns and
  * the action that retires the word behind the chip (`clearAction`).
@@ -2534,14 +2538,14 @@ export function buildSpellTracker(formation) {
     .filter((a) => a?.isOwner);
   return {
     spellOptions: knownSpellRows(owned),
-    spellCasters: owned.map((a) => ({ id: a.id, name: a.name })),
+    spellCasters: owned.map((a) => ({ id: a.id, uuid: a.uuid, name: a.name })),
   };
 }
 
 /**
  * Context a non-Judge seat takes: the Kit tab's add-light row over the members
  * the seat owns (`ownsMember`), listing the kinds one of them carries unlit,
- * and the offers the Dungeon tab's head and the crossing read. A member whose
+ * and the offers the Dungeon tab's head and the Crossing tab read. A member whose
  * row names no world actor is left out, since the relayed light cannot be
  * lit for it.
  */
@@ -2553,7 +2557,7 @@ export function buildPlayerPanel(formation) {
   for (const actor of bearers) for (const kind of carriedUnlitKinds(actor, formation.lights ?? [])) carried.add(kind);
   const panel = {
     ...lightPickerContext(Object.keys(LIGHT_SOURCES).filter((key) => carried.has(key))),
-    bearerOptions: bearers.map((a) => ({ id: a.id, name: a.name })),
+    bearerOptions: bearers.map((a) => ({ id: a.id, uuid: a.uuid, name: a.name })),
     // Trapbreaking is offered only to a seat that could actually make the
     // throw — by the skill, or by Adventuring.
     canTrapbreak: owned.some(

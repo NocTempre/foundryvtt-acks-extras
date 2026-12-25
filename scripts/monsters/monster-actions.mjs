@@ -125,7 +125,7 @@ async function serveAsHenchman() {
       okLabel: game.i18n.localize("ACKS-MONSTERS.henchman.serve"),
       selected: current,
       selectAttrs: { style: "width:100%" },
-      options: managers.map((m) => ({ value: m.id, label: m.name })),
+      options: managers.map((m) => ({ value: m.id, uuid: m.uuid, label: m.name })),
     });
   } catch {
     return; // dialog dismissed

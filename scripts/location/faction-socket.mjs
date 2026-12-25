@@ -1,7 +1,7 @@
 // @ts-check
 /* global game */
 /**
- * The socket on a place's sheet (Contents tab) for the faction whose ground the
+ * The socket on a place's sheet (Factions tab) for the faction whose ground the
  * place is. It holds no value of its own: the faction's holdings do
  * (`factions/standing.mjs` `groundHolder`), so the place reads the same from the
  * faction's sheet. What the place is inside of stands in for an empty one.

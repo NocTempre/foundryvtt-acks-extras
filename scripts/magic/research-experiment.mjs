@@ -12,8 +12,8 @@ const ADVANTAGES = Object.freeze(/** @type {const} */ (["haste", "efficiency", "
 /** The columns of a breakthrough or a mishap by their degree, mildest first. */
 const DEGREE_COLUMNS = Object.freeze(/** @type {const} */ (["first", "second", "third"]));
 
-/** The kinds of project that read another kind's mishaps: a cast ritual reads the magic item's. */
-const MISHAP_KIND = Object.freeze(/** @type {Record<string, string>} */ ({ ritual: "item" }));
+/** The kinds of project that read another kind's mishaps: a cast ritual reads the magic item's, and learning one a spell's. */
+const MISHAP_KIND = Object.freeze(/** @type {Record<string, string>} */ ({ ritual: "item", learn: "spell" }));
 
 /**
  * @typedef {{method: string, picks: string[]}} Experiment a pick not made is ""

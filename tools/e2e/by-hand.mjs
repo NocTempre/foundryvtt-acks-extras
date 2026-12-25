@@ -6,12 +6,13 @@
  * Nothing here writes a document. The actors it names stand in the sidebar first.
  */
 import { expect } from "@playwright/test";
-import { openSheet, sidebarTab, stored, tab } from "./helpers.mjs";
+import { openSheet, pickFrom, sidebarTab, stored, tab } from "./helpers.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
 /** @typedef {{ uuid: string, name: string, hidden: boolean }} Row */
-/** @typedef {{ kind: string, seatUuid: string, leaderUuid: string, color: string | null, banner: string, aims: { text: string, when: string, page: string, hidden: boolean }[], holdings: (Row & { note: string })[], relations: (Row & { note: string, stance: string })[], members: (Row & { title: string, quantity: number })[], controls: string[], strength: { columns: { label: string }[], rows: { level: number | null, label: string, counts: number[], revenue: number | null }[], note: string, hidden: boolean }, senate: { seats: number | null }, senators: { uuid: string, name: string, level: number | null, party: string }[], gmNotes: string }} Wanted the parts of a faction's system a Judge fills */
+/** @typedef {Record<string, unknown>} Line a row a board of the sheet writes, by the names of its fields */
+/** @typedef {{ kind: string, seatUuid: string, leaderUuid: string, color: string | null, banner: string, aims: { text: string, when: string, page: string, hidden: boolean }[], holdings: (Row & { note: string })[], relations: (Row & { note: string, stance: string })[], members: (Row & { title: string, quantity: number })[], controls: string[], services: Line[], duties: Line[], joining: Line & { parts: Line[], tableUuid: string, outcomes: { at: number, does: string, wait: string, waitUnit: string }[] }, strength: { columns: { label: string }[], rows: { level: number | null, label: string, counts: number[], revenue: number | null }[], note: string, hidden: boolean }, senate: { seats: number | null }, senators: { uuid: string, name: string, level: number | null, party: string }[], gmNotes: string }} Wanted the parts of a faction's system a Judge fills */
 /** @typedef {{ clicks: number, drags: number, fields: number, windows: number, pages: number }} Effort */
 
 /** @type {(page: Page) => Promise<void>} Start the count again. */
@@ -78,6 +79,21 @@ async function pasteInto(sheet, name, html) {
   await expect(editor).toHaveCount(0);
 }
 
+/** @type {(page: Page, line: Line) => Promise<void>} Fill the board in front from a stored row, field by field, and save it. */
+async function fillBoard(page, line) {
+  const asked = page.locator(".application.dialog").last();
+  for (const [name, value] of Object.entries(line)) {
+    const field = asked.locator(`[name="${name === "key" && line["kind"] === "ability" ? "ability" : name}"]`);
+    const said = /** @type {string} */ (value);
+    if (value === null || value === "" || typeof value === "object" || !(await field.count())) continue;
+    if (typeof value === "boolean") await field.setChecked(value);
+    else if (await field.evaluate((el) => el.tagName === "SELECT")) await field.selectOption(said);
+    else await typeIn(field, said);
+  }
+  await asked.locator('button[data-action="once"]').click();
+  await expect(asked).toHaveCount(0);
+}
+
 /**
  * Build a faction through visible controls until it holds what `want` holds; its uuid.
  * @param {Page} page
@@ -115,7 +131,7 @@ export async function buildByHand(page, name, want) {
     await has(`holdings.${i}.hidden`, held.hidden);
   }
   for (const [i, quarter] of want.controls.entries()) {
-    await sheet.locator('[data-pick="controlPick"]').selectOption(quarter);
+    await pickFrom(sheet.locator('[data-pick="controlPick"]'), quarter);
     await sheet.locator('[data-action="addControl"]').click();
     await has(`controls.${i}`, quarter);
   }
@@ -171,7 +187,7 @@ export async function buildByHand(page, name, want) {
   await tab(sheet, "relations");
   for (const [i, tie] of want.relations.entries()) {
     const at = row("relations", tie.uuid);
-    await sheet.locator('[data-pick="relationPick"]').selectOption(tie.uuid);
+    await pickFrom(sheet.locator('[data-pick="relationPick"]'), tie.uuid);
     await sheet.locator('[data-action="addRelation"]').click();
     await has(`relations.${i}.uuid`, tie.uuid);
     if (tie.stance !== "neutral") await at.locator('[data-row-field="relations.stance"]').selectOption(tie.stance);
@@ -182,14 +198,44 @@ export async function buildByHand(page, name, want) {
     await has(`relations.${i}.hidden`, tie.hidden);
   }
 
+  for (const [id, list, at] of /** @type {[string, string, Line[]][]} */ ([["services", "services", want.services], ["joining", "duties", want.duties], ["interview", "parts", want.joining.parts]])) {
+    await tab(sheet, id);
+    for (const [i, line] of at.entries()) {
+      await sheet.locator(`[data-dealing-list="${list}"] [data-action="dealingAdd"]`).click();
+      await fillBoard(page, line);
+      await has(`${list === "parts" ? "joining.parts" : list}.length`, i + 1);
+    }
+  }
+  await tab(sheet, "joining");
+  await sheet.locator('[data-action="joiningEdit"]').click();
+  await fillBoard(page, want.joining);
+  await tab(sheet, "interview");
+  if (want.joining.tableUuid) {
+    await /** @type {Promise<Locator>} */ (sidebarTab(page, "tables"));
+    await page.locator(`#tables [data-entry-id="${want.joining.tableUuid.replace(/^RollTable\./u, "")}"]`).dragTo(sheet.locator('[data-bucket-drop="outcomes"]'));
+    await has("joining.tableUuid", want.joining.tableUuid);
+    await /** @type {Promise<Locator>} */ (sidebarTab(page, "actors"));
+  }
+  for (const [i, { at, does, wait, waitUnit }] of want.joining.outcomes.entries()) {
+    const led = sheet.locator(`[data-dealing-table] [data-index="${at}"]`);
+    await led.locator('[data-outcome="does"]').selectOption(does);
+    await has(`joining.outcomes.${i}.does`, does);
+    if (does !== "wait") continue;
+    await typeIn(led.locator('[data-outcome="wait"]'), wait);
+    await has(`joining.outcomes.${i}.wait`, wait);
+    await led.locator('[data-outcome="waitUnit"]').selectOption(waitUnit);
+    await has(`joining.outcomes.${i}.waitUnit`, waitUnit);
+  }
+
   if (want.senators.length) {
     await tab(sheet, "senate");
     await typeIn(sheet.locator('[data-senate="seats"]'), want.senate.seats);
     await has("senate.seats", want.senate.seats);
   }
+  if (want.senators.length) await tab(sheet, "senators");
   for (const [i, senator] of want.senators.entries()) {
     const at = sheet.locator('[data-list="senators"]').nth(i);
-    await sheet.locator('[data-pick="senator"]').selectOption(senator.uuid || "senator");
+    await pickFrom(sheet.locator('[data-pick="senator"]'), senator.uuid || "senator");
     await sheet.locator('[data-action="senateSenatorAdd"]').click();
     await expect(sheet.locator('[data-list="senators"]')).toHaveCount(i + 1);
     if (!(await at.evaluate((el) => el.hasAttribute("open")))) await at.locator("summary").click();

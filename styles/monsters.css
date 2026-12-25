@@ -57,6 +57,13 @@
   align-items: stretch;
 }
 
+/* A page of figures: each caption stands over its field, and the fields of a row stand on one line. */
+.acks-extras.monster-v2 .acksm-content--captions .form-group {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+
 .acks-extras.monster-v2 .acksm-content .form-group > label,
 .acks-extras.monster-v2 .acksm-content .form-group > span.label,
 .acks-extras.monster-v2 .acksm-lore-label,
@@ -142,19 +149,16 @@
 
 /* Encounter grid: two columns of noun, number and unit. A basis in em wraps the
    three before a raised type size outgrows a field. */
-.acks-extras.monster-v2 .acksm-enc-grid .form-group {
-  flex: 1 1 45%;
+.acks-extras.monster-v2 .acksm-enc {
+  display: grid;
+  grid-template-columns: max-content repeat(3, minmax(0, 1fr));
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  align-items: center;
 }
 
-.acks-extras.monster-v2 .acksm-enc-grid .form-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--acks-sp-2);
-}
-
-.acks-extras.monster-v2 .acksm-enc-grid .form-fields input {
-  flex: 1 1 6em;
-  min-width: 0;
+.acks-extras.monster-v2 :is(.acksm-enc__cap, .acksm-row--caps) {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
 }
 
 /* Repeatable rows (speeds, senses, values, variants). */
@@ -175,6 +179,19 @@
   display: flex;
   gap: var(--acks-sp-3);
   align-items: center;
+}
+
+.acks-extras.monster-v2 .acksm-row--caps > span {
+  flex: 1 1 0;
+}
+
+.acks-extras.monster-v2 .acksm-row--caps > span:last-child {
+  flex: 0 0 1.6em;
+}
+
+.acks-extras.monster-v2 .acksm-content--captions fieldset {
+  display: grid;
+  gap: var(--acks-sp-3);
 }
 
 .acks-extras.monster-v2 .acksm-row > select,
@@ -1162,18 +1179,22 @@
 
 /* The Group generator window: the window content scrolls (`acks-extras-scroll`) and the foot sticks to its bottom. A part that is still loading draws its outline inside the same margins. Type rides the ramp. */
 
-.acks-extras-gen .acks-extras-gen-body,
+.acks-extras-gen {
+  font-size: var(--acks-fs-body);
+}
+
+.acks-extras-gen :is(.acks-extras-gen-head, nav.tabs, .acks-extras-gen-page.active, .acks-extras-gen-reading) {
+  margin: 0;
+  padding: var(--acks-sp-4) var(--acks-sp-5) 0;
+}
+
+.acks-extras-gen .acks-extras-gen-page { padding-bottom: var(--acks-sp-5); }
+
 .acks-extras-gen .acks-extras-gen-reading {
-  flex: 0 0 auto;
-  padding: var(--acks-sp-5);
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-4);
   font-size: var(--acks-fs-body);
-}
-
-.acks-extras-gen .acks-extras-gen-reading {
-  padding-top: 0;
 }
 
 .acks-extras-gen .acks-extras-rules-pending {
@@ -1215,14 +1236,6 @@
   display: flex;
   align-items: center;
   gap: var(--acks-sp-4);
-}
-
-.acks-extras-gen .acks-extras-gen-plate {
-  flex: 0 0 auto;
-  width: 8em;
-  max-height: 5em;
-  object-fit: cover;
-  border: var(--acks-border-hair);
 }
 
 .acks-extras-gen .acks-extras-gen-headtext {
@@ -1305,7 +1318,7 @@
   min-width: 0;
 }
 
-/* The reading's fieldset is named for assistive tech and draws no caption. */
+/* A page's fieldset is named for assistive tech and draws no caption: its tab names it. */
 .acks-extras-gen .acks-extras-gen-legend {
   position: absolute;
   width: 1px;

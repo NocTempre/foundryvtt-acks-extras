@@ -1,0 +1,118 @@
+[
+  {
+    "id": "ax5.map3-ruin1",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 1",
+    "anchor": {"hash": "1a5bmdi"},
+    "pages": [32],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [395, 419], "trap": {"text": [369, 693], "damage": [439, 442], "trigger": [463, 477], "underfoot": true}}, {"kind": "floor", "hidden": true, "holds": [{"coin": "gp", "at": [808, 813], "unit": [822, 826]}, {"good": [838, 854], "at": [836, 837], "cost": {"gp": [856, 859]}}, {"good": [872, 918], "at": [870, 871], "cost": {"gp": [920, 925]}, "weight": {"at": [936, 937], "unit": [938, 943]}}, {"good": [954, 978], "cost": {"gp": [980, 985]}}, {"good": [994, 1005], "cost": {"gp": [1007, 1010]}}, {"good": [1054, 1071], "magic": true}, {"good": [1133, 1160], "magic": true}]}]
+  },
+  {
+    "id": "ax5.map3-ruin2",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 2",
+    "anchor": {"hash": "1mcdop6"},
+    "pages": [32],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [430, 437], "hidden": true, "trap": {"text": [369, 615], "save": "blast", "rider": [489, 494], "trigger": [372, 424]}}, {"kind": "floor", "hidden": true, "holds": [{"good": [727, 744], "magic": true}]}]
+  },
+  {
+    "id": "ax5.map3-ruin3",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 3",
+    "anchor": {"hash": "l3bn9y"},
+    "pages": [32, 33],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [264, 282], "hidden": true, "trap": {"text": [284, 474], "trigger": [284, 320]}}, {"kind": "floor", "holds": [{"good": [581, 597], "magic": true}, {"good": [787, 812], "magic": true}]}, {"kind": "floor", "hidden": true, "holds": [{"good": [919, 946], "cost": {"gp": [948, 953]}}, {"good": [962, 972], "cost": {"gp": [1001, 1006]}}, {"good": [1015, 1041], "cost": {"gp": [1043, 1048]}}, {"good": [1057, 1085], "at": [1055, 1056], "cost": {"gp": [1128, 1131]}, "weight": {"at": [1140, 1141], "unit": [1142, 1147]}}]}]
+  },
+  {
+    "id": "ax5.map3-ruin4",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 4",
+    "anchor": {"hash": "1qnrnf8"},
+    "pages": [33],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "occupantRefs": {"0": "mm.spiderGiantBlackWidow"},
+    "occupantCounts": {"0": {"text": [308, 309]}},
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [597, 650], "at": [595, 596], "cost": {"gp": [652, 655]}}, {"good": [668, 679], "at": [666, 667], "cost": {"gp": [681, 684]}}]}]
+  },
+  {
+    "id": "ax5.map3-ruin5",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 5",
+    "anchor": {"hash": "1ri0q54"},
+    "pages": [33],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "occupantRefs": {"0": "mm.khepri"},
+    "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [997, 1021], "at": [995, 996], "cost": {"gp": [1023, 1028]}}, {"good": [1036, 1052], "at": [1034, 1035], "cost": {"gp": [1054, 1059]}}, {"good": [1067, 1092]}]}]
+  },
+  {
+    "id": "ax5.map3-ruin6",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 6",
+    "anchor": {"hash": "ovmc4h"},
+    "pages": [33, 34],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [749, 764], "hidden": true, "trap": {"text": [731, 842], "damage": [831, 834]}}, {"kind": "trap", "name": [952, 965], "hidden": true, "trap": {"text": [843, 1067], "save": "blast", "damage": [1016, 1019]}}, {"kind": "container", "name": [1347, 1351], "hidden": true, "holds": [{"coin": "sp", "at": [1596, 1601], "unit": [1608, 1614]}, {"coin": "gp", "at": [1628, 1633], "unit": [1640, 1644]}, {"coin": "cp", "at": [1652, 1657], "unit": [1664, 1670]}, {"good": [1682, 1688], "at": [1679, 1681], "cost": {"gp": [1695, 1698]}}, {"good": [1732, 1742], "cost": {"gp": [1750, 1755]}}]}]
+  },
+  {
+    "id": "ax5.map3-ruin7",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 7",
+    "anchor": {"hash": "1fvns5f"},
+    "pages": [34],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "floor", "holds": [{"good": [1511, 1527], "cost": {"gp": [1544, 1551]}}]}]
+  },
+  {
+    "id": "ax5.map3-ruin8",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 8",
+    "anchor": {"hash": "1ay2hnx"},
+    "pages": [34, 36],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "fixture", "name": [283, 297], "use": [951, 1369]}]
+  },
+  {
+    "id": "ax5.map3-ruin9",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 9",
+    "anchor": {"hash": "f84dto"},
+    "pages": [36],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "occupantRefs": {"0": null},
+    "occupantCounts": {"0": {"text": [429, 432]}},
+    "lines": {"0": {"mv": [3, 6], "ac": [11, 12], "hd": [17, 20], "hp": [25, 26], "save": [61, 63], "ml": [68, 70], "al": [75, 82], "xp": [87, 90], "attacks": [{"name": [35, 39], "throw": [40, 41], "dmg": [49, 54]}]}},
+    "things": [{"kind": "container", "name": [854, 886], "hidden": true, "holds": [{"coin": "gp", "at": [910, 915], "unit": [924, 928]}, {"good": [940, 953], "cost": {"gp": [955, 960]}}, {"good": [969, 1016], "cost": {"gp": [1018, 1023]}}, {"good": [1037, 1053], "magic": true}, {"good": [1204, 1224], "magic": true}, {"good": [1242, 1265], "magic": true}, {"good": [1390, 1434], "magic": true}]}]
+  },
+  {
+    "id": "ax5.map3-ruin10",
+    "kind": "kind.location",
+    "book": "ax5",
+    "name": "Ruin 10",
+    "anchor": {"hash": "1oiqmdx"},
+    "pages": [36, 37],
+    "meta": {"space": "ax5.map3", "parent": "ax5.map3", "group": "Random Ruins"},
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [315, 335], "trap": {"text": [400, 536], "save": "blast", "damage": [455, 458], "trigger": [403, 424], "half": true}}, {"kind": "floor", "hidden": true, "holds": [{"good": [1047, 1056], "magic": true}]}]
+  }
+]

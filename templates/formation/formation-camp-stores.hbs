@@ -1,8 +1,7 @@
-{{! The Camp section of a journey, the same on the Wilderness and the At sea tab: the stores, who goes without, the country worked and the night. }}
+{{! What a journey's Stores page draws on land and at sea: food and water, the vessels and who goes without. }}
 {{#if travel.camp}}
-<section class="acks-extras-party-sheet__section" data-section="camp">
-  <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.camp"}}</h2>
   <div class="acks-extras-formation-camp">
+    {{#unless travel.sea}}
     <p class="acks-extras-formation-camp-supply">
       {{localize "ACKS-FORMATION.camp.food"}}:
       <strong class="{{#if travel.camp.short}}acks-extras-formation-camp-short{{/if}}"
@@ -16,6 +15,12 @@
             data-tooltip="{{localize 'ACKS-FORMATION.camp.thirstyHint'}}">{{localize "ACKS-FORMATION.camp.thirsty"}}</span>
       {{/if}}
     </p>
+    {{else}}
+    {{#if travel.camp.thirstyWeather}}
+    <p class="acks-extras-formation-camp-supply acks-extras-formation-camp-short"
+       data-tooltip="{{localize 'ACKS-FORMATION.camp.thirstyHint'}}">{{localize "ACKS-FORMATION.camp.thirsty"}}</p>
+    {{/if}}
+    {{/unless}}
 
     {{#if travel.camp.anyVessels}}
     <div class="acks-extras-formation-camp-vessels">
@@ -39,7 +44,7 @@
       <p class="hint">{{localize "ACKS-FORMATION.camp.vessels.hint"}}</p>
     </div>
     {{/if}}
-
+  </div>
     {{#if travel.camp.members.length}}
     <div class="acks-extras-formation-camp-without">
       <h3 class="acks-extras-formation-camp-subtitle">{{localize "ACKS-FORMATION.camp.without.title"}}</h3>
@@ -89,7 +94,11 @@
               <span class="acks-extras-formation-camp-short" data-tooltip="{{localize 'ACKS-FORMATION.sea.scurvyTip'}}">{{localize "ACKS-FORMATION.sea.scurvy" n=scurvy}}</span>
               {{/if}}
               {{/if}}
-              {{#if conLost}}<span class="acks-extras-formation-camp-short" data-tooltip="{{localize 'ACKS-FORMATION.camp.without.conLostTip'}}">{{localize "ACKS-FORMATION.camp.without.conLost" n=conLost}}</span>{{/if}}
+              {{#if editable}}
+              <label class="acks-extras-formation-camp-short" data-tooltip="{{localize 'ACKS-FORMATION.camp.without.conLostTip'}}">{{localize "ACKS-FORMATION.camp.without.conLostField"}}
+                <input type="number" min="0" step="1" data-pick="con-lost-{{actorId}}" data-con-lost-for="{{actorId}}" value="{{conLost}}">
+              </label>
+              {{else if conLost}}<span class="acks-extras-formation-camp-short" data-tooltip="{{localize 'ACKS-FORMATION.camp.without.conLostTip'}}">{{localize "ACKS-FORMATION.camp.without.conLost" n=conLost}}</span>{{/if}}
             </td>
           </tr>
           {{/each}}
@@ -98,78 +107,4 @@
       <p class="hint">{{localize "ACKS-FORMATION.camp.without.hint"}}</p>
     </div>
     {{/if}}
-
-    {{#with travel.camp.foraged}}
-    <div class="acks-extras-formation-camp-foraged">
-      <h3 class="acks-extras-formation-camp-subtitle">{{title}}</h3>
-      {{#each lines}}<p class="acks-extras-formation-camp-throw">{{this}}</p>{{/each}}
-      {{#if rows.length}}
-      <table class="acks-table acks-table--compact acks-extras-formation-camp-without-table">
-        <thead>
-          <tr>
-            <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.work"}}</th>
-            <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.thrower"}}</th>
-            <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.throw"}}</th>
-            <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.needed"}}</th>
-            <th scope="col">{{localize "ACKS-FORMATION.camp.foraged.result"}}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each rows}}
-          <tr>
-            <td>{{work}}</td>
-            <td>{{name}}</td>
-            <td><span data-tooltip-text="{{tip}}">{{thrown}}</span>{{#if changed}} <span class="acks-extras-formation-camp-hand">{{changed}}</span>{{/if}}</td>
-            <td><span data-tooltip="{{localize 'ACKS-FORMATION.camp.foraged.cite'}}">{{needed}}</span></td>
-            <td{{#if beat}} class="acks-extras-formation-camp-beat"{{/if}}>{{result}}</td>
-          </tr>
-          {{/each}}
-        </tbody>
-      </table>
-      {{/if}}
-    </div>
-    {{/with}}
-
-    {{#if isGM}}
-    {{#each travel.camp.forage}}
-    <p class="acks-extras-formation-camp-throw">
-      {{label}}:
-      {{#if unpriced}}<span class="hint"></span>
-      {{else if automatic}}<span>{{localize "ACKS-FORMATION.camp.automatic"}}</span>
-      {{else}}<span data-tooltip-text="{{tip}}">{{localize "ACKS-FORMATION.camp.throw" target=target modifier=bonus}}</span>{{#if varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=bonusTop}}</span>{{/if}}{{/if}}
-    </p>
-    {{/each}}
-    {{#if travel.camp.hunt}}
-    <p class="acks-extras-formation-camp-throw">
-      {{localize "ACKS-FORMATION.travel.activity.hunt"}}:
-      {{#if travel.camp.hunt.ok}}<span data-tooltip-text="{{travel.camp.hunt.tip}}">{{localize "ACKS-FORMATION.camp.throw" target=travel.camp.hunt.target modifier=travel.camp.hunt.bonus}}</span>{{#if travel.camp.hunt.varies}} <span class="hint">{{localize "ACKS-FORMATION.camp.throwVaries" modifier=travel.camp.hunt.bonusTop}}</span>{{/if}}
-      {{else}}<span class="hint"></span>{{/if}}
-    </p>
-    {{/if}}
-    {{#if travel.camp.search}}
-    <p class="acks-extras-formation-camp-throw">
-      {{localize "ACKS-FORMATION.travel.activity.search"}}:
-      {{#if travel.camp.search.ok}}<span data-tooltip-text="{{travel.camp.search.tip}}">{{localize "ACKS-FORMATION.camp.searchThrow" target=travel.camp.search.target held=travel.camp.searchesHeld}}</span>
-      {{else}}<span class="hint"></span>{{/if}}
-    </p>
-    {{/if}}
-    {{/if}}
-    {{#if seat.ownsMember}}
-    {{#each travel.camp.forage}}
-    {{#if thrower}}
-    {{! Read by the Work the country press (data-pick, no name): this throw only, stored nowhere. }}
-    <p class="acks-extras-formation-camp-throw">
-      <label data-tooltip-text="{{thrower.tip}}">
-        {{thrower.label}}
-        <select data-pick="forageThrower">
-          {{#each thrower.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
-        </select>
-      </label>
-    </p>
-    {{/if}}
-    {{/each}}
-    {{/if}}
-  </div>
-  {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
-</section>
 {{/if}}

@@ -10,6 +10,9 @@ import { dateLabel } from "../../lib/world-time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
+import { sceneOf } from "../../lib/scene-art.mjs";
+import { addGoodSocket, beliefRows, chosenText, pressGood, removeBelief } from "./report-goods.mjs";
+import { bindSockets, socketView } from "../../lib/document-socket.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -70,7 +73,7 @@ const marketGoodsOf = (market) => {
 
 /**
  * What a part draws from: the shared pass's fields the body reads, and what the catalogue adds once it lands.
- * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, label: string, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string, ticked: boolean}[]}} PartContext
+ * @typedef {import("../../lib/rules/rules-mixin.mjs").RulesContext & {report: ReturnType<typeof plainReport>, isGM: boolean, beliefs: {index: number, label: string, tip: string}[], dayLabel: string, assessorName: string, canChoose: boolean, chooseOptions: {key: string, label: string, ticked: boolean, shut?: boolean}[], chosenText?: string}} PartContext
  */
 
 /**
@@ -81,7 +84,7 @@ const marketGoodsOf = (market) => {
  * plain window and nothing on it submits through the document. The owner (or
  * the Judge) saves their notes and chooses the goods a partial assessment left
  * to choose, both through the GM relay; the Judge alone edits the outcome and
- * the believed modifiers, and answers the goods the owner chose (each shows
+ * the believed modifiers, adds a good and takes one off, and answers the goods the owner chose (each shows
  * "awaiting" until then). The stored outcome `false` is shown to a non-GM as
  * partial, on every surface.
  */
@@ -90,7 +93,7 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-markets-report-sheet", "acks-extras-win--prompt", "acks-extras-win--low"],
     tag: "div",
     window: { resizable: true },
-    actions: { saveNotes: ReportSheet.#onSaveNotes, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },
+    actions: { saveNotes: ReportSheet.#onSaveNotes, removeBelief: ReportSheet.#onRemoveBelief, toggleGood: ReportSheet.#onToggleGood, ...marketSets.catalogue.actions({ chooseGoods: ReportSheet.#onChooseGoods, answerFromMarket: ReportSheet.#onAnswerFromMarket }) },
   };
 
   static PARTS = {
@@ -108,7 +111,7 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
   #goods = null;
 
   /**
-   * The goods ticked and not yet chosen, by key, which a redraw ticks again.
+   * The goods picked and not yet learned, by key, which a redraw lights again.
    * @type {Set<string>}
    */
   #ticked = new Set();
@@ -127,6 +130,7 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     const TextEditor = foundry.applications.ux.TextEditor.implementation;
 
     context.item = this.item;
+    context.scene = await sceneOf("market");
     context.report = report;
     context.isGM = isGM;
     context.marketLinkHTML = market
@@ -156,6 +160,7 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     context.picks = report.picks;
     context.canChoose = canChoose;
     context.chooseOptions = [];
+    context.addGood = isGM ? socketView({ key: "addGood", legend: t("addGood"), hint: t("addGoodHint"), listed: true }) : null;
     context.notesText = htmlToNotes(report.notes);
     context.notesHTML = await TextEditor.enrichHTML(report.notes, { relativeTo: this.item, secrets: false });
     return context;
@@ -191,6 +196,9 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
         .filter((m) => !believed.has(m.key))
         .map((m) => ({ key: m.key, label: String(m.label), ticked: this.#ticked.has(String(m.key)) }))
         .sort((a, b) => a.label.localeCompare(b.label));
+      const lit = context.chooseOptions.filter((good) => good.ticked).length;
+      for (const good of context.chooseOptions) good.shut = !good.ticked && lit >= report.picks;
+      context.chosenText = chosenText(lit, report.picks);
     }
     return context;
   }
@@ -207,18 +215,13 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
     if (partId !== "body") return;
-    for (const box of /** @type {NodeListOf<HTMLInputElement>} */ (element.querySelectorAll("[data-report-choose]"))) {
-      box.addEventListener("change", () => {
-        if (box.checked) this.#ticked.add(box.value);
-        else this.#ticked.delete(box.value);
-      });
-    }
     if (!game.user.isGM) return;
+    bindSockets(element, { addGood: addGoodSocket(this.item) });
     const outcome = element.querySelector("[data-report-outcome]");
     outcome?.addEventListener("change", () => this.item.update({ "system.outcome": outcome.value }));
     for (const input of element.querySelectorAll("[data-report-dm]")) {
       input.addEventListener("change", () => {
-        const beliefs = this.item.system.beliefs.map((b) => ({ category: b.category, dm: b.dm, label: b.label ?? "" }));
+        const beliefs = beliefRows(this.item);
         const row = beliefs[Number(input.dataset.index)];
         if (row) row.dm = storedDm(input.value);
         return this.item.update({ "system.beliefs": beliefs });
@@ -226,9 +229,19 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     }
   }
 
-  /** Learn the goods ticked, through the GM relay; no more than the picks left. */
+  /** The Judge takes a good off the report. */
+  static #onRemoveBelief(_event, target) {
+    return removeBelief(/** @type {import("./report-goods.mjs").Report} */ (this.item), Number(target.dataset.index));
+  }
+
+  /** Light a good to learn, or put it out. */
+  static #onToggleGood(_event, target) {
+    pressGood({ root: this.element, lit: this.#ticked, pressed: target, picks: Number(this.item.system.picks) || 0 });
+  }
+
+  /** Learn the goods lit, through the GM relay; no more than the picks left. */
   static async #onChooseGoods() {
-    const chosen = [...this.element.querySelectorAll("[data-report-choose]:checked")].map((input) => input.value);
+    const chosen = [...this.element.querySelectorAll('[data-action="toggleGood"][aria-pressed="true"]')].map((button) => button.dataset.key);
     const picks = Number(this.item.system.picks) || 0;
     if (!chosen.length) return notifyGuidance("warn", t("error.noneChosen"));
     if (chosen.length > picks) return notifyGuidance("warn", t("error.tooMany", { left: picks }));

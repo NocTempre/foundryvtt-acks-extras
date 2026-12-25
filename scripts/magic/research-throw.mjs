@@ -21,7 +21,7 @@ const loc = makeLoc(RESEARCH_PREFIX);
 
 /**
  * @typedef {{id: string, researcher: string, kind: string, experiment?: {method?: string}, sample?: boolean, subject: {name: string}, credited: {amount: number}[], paid: {material: number | null}, costs: {material: number | null}}} Project
- * @typedef {{target: number | null, modifier: number, levelRaise: number, costRaise: number, insight: number, method: string, int: number | null, bonusRead: boolean, bonus: number, substituted: number, penalty: number | null, sample: number | null, formula: {known: boolean, used: boolean}, noThrow: string | null, changed?: string}} Plan
+ * @typedef {{target: number | null, modifier: number, levelRaise: number, costRaise: number, insight: number, method: string, int: number | null, bonusRead: boolean, bonus: number, substituted: number, penalty: number | null, sample: number | null, formula: {known: boolean, used: boolean}, noThrow: string | null, aids: import("./research-aids.mjs").Aid[], changed?: string}} Plan
  * @typedef {{sample?: {bonus: number | null}, facilities?: {library?: {share: number | null}}}} Tables
  */
 
@@ -82,6 +82,16 @@ export function libraryGrowth(project, library, tables) {
 }
 
 /**
+ * What a character's own abilities add to the throw, a text for each; one whose size is not read says so.
+ * @param {unknown} aids `researchAids`
+ * @returns {string[]}
+ */
+export const aidParts = (aids) => /** @type {import("./research-aids.mjs").Aid[]} */ (aids).map((aid) => {
+  const name = loc(`aid.${aid.id}`);
+  return aid.throw === null ? loc("throwPartAidUnread", { name, cite: loc("cite.aids") }) : loc("throwPartAid", { name, n: signed(aid.throw) });
+});
+
+/**
  * What a throw is made of, a text for each part that holds.
  * @param {unknown} planned
  * @param {unknown} project
@@ -98,6 +108,7 @@ export function throwSources(planned, project) {
     plan.bonusRead ? loc("throwPartBonus", { n: plan.bonus }) : "",
     plan.substituted > 0 && plan.penalty !== null ? loc("throwPartPenalty", { n: plan.penalty, cite: loc("cite.prose") }) : "",
     plan.sample === null || plan.sample === 0 ? "" : loc("throwPartSample", { n: plan.sample }),
+    ...aidParts(plan.aids),
     plan.formula.known ? formula : "",
   ].filter(Boolean);
 }

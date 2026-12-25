@@ -1,0 +1,96 @@
+{{!-- A noise in a place (scripts/location/apps/unrest-window.mjs): the map with the lairs that may hear, how loud it was, and whom it may wake. --}}
+<section class="tab acks-extras-unrest-page{{#if tabs.noise.active}} active{{/if}}" data-group="primary" data-tab="noise">
+  <div class="acks-extras-unrest-art is-map">
+    {{#if map}}
+    <svg viewBox="{{map.box}}" preserveAspectRatio="xMidYMid slice" data-action="spotOnMap" role="img" aria-label="{{localize 'ACKS-LOCATION.unrest.mapLabel'}}" data-tooltip="ACKS-LOCATION.unrest.mapTip">
+      <image href="{{map.src}}" x="{{map.x}}" y="{{map.y}}" width="{{map.width}}" height="{{map.height}}" preserveAspectRatio="none"></image>
+      {{#each map.rooms}}
+      <g class="acks-extras-unrest-room{{#if hears}} is-hears{{/if}}{{#if up}} is-up{{/if}}">
+        {{#each rings}}<polygon points="{{this}}"></polygon>{{/each}}
+        <text x="{{x}}" y="{{y}}" font-size="{{@root.map.letter}}" text-anchor="middle">{{label}}</text>
+      </g>
+      {{/each}}
+      {{#if map.spot}}
+      <g class="acks-extras-unrest-spot">
+        <circle cx="{{map.spot.x}}" cy="{{map.spot.y}}" r="{{map.spot.r}}"></circle>
+        <text x="{{map.spot.x}}" y="{{map.spot.at}}" font-size="{{map.letter}}" text-anchor="middle">&#xf0f3;</text>
+      </g>
+      {{/if}}
+    </svg>
+    {{else}}
+    <p class="hint">{{localize "ACKS-LOCATION.unrest.noMap"}}</p>
+    {{/if}}
+  </div>
+  <div class="acks-extras-unrest-main">
+    {{#if scale}}
+    {{> "modules/acks-extras/templates/lib/scale.hbs" scale}}
+    {{else}}
+    <p class="hint">{{localize "ACKS-LOCATION.unrest.noLevels"}}</p>
+    {{/if}}
+    {{#if causes.length}}
+    <div class="acks-extras-unrest-causes">
+      {{#each causes}}
+      <div role="group" aria-label="{{name}}">
+        {{#each causes}}
+        <button type="button" class="acks-extras-unrest-choice" data-action="pickCause" data-cause="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><span>{{name}}</span></button>
+        {{/each}}
+      </div>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{#if near.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.lair"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.wayOut"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.unrest.feetAway"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.unrest.wakesOn"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each near}}
+        <tr data-id="{{id}}">
+          <td>{{#if uuid}}<a data-action="openLair" data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}<span class="acks-extras-unrest-who">{{who}}</span></td>
+          <td><select name="lair.{{id}}.way" aria-label="{{localize 'ACKS-LOCATION.unrest.wayOut'}}"><option value=""></option>{{#each ways}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="lair.{{id}}.feet" value="{{feet}}" aria-label="{{localize 'ACKS-LOCATION.unrest.feetAway'}}"{{#if typedFeet}} data-tooltip="ACKS-LOCATION.unrest.typedOver"{{/if}}></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="lair.{{id}}.needs" value="{{needs}}" aria-label="{{localize 'ACKS-LOCATION.unrest.wakesOn'}}"{{#if typedNeeds}} data-tooltip="ACKS-LOCATION.unrest.typedOver"{{/if}}></td>
+          <td class="row-actions">
+            {{#if state}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{state}}</span>
+            <button type="button" class="acks-extras-ctl" data-action="lieDown" data-tooltip="ACKS-LOCATION.unrest.lieDownTip" aria-label="{{localize 'ACKS-LOCATION.unrest.lieDownTip'}}"><i class="fa-solid fa-moon" inert></i></button>{{/if}}
+            {{#if throws}}<button type="button" class="acks-extras-frame__mini" data-action="oneLair" data-tooltip="ACKS-LOCATION.unrest.oneLairTip" aria-label="{{localize 'ACKS-LOCATION.unrest.oneLair'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="editLair" data-tooltip="ACKS-LOCATION.unrest.editLair" aria-label="{{localize 'ACKS-LOCATION.unrest.editLair'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="dropLair" data-tooltip="ACKS-LOCATION.unrest.dropLair" aria-label="{{localize 'ACKS-LOCATION.unrest.dropLair'}}"><i class="fa-solid fa-xmark" inert></i></button>
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="acks-extras-unrest-line">
+      <label class="checkbox"><input type="checkbox" name="noise.nearest"{{#if noise.nearest}} checked{{/if}}> {{localize "ACKS-LOCATION.unrest.nearestOnly"}}</label>
+      <label class="checkbox"><input type="checkbox" name="noise.then"{{#if noise.then}} checked{{/if}}> {{localize "ACKS-LOCATION.unrest.thenThrow"}}</label>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addLair"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addLair"}}</button>
+    </div>
+    {{#if far.length}}
+    <details>
+      <summary>{{localize "ACKS-LOCATION.unrest.tooFar"}} ({{far.length}})</summary>
+      <table class="acks-table acks-table--compact"><tbody>
+        {{#each far}}
+        <tr data-id="{{id}}"><td>{{#if uuid}}<a data-action="openLair" data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}<span class="acks-extras-unrest-who">{{who}}</span></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="lair.{{id}}.feet" value="{{feet}}" aria-label="{{localize 'ACKS-LOCATION.unrest.feetAway'}}" data-tooltip="ACKS-LOCATION.unrest.feetAway"></td>
+          <td class="row-actions">{{#if state}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{state}}</span>
+            <button type="button" class="acks-extras-ctl" data-action="lieDown" data-tooltip="ACKS-LOCATION.unrest.lieDownTip" aria-label="{{localize 'ACKS-LOCATION.unrest.lieDownTip'}}"><i class="fa-solid fa-moon" inert></i></button>{{/if}}
+            <button type="button" class="acks-extras-ctl" data-action="editLair" data-tooltip="ACKS-LOCATION.unrest.editLair" aria-label="{{localize 'ACKS-LOCATION.unrest.editLair'}}"><i class="fa-solid fa-pen" inert></i></button>
+            <button type="button" class="acks-extras-ctl" data-action="dropLair" data-tooltip="ACKS-LOCATION.unrest.dropLair" aria-label="{{localize 'ACKS-LOCATION.unrest.dropLair'}}"><i class="fa-solid fa-xmark" inert></i></button></td></tr>
+        {{/each}}
+      </tbody></table>
+    </details>
+    {{/if}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" addLair}}
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cites.noise}}</p>
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="moveSpot"{{#unless hasMap}} disabled{{/unless}}><i class="fa-solid fa-crosshairs" inert></i> {{localize "ACKS-LOCATION.unrest.moveSpot"}}</button>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="makeNoise" data-tooltip="ACKS-LOCATION.unrest.makeNoiseTip"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-LOCATION.unrest.makeNoise"}}</button>
+  </footer>
+</section>

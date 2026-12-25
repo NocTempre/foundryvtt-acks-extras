@@ -16,7 +16,7 @@ import { escape, makeLoc } from "./util.mjs";
 
 /** @typedef {{uuid: string, name: string, img?: string | null, documentName: string, sheet?: {render: (options: object) => unknown} | null}} Linked */
 /** @typedef {{uuid: string, name: string, img?: string | null, caption?: string, glyph?: string}} Choice one row of a socket's list; a `uuid` with no dot is the caller's own key for a thing no document stands for, drawn with `glyph` */
-/** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null) => unknown, choices?: () => Choice[]}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied, and what its list offers */
+/** @typedef {{takes: (doc: Linked) => boolean, refusal: string, write: (uuid: string, doc: Partial<Linked> | null) => unknown, choices?: () => Choice[], remove?: (at: number) => unknown}} Socket what it accepts, the line a refused drop is told, its writer, called with "" when emptied, what its list offers, and, for a list, what takes the row at a place away */
 
 const loc = makeLoc(BUCKET_LANG_PREFIX);
 const ACTIONS = Object.freeze({ clear: "socketClear", open: "socketOpen", list: "socketList" });
@@ -45,6 +45,14 @@ const held = (uuid) => /** @type {Partial<Linked> | null} */ (/** @type {unknown
 export function socketView({ key, legend, icon = "", uuid = "", hint = loc("drop"), editable = true, removable = true, listed = false, ...stated }) {
   const rows = uuid ? [{ ...rowOf(uuid, stated), locked: !editable || !removable }] : [];
   return { key, legend, icon, head: null, empty: !uuid && !editable, emptyText: loc("empty"), rows, canDrop: editable && !uuid, dropLabel: hint, listAction: ACTIONS.list, listLabel: editable && listed ? loc("list", { name: legend }) : "" };
+}
+
+/**
+ * A list of links as the bucket draws it: a drop adds one and the X takes one away (`remove`).
+ * @param {{key: string, legend: string, icon: string, hint: string, editable: boolean, rows: {uuid: string, name: string, caption: string, glyph: string}[]}} list
+ */
+export function socketListView({ key, legend, icon, hint, editable, rows }) {
+  return { ...socketView({ key, legend, icon, hint, editable }), rows: rows.map(({ uuid, ...stated }) => ({ ...rowOf(uuid, stated), locked: !editable })), empty: rows.length === 0 && !editable, canDrop: editable };
 }
 
 /**
@@ -163,9 +171,11 @@ function bindSocket(box, socket) {
     over(false);
     run(event, () => take(socket, event));
   });
-  box.querySelector(`[data-action="${ACTIONS.clear}"]`)?.addEventListener("click", (event) => {
-    run(event, () => socket.write("", null));
-  });
+  for (const [at, clear] of box.querySelectorAll(`[data-action="${ACTIONS.clear}"]`).entries()) {
+    clear.addEventListener("click", (event) => {
+      run(event, () => (socket.remove ? socket.remove(at) : socket.write("", null)));
+    });
+  }
   box.querySelector(`[data-action="${ACTIONS.list}"]`)?.addEventListener("click", (event) => {
     run(event, () => choose(box, socket));
   });
@@ -182,11 +192,12 @@ export function bindSockets(root, sockets, { editable = true } = {}) {
     const box = /** @type {HTMLElement | null} */ (root.querySelector(`[data-bucket="${key}"]`));
     if (!box || box.dataset["wired"]) continue;
     box.dataset["wired"] = "1";
-    const name = /** @type {HTMLElement | null} */ (box.querySelector(`[data-action="${ACTIONS.open}"]`));
-    name?.addEventListener("click", (event) => {
-      event.stopPropagation();
-      open(name).catch(console.error);
-    });
+    for (const name of /** @type {NodeListOf<HTMLElement>} */ (box.querySelectorAll(`[data-action="${ACTIONS.open}"]`))) {
+      name.addEventListener("click", (event) => {
+        event.stopPropagation();
+        open(name).catch(console.error);
+      });
+    }
     if (editable) bindSocket(box, socket);
   }
 }
@@ -197,12 +208,13 @@ export function bindSockets(root, sockets, { editable = true } = {}) {
  * @param {HTMLElement} place
  * @param {ReturnType<typeof socketView>} view
  * @param {Socket} socket
+ * @param {{editable?: boolean}} [options]
  */
-export async function drawSocket(place, view, socket) {
+export async function drawSocket(place, view, socket, options) {
   const focused = place.contains(document.activeElement);
   const drawn = foundry.utils.parseHTML(await foundry.applications.handlebars.renderTemplate(BUCKET_TEMPLATE, view));
   place.replaceChildren(/** @type {HTMLElement} */ (drawn));
-  bindSockets(place, { [view.key]: socket });
+  bindSockets(place, { [view.key]: socket }, options);
   if (focused) place.querySelector("button")?.focus();
 }
 

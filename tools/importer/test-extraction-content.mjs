@@ -63,7 +63,7 @@ const PLAIN = ["referenceTables", "proficiencyTables", "coinage", "structures", 
 const TABLES = {
   // Magic research, ritual casting and blood sacrifice: every table the readers in magic/research-tables.mjs parse.
   "magicResearch": [
-    "researchLadder", "researchLadderNote", "arcaneLifetime", "researchProse", "assistantProse", "libraryProse",
+    "researchLadder", "researchLadderNote", "arcaneLifetime", "researchProse", "assistantProse", "libraryProse", "alchemyAidProse", "aidProse", "spellLevelProse", "ritualLevelProse", "formulaPages", "copyProse", "treatiseProse",
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
   "availability": ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse", "careProse", "writerProse"], "chargen": ["scoreChanges", "startingAge"],
@@ -87,6 +87,7 @@ const TABLES = {
   // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
   "conditions": ["escape"], "wounds": ["scarring", "bedRestRaw", "bedRestProse", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
+  "survival": ["rationProse"],
   "travel": ["expeditionRows", "expeditionProse", "runPaceProse", "wideMarchProse", "sureFootProse"],
   // The influence roller's two morale pages: a result column and a modifier
   // list each, every modifier with the wording of its own row.
@@ -145,7 +146,7 @@ const TABLES = {
     "magistrateShare", "titles", "tribute", "tributeInefficiency", "baseMoraleModifiers",
     "personalAuthority", "moraleRoll", "moraleLevels", "moraleEffects",
     "settlementInvestment", "settlementRevenue", "settlementExpenses", "favorsPrinted", "loyaltyProse",
-    "followerFamilies", "classAdvance", "peopleGrowth", "domainKinds", "rulerWork", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler",
+    "followerFamilies", "classAdvance", "peopleGrowth", "domainKinds", "rulerWork", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler", "levies", "landRules", "landSurvey",
   ],
   // The frontage a monster size category occupies on a battle grid, and what
   // one of its squares is worth in feet; the load rule's two figures and the
@@ -161,7 +162,7 @@ const TABLES = {
   "formation": ["jumpingProse", "jumpingLandingProse", "squeezingProse", "climbPaceProse", "climbFallProse", "crawlPaceProse", "balancePaceProse", "spelunkingGrid", "spelunkingOutcomeGrid", "doorGrid", "bashProse", "grappleProse", "rappelRigProse", "crawlRigProse", "belayProse", "runningProse", "earshotGrid", "earshotWallProse", "earplugProse"],
   "encounters": ["foodFindProse", "restfulFindProse", "obstacleProse", "stoppageProse", "diseasesRaw", "terrainSightProse"],
   "delveEncounters": ["monsterLevelsRaw", "wanderingUpperRaw", "wanderingLowerRaw"],
-  "cityTravel": ["streetDieProse", "afterDarkProse"],
+  "cityTravel": ["streetDieProse", "afterDarkProse", "treasureProse", "sludgeProse"],
   // The cultures' name lists and appearance palettes, each read by the keys of
   // its page; a culture's name list may be in a supplement. The supplement's
   // caste split: three shares and four words, each read by key.
@@ -1313,7 +1314,7 @@ const READ_WHOLE = {
   "hijinks.spying": [...LONE, ...PAID], "hijinks.spyingCharges": ["charge"], "hijinks.stealing": [...PAID, "charge"], "hijinks.subverting": [...LONE, ...PAID], "hijinks.treasureHunting": [...LONE, ...PAID, "charge"],
   "incursions.dailyGrid": [8], "incursions.periodGrid": [8], "incursions.bordersGrid": [8], "incursions.reactionGrid": [5], "incursions.adjustmentGrid": [4], "incursions.ratings1": [51, RATED(6, { br: 1, notes: 8 })], "incursions.ratings2": [58, RATED(1, { notes: 15 })],
   "incursions.ratings3": [56, RATED(2, { platoons: 3, br: 2, notes: 3 })], "incursions.ratings4": [57, RATED(1)], "incursions.ratings5": [35, RATED(2, { notes: 3 })], "incursions.ratings6": [24, RATED(1, { platoons: 2 })],
-  "campaigns.modifierGrid": [37, { value: 6 }], "battles.ratingGrid": [18], "battles.attackGrid": [4, { value: 1 }], "battles.stakeGrid": [7], "battles.distanceGrid": [17], "battles.moraleBands": [5], "battles.moraleGrid": [12, { value: 2 }], "battles.pursuitGrid": [4], "sieges.bombardGrid": [9], "sieges.spellGrid": [20], "sieges.assaultGrid": [3, { value: 1 }], "sieges.engineGrid": [22, { size: 1, br: 1 }], "sieges.assaultDistanceGrid": [17], "sieges.advantageGrid": [1], "sieges.durationGrid": [16], "sieges.siteGrid": [4], "sieges.bonusGrid": [14], "campaigns.reconGrid": [5], "campaigns.pillageGrid": [5], "vagaries.recruitmentGrid": [19], "vagaries.warGrid": [27], "itemDesign.costGrid": [18, { per: 3, times: 5 }], "itemDesign.tomeCostGrid": [24, { per: 7, times: 9 }], "mercantile.monthlyXpThreshold": [14], "fortunes.fortuneGrid": [19], "experiments.methodGrid": [3], "experiments.degreeGrid": [3], "experiments.resultGrid": [7],
+  "campaigns.modifierGrid": [37, { value: 6 }], "battles.ratingGrid": [18], "battles.attackGrid": [4, { value: 1 }], "battles.stakeGrid": [7], "battles.distanceGrid": [17], "battles.moraleBands": [5], "battles.moraleGrid": [12, { value: 2 }], "battles.pursuitGrid": [4], "sieges.bombardGrid": [9], "sieges.spellGrid": [20], "sieges.assaultGrid": [3, { value: 1 }], "sieges.engineGrid": [22, { size: 1, br: 1 }], "sieges.assaultDistanceGrid": [17], "sieges.advantageGrid": [1], "sieges.durationGrid": [16], "sieges.siteGrid": [4], "sieges.bonusGrid": [14], "campaigns.reconGrid": [5], "campaigns.pillageGrid": [5], "vagaries.recruitmentGrid": [19], "vagaries.warGrid": [27], "vagaries.battleGrid": [21], "vagaries.diseaseGrid": [6], "itemDesign.costGrid": [18, { per: 3, times: 5 }], "itemDesign.tomeCostGrid": [24, { per: 7, times: 9 }], "mercantile.monthlyXpThreshold": [14], "fortunes.fortuneGrid": [19], "experiments.methodGrid": [3], "experiments.degreeGrid": [3], "experiments.resultGrid": [7],
   "experiments.resultFigures": [7, { firstCount: 1, firstDice: 4, secondCount: 1, secondDice: 4, thirdCount: 1, thirdDice: 4 }], "experiments.mutationGrid": [20], "experiments.signatureGrid": [20], "experiments.abilityGrid": [20], "forays.baseGrid": [8], "forays.sizeGrid": [4], "forays.attemptGrid": [6], "forays.resolutionGrid": [7], "forays.restockGrid": [4], "forays.worthGrid": [6], "forays.magicGrid": [6], "forays.randomLevelGrid": [6], "forays.randomSizeGrid": [4], "forays.travelGrid": [4], "forays.monsterGrid": [6], "forays.quotientGrid": [4], "stocking.contentsGrid": [4], "stocking.uniqueGrid": [6], "stocking.looseGrid": [6], "harvest.hornGrid": [33], "harvest.featherGrid": [19], "harvest.furGrid": [38], "harvest.hideGrid": [25], "harvest.dressGrid": [2], "harvest.goodsGrid": [4], "creatures.sizeGrid": [5], "creatures.ageGrid": [6], "creatures.averageGrid": [1], "creatures.raceGrid": [37], "towns.sizeGrid": [14], "towns.dockGrid": [6], "towns.bankGrid": [6], "towns.guildGrid": [6], ...Object.fromEntries(["I", "II", "III", "IV", "V", "VI"].map((n) => [`towns.roster${n}Grid`, [14]])), "sites.materialGrid": [13, { cost: 2, density: 2, damagedAs: 2, strength: 2 }], "sites.complexityGrid": [10], "realms.kindGrid": [7, { highHexes: 1 }], "realms.divisionGrid": [7], "realms.revenueGrid": [7, { highUrban: 1 }], "realms.settlementGrid": [14], "realms.densityGrid": [9], "buildings.typeGrid": [15], "buildings.depotGrid": [4], "buildings.showGrid": [20], "buildings.occupantGrid": [32], "buildings.randomGrid": [19], "buildings.labourGrid": [20], "buildings.hostelGrid": [4], "buildings.specialistGrid": [30], "buildings.mercenaryGrid": [10], "buildings.entertainerGrid": [10], "buildings.ecclesiasticGrid": [10], "buildings.magicianGrid": [10], "buildings.classGrid": [8], "buildings.levelGrid": [1], "buildings.merchantGrid": [19], "buildings.artisanGrid": [45], "buildings.wallGrid": [14], "buildings.roofGrid": [7], "senate.sizeGrid": [5], "senate.seatGrid": [5], "senate.officeGrid": [9], "senate.objectiveGrid": [20], "senate.votingGrid": [5], "senate.modifierGrid": [20], "npcs.alignmentGrid": [3], "npcs.levelGrid": [5], "npcs.carriedLow": [7], "npcs.carriedHigh": [7], "npcs.magicGrid": [15], "npcs.entourageGrid": [12], "npcs.emperorGrid": [5], "npcs.kingGrid": [4], "npcs.princeGrid": [4], "npcs.dukeGrid": [3], "npcs.countGrid": [5], "npcs.viscountGrid": [5], "npcs.baronGrid": [3],
   "experiments.designSignatureDice": [10, ONE_SENT], "experiments.itemSignatureDice": [10, ONE_SENT], "experiments.spellSignatureDice": [10, ONE_SENT], "experiments.designMutationDice": [10, ONE_SENT], "experiments.constructMutationDice": [10, ONE_SENT], "experiments.crossbreedMutationDice": [10, ONE_SENT], "experiments.itemMutationDice": [10, ONE_SENT], "experiments.necromancyMutationDice": [10, ONE_SENT], "experiments.spellMutationDice": [10, ONE_SENT],
   // A place of power: one line to a table, and which of its ranks the page leaves without a figure.
@@ -1337,7 +1338,7 @@ const readWhole = (/** @type {string} */ name, /** @type {Record<string, Record<
   if (read.length !== rows) fail(`rows: ${read.length} read, ${rows} printed`);
   for (const key of new Set(read.flatMap((row) => Object.keys(row)))) if (read.filter((row) => (row[key] ?? "") === "").length !== (blank[key] ?? 0)) fail(`${key}: not the blank cells the page has`);
 };
-for (const [doc, tables] of Object.entries({ domain: ["favorsPrinted", "loyaltyProse", "followerFamilies", "classAdvance", "peopleGrowth", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler"], mercantile: ["monthlyXpThreshold"], harvest: Object.keys(bodyExtractions), ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((id) => [id, Object.keys(TABLE_EXTRACTIONS[id].tables)])) })) for (const table of tables) VERIFY[`${doc}.${table}`] = readWhole.bind(null, `${doc}.${table}`);
+for (const [doc, tables] of Object.entries({ domain: ["favorsPrinted", "loyaltyProse", "followerFamilies", "classAdvance", "peopleGrowth", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler", "landRules", "landSurvey"], mercantile: ["monthlyXpThreshold"], harvest: Object.keys(bodyExtractions), ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((id) => [id, Object.keys(TABLE_EXTRACTIONS[id].tables)])) })) for (const table of tables) VERIFY[`${doc}.${table}`] = readWhole.bind(null, `${doc}.${table}`);
 // The books' tables no engine reads (`plain-grids.mjs`): each is held to the rows it states, and to the count of its cells the page leaves blank.
 /** @type {Record<string, Record<string, number>>} */
 const PLAIN_BLANKS = {
@@ -1592,6 +1593,8 @@ VERIFY["cityTravel.streetDieProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (parseDie(out?.die) === null) fail("die: names no dice");
 };
+VERIFY["cityTravel.treasureProse"] = proseKeys;
+VERIFY["cityTravel.sludgeProse"] = proseKeys;
 VERIFY["cityTravel.afterDarkProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   if (parseDie(out?.die) === null) fail("die: names no dice");
@@ -1786,9 +1789,9 @@ const wanderingLists = (/** @type {RawCells} */ out, /** @type {{rows: {key: str
 VERIFY["delveEncounters.wanderingUpperRaw"] = wanderingLists;
 VERIFY["delveEncounters.wanderingLowerRaw"] = wanderingLists;
 for (const id of ["Healing", "Knowledge", "Performance", "Profession"]) VERIFY[`wages.earn${id}`] = earnRanks;
-for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse"]) VERIFY[name] = proseKeys;
+for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse"]) VERIFY[name] = proseKeys;
 
-for (const table of ["domainKinds", "rulerWork"]) VERIFY[`domain.${table}`] = blockKeys;
+for (const table of ["domainKinds", "rulerWork", "levies"]) VERIFY[`domain.${table}`] = blockKeys;
 /** A `valueBlocks` extraction: every block read, and every value it declares present. */
 function blockKeys(out, extraction, fail) {
   for (const block of extraction.valueBlocks) {
@@ -2226,6 +2229,13 @@ const RESEARCH_VERIFY = {
     const f = RT.readFacility("library", readVia("libraryProse", out));
     unread({ minimum: f.minimum, step: f.step, share: f.share, ...f.bonus }, fail, "");
   },
+  alchemyAidProse: proseKeys,
+  aidProse: proseKeys,
+  spellLevelProse: proseKeys,
+  ritualLevelProse: proseKeys,
+  formulaPages: proseKeys,
+  copyProse: proseKeys,
+  treatiseProse: proseKeys,
   sampleProse: (out, extraction, fail) => proseKeys(out, extraction, fail),
   workshopProse: (out, extraction, fail) => {
     proseKeys(out, extraction, fail);

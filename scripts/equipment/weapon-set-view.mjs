@@ -131,7 +131,7 @@ function gestureView(plan, gesture, t, cite) {
 
 /** The options of a slot's select: an empty choice, then each item, the stored one selected. */
 function optionsOf(items, current, t) {
-  return [{ id: "", name: t(w("emptySlot")), selected: !current }, ...items.map((i) => ({ id: i.id, name: i.name, selected: i.id === current }))];
+  return [{ id: "", name: t(w("emptySlot")), selected: !current }, ...items.map((/** @type {{id: string, uuid: string, name: string}} */ i) => ({ id: i.id, uuid: i.uuid, name: i.name, selected: i.id === current }))];
 }
 
 /**

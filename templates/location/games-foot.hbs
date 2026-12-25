@@ -2,6 +2,7 @@
 <footer class="form-footer acks-extras-games-foot">
   {{#if purse}}<span class="acks-extras-games-purse">{{purse}}</span>{{/if}}
   {{#if canEnter}}<button type="button" class="acks-btn acks-btn--secondary" data-action="enterRing"><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.games.enterRing"}}</button>{{/if}}
+  {{#if canSponsor}}<button type="button" class="acks-btn acks-btn--secondary" data-action="sponsorGames"><i class="fa-solid fa-crown" inert></i> {{localize "ACKS-LOCATION.games.sponsorGames"}}</button>{{/if}}
   {{#if judge}}
   <button type="button" class="acks-btn acks-btn--secondary" data-action="addBout"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addBout"}}</button>
   {{#if canRoll}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="rollGames" data-tooltip="ACKS-LOCATION.games.rollTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.games.rollDay"}}</button>{{/if}}

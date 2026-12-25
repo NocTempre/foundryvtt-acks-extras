@@ -331,7 +331,7 @@ export async function pickPoiTarget(formation, { shownOnly = false } = {}) {
     label: loc("settlement.poi.travelPick"),
     hint: loc("settlement.poi.travelHint"),
     name: "tokenId",
-    options: targets.map((t) => ({ value: t.id, label: t.name })),
+    options: targets.map((/** @type {{id: string, uuid: string, name: string}} */ t) => ({ value: t.id, uuid: t.uuid, label: t.name })),
   });
   return tokenId || null;
 }

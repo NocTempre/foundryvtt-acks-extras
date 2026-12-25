@@ -135,16 +135,29 @@ ok("starving costs Constitution each day, and it is owed back", () => {
   assert.equal(cost.drain, 1 + 2, "hunger and thirst each take their own");
 });
 
-ok("Constitution returns only once nothing is draining", () => {
+ok("each cause gives back its own at its own ration's rate, whether or not the other still drains", () => {
   unregisterTable(SURVIVAL_DOC);
   load();
   const s = run(9, { food: "none" });
   assert.ok(s.conLost > 0);
   const owed = s.conLost;
   const fed = advanceSurvival(s, { food: "full", water: "full" });
-  assert.equal(fed.drain, 0);
-  assert.equal(fed.recovered, Math.min(owed, 1 + 3), "both rations pay their own rate");
-  assert.ok(fed.state.conLost < owed);
+  assert.deepEqual([fed.drain, fed.recovered], [1, 1], "the day began starving, so it is charged before the meal, and the meal gives its own back (JJ 38)");
+  assert.deepEqual([fed.low.hunger, fed.state.conLost], [owed + 1, owed]);
+
+  const both = { ...s, hydration: "dehydrated", conLost: 9, conBy: { hunger: 5, thirst: 4, cold: 0 } };
+  assert.deepEqual(advanceSurvival(both, { food: "none", water: "full" }).state.conBy, { hunger: 6, thirst: 3, cold: 0 });
+  assert.deepEqual(advanceSurvival(both, { food: "full", water: "none", thirstRoll: null }).state.conBy, { hunger: 5, thirst: 6, cold: 0 });
+  const chilled = advanceExposureHour({ ...freshSurvival(), exposure: "hypothermic" }, { band: "frigid" }).state;
+  assert.deepEqual(chilled.conBy, { hunger: 0, thirst: 0, cold: 2 });
+  assert.equal(advanceSurvival(chilled, {}).recovered, 0, "still cold");
+  assert.equal(advanceSurvival({ ...chilled, exposure: "sheltered" }, {}).recovered, 1);
+});
+
+ok("the total is a hand's to set, and the parts follow it", () => {
+  assert.deepEqual(survivalOf({ conLost: 4 }).conBy, { hunger: 4, thirst: 0, cold: 0 }, "a loss with no cause is hunger's");
+  assert.deepEqual(survivalOf({ conLost: 3, conBy: { hunger: 2, thirst: 2, cold: 2 } }).conBy, { hunger: 2, thirst: 0, cold: 1 });
+  assert.deepEqual(survivalOf({ conLost: 0, conBy: { hunger: 2, thirst: 2, cold: 2 } }).conBy, { hunger: 0, thirst: 0, cold: 0 });
 });
 
 ok("what a rung forbids is reported from both ladders at once", () => {

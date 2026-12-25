@@ -207,14 +207,27 @@ export const nodeText = (node, section = "") => nodeParagraphs(node, section).jo
 export const entryText = (node, id, cite, { section = "" } = {}) =>
   bookText(nodeParagraphs(node, section), cite, { id, book: node?.book ?? "", page: node?.page ?? null });
 
+/** @typedef {{section?: string, text?: string} | null} Cell */
+
+/** The number of a table's third column, the first shipped under a number. */
+const THIRD = 3;
+
 /**
  * The rows of an executed setting-table node as `[label, text]` pairs, in
  * printed order: the two instructions ship paired by section, and a row whose
- * label the page did not yield is still a row.
+ * label the page did not yield is still a row. A table of more columns ships
+ * each further cell as `<section>.<n>`, and its rows hold them all.
+ * @param {{fields?: {rows?: Cell[], labels?: Cell[]}} | null | undefined} node
+ * @returns {string[][]}
  */
 export function nodeTablePairs(node) {
-  const texts = new Map((node?.fields?.rows ?? []).map((p) => [p?.section ?? "", p?.text ?? ""]));
-  return (node?.fields?.labels ?? []).map((l) => [l?.text ?? "", texts.get(l?.section ?? "") ?? ""]);
+  const texts = new Map((node?.fields?.rows ?? []).map((cell) => [cell?.section ?? "", cell?.text ?? ""]));
+  return (node?.fields?.labels ?? []).map((label) => {
+    const section = label?.section ?? "";
+    const row = [label?.text ?? "", texts.get(section) ?? ""];
+    for (let n = THIRD; texts.has(`${section}.${n}`); n += 1) row.push(texts.get(`${section}.${n}`) ?? "");
+    return row;
+  });
 }
 
 /** Materialized book table for one executed setting-table node. */

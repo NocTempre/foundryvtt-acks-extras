@@ -110,6 +110,8 @@ export function placeBuild(records, { id, entry }) {
   return { name: isMapPlace(entry) ? mapPlaceName(node, entry) : printedNameOf(node, entry.name), notes: entryText(node, id, entry.cite) };
 }
 
+/** @typedef {{market: string, gridClassErratum?: string | null, familiesErratum?: string | null, gateToll?: string | null, treasureTax?: object | null}} MarketMeta what a market record states of its market */
+
 /**
  * A book's market rows from the records the press put: each market record's
  * figures, printed name and erratum marks keyed by its market, and each grid's
@@ -129,13 +131,15 @@ export function marketBuild(records, { records: recordRows, grids: gridRows }) {
       refused++;
       continue;
     }
-    recordOf[e.meta.market] = {
+    const { market, gridClassErratum = null, familiesErratum = null, gateToll = null, treasureTax = null } = /** @type {MarketMeta} */ (e.meta);
+    recordOf[market] = {
       families: node.fields.families,
       marketClass: node.fields.marketClass,
       name: placeName(printedNameOf(node, "")),
-      gridClassErratum: e.meta.gridClassErratum ?? null,
-      familiesErratum: e.meta.familiesErratum ?? null,
-      gateToll: e.meta.gateToll ?? null,
+      gridClassErratum,
+      familiesErratum,
+      gateToll,
+      treasureTax,
       cite: e.cite ?? "",
       page: e.pages?.[0],
     };

@@ -1,0 +1,27 @@
+{{!-- The Group generator's Choices page: what the printed line leaves to the Judge. It waits on the monsters document. Every caption wraps its control, and there is no literal id, so a second window shares this template. --}}
+<section class="tab acks-extras-gen-page {{tabs.choices.cssClass}}" data-group="primary" data-tab="choices">
+  <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
+  <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.choices"}}</legend>
+  {{#if choicesShown}}
+  <section class="acks-extras-gen-sec">
+    {{#each sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}
+    <div class="acks-extras-gen-row">
+      {{#each silent}}
+      <label class="acks-extras-gen-pick" data-tooltip-text="{{tip}}">
+        <span class="acks-extras-gen-cap">{{label}}</span>
+        <select name="choice-{{name}}">{{#each options}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      {{/each}}
+    </div>
+    {{#if rules.length}}
+    <div class="acks-extras-gen-row">
+      <span class="acks-extras-gen-cap">{{localize "ACKS-MONSTERS.generator.rulesLabel"}}</span>
+      {{#each rules}}<label class="acks-extras-gen-check"><input type="checkbox" name="rules-{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>{{/each}}
+    </div>
+    {{/if}}
+  </section>
+  {{else}}
+  <p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.noChoices"}}</p>
+  {{/if}}
+  </fieldset>
+</section>

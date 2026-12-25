@@ -8,10 +8,11 @@
         {{#with sides.a}}<span class="acks-extras-games-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid {{figure}}" inert></i>{{/if}}</span>{{/with}}
         <span class="acks-extras-games-names"><b>{{sides.a.name}}</b>{{#if sides.b.name}}<small>{{localize "ACKS-LOCATION.games.against"}}</small><b>{{sides.b.name}}</b>{{/if}}</span>
         {{#with sides.b}}<span class="acks-extras-games-face">{{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid {{figure}}" inert></i>{{/if}}</span>{{/with}}
-        <span>{{kind}}{{#if won}}<br><span class="acks-tag">{{won}}</span>{{else if stakes}}<br>{{stakes}}{{/if}}</span>
+        <span>{{kind}}{{#if won}}<br><span class="acks-tag">{{won}}</span>{{#each losers}}{{#if verdict}} <span class="acks-tag">{{#if name}}{{name}}: {{/if}}{{verdict}}</span>{{/if}}{{/each}}{{else if stakes}}<br>{{stakes}}{{/if}}</span>
         <span class="acks-extras-games-ratio acks-nums" data-tooltip="ACKS-LOCATION.games.oddsHint">{{colon}}</span>
         <span class="acks-extras-ctls">
           {{#if won}}
+          {{#if @root.judge}}{{#each losers}}{{#if waits}}<button type="button" class="acks-extras-frame__mini" data-action="askCrowd" data-loser="{{id}}" data-tooltip="ACKS-LOCATION.games.crowdTip" aria-label="{{localize 'ACKS-LOCATION.games.askCrowd'}}"><i class="fa-solid fa-people-group" inert></i></button>{{/if}}{{/each}}{{/if}}
           {{else if @root.judge}}
           <button type="button" class="acks-extras-frame__mini" data-action="decideBout" data-tooltip="ACKS-LOCATION.games.decideTip" aria-label="{{localize 'ACKS-LOCATION.games.decideBout'}}"><i class="fa-solid fa-dice" inert></i></button>
           {{#if priced}}<button type="button" class="acks-extras-ctl" data-action="betOn" data-tooltip="ACKS-LOCATION.games.betFor" aria-label="{{localize 'ACKS-LOCATION.games.betFor'}}"><i class="fa-solid fa-coins" inert></i></button>{{/if}}

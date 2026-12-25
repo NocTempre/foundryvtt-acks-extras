@@ -115,7 +115,7 @@ Every figure of a row is a field, and a group added by hand works the same.
   The families the reduced stronghold no longer secures leave in the same press.
 - **What a group does next is said, not done.** The line names the act; the Judge presses **Pillage** or fights the battle.
 
-## 2026-12-24 — The campaign month is a block on the Realm tab
+## 2026-12-24 — The campaign month is a block on the Realm tab — SUPERSEDED IN PART 2026-12-25
 
 **The session's**, under the same ask as the entry above.
 
@@ -124,7 +124,7 @@ column for each stage, and the presses the domains already had. No window was ma
 
 - **The order is shown, never held.** Any press may be made at any time.
 - **A realm's months are counted before any is written**, so a lord's tribute reads what the vassals paid before the run.
-- **A vagary of recruitment is rolled and dated**, and its effect is left to the Judge: most of the entries ask for a choice.
+- **A vagary of recruitment is rolled and dated**, and its effect is left to the Judge: most of the entries ask for a choice. (Superseded 2026-12-25.)
 - **Hijinks, wages, investments and markets stay in their own windows**, which already keep their months.
 
 ## 2026-12-24 — A ruler's entourage is worked out from the Overview tab
@@ -155,3 +155,61 @@ column for each stage, and the presses the domains already had. No window was ma
 ## 2026-12-24 — The land says its kind and people, and a better classification is offered
 
 **The session's.** A classification earned (RR 340, 354) is offered by a button on the Judge's card, since the road to a town is only what a hand ticked. A clanhold counts as outlands whatever is typed (RR 353).
+
+## 2026-12-25 — The domain window is grouped, one subject to a page
+
+**The owner**, of the first drawing of a month's page: "This doesn't follow the design rules yet", "Too much vertical stacking, not using enough tabs to organize etc". That is the new evidence against the seven long tabs.
+
+**Built.** Seven groups at the side with their tabs on top (`lib/tab-groups.mjs`). A page holds one subject and shows its controls without scrolling at the size the window opens at. The campaign month is the tab Realm month, and the entourage's press is on People.
+
+- **A figure stands once.** Families, hexes, the stronghold's worth, income and the treasury are in the frame and on no page.
+- **This month lists only what waits**, so a domain in order has an empty list. It is worked out at each draw and stored nowhere.
+- **Rejected:** a separate window for the month, since the ledger's figures are changed in the same sitting.
+
+## 2026-12-25 — How a ruler gets land, and what it does to the domain when neglected
+
+**Built** (RR pp. 337-342, 350-351) for the owner's "single hex domain manager". **Chosen in the building, not by the owner:**
+
+- A land value is rolled when the land is taken and shown to the Judge alone. A survey writes what the surveyor believes; the first revenue reveals the truth. A hired surveyor throws where the ruler does not know the craft.
+- A false survey throws the value again, and moves it by one where that would be the truth.
+- Land already ruled is classed by the Judge; land bought or settled follows the distance to a city.
+- Unpaid upkeep is kept on each structure as what it has lost, so the cost typed is never changed and the loss can be typed back.
+- Wages of a building come out of the holder's treasury, which may run into debt as a month may leave it. This replaces "taken from nobody's purse" (2026-12-24).
+- Bandits are counted from morale and never stored. Only the months they have stood and a challenger are.
+
+## 2026-12-25 — Every vagary is thrown when the page says, and its result carried out
+
+**The owner's ask**: "Don't forget vagaries automation". It supersedes, in the entry on the campaign month, the line that
+left a vagary's effect to the Judge: the owner asked for the automation.
+
+**Chosen in the building, not by the owner.**
+
+- One mechanism for the three tables (JJ 111-117): one throw, one card, one record of what is in force, kept on the domain
+  or the army and changed in the Vagaries window.
+- A result's own throws are made at once. What a hand can undo is written: a figure in force, a unit at rest. What adds,
+  takes away or kills is a button of the card.
+- An army is thrown for once a hand says it is on campaign or in a siege; nothing guesses it from the map.
+- A bidding war raises the cost by the percentage, as the sentence says (JJ 112, `jj-p112-bidding-war`); the figure is a
+  field.
+- War's defection and desertion (JJ 114) name a morale roll and give results of the loyalty table: the lowest morale throws
+  first, on the loyalty table, at its loyalty.
+- What the vagaries of battle do to the ground (mud, debris, speed, cover) is told on the card and played by hand.
+
+## 2026-12-25 — The vagaries of peace are thrown with the month, off until asked for
+
+**The owner's ask**: the article's vagaries "likely need rolled into the domain manager".
+
+**Chosen in the building, not by the owner.**
+
+- They are a fourth kind beside recruitment, war and battle: the same throw, card, record and window. No second mechanism.
+- The switch starts off, since the article is extra material and no rule of the books.
+- One is thrown as a month is run, for the month that opens, so its effect on land value and on the next morale roll falls in
+  a month still to be run. The month just closed says whether the ruler recruited.
+- A change to base morale or to morale rolls counts while its row is in force; one for the next roll only is a field of the
+  open month. A row whose time is up stays until the month it counts in is run.
+- "So many per hundred families" is one throw, taken as a share of the families there are.
+- A prophecy throws what it foretells at once and shows the Judge, since a prophet hints at it; the next throw brings it.
+- A crop failure is remembered for a year; the date is the Judge's to change. The domain's level is the lowest whose personal authority is not negative.
+- The court is the ruler, henchmen and specialists on record without those who rule a vassal domain. The Judge names others.
+- By hand: where a plague spreads, an inquisition, the hijinks of those who come, a sage's fee, a trade shift that ends its
+  opposite, structural hit points, and the terrain of a hex, which no tract records.

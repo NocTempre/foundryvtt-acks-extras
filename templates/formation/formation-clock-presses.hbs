@@ -1,0 +1,24 @@
+{{!-- The delve's clock presses, on the Dungeon tab's head and at the Turn plan's foot. A Judge's Turn and Round spend the clock; a member-owner's ask the Judge, drawn with the speech bubble. --}}
+<button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceTurn"
+        data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceTurnHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askSpendTip'}}{{/if}}">
+  {{#if isGM}}<i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
+</button>
+<button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceRound"
+        data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceRoundHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askRoundTip'}}{{/if}}">
+  {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
+</button>
+<button type="button" class="acks-extras-party-sheet__head-pill" data-action="restTurn"
+        data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
+  <i class="fa-solid fa-campfire" inert></i> {{localize "ACKS-FORMATION.frame.pill.restTurn"}}
+</button>
+{{#if isGM}}
+<button type="button" class="acks-extras-party-sheet__head-pill" data-action="undoTurn"
+        data-tooltip="{{localize 'ACKS-FORMATION.app.undoTurnHint'}}">
+  <i class="fa-solid fa-rotate-left" inert></i> {{localize "ACKS-FORMATION.frame.pill.undo"}}
+</button>
+{{/if}}
+<button type="button" class="acks-extras-party-sheet__head-pill{{#if strip.delve.hurried}} is-on{{/if}}" data-action="togglePace"
+        aria-pressed="{{#if strip.delve.hurried}}true{{else}}false{{/if}}"
+        data-tooltip="{{localize 'ACKS-FORMATION.app.paceHint'}}">
+  <i class="fa-solid {{#if strip.delve.hurried}}fa-person-running{{else}}fa-person-walking{{/if}}" inert></i> {{localize "ACKS-FORMATION.frame.pill.hurried"}}
+</button>

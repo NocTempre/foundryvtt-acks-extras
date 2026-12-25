@@ -155,6 +155,10 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/tab-spoils.hbs`,
   `${T}/tab-defenses.hbs`,
   `${T}/tab-ecology.hbs`,
+  `${T}/tab-lifecycle.hbs`,
+  `${T}/tab-treasure.hbs`,
+  `${T}/tab-training.hbs`,
+  `${T}/tab-economy.hbs`,
   `${T}/tab-henchman.hbs`,
   `${T}/tab-description.hbs`,
   `${T}/escape.hbs`,
@@ -178,6 +182,10 @@ const TAB_LIST = Object.freeze([
   { id: "spoils", label: "ACKS-MONSTERS.tab.spoils" },
   { id: "defenses", label: "ACKS-MONSTERS.tab.defenses" },
   { id: "ecology", label: "ACKS-MONSTERS.tab.ecology" },
+  { id: "lifecycle", label: "ACKS-MONSTERS.tab.lifecycle" },
+  { id: "treasure", label: "ACKS-MONSTERS.tab.treasure" },
+  { id: "training", label: "ACKS-MONSTERS.tab.training" },
+  { id: "economy", label: "ACKS-MONSTERS.tab.economy" },
   { id: "henchman", label: "ACKS-MONSTERS.tab.henchman" },
   { id: "spells", label: "ACKS.category.spells" },
   { id: "description", label: "ACKS-MONSTERS.tab.description" },
@@ -321,9 +329,9 @@ export function createFullMonsterSheet(Base) {
       { id: "statblock", icon: "fa-person acks-extras-gi--person", label: "ACKS-LIB.tabGroup.statblock", tabs: ["statblock", "classification", "animal"] },
       { id: "combat", icon: "fa-shield-halved", label: "ACKS-LIB.tabGroup.combat", tabs: ["attacks", "defenses", "spells"] },
       { id: "abilities", icon: "fa-hand-sparkles", label: "ACKS-LIB.tabGroup.abilities", tabs: ["abilities", "effects"] },
-      { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["inventory", "spoils"] },
-      { id: "lore", icon: "fa-leaf", label: "ACKS-LIB.tabGroup.lore", tabs: ["ecology", "description"] },
-      { id: "service", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.service", tabs: ["henchman"] },
+      { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["inventory", "spoils", "treasure"] },
+      { id: "lore", icon: "fa-leaf", label: "ACKS-LIB.tabGroup.lore", tabs: ["ecology", "lifecycle", "description"] },
+      { id: "service", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.service", tabs: ["henchman", "training", "economy"] },
     ];
 
     static TABS = { primary: { tabs: [...TAB_LIST], initial: "statblock" } };
@@ -616,7 +624,7 @@ export function createFullMonsterSheet(Base) {
           notePileReach(this);
           return Object.assign(ctx, { gear });
         }
-        case "ecology":
+        case "training":
           return Object.assign(ctx, { taming: trainingPanel(actor) });
         case "henchman":
           return Object.assign(ctx, { service: buildServicePanel(actor, { pins: sheetFlag(actor).pins ?? [] }) });
@@ -1198,7 +1206,7 @@ export function createFullMonsterSheet(Base) {
     }
 
     /**
-     * Begin the lesson the Ecology tab names, or write what a finished one taught; a right click opens its figures.
+     * Begin the lesson the Training tab names, or write what a finished one taught; a right click opens its figures.
      * @this {FullMonsterSheet}
      * @param {Event} event
      */

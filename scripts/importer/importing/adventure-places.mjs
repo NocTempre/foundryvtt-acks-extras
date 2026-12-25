@@ -13,8 +13,8 @@ import {
   adventurePlaceData, adventurePlaceId, CREATURE_REPLACEMENTS, replacementOf,
 } from "../poi-binding.mjs";
 import {
-  isOrganisationRow, organisationData, organisationPlan, owedRelations, isStrengthGridRow, strengthPlan,
-  strengthFromGrid, controlledRegions, aimsData, memberTerms, relationNote, senateData,
+  cutText, isOrganisationRow, organisationData, organisationPlan, owedRelations, isStrengthGridRow, strengthPlan,
+  strengthFromGrid, controlledRegions, aimsData, dealingsData, memberTerms, relationNote, senateData,
 } from "../faction-binding.mjs";
 import { printedNameOf, withoutKeyNumber } from "../printed-name.mjs";
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
@@ -521,9 +521,9 @@ async function roomOccupantRows(bookId, id, occupants, node, run) {
   for (const occ of occupants) {
     const actor = await make(bookId, id, occ, node, run);
     if (!actor) continue;
-    const { quantity, formula, hp } = occ;
-    const notes = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
-    rows.push(occupantRow(actor, { quantity, notes, hidden: true, hp, formula }));
+    const { quantity, formula, hp, note } = occ;
+    const points = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
+    rows.push(occupantRow(actor, { quantity, notes: [points, note].filter(Boolean).join("; "), hidden: true, hp, formula }));
     run.tally.rostered++;
   }
   return rows;
@@ -547,20 +547,20 @@ async function statedOccupantRows(bookId, id, node, run) {
   /** @type {object[]} */
   const rows = [];
   for (const occ of occupants) {
-    const { ref, quantity, printed, formula, hp } = occ;
+    const { ref, quantity, printed, formula, hp, note } = occ;
     const named = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
     const actor = named ?? /** @type {object|null} */ (await statLineCreature(bookId, id, occ, node, run));
     if (!actor) continue;
     const points = hp.length ? game.i18n.format(`${LANG_PREFIX}.ui.poiOccupantHp`, { hp: hp.join(", ") }) : "";
-    rows.push(occupantRow(actor, { quantity, notes: [printed, points].filter(Boolean).join("; "), hidden: true, hp, formula }));
+    rows.push(occupantRow(actor, { quantity, notes: [printed, points, note].filter(Boolean).join("; "), hidden: true, hp, formula }));
     run.tally.rostered++;
   }
   const counted = textOccupants(entry?.occupantsInText, descriptionText(node.fields?.description ?? []));
   for (const problem of counted.problems) noteBlank(id, `${problem} at its stated position, left out`);
-  for (const { ref, quantity, formula } of counted.occupants) {
+  for (const { ref, quantity, formula, note } of counted.occupants) {
     const actor = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
     if (!actor) continue;
-    rows.push(occupantRow(actor, { quantity, formula, notes: formula, hidden: true }));
+    rows.push(occupantRow(actor, { quantity, formula, notes: [formula, note].filter(Boolean).join("; "), hidden: true }));
     run.tally.rostered++;
   }
   return [...rows, ...(await rosterLinkRows(entry, rows, run.tally))];
@@ -830,9 +830,9 @@ export async function cookbookImportFactions({ books = null } = {}) {
         const printed = printedNameOf(node, e.name);
         faction = await claimActorImport(id, () =>
           createDoc(Actor, organisationData({
-            name: plan.namedAfterSeat ? withoutKeyNumber(printed) : printed, kind: plan.kind, color: plan.color,
+            name: cutText(node, plan.nameCut) || (plan.namedAfterSeat ? withoutKeyNumber(printed) : printed), kind: plan.kind, color: plan.color,
             gmNotes: entryText(node, id, e.cite), seatUuid: (keyed ?? quarter)?.uuid ?? "", leaderUuid: leader?.uuid ?? "",
-            holdings, aims: aimsData(node, plan.aims), council: senateData(node, plan.senators, (who) => seated.get(who) ?? null), folderId: folder,
+            holdings, aims: aimsData(node, plan.aims), dealings: dealingsData(node, e.organisation), council: senateData(node, plan.senators, (who) => seated.get(who) ?? null), folderId: folder,
             stamp: stampForEntry(e, { id, cite: e.cite ?? "", book: bookId, kind: "kind.faction", ...(plan.controls.length ? { controls: plan.controls } : {}) }),
           })));
         if (!faction) continue;

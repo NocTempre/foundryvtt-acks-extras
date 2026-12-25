@@ -1,7 +1,7 @@
 // @ts-check
 /* global game */
 /**
- * The draw pool of a place's Contents tab, a Judge's own: the table the place
+ * The Draws tab of a place, a Judge's own: the table the place
  * holds with how many are left of each row, how many the place draws when the
  * party first enters, and who it has drawn. A click draws what it still owes; a
  * right click opens the board, where rows are picked by hand.

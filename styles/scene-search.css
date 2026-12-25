@@ -1,19 +1,15 @@
 /* The scene screen (scripts/scene-search/screen.mjs) and the keying rail it
-   shares with the place sheet's Things here tab. The window scrolls at its two
-   columns (the entries, and what was found or the entry the Judge opened) inside
-   the one body part: the window root is capped to the viewport, and the bar and
-   the party stay on screen while the board keeps its floor height. On a window
-   too short for that floor the content box scrolls instead.
+   shares with the place sheet's Things page. Each page scrolls by itself, the
+   first at its two columns (the entries, and the entry the Judge opened): the
+   window root is capped to the viewport, and the bar and the party stay on
+   screen. On a window too short for the first page's floor the content box
+   scrolls instead.
    Every box is a figure times the type knob (`--acks-extras-k`) and every size
    of type is a step of the ramp, so a raised type size reaches each surface.
    What a colour means is lib-parts.css's; this sheet only places the parts. */
 
 .acks-extras-ss {
-  display: flex;
-  flex-direction: column;
-
-  /* Never shorter than its bar, party and the board's floor: below that the content box scrolls. */
-  flex: 1 0 auto;
+  flex: none;
   color: var(--acks-ink);
   font-size: var(--acks-fs-body);
 }
@@ -80,14 +76,18 @@
   color: var(--acks-ink);
 }
 
-.acks-extras-ss-board {
+.acks-extras .acks-extras-ss.acks-extras-page.active { padding: var(--acks-sp-4) var(--acks-sp-5); }
+
+.acks-extras-ss-board.active {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) calc(320px * var(--acks-extras-k));
+  grid-template-columns: minmax(0, 1fr);
 
   /* Grows from nothing into the room left, never below its floor; its columns scroll inside it. */
   flex: 1 1 0;
   min-height: calc(260px * var(--acks-extras-k));
 }
+
+.acks-extras-ss-board.has-aside { grid-template-columns: minmax(0, 1fr) calc(420px * var(--acks-extras-k)); }
 
 .acks-extras-ss-entries,
 .acks-extras-ss-aside {
@@ -97,13 +97,10 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden auto;
-  padding: var(--acks-sp-5) var(--acks-sp-5);
+  padding: var(--acks-sp-4) var(--acks-sp-5);
 }
 
-.acks-extras-ss-entries > *,
-.acks-extras-ss-aside > * {
-  flex: none;
-}
+.acks-extras-ss-entries > * { flex: none; }
 
 .acks-extras-ss-aside {
   border-inline-start: 1px solid var(--acks-rule-color-soft);
@@ -137,10 +134,6 @@
 
 .acks-extras-ss-head > .acks-extras-ss-cap {
   flex: 1 1 auto;
-}
-
-.acks-extras-ss-aside > .acks-extras-keying-set {
-  margin: 0;
 }
 
 .acks-extras-ss-need {
@@ -275,7 +268,7 @@
   flex: 1 1 calc(160px * var(--acks-extras-k));
 }
 
-.acks-extras-ss :is(.acks-extras-ss-finds, .acks-extras-ss-log ul) {
+.acks-extras-ss :is(.acks-extras-ss-finds, .acks-extras-ss-log) {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -307,6 +300,7 @@
 }
 
 .acks-extras-ss .acks-extras-ss-dash {
+  max-width: none;
   padding: var(--acks-sp-4);
   border: 1px dashed var(--acks-ink-soft);
   text-align: center;
@@ -318,18 +312,16 @@
   font-family: var(--acks-font-body);
 }
 
-.acks-extras-ss-log summary {
-  cursor: pointer;
-}
-
 .acks-extras-ss-log li {
   padding: var(--acks-sp-2) 0;
   border-bottom: 1px solid var(--acks-rule-color-soft);
   font-size: var(--acks-fs-label);
 }
 
-/* The keying rail, drawn by the scene screen's aside and by the place sheet's Things here tab. */
+/* The keying rail, drawn by the scene screen's aside and by the place sheet's Things page: its open page scrolls and its presses stay under it. */
 .acks-extras-keying {
+  flex: 0 1 auto;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-3);
@@ -348,25 +340,49 @@
   color: var(--acks-spot);
 }
 
+/* The column's own tab row: one line of the column, closer set than the window's. */
+.acks-extras :is(.acks-extras-ss-aside, .acks-extras-keying-side) > nav.tabs > [data-action="tab"] {
+  padding-inline: var(--acks-sp-3);
+  font-size: var(--acks-fs-label);
+}
+
+:is(.acks-extras-keying-page, .acks-extras-ss) > :is(button, .acks-btn) { align-self: flex-start; }
+
+.acks-extras .acks-extras-keying-page.acks-extras-page--columns.active {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11em), 1fr));
+  padding-block: 0;
+}
+
+.acks-extras-ss :is(.acks-extras-ss-keybtn, .acks-extras-frame__chip, .acks-extras-ctl) { min-height: var(--acks-extras-win-press); }
+.acks-extras-ss .acks-extras-ctl { min-width: var(--acks-extras-win-press); }
+
+/* One part of a body: its three fields in a row, its marks under them. */
+.acks-extras-keying-set.acks-extras-keying-part {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+}
+
+.acks-extras-keying-part > .acks-extras-keying-note { grid-column: 1 / -1; }
+
 .acks-extras-keying label,
-.acks-extras-keying-set label,
+.acks-extras-keying-page label,
 .acks-extras-keying-field {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-1);
   min-width: 0;
-  font-size: var(--acks-fs-fine);
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
 
 .acks-extras-keying label.acks-extras-keying-inline,
-.acks-extras-keying-set label.acks-extras-keying-inline {
+.acks-extras-keying-page label.acks-extras-keying-inline {
   flex-direction: row;
   align-items: center;
   gap: var(--acks-sp-3);
 }
 
-:is(.acks-extras-keying, .acks-extras-keying-set) :is(input[type="text"], input[type="number"], select) {
+:is(.acks-extras-keying, .acks-extras-keying-page) :is(input[type="text"], input[type="number"], select) {
   min-width: 0;
   width: 100%;
   font-size: var(--acks-fs-body);
@@ -375,21 +391,32 @@
 .acks-extras-keying-set {
   display: flex;
   flex-direction: column;
-  gap: var(--acks-sp-3);
+  gap: var(--acks-sp-2);
   min-width: 0;
   margin: 0;
-  padding: var(--acks-sp-3) var(--acks-sp-4);
+  padding: var(--acks-sp-2) var(--acks-sp-3);
   border: 1px solid var(--acks-rule-color-soft);
 }
 
 .acks-extras-keying-set legend {
+  margin: 0;
   padding: 0 var(--acks-sp-2);
+  white-space: nowrap;
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: var(--acks-fs-label);
   letter-spacing: var(--acks-caps-tracking, 0.07em);
   text-transform: var(--acks-caps);
   color: var(--acks-spot);
 }
+
+/* What is dropped here stands beside the box it is dropped in. */
+.acks-extras-keying-page .acks-extras-keying-field:has(> .acks-extras-keying-chips) {
+  flex-flow: row wrap;
+  align-items: center;
+}
+
+.acks-extras-keying-field:has(> .acks-extras-keying-chips) > span { flex: 1 0 100%; }
+.acks-extras-keying-field:has(> .acks-extras-keying-chips) > input[type="text"] { flex: 1 1 5em; }
 
 .acks-extras-keying-chips {
   display: flex;
@@ -450,38 +477,37 @@
   color: var(--acks-ink-soft);
 }
 
-/* The place sheet's tab: a drop zone, a row per thing (its rail under it when open), and what the map says. */
+/* The place sheet's Things page: a row per thing and what the map says, and beside them the rail of the one opened. */
 .acks-extras-keying-tab {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--acks-sp-5);
+  min-width: 0;
+  min-height: 0;
+}
+
+.acks-extras-keying-tab.has-rail { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+
+.acks-extras-keying-list,
+.acks-extras-keying-side {
   display: flex;
   flex-direction: column;
   gap: var(--acks-sp-3);
   min-width: 0;
+  min-height: 0;
 }
 
+.acks-extras-keying-list { overflow: hidden auto; }
+
 .acks-extras-keying-dropzone {
+  max-width: none;
   margin: 0;
   padding: var(--acks-sp-4);
   border: 1px dashed var(--acks-spot);
   text-align: center;
-  font-size: var(--acks-fs-fine);
+  font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
-}
-
-.acks-extras-keying-row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-3);
-  border: 1px solid var(--acks-rule-color-soft);
-}
-
-.acks-extras-keying-row.is-hidden {
-  border-style: dashed;
-}
-
-.acks-extras-keying-row .acks-extras-keying {
-  padding: var(--acks-sp-3) var(--acks-sp-4);
-  border-top: 1px solid var(--acks-rule-color-soft);
-  background: var(--acks-paper-deep);
 }
 
 .acks-extras-keying-open {
@@ -490,14 +516,19 @@
   gap: var(--acks-sp-4);
   align-items: center;
   width: 100%;
+  height: auto;
+  margin: 0;
   padding: var(--acks-sp-2) var(--acks-sp-3);
-  border: 0;
-  background: none;
-  color: inherit;
+  border: 1px solid var(--acks-rule-color-soft);
+  color: var(--acks-ink);
   font: inherit;
-  text-align: left;
-  cursor: pointer;
+  letter-spacing: 0;
+  text-align: start;
+  text-transform: none;
+  white-space: normal;
 }
+
+.acks-extras-keying-open.is-hidden { border-style: dashed; }
 
 .acks-extras-keying-kind {
   font-size: var(--acks-fs-label);

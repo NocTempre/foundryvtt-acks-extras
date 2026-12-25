@@ -41,7 +41,7 @@ const inkOf = ({ ink = "" }) => Object.entries(FACTION_INKS).find(([word]) => wo
  * @param {string} book
  * @param {object} entry the organisation's cookbook entry
  * @param {Record<string, object>} entries the book's cookbook entries
- * @returns {{kind: string, color: string | null, namedAfterSeat: boolean, seat: string, seatQuarter: string, holdings: string[], unheld: string[], leader: string,
+ * @returns {{kind: string, color: string | null, namedAfterSeat: boolean, nameCut?: Cut, seat: string, seatQuarter: string, holdings: string[], unheld: string[], leader: string,
  *   members: {id: string, hidden: boolean, title?: Cut, count?: string}[], controls: string[],
  *   relations: {to: string, stance: string, hidden: boolean, source?: Cut}[], aims: {text: Cut, when?: Cut, hidden: boolean}[], senators: {id: string, name?: Cut, party?: Cut}[]}}
  */
@@ -70,6 +70,8 @@ export function organisationPlan(book, entry, entries = {}) {
     color: inkOf(o),
     // The entry's name is the seat's keyed heading, and the key number is the place's.
     namedAfterSeat: o.nameFrom === "seat",
+    // The name stands inside a sentence and is cut from it.
+    ...(typeof o.nameFrom === "object" ? { nameCut: /** @type {Cut} */ (o.nameFrom) } : {}),
     seat: typeof o.seat === "string" ? o.seat : "",
     // Where the organisation is seated until its own keyed place is imported.
     seatQuarter: quarterOf(o.seat),
@@ -100,7 +102,7 @@ export function organisationPlan(book, entry, entries = {}) {
 export function cutText(node, cut) {
   if (!cut) return "";
   const read = node?.fields?.[cut.field];
-  const { text, title, caps } = /** @type {{text?: string, title?: string | null, caps?: boolean}} */ ((Array.isArray(read) ? read[0] : read) ?? {});
+  const { text, title, caps } = /** @type {{text?: string, title?: string | null, caps?: boolean}} */ (typeof read === "string" ? { text: read } : (Array.isArray(read) ? read[0] : read) ?? {});
   const words = (text ?? title ?? "").slice(...cut.at).trim();
   if (!words || printKey(words) !== cut.key) return "";
   return caps === true ? titleCaseHeading(words) : `${words[0].toUpperCase()}${words.slice(1)}`;
@@ -120,6 +122,57 @@ export function relationNote(node, { source }, cite = "") {
 
 /** @type {(node: Node | null | undefined, aims: {text: Cut, when?: Cut, hidden: boolean}[]) => {text: string, when: string, page: string, hidden: boolean}[]} What a body wants, as its sheet's own dialog writes it; an aim the page no longer reads so is left out. */
 export const aimsData = (node, aims) => aims.map(({ text, when, hidden }) => ({ text: cutText(node, text), when: cutText(node, when), page: text.cite ?? "", hidden })).filter(({ text }) => text);
+
+/** @type {(part: unknown) => Cut[]} Every cut a part of an organisation's block holds, however deep. */
+export const cutsIn = (part) => {
+  if (part === null || typeof part !== "object") return [];
+  return "field" in part && "key" in part ? [/** @type {Cut} */ (part)] : /** @type {unknown[]} */ (Object.values(part)).flatMap(cutsIn);
+};
+
+/** @type {(words: string) => number | null} The figure a cut's words print, its sign and thousands read. */
+function figureIn(words) {
+  const [printed] = /[-+]?\d[\d,]*(?:\.\d+)?/u.exec(words.replace(/[\u{2212}\u{2013}]/u, "-")) ?? [];
+  return printed ? Number(printed.replaceAll(",", "")) : null;
+}
+
+/** The dealings' fields that hold a figure; every other cut is words. */
+const FIGURES = new Set(["percent", "friendPercent", "fee", "target", "value"]);
+/** What a page's reaction roll is thrown on. */
+const REACTION_DICE = "2d6";
+
+/** @typedef {{text?: string, who?: string, label?: string, page?: string}} DealingRow */
+
+/**
+ * What a body does for outsiders, how it is joined and what its members owe and
+ * get, as its sheet's own boards write them. A line the page no longer reads is
+ * left out; a figure it no longer reads is blank. The table of outcomes is
+ * linked once it is imported (`fillOutcomes`).
+ * @param {Node | null | undefined} node the executed organisation
+ * @param {unknown} organisation the authored block
+ */
+export function dealingsData(node, organisation) {
+  const { services = [], joining, duties = [] } = /** @type {{services?: object[], joining?: {parts?: object[], outcomes?: object[], table?: string, dice?: unknown}, duties?: object[]}} */ (organisation);
+  const said = (/** @type {object} */ row) => {
+    const [first] = cutsIn(row);
+    const read = /** @type {[string, unknown][]} */ (Object.entries(row)).map(([key, value]) => {
+      const [cut] = cutsIn(value);
+      if (!cut) return [key, value];
+      const words = cutText(node, cut);
+      return [key, FIGURES.has(key) ? figureIn(words) : words];
+    });
+    return /** @type {DealingRow} */ ({ ...Object.fromEntries(read), ...(first?.cite ? { page: first.cite } : {}) });
+  };
+  const { parts = [], outcomes = [], table = "", dice, ...terms } = joining ?? {};
+  return {
+    services: services.map(said).filter(({ text }) => text),
+    duties: duties.map(said).filter(({ text }) => text),
+    ...(joining ? { joining: {
+      ...said({ ...terms, ...(typeof dice === "object" ? { dice } : {}) }), ...(dice === "reaction" ? { dice: REACTION_DICE } : {}),
+      parts: parts.map(said).filter(({ label }) => label).map(({ page: _page, ...part }) => part),
+      outcomes: table ? outcomes.map(said).map(({ page: _page, ...outcome }) => outcome) : [],
+    } } : {}),
+  };
+}
 
 /** @type {(note: string, source: Cut | undefined, cite: string) => boolean} Whether a stored note is the one an import wrote for this relation, told by the sentence's key. */
 const isWrittenNote = (note, source, cite) => {
@@ -155,11 +208,12 @@ export function senateData(node, senators, actorOf) {
  * @param {string} [p.gmNotes] materialized book text
  * @param {{uuid: string, name: string}[]} [p.holdings]
  * @param {ReturnType<typeof aimsData>} [p.aims]
+ * @param {object} [p.dealings] its dealings' fields (`dealingsData`)
  * @param {object|null} [p.council] a council's fields (`senateData`)
  * @param {object} p.stamp the document's `cookbook` flag
  */
 export function organisationData({
-  name, kind = "other", color = null, gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], aims = [], council = null, folderId = null, stamp,
+  name, kind = "other", color = null, gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], aims = [], dealings = {}, council = null, folderId = null, stamp,
 }) {
   return {
     name,
@@ -178,6 +232,7 @@ export function organisationData({
       holdings: holdings.filter((h) => h?.uuid).map((h) => ({ uuid: h.uuid, name: h.name ?? "", note: "", hidden: false })),
       members: [],
       aims,
+      ...dealings,
       ...council,
     },
     flags: {

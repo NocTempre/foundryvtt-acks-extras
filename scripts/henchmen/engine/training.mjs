@@ -24,7 +24,7 @@ import { billedGroups, rosterOf } from "./service-tree.mjs";
 import { MOUNTED_TYPES, billedRootOf, dressStack, troopBodyFlags } from "./hire-group.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { roleOfType } from "../rules/troop-capability.mjs";
-import { CONSCRIPT_TYPE, printedHp, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
+import { CONSCRIPT_TYPE, originOf, printedHp, serviceIn, serviceMorale, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
 import { inspectionFigures, qualifying, trainingFigures, trainingProblems } from "../rules/training.mjs";
 import { now } from "../time.mjs";
 import { noticeCard } from "../../lib/roll-card.mjs";
@@ -97,7 +97,7 @@ export function heldInTraining(group, trainerUuid) {
  */
 export function trainingPlan(group, stack, { type, count, trainer }) {
   const figures = trainingFigures(type, count);
-  const share = qualifying(type, { current: stack.size?.current ?? 0, trained: stack.service?.trained ?? {} });
+  const share = qualifying(type, { current: stack.size?.current ?? 0, trained: stack.service?.trained ?? {}, factor: serviceIn(stack).qualify });
   const max = trainer ? troopCapability(trainer).train.max : null;
   const room = max === null ? null : Math.max(0, max - heldInTraining(group, trainer.uuid));
   const deployed = (stack.roster ?? []).filter((m) => m.state === "deployed").length;
@@ -209,8 +209,8 @@ export const finishTraining = henchmenSets.wages.command(async (group, stackKey)
   }
   const type = batch.type;
   const row = troopRow({ type });
-  const service = { type, ...serviceOfKind("regular") };
-  const baseMorale = serviceFigures(service)?.morale ?? null;
+  const service = { type, ...serviceOfKind("regular"), ...originOf(serviceIn(stack)) };
+  const baseMorale = serviceMorale(service);
   const key = await acksGroups().splitStack(group, stackKey, n, (made, from) => {
     made.template = { uuid: null, type: "character", label: typeText(type), snapshot: trainedSnapshot(type, row, STOCK_HIT_DICE), snapshotTime: now() };
     made.service = service;

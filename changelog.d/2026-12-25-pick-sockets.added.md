@@ -1,0 +1,1 @@
+- **The Judge adds and removes goods on a market report** (a character's sheet → **Gear → Trade** → **Research** → the report): drop a trade good on the socket under **Believed demand** or choose one from its list button, and press a good's X to take it off.

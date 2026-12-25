@@ -632,7 +632,7 @@ export function statblockColumns(snap, loc) {
 
 /** The sheet tab each Statblock group's figures are fields of; a row named here overrides its group. */
 const FIELD_TAB = Object.freeze(/** @type {Record<string, string>} */ ({
-  saves: "classification", reactions: "classification", loyalty: "henchman", encounter: "ecology", attacks: "classification",
+  saves: "classification", reactions: "classification", loyalty: "henchman", encounter: "ecology", treasure: "treasure", attacks: "classification",
   hitPoints: "classification", movement: "classification", senses: "classification",
 }));
 

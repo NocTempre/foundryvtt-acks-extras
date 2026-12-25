@@ -1,0 +1,37 @@
+{{!-- The Group generator's Units page: a row for each empty card of the chart it fills. Every caption wraps its control, and there is no literal id, so a second window shares this template. --}}
+<section class="tab acks-extras-gen-page {{tabs.units.cssClass}}" data-group="primary" data-tab="units">
+  <fieldset class="acks-extras-gen-fields" {{#if readOnly}}disabled{{/if}}>
+  <legend class="acks-extras-gen-legend">{{localize "ACKS-MONSTERS.generator.units"}}</legend>
+  {{#if unitsShown}}
+  <table class="acks-table acks-table--compact">
+    <thead><tr><th scope="col">{{localize "ACKS-MONSTERS.generator.unitCol"}}</th><th scope="col">{{localize "ACKS-MONSTERS.generator.unitShare"}}</th><th scope="col">{{localize "ACKS-MONSTERS.generator.unitTroop"}}</th><td></td></tr></thead>
+    <tbody>
+    {{#each units}}
+      <tr>
+        <th scope="row">{{label}}</th>
+        {{#if unsure}}
+        <td colspan="3"><span class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.unitUnsure"}}</span></td>
+        {{else}}
+        <td>{{#if shared}}
+          <select name="share-{{key}}" aria-label="{{shareLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitShareTip">
+          <option value="">{{localize "ACKS-MONSTERS.generator.unitRolled"}}</option>
+          {{#each shares}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        {{/if}}</td>
+        <td>{{#if troops}}
+          <select name="troop-{{key}}" aria-label="{{troopLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitTroopTip">
+          <option value="">{{localize "ACKS-MONSTERS.generator.unitRolled"}}</option>
+          {{#each troopOptions}}<option value="{{key}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+        {{/if}}</td>
+        <td><button type="button" class="acks-extras-ctl" data-action="slotRoll" data-key="{{key}}" aria-label="{{dieLabel}}" data-tooltip="ACKS-MONSTERS.generator.unitDieTip"><i class="fa-solid fa-dice" aria-hidden="true"></i></button></td>
+        {{/if}}
+      </tr>
+    {{/each}}
+    </tbody>
+  </table>
+  {{else}}
+  <p class="acks-extras-gen-hint">{{localize "ACKS-MONSTERS.generator.noUnits"}}</p>
+  {{/if}}
+  </fieldset>
+</section>

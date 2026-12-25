@@ -521,3 +521,112 @@
 .acks-extras-faction-sheet .faction-aim > [data-cited] {
   white-space: nowrap;
 }
+
+/* A term of its dealings: a mark, the words, and what is said of them at the right. */
+.acks-extras-faction-sheet .faction-term-mark {
+  flex: 0 0 1.5em;
+  color: var(--acks-spot);
+  text-align: center;
+}
+
+.acks-extras-faction-sheet .faction-term-mark + strong {
+  flex: 0 0 auto;
+}
+
+.acks-extras-faction-sheet .faction-term > strong:first-child {
+  flex: 1 1 8em;
+}
+
+/* A duty's words keep a readable width, and its mark, page and controls go under them where the column is narrow. */
+.acks-extras-faction-sheet [data-dealing-list="duties"] .faction-term {
+  flex-wrap: wrap;
+}
+
+.acks-extras-faction-sheet [data-dealing-list="duties"] .faction-term > strong {
+  flex-basis: 14em;
+}
+
+.acks-extras-faction-sheet .faction-tab .faction-control-pick {
+  flex-wrap: wrap;
+  margin-block: var(--acks-sp-2);
+}
+
+.acks-extras-faction-sheet .faction-term > .faction-term-said {
+  flex: 1 1 auto;
+  text-align: end;
+}
+
+.acks-extras-faction-sheet [data-dealing-list="parts"] .faction-term > .faction-term-said {
+  flex: 0 1 9em;
+}
+
+.acks-extras-faction-sheet .faction-term > .faction-term-text {
+  flex: 1 1 5em;
+}
+
+.acks-extras-faction-sheet .faction-term > :is(select, .faction-wait) {
+  flex: 0 1 8em;
+  width: auto;
+}
+
+.acks-extras-faction-sheet .faction-figure {
+  color: var(--acks-spot);
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-h2);
+  line-height: 1.1;
+}
+
+.acks-extras-faction-sheet .faction-applicant {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  align-items: center;
+  padding: var(--acks-sp-3) 0;
+  border-bottom: var(--acks-border-soft);
+}
+
+.acks-extras-faction-sheet ul.faction-figures {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-faction-sheet .faction-figures > li {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+}
+
+.acks-extras-faction-sheet ul.faction-figures > li::before {
+  content: none;
+}
+
+.acks-extras-faction-sheet .faction-figures > .is-target {
+  padding-inline-start: var(--acks-sp-5);
+  border-inline-start: var(--acks-border);
+}
+
+.acks-extras-faction-sheet .faction-applicant-acts {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.acks-extras-faction-sheet .faction-applicant-acts [data-applicant] {
+  width: 5em;
+}
+
+/* A syndicate's hijinks and arrests, a senate's seats and petitions: as many side by side as the window has room for. */
+.acks-extras-faction-sheet .syndicate-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24em), 1fr));
+  gap: 0 var(--acks-sp-5);
+  align-items: start;
+}

@@ -1,0 +1,16 @@
+{{!-- What the build has spent and what is wrong with it, at the head of every builder page. --}}
+{{#if builderSummary}}
+<div class="acks-extras-page__wide">
+  <p>
+    {{localize "ACKS-CLASSES.builder.points"}}: <span data-tooltip="ACKS-CLASSES.tip.points">{{builderSummary.points.spent}}{{#if builderSummary.points.base}} / {{builderSummary.points.base}}{{/if}}</span>
+    &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.powersLeft"}}: <span data-tooltip="ACKS-CLASSES.tip.powersLeft">{{builderSummary.powers.left}}</span>
+    &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.baseXp"}}: <span data-tooltip="ACKS-CLASSES.tip.baseXp">{{builderSummary.baseXp}}</span>
+    &nbsp;·&nbsp; {{localize "ACKS-CLASSES.sheet.maximumLevel"}}: <span data-tooltip="ACKS-CLASSES.tip.maxLevel">{{#if builderSummary.maxLevel}}{{builderSummary.maxLevel}}{{else}}{{localize "ACKS-CLASSES.sheet.capNone"}}{{/if}}</span>
+  </p>
+  {{#if builderIssues.length}}
+    <ul class="acks-extras-classes-issues">
+      {{#each builderIssues}}<li>{{this}}</li>{{/each}}
+    </ul>
+  {{/if}}
+</div>
+{{/if}}

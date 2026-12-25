@@ -382,7 +382,7 @@ await ta("a row that already left the bearer a record of the cast writes no seco
 const IGNITE = { key: "ign", type: "ignite", appliesTo: "target", lasts: "rounds", rounds: "1d4+1" };
 
 t("a ruling-14 kind that names a recipient and lasts writes the recipient's record; one that lasts once, or is the caster's own, stays a line", () => {
-  assert.deepEqual([...RECORD_KINDS], ["ignite", "illusion", "detect", "light", "dispel", "capability", "movement", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform"]);
+  assert.deepEqual([...RECORD_KINDS], ["ignite", "illusion", "detect", "light", "dispel", "capability", "movement", "teleport", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform"]);
   assert.equal(writesRecipientRecord(IGNITE), true);
   assert.equal(writesRecipientRecord({ ...IGNITE, lasts: "instant" }), false);
   assert.equal(writesRecipientRecord({ ...IGNITE, appliesTo: "self" }), false);

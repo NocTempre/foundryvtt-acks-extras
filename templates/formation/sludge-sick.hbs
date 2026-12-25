@@ -1,0 +1,30 @@
+{{!-- The sickness: who fell, who carries it, and each day's save. --}}
+<section class="tab acks-extras-sludge-page {{tab.cssClass}}" data-group="primary" data-tab="sick">
+  <p class="hint">{{localize "ACKS-FORMATION.sludge.sick.hint"}}</p>
+  <ul class="acks-extras-sludge-people">
+    {{#each sick}}
+    <li data-person="{{id}}">
+      <img src="{{img}}" alt="">
+      <span class="acks-extras-sludge-who"><b>{{name}}</b>{{#if note}}<small>{{note}}</small>{{/if}}</span>
+      <span class="acks-extras-sludge-state">
+        {{#if shows}}<span class="acks-tag acks-tag--danger">{{localize "ACKS-FORMATION.sludge.sick.shows"}}</span>
+        {{else if sick}}<span class="acks-tag">{{localize "ACKS-FORMATION.sludge.sick.carries"}}</span>{{/if}}
+        {{#if fell}}<span class="acks-tag">{{localize "ACKS-FORMATION.sludge.sick.fell"}}</span><button type="button" class="acks-extras-frame__mini" data-action="sludgeSave" data-kind="fall" data-tooltip="ACKS-FORMATION.sludge.roll" aria-label="{{localize 'ACKS-FORMATION.sludge.roll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+        {{#if days}}<span class="acks-tag">{{localize "ACKS-FORMATION.sludge.sick.days" n=days}}</span>{{/if}}
+        {{#if shows}}<button type="button" class="acks-extras-frame__mini" data-action="sludgeSave" data-kind="day" data-tooltip="ACKS-FORMATION.sludge.rollDay" aria-label="{{localize 'ACKS-FORMATION.sludge.rollDay'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+      </span>
+      <span class="acks-extras-ctls">
+        {{#if sick}}
+        {{#if ripe}}<button type="button" class="acks-extras-ctl" data-action="sludgeShow" data-tooltip="ACKS-FORMATION.sludge.sick.show" aria-label="{{localize 'ACKS-FORMATION.sludge.sick.show'}}"><i class="fa-solid fa-eye" inert></i></button>{{/if}}
+        <button type="button" class="acks-extras-ctl" data-action="sludgeCure" data-tooltip="ACKS-FORMATION.sludge.sick.cure" aria-label="{{localize 'ACKS-FORMATION.sludge.sick.cure'}}"><i class="fa-solid fa-kit-medical" inert></i></button>
+        {{else}}
+        {{#unless fell}}<button type="button" class="acks-extras-ctl" data-action="sludgeFell" data-tooltip="ACKS-FORMATION.sludge.sick.fall" aria-label="{{localize 'ACKS-FORMATION.sludge.sick.fall'}}"><i class="fa-solid fa-person-falling" inert></i></button>{{/unless}}
+        <button type="button" class="acks-extras-ctl" data-action="sludgeSwallow" data-tooltip="ACKS-FORMATION.sludge.swallow" aria-label="{{localize 'ACKS-FORMATION.sludge.swallow'}}"><i class="fa-solid fa-mug-hot" inert></i></button>
+        {{/if}}
+      </span>
+    </li>
+    {{else}}
+    <li class="is-none">{{localize "ACKS-FORMATION.sludge.nobody"}}</li>
+    {{/each}}
+  </ul>
+</section>

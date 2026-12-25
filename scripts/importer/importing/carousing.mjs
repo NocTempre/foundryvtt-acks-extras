@@ -15,7 +15,7 @@ import { cookbookEntry, data, stampForEntry } from "./state.mjs";
 import { claimImport, createDoc, importedActor, targetFolder } from "./target.mjs";
 
 /** @typedef {{outcome?: string, benefit?: string, faction?: string, turns?: boolean}} CarousingRow the ids a place's row links */
-/** @typedef {{cite?: string, award?: number, carousing?: CarousingRow, fields?: Record<string, unknown>}} Row */
+/** @typedef {{cite?: string, award?: number, carousing?: CarousingRow, organisation?: {joining?: {table?: string}}, fields?: Record<string, unknown>}} Row */
 /** @typedef {{uuid: string}} Linked */
 /** @typedef {{system: Record<string, Record<string, unknown>|unknown[]>, update: (data: object) => Promise<unknown>}} Written */
 
@@ -81,13 +81,28 @@ async function fillDeeds(id) {
 }
 
 /**
- * Fill every menu and list of deeds a book prints.
+ * Link the table a body's outcomes are read off, where its joining names none.
+ * @param {string} id
+ * @param {string} table
+ * @param {(id: string) => Promise<Linked|null>} tableOf
+ */
+async function fillOutcomes(id, table, tableOf) {
+  const body = await heldActor(id);
+  const { tableUuid = "", outcomes = [] } = /** @type {{tableUuid?: string, outcomes?: unknown[]}} */ (body?.system["joining"] ?? {});
+  const found = body && !tableUuid && outcomes.length ? await tableOf(table) : null;
+  if (body && found) await body.update({ system: { joining: { tableUuid: found.uuid } } });
+}
+
+/**
+ * Fill every menu and list of deeds a book prints, and link the tables its bodies are joined by.
  * @param {string} bookId
  * @param {(id: string) => Promise<Linked|null>} tableOf the imported table of a cookbook id
  */
 export async function fillCarousing(bookId, tableOf) {
-  for (const [id, { carousing, fields }] of rowsOfBook(bookId)) {
+  for (const [id, { carousing, organisation, fields }] of rowsOfBook(bookId)) {
+    const table = organisation?.joining?.table;
     const deeds = Boolean(fields?.["deeds.value"]);
+    if (table) await fillOutcomes(id, table, tableOf);
     // Asked first, since `listed` reports the entry of any other book.
     if (!(carousing || deeds) || !listed(SPEC, id)) continue;
     if (carousing) await fillPlace(id, carousing, tableOf);

@@ -1,6 +1,6 @@
 /**
  * The ways into a scene search: the fight-over card's Search the scene and the
- * party sheet's Dungeon tab Search here are one call, `searchHere`. It opens a
+ * party sheet's Turn plan tab's Search here are one call, `searchHere`. It opens a
  * session for a party at the place the party stands in (the place whose area
  * holds the party token, the closest first as a map drop picks it), deals the
  * haul, and opens the screen; a party whose session is already open gets its

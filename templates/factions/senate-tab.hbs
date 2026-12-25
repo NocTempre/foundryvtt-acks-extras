@@ -1,4 +1,4 @@
-{{!-- The Senate tab: what the senate is to its realm, its leading senators, and what is put to them. Its fields carry data-senate, which senate-board.mjs writes. --}}
+{{!-- A senate's three tabs: what is put to it, its leading senators, and what it is to its realm. Its fields carry data-senate, which senate-board.mjs writes. --}}
 {{#*inline "senateAims"}}
 <div class="senate-aims" data-aims="{{key}}">
   <span data-tooltip-text="{{tip}}">{{label}}</span>
@@ -11,55 +11,67 @@
   {{/if}}
 </div>
 {{/inline}}
+<section class="tab faction-tab {{tabs.petitions.cssClass}}" data-group="primary" data-tab="petitions">
 <details class="section" open>
-  <summary>{{localize "ACKS-FACTIONS.senate.base"}}</summary>
-  {{#if senate.blank}}<p class="acks-extras-faction-hint">{{senate.blank}}</p>{{/if}}
-  <div class="syndicate-fields">
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.realmUuid"><span>{{localize "ACKS-FACTIONS.senate.field.realmUuid"}}</span>
-      <select data-senate="realmUuid" {{senate.lock}}>{{#each senate.realmOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
-    </label>
-    <p data-tooltip="ACKS-FACTIONS.senate.tip.ruler"><span>{{localize "ACKS-FACTIONS.senate.field.ruler"}}</span> {{#if senate.ruler}}<a data-action="openDoc" data-uuid="{{senate.ruler.uuid}}">{{senate.ruler.name}}</a>{{else}}—{{/if}}</p>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.state"><span>{{localize "ACKS-FACTIONS.senate.field.state"}}</span>
-      <select data-senate="state" {{senate.lock}}>{{#each senate.stateOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
-    </label>
-    <label data-tooltip-text="{{senate.seatsTip}}"><span>{{localize "ACKS-FACTIONS.senate.field.seats"}}</span>
-      <input type="number" data-senate="seats" min="1" step="1" value="{{senate.base.seats}}" {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.minimumLevel"><span>{{localize "ACKS-FACTIONS.senate.field.minimumLevel"}}</span>
-      <input type="number" data-senate="minimumLevel" min="0" step="1" value="{{senate.base.minimumLevel}}" placeholder="{{senate.level}}" {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.rulerParty"><span>{{localize "ACKS-FACTIONS.senate.field.rulerParty"}}</span>
-      <input type="text" data-senate="party" list="{{@root.partId}}-senate-parties" value="{{senate.base.party}}" {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.troops"><span>{{localize "ACKS-FACTIONS.senate.field.troops"}}</span>
-      <select data-senate="troops" {{senate.lock}}>{{#each senate.troopOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.untainted"><span>{{localize "ACKS-FACTIONS.senate.field.untainted"}}</span>
-      <input type="checkbox" data-senate="untainted" {{checked senate.base.untainted}} {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.modifier"><span>{{localize "ACKS-FACTIONS.senate.field.modifier"}}</span>
-      <input type="number" data-senate="modifier" step="1" value="{{senate.base.modifier}}" {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.loyalDays"><span>{{localize "ACKS-FACTIONS.senate.field.loyalDays"}}</span>
-      <input type="number" data-senate="loyalDays" min="0" step="1" value="{{senate.loyalDays}}" {{senate.lock}}>
-    </label>
-    <label data-tooltip="ACKS-FACTIONS.senate.tip.againDays"><span>{{localize "ACKS-FACTIONS.senate.field.againDays"}}</span>
-      <input type="number" data-senate="againDays" min="0" step="1" value="{{senate.againDays}}" {{senate.lock}}>
-    </label>
+  <summary>{{localize "ACKS-FACTIONS.senate.petitions"}} ({{senate.petitions.length}})</summary>
+  <div class="syndicate-cards">
+  {{#each senate.petitions}}
+  <article class="syndicate-hijink" data-list="petitions" data-row="{{id}}" aria-label="{{name}}">
+    <header>
+      <h4>{{name}}</h4>
+      {{#if outcomeLabel}}<span class="acks-tag">{{outcomeLabel}}</span>{{/if}}
+      {{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="senateRowDelete" data-name="{{name}}" data-tooltip="ACKS-FACTIONS.senate.tip.petitionDelete" aria-label="{{localize 'ACKS-FACTIONS.senate.tip.petitionDelete'}}"><i class="fas fa-trash" inert></i></button>{{/if}}
+    </header>
+    <div class="syndicate-fields">
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.kind"><span>{{localize "ACKS-FACTIONS.senate.field.kind"}}</span>
+        <select data-senate="kind" {{@root.senate.lock}}>{{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.title"><span>{{localize "ACKS-FACTIONS.senate.field.title"}}</span>
+        <input type="text" data-senate="title" value="{{title}}" {{@root.senate.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.byParty"><span>{{localize "ACKS-FACTIONS.senate.field.byParty"}}</span>
+        <input type="checkbox" data-senate="byParty" {{checked byParty}} {{@root.senate.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.minorFor"><span>{{localize "ACKS-FACTIONS.senate.field.minorFor"}}</span>
+        <input type="number" data-senate="minorFor" min="0" step="1" value="{{minorFor}}" {{@root.senate.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.minorAgainst"><span>{{localize "ACKS-FACTIONS.senate.field.minorAgainst"}}</span>
+        <input type="number" data-senate="minorAgainst" min="0" step="1" value="{{minorAgainst}}" {{@root.senate.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.modifier"><span>{{localize "ACKS-FACTIONS.senate.field.modifier"}}</span>
+        <input type="number" data-senate="modifier" step="1" value="{{modifier}}" {{@root.senate.lock}}>
+      </label>
+      <label data-tooltip="ACKS-FACTIONS.senate.tip.outcome"><span>{{localize "ACKS-FACTIONS.senate.field.outcome"}}</span>
+        <select data-senate="outcome" {{@root.senate.lock}}>{{#each outcomeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+      </label>
+    </div>
+    {{#each lists}}{{> senateAims key=key label=label tip=tip held=held left=left editable=@root.editable}}{{/each}}
+    {{#if ballots}}<p class="acks-extras-faction-hint">{{ballots}}</p>{{/if}}
+    {{#if @root.editable}}
+    <div class="faction-control-pick">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="senateVote" data-tooltip="ACKS-FACTIONS.senate.tip.vote"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.senate.vote"}}</button>
+    </div>
+    {{/if}}
+  </article>
+  {{else}}
+  <p class="acks-empty">{{localize "ACKS-FACTIONS.senate.noPetitions"}}</p>
+  {{/each}}
   </div>
-  <datalist id="{{@root.partId}}-senate-parties">{{#each senate.parties}}<option value="{{name}}"></option>{{/each}}</datalist>
-  {{#if senate.benefits}}<ul class="acks-extras-faction-hint">{{#each senate.benefits}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
   {{#if editable}}
   <div class="faction-control-pick">
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateFound" data-tooltip="ACKS-FACTIONS.senate.tip.found"><i class="fas fa-landmark" inert></i> {{localize "ACKS-FACTIONS.senate.found"}}</button>
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateEnd" data-tooltip="ACKS-FACTIONS.senate.tip.end"><i class="fas fa-ban" inert></i> {{localize "ACKS-FACTIONS.senate.end"}}</button>
+    <label>{{localize "ACKS-FACTIONS.senate.put"}}
+      <select data-pick="petition">{{#each senate.kindOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
+    </label>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senatePetitionAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.senate.petitionAdd"}}</button>
   </div>
   {{/if}}
 </details>
-
+</section>
+<section class="tab faction-tab {{tabs.senators.cssClass}}" data-group="primary" data-tab="senators">
 <details class="section" open>
   <summary>{{localize "ACKS-FACTIONS.senate.leading"}} ({{senate.senators.length}})</summary>
   {{#if senate.heldText}}<p class="acks-extras-faction-hint">{{senate.heldText}}{{#if senate.partiesText}} {{localize "ACKS-FACTIONS.senate.byParty"}} {{senate.partiesText}}{{/if}}</p>{{/if}}
+  <div class="syndicate-cards">
   {{#each senate.senators}}
   <details class="syndicate-hijink" data-list="senators" data-row="{{id}}"{{#if open}} open{{/if}}>
     <summary><strong>{{name}}</strong> <span class="acks-tag">{{votesText}}</span> <span class="acks-extras-faction-hint">{{party}}{{#if office}} ({{office}}){{/if}}</span></summary>
@@ -122,6 +134,7 @@
   {{else}}
   <p class="acks-empty">{{localize "ACKS-FACTIONS.senate.noSenators"}}</p>
   {{/each}}
+  </div>
   {{#if editable}}
   <div class="faction-control-pick">
     {{#if senate.mayRoll}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="senateRoll" data-tooltip="ACKS-FACTIONS.senate.tip.roll"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.senate.roll"}}</button>{{/if}}
@@ -132,56 +145,51 @@
   </div>
   {{/if}}
 </details>
-
+</section>
+<section class="tab faction-tab {{tabs.senate.cssClass}}" data-group="primary" data-tab="senate">
 <details class="section" open>
-  <summary>{{localize "ACKS-FACTIONS.senate.petitions"}} ({{senate.petitions.length}})</summary>
-  {{#each senate.petitions}}
-  <article class="syndicate-hijink" data-list="petitions" data-row="{{id}}" aria-label="{{name}}">
-    <header>
-      <h4>{{name}}</h4>
-      {{#if outcomeLabel}}<span class="acks-tag">{{outcomeLabel}}</span>{{/if}}
-      {{#if @root.editable}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="senateRowDelete" data-name="{{name}}" data-tooltip="ACKS-FACTIONS.senate.tip.petitionDelete" aria-label="{{localize 'ACKS-FACTIONS.senate.tip.petitionDelete'}}"><i class="fas fa-trash" inert></i></button>{{/if}}
-    </header>
-    <div class="syndicate-fields">
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.kind"><span>{{localize "ACKS-FACTIONS.senate.field.kind"}}</span>
-        <select data-senate="kind" {{@root.senate.lock}}>{{#each kindOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.title"><span>{{localize "ACKS-FACTIONS.senate.field.title"}}</span>
-        <input type="text" data-senate="title" value="{{title}}" {{@root.senate.lock}}>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.byParty"><span>{{localize "ACKS-FACTIONS.senate.field.byParty"}}</span>
-        <input type="checkbox" data-senate="byParty" {{checked byParty}} {{@root.senate.lock}}>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.minorFor"><span>{{localize "ACKS-FACTIONS.senate.field.minorFor"}}</span>
-        <input type="number" data-senate="minorFor" min="0" step="1" value="{{minorFor}}" {{@root.senate.lock}}>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.minorAgainst"><span>{{localize "ACKS-FACTIONS.senate.field.minorAgainst"}}</span>
-        <input type="number" data-senate="minorAgainst" min="0" step="1" value="{{minorAgainst}}" {{@root.senate.lock}}>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.modifier"><span>{{localize "ACKS-FACTIONS.senate.field.modifier"}}</span>
-        <input type="number" data-senate="modifier" step="1" value="{{modifier}}" {{@root.senate.lock}}>
-      </label>
-      <label data-tooltip="ACKS-FACTIONS.senate.tip.outcome"><span>{{localize "ACKS-FACTIONS.senate.field.outcome"}}</span>
-        <select data-senate="outcome" {{@root.senate.lock}}>{{#each outcomeOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
-      </label>
-    </div>
-    {{#each lists}}{{> senateAims key=key label=label tip=tip held=held left=left editable=@root.editable}}{{/each}}
-    {{#if ballots}}<p class="acks-extras-faction-hint">{{ballots}}</p>{{/if}}
-    {{#if @root.editable}}
-    <div class="faction-control-pick">
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="senateVote" data-tooltip="ACKS-FACTIONS.senate.tip.vote"><i class="fas fa-dice" inert></i> {{localize "ACKS-FACTIONS.senate.vote"}}</button>
-    </div>
-    {{/if}}
-  </article>
-  {{else}}
-  <p class="acks-empty">{{localize "ACKS-FACTIONS.senate.noPetitions"}}</p>
-  {{/each}}
+  <summary>{{localize "ACKS-FACTIONS.senate.base"}}</summary>
+  {{#if senate.blank}}<p class="acks-extras-faction-hint">{{senate.blank}}</p>{{/if}}
+  <div class="syndicate-fields">
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.realmUuid"><span>{{localize "ACKS-FACTIONS.senate.field.realmUuid"}}</span>
+      <select data-senate="realmUuid" {{senate.lock}}>{{#each senate.realmOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+    <p data-tooltip="ACKS-FACTIONS.senate.tip.ruler"><span>{{localize "ACKS-FACTIONS.senate.field.ruler"}}</span> {{#if senate.ruler}}<a data-action="openDoc" data-uuid="{{senate.ruler.uuid}}">{{senate.ruler.name}}</a>{{else}}—{{/if}}</p>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.state"><span>{{localize "ACKS-FACTIONS.senate.field.state"}}</span>
+      <select data-senate="state" {{senate.lock}}>{{#each senate.stateOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+    <label data-tooltip-text="{{senate.seatsTip}}"><span>{{localize "ACKS-FACTIONS.senate.field.seats"}}</span>
+      <input type="number" data-senate="seats" min="1" step="1" value="{{senate.base.seats}}" {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.minimumLevel"><span>{{localize "ACKS-FACTIONS.senate.field.minimumLevel"}}</span>
+      <input type="number" data-senate="minimumLevel" min="0" step="1" value="{{senate.base.minimumLevel}}" placeholder="{{senate.level}}" {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.rulerParty"><span>{{localize "ACKS-FACTIONS.senate.field.rulerParty"}}</span>
+      <input type="text" data-senate="party" list="{{@root.partId}}-senate-parties" value="{{senate.base.party}}" {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.troops"><span>{{localize "ACKS-FACTIONS.senate.field.troops"}}</span>
+      <select data-senate="troops" {{senate.lock}}>{{#each senate.troopOptions}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.untainted"><span>{{localize "ACKS-FACTIONS.senate.field.untainted"}}</span>
+      <input type="checkbox" data-senate="untainted" {{checked senate.base.untainted}} {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.modifier"><span>{{localize "ACKS-FACTIONS.senate.field.modifier"}}</span>
+      <input type="number" data-senate="modifier" step="1" value="{{senate.base.modifier}}" {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.loyalDays"><span>{{localize "ACKS-FACTIONS.senate.field.loyalDays"}}</span>
+      <input type="number" data-senate="loyalDays" min="0" step="1" value="{{senate.loyalDays}}" {{senate.lock}}>
+    </label>
+    <label data-tooltip="ACKS-FACTIONS.senate.tip.againDays"><span>{{localize "ACKS-FACTIONS.senate.field.againDays"}}</span>
+      <input type="number" data-senate="againDays" min="0" step="1" value="{{senate.againDays}}" {{senate.lock}}>
+    </label>
+  </div>
+  <datalist id="{{@root.partId}}-senate-parties">{{#each senate.parties}}<option value="{{name}}"></option>{{/each}}</datalist>
+  {{#if senate.benefits}}<ul class="acks-extras-faction-hint">{{#each senate.benefits}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
   {{#if editable}}
   <div class="faction-control-pick">
-    <label>{{localize "ACKS-FACTIONS.senate.put"}}
-      <select data-pick="petition">{{#each senate.kindOptions}}<option value="{{value}}">{{label}}</option>{{/each}}</select>
-    </label>
-    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senatePetitionAdd"><i class="fas fa-plus" inert></i> {{localize "ACKS-FACTIONS.senate.petitionAdd"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateFound" data-tooltip="ACKS-FACTIONS.senate.tip.found"><i class="fas fa-landmark" inert></i> {{localize "ACKS-FACTIONS.senate.found"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="senateEnd" data-tooltip="ACKS-FACTIONS.senate.tip.end"><i class="fas fa-ban" inert></i> {{localize "ACKS-FACTIONS.senate.end"}}</button>
   </div>
   {{/if}}
 </details>
+</section>

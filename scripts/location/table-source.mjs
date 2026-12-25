@@ -487,11 +487,12 @@ export function installSourceHooks() {
 const told = new Set();
 const queued = [];
 
-/** Posts the queued notices, GM seats only, formatted now: at `init` the translations are not loaded yet. */
+/** Posts the queued tables as one notice, GM seats only, formatted now: at `init` the translations are not loaded yet. */
 function flushNotices() {
   const waiting = queued.splice(0);
   if (!game.user?.isGM) return;
-  for (const { table, columns } of waiting) notifyFault("warn", game.i18n.format("ACKS-LOCATION.tables.columnUnread", { table, columns }));
+  if (!waiting.length) return;
+  notifyFault("warn", game.i18n.format("ACKS-LOCATION.tables.columnUnread", { tables: waiting.map(({ table, columns }) => `${table} (${columns})`).join("; ") }));
 }
 
 /**

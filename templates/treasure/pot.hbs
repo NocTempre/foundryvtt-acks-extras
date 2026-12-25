@@ -253,7 +253,7 @@
                 <select class="acks-input" id="{{@root.partId}}-party-pick" data-pot-party>
                   {{#if party.choice.unset}}<option value="" selected>{{localize "ACKS-TREASURE.party.choose"}}</option>{{/if}}
                   {{#each party.choice.options}}
-                    <option value="{{id}}"{{#if selected}} selected{{/if}}>{{name}}</option>
+                    <option value="{{id}}" data-uuid="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>
                   {{/each}}
                 </select>
               </div>

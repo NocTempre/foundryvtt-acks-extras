@@ -38,7 +38,7 @@ import {
 /** The picture a faction is made with when its maker names none: core's own hanging sign. */
 const FACTION_IMG = "icons/svg/hanging-sign.svg";
 
-const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, "templates/generic/tab-navigation.hbs"];
+const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/dealings-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, "templates/generic/tab-navigation.hbs"];
 
 Hooks.once("init", () => {
   // The one place the data model and the sheet register; this feature owns the

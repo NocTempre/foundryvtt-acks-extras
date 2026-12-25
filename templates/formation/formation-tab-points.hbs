@@ -1,0 +1,129 @@
+{{!-- The Points page of a journey. The Judge's half is the stock of the hex the party stands in: point names are the map's secrets, so its view is null for a player. Its two selects are read by a search hour. A player's half is the points this party found in the hex it believes it is in; its presses are relayed to the Judge's client, so they are disabled with the reason beneath while no Judge is connected. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.points.active}} active{{/if}}" data-group="primary" data-tab="points" data-section="points">
+  {{#if formation}}
+  {{#if isGM}}
+    {{#with travel.hexStock as |hs|}}
+    <div class="acks-extras-hex-stock">
+      {{#if hs.noScene}}
+      <p class="hint">{{localize "ACKS-FORMATION.hexStock.noScene"}}</p>
+      {{else}}
+      {{#if hs.astray}}<p class="hint acks-extras-hex-stock-note">{{localize "ACKS-FORMATION.hexStock.astray"}}</p>{{/if}}
+      <p class="acks-extras-hex-stock-summary">
+        <strong>{{hs.label}}</strong>
+        {{#if hs.stocked}}
+        <span data-tooltip-text="{{hs.countTip}}">{{#if hs.summary.upTo}}{{localize "ACKS-FORMATION.hexStock.upTo" count=hs.summary.count}}{{else}}{{hs.summary.count}}{{/if}}</span>
+        {{#if hs.summary.row}}<span class="hint">{{localize "ACKS-FORMATION.hexStock.row" row=hs.summary.row}}</span>{{/if}}
+        {{#if hs.summary.dice}}<span class="hint">{{localize "ACKS-FORMATION.hexStock.dice" dice=hs.summary.dice}}</span>{{/if}}
+        {{#if hs.stockedLine}}<span class="hint">{{hs.stockedLine}}</span>{{/if}}
+        {{else}}
+        <span class="hint">{{localize "ACKS-FORMATION.hexStock.notStocked"}}</span>
+        {{/if}}
+      </p>
+      {{#if hs.points.length}}
+      <ul class="acks-extras-hex-stock-points">
+        {{#each hs.points}}
+        <li class="acks-extras-hex-stock-point">
+          <span class="acks-extras-hex-stock-kind">{{kindLabel}}</span>
+          <span class="acks-extras-hex-stock-name">{{name}}</span>
+          {{#if found}}
+          <i class="fa-solid fa-check acks-extras-hex-stock-tick" role="img"
+             aria-label="{{localize 'ACKS-FORMATION.hexStock.found'}}"
+             data-tooltip="{{localize 'ACKS-FORMATION.hexStock.found'}}"></i>
+          {{else}}
+          <button type="button" data-action="hexFound" data-point-id="{{id}}">
+            <i class="fa-solid fa-eye"></i> {{localize "ACKS-FORMATION.hexStock.found"}}
+          </button>
+          {{/if}}
+          {{#if placeUuid}}
+          <button type="button" class="acks-extras-ctl" data-action="openPlace" data-uuid="{{placeUuid}}"
+                  aria-label="{{localize 'ACKS-FORMATION.hexStock.alreadyPlaced'}}"
+                  data-tooltip="{{localize 'ACKS-FORMATION.hexStock.alreadyPlaced'}}">
+            <i class="fa-solid fa-house"></i>
+          </button>
+          {{else}}
+          <button type="button" data-action="hexPlace" data-point-id="{{id}}">
+            <i class="fa-solid fa-location-dot"></i> {{localize "ACKS-FORMATION.hexStock.makePlace"}}
+          </button>
+          {{/if}}
+          <button type="button" class="acks-extras-harm-btn" data-action="hexRemovePoint" data-point-id="{{id}}">
+            <i class="fa-solid fa-trash"></i> {{localize "ACKS-FORMATION.hexStock.remove"}}
+          </button>
+        </li>
+        {{/each}}
+      </ul>
+      {{/if}}
+      <div class="acks-extras-hex-stock-actions">
+        {{#if hs.stocked}}
+        <button type="button" data-action="hexAddPoint">
+          <i class="fa-solid fa-plus"></i> {{localize "ACKS-FORMATION.hexStock.addPoint"}}
+        </button>
+        {{/if}}
+        <button type="button" data-action="hexStock">
+          <i class="fa-solid fa-dice"></i> {{#if hs.stocked}}{{localize "ACKS-FORMATION.hexStock.restock"}}{{else}}{{localize "ACKS-FORMATION.hexStock.stock"}}{{/if}}
+        </button>
+        {{#if hs.stocked}}{{#if hs.canSurvey}}
+        <button type="button" class="acks-btn--roll" data-action="hexSurvey" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}">
+          <i class="fa-solid fa-mountain-sun"></i> {{localize "ACKS-FORMATION.hexStock.surveyHex"}}
+        </button>
+        {{/if}}{{/if}}
+        {{#if hs.stocked}}
+        <button type="button" data-action="hexClear" class="danger">
+          <i class="fa-solid fa-eraser"></i> {{localize "ACKS-FORMATION.hexStock.clear"}}
+        </button>
+        {{/if}}
+      </div>
+      {{/if}}
+    </div>
+    {{/with}}
+    <div class="acks-extras-formation-travel-pickers">
+      <label class="acks-extras-formation-camp-present"
+             data-tooltip="{{localize 'ACKS-FORMATION.searchRun.presentHint'}}">
+        {{localize "ACKS-FORMATION.searchRun.present"}}
+        <select name="travel.camp.present">
+          {{#each travel.camp.presentOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+      <label class="acks-extras-formation-camp-target">
+        {{localize "ACKS-FORMATION.searchRun.lookingFor"}}
+        <select name="travel.camp.target">
+          {{#each travel.camp.targetOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+        </select>
+      </label>
+    </div>
+  {{else}}
+  {{#with travel.found as |fp|}}
+    <div class="acks-extras-hex-stock">
+      {{#if fp.points.length}}
+      <ul class="acks-extras-hex-stock-points">
+        {{#each fp.points}}
+        <li class="acks-extras-hex-stock-point">
+          <span class="acks-extras-hex-stock-name">{{name}} <span class="hint">{{meta}}</span></span>
+          {{#if openUuid}}
+          <button type="button" data-action="openPlace" data-uuid="{{openUuid}}">
+            <i class="fa-solid fa-house" inert></i> {{localize "ACKS-FORMATION.hexStock.player.open"}}
+          </button>
+          {{/if}}
+        </li>
+        {{/each}}
+      </ul>
+      {{else}}
+      <p class="hint">{{localize "ACKS-FORMATION.hexStock.player.none"}}</p>
+      {{/if}}
+      {{#if @root.seat.ownsMember}}
+      <div class="acks-extras-hex-stock-actions">
+        <button type="button" class="acks-btn--roll" data-action="searchHour" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{#unless fp.gmConnected}}disabled{{/unless}}>
+          <i class="fa-solid fa-magnifying-glass" inert></i> {{localize "ACKS-FORMATION.hexStock.player.search"}}
+        </button>
+        {{#if fp.canSurvey}}
+        <button type="button" class="acks-btn--roll" data-action="hexSurvey" data-tooltip="{{localize 'ACKS-LIB.throwDialog.boardTip'}}" {{#unless fp.gmConnected}}disabled{{/unless}}>
+          <i class="fa-solid fa-mountain-sun" inert></i> {{localize "ACKS-FORMATION.hexStock.player.survey"}}
+        </button>
+        {{/if}}
+      </div>
+      {{#unless fp.gmConnected}}<p class="hint">{{localize "ACKS-FORMATION.request.noGM"}}</p>{{/unless}}
+      {{/if}}
+    </div>
+  {{/with}}
+  {{/if}}
+  {{/if}}
+</section>

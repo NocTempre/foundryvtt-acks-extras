@@ -10,8 +10,8 @@
 export const MATERIALS = Object.freeze(/** @type {const} */ (["crudeWood", "standardWood", "superiorWood", "piledEarth", "rammedEarth", "concrete", "stone", "crudeEarth", "durableEarth", "roughRock", "smoothRock"]));
 /** The materials that fall apart where nobody keeps them up. */
 const CRUDE = Object.freeze(["crudeWood", "piledEarth", "crudeEarth"]);
-/** What is built: the first three stand on a construction site, the rest beside it. */
-export const SITE_KINDS = Object.freeze(/** @type {const} */ (["structure", "wall", "earthwork", "vessel", "vehicle", "engine", "largeTower", "hugeTower"]));
+/** What is built: the first three stand on a construction site, the rest beside it; the last is the improving of a domain's land. */
+export const SITE_KINDS = Object.freeze(/** @type {const} */ (["structure", "wall", "earthwork", "vessel", "vehicle", "engine", "largeTower", "hugeTower", "land"]));
 /** The war machines a project may build, by the ids a vehicle's engine is known by. */
 export const ENGINE_TYPES = Object.freeze(/** @type {const} */ (["lightBallista", "repeatingBallista", "mediumBallista", "heavyBallista", "harpoonBallista", "lightCatapult", "mediumCatapult", "heavyCatapult", "fireSiphon", "lightTrebuchet", "mediumTrebuchet", "heavyTrebuchet"]));
 const ON_SITE = Object.freeze(["structure", "wall", "earthwork"]);

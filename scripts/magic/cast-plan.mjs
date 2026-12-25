@@ -101,7 +101,7 @@ export function castVerdicts({ capacity, offList = false, bookOnly = false, targ
   for (const found of procedure ?? []) out.push({ key: found.key, severity, notice: found.notice ?? "", ...(found.warn ? { warn: found.warn } : {}), ...(found.tip ? { tip: found.tip } : {}) });
   const asked = Number(summon?.count);
   const ceiling = Number(summon?.ceiling);
-  if (summon?.count != null && summon?.ceiling != null && Number.isFinite(asked) && Number.isFinite(ceiling) && ceiling > 0 && asked > ceiling) out.push({ key: VERDICT.summonCount, severity, max: ceiling, over: asked - ceiling });
+  if (summon?.count != null && summon?.ceiling != null && Number.isFinite(asked) && Number.isFinite(ceiling) && ceiling >= 0 && asked > ceiling) out.push({ key: VERDICT.summonCount, severity, max: ceiling, over: asked - ceiling });
   if (summon?.refused) out.push({ key: VERDICT.summonRefused, severity: "block", reason: summon.refused.reason, notice: summon.refused.notice });
   if (needsBearer(rows) && bearers !== 1) out.push({ key: VERDICT.oneBearer, severity });
   const stopped = forbiddenBy(conditionSet(statuses), act);

@@ -10,9 +10,13 @@
  * player makes lifts the disguised name and keeps the rest, or, a full one,
  * shows every field true. Every name is the test's own and swept at its end.
  */
-import { test, expect, live, label, openSheet, shut, tab, stored, playerIds, person, tagOf, rig, card, blocked, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, shut, tab, stored, playerIds, person, tagOf, rig, card, blocked, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
 
 const REPLACES = { annotation: { type: "replaces", description: "markets-undetected" } };
 const FLAGS = "flags.acks-extras";
@@ -34,11 +38,11 @@ const appearanceTab = (win) => win.locator('[data-action="tab"][data-tab="appear
 async function holderOf(judge, ledger) {
   const ids = await playerIds(judge);
   const name = `Holder ${tagOf()}`;
-  const made = await person(ledger, name, { owners: { [ids.player]: OWNER } });
-  return { ...made, name, id: made.uuid.split(".").pop() };
+  const made = /** @type {{uuid: string}} */ (await person(ledger, name, { owners: { [ids.player]: OWNER } }));
+  return { ...made, name, id: made.uuid.split(".").pop() ?? "" };
 }
 
-/** A weapon of the holder's, with an invented price and description. */
+/** @type {(ledger: {create: (type: string, data: object, options: object) => Promise<Doc>}, holder: {uuid: string}, name: string) => Promise<Doc>} A weapon of the holder's, with an invented price and description. */
 const bladeOf = (ledger, holder, name) => ledger.create("Item", {
   name, type: "weapon", system: { melee: true, missile: false, cost: TRUE_COST, description: `<p>${name}</p>` },
 }, { parent: holder.uuid });
@@ -56,6 +60,9 @@ async function arm(sheet) {
  * (an absent mark reads as detected, so one click writes it false). `disguise`
  * is `{ name, cost }`: Can be disguised on the Details tab and both typed
  * fields on the Appearance tab. Each press is read back from the stored item.
+ * @param {Page} judge
+ * @param {Doc} item
+ * @param {{aura?: boolean, hidden?: boolean, disguise?: {name: string, cost: number} | null}} [marks]
  */
 async function declare(judge, item, { aura = false, hidden = false, disguise = null } = {}) {
   const sheet = await openSheet(judge, item.uuid);
@@ -88,7 +95,7 @@ async function declare(judge, item, { aura = false, hidden = false, disguise = n
   await shut(sheet);
 }
 
-/** A holder's weapon with one effect of its own, magic, auraed and hidden from the players. */
+/** @type {(judge: Page, ledger: {create: (type: string, data: object, options: object) => Promise<Doc>}) => Promise<{holder: {uuid: string}, item: Doc, effect: Doc}>} A holder's weapon with one effect of its own, magic, auraed and hidden from the players. */
 async function hiddenBlade(judge, ledger) {
   const tag = tagOf();
   const holder = await holderOf(judge, ledger);
@@ -180,10 +187,10 @@ test("the Equipment tab's place badge counts the known magic at a place and not 
   const asPlayer = await openSheet(player, holder.uuid);
   await tab(asJudge, "equipment");
   await tab(asPlayer, "equipment");
-  const place = (win) => win.locator('[data-drop="slot:neck"]');
+  const place = (/** @type {Locator} */ win) => win.locator('[data-drop="slot:neck"]');
   // The badge hover opens with the place's magic count; the rest of it is the place's capacity.
-  const count = (win, n) => place(win).locator(`[data-tooltip-text^="${label("ACKS-CHARACTER.equipment.slotUse", { magic: n }).split("{cap}", 1)[0]}"]`);
-  const wear = async (piece) => {
+  const count = (/** @type {Locator} */ win, /** @type {number} */ n) => place(win).locator(`[data-tooltip-text^="${label("ACKS-CHARACTER.equipment.slotUse", { magic: n }).split("{cap}", 1)[0]}"]`);
+  const wear = async (/** @type {Doc} */ piece) => {
     await asJudge.locator(`[data-item-id="${piece.id}"]`).dragTo(place(asJudge));
     await expect(place(asJudge).locator(`[data-item-id="${piece.id}"]`)).toBeVisible();
     await expect(place(asPlayer).locator(`[data-item-id="${piece.id}"]`)).toBeVisible();
@@ -217,10 +224,11 @@ test("an identification from the player's seat lifts a disguised name and keeps 
 
   const sheet = await openSheet(player, item.uuid);
   await tab(sheet, "details");
-  const attempt = async (methods) => {
+  const attempt = async (/** @type {string[]} */ methods) => {
     await expect(heading(sheet, `${MARKETS}identify.header`)).toBeVisible();
-    await sheet.locator(`select:has(option[value="${holder.id}"])`).selectOption(holder.id);
+    await pickFrom(sheet.locator(`select:has(option[value="${holder.id}"])`), holder.id);
     const picker = sheet.locator('select:has(option[value="trialUse"])');
+    /** @type {string | null} */
     let chosen = null;
     for (const key of methods) if (!chosen && await picker.locator(`option[value="${key}"]`).count()) chosen = key;
     if (!chosen) return null;

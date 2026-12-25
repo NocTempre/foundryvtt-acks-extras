@@ -34098,6 +34098,356 @@
         }
       }
     },
+    "def.power.occultism": {
+      "id": "def.power.occultism",
+      "kind": "kind.power",
+      "name": "Occultism",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower",
+        "provides": [
+          "kw:knowledge"
+        ]
+      },
+      "icon": "icons/magic/symbols/circle-ouroboros.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 70,
+            "x1": 112.085,
+            "y0": 271,
+            "y1": 280
+          },
+          "text": "Occultism:"
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 65,
+                "x1": 324,
+                "y0": 273,
+                "y1": 329
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.powerOfSacrifice": {
+      "id": "def.power.powerOfSacrifice",
+      "kind": "kind.power",
+      "name": "Power of Sacrifice",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/unholy/projectiles-blood-salvo-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 326.5,
+            "x1": 436.4625,
+            "y0": 621,
+            "y1": 630
+          },
+          "text": "Power of Sacrifice ("
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 623,
+                "y1": 689
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  9
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.conjureHellion": {
+      "id": "def.power.conjureHellion",
+      "kind": "kind.power",
+      "name": "Conjure Hellion",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/unholy/strike-beam-blood-red-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 326.5,
+            "x1": 426.5053,
+            "y0": 451,
+            "y1": 460
+          },
+          "text": "Conjure Hellion ("
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 453,
+                "y1": 469
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.darkPathDemonology": {
+      "id": "def.power.darkPathDemonology",
+      "kind": "kind.power",
+      "name": "Dark Path: Demonology",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/unholy/demon-fire-horned-clawed.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 70,
+            "x1": 111.98960000000001,
+            "y0": 181,
+            "y1": 190
+          },
+          "text": "Dark Path:"
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 65,
+                "x1": 324,
+                "y0": 183,
+                "y1": 259
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  6,
+                  8,
+                  10,
+                  15,
+                  21,
+                  22,
+                  23,
+                  24
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.darkPathNecromancy": {
+      "id": "def.power.darkPathNecromancy",
+      "kind": "kind.power",
+      "name": "Dark Path: Necromancy",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/undead-skeleton-lich-armor.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 70,
+            "x1": 111.98960000000001,
+            "y0": 181,
+            "y1": 190
+          },
+          "text": "Dark Path:"
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 65,
+                "x1": 324,
+                "y0": 183,
+                "y1": 259
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  6,
+                  8,
+                  10,
+                  15,
+                  21,
+                  22,
+                  23,
+                  24
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.darkPathTransmogrification": {
+      "id": "def.power.darkPathTransmogrification",
+      "kind": "kind.power",
+      "name": "Dark Path: Transmogrification",
+      "book": "rr",
+      "cite": "RR p.73",
+      "pages": [
+        75
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/silhouette-grow-shrink-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 75,
+          "box": {
+            "x0": 70,
+            "x1": 111.98960000000001,
+            "y0": 181,
+            "y1": 190
+          },
+          "text": "Dark Path:"
+        },
+        "description": {
+          "op": "text",
+          "page": 75,
+          "paras": [
+            {
+              "box": {
+                "x0": 65,
+                "x1": 324,
+                "y0": 183,
+                "y1": 259
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  6,
+                  8,
+                  10,
+                  15,
+                  21,
+                  22,
+                  23,
+                  24
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.drawback.disfigured": {
       "id": "def.drawback.disfigured",
       "kind": "kind.power",
@@ -34473,6 +34823,116 @@
               "from": {
                 "as": "perRank",
                 "pattern": "and\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*initiative"
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.speakWithDead": {
+      "id": "def.power.speakWithDead",
+      "kind": "kind.power",
+      "name": "Speak with Dead",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-humanoid-white-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 43,
+            "x1": 152.93970000000002,
+            "y0": 291,
+            "y1": 300
+          },
+          "text": "Speak with Dead ("
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 45,
+                "x1": 294,
+                "y0": 293,
+                "y1": 309
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.skinchange": {
+      "id": "def.power.skinchange",
+      "kind": "kind.power",
+      "name": "Skinchange",
+      "book": "rr",
+      "cite": "RR p.74",
+      "pages": [
+        76
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/mammals/wolf-howl-moon-black.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 76,
+          "box": {
+            "x0": 299.5,
+            "x1": 381.8606,
+            "y0": 121,
+            "y1": 130
+          },
+          "text": "Skinchange ("
+        },
+        "description": {
+          "op": "text",
+          "page": 76,
+          "paras": [
+            {
+              "box": {
+                "x0": 295,
+                "x1": 612,
+                "y0": 123,
+                "y1": 139
+              },
+              "fixes": {
+                "joinSpace": [
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0,
+                  1,
+                  2
+                ]
               }
             }
           ]
@@ -34900,466 +35360,6 @@
               "target": {
                 "as": "perLevel",
                 "pattern": "On\\s*a\\s*(\\d+)"
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.occultism": {
-      "id": "def.power.occultism",
-      "kind": "kind.power",
-      "name": "Occultism",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower",
-        "provides": [
-          "kw:knowledge"
-        ]
-      },
-      "icon": "icons/magic/symbols/circle-ouroboros.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 70,
-            "x1": 112.085,
-            "y0": 271,
-            "y1": 280
-          },
-          "text": "Occultism:"
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 65,
-                "x1": 324,
-                "y0": 273,
-                "y1": 329
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "drop": [
-                  0
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.powerOfSacrifice": {
-      "id": "def.power.powerOfSacrifice",
-      "kind": "kind.power",
-      "name": "Power of Sacrifice",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/magic/unholy/projectiles-blood-salvo-red.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 326.5,
-            "x1": 436.4625,
-            "y0": 621,
-            "y1": 630
-          },
-          "text": "Power of Sacrifice ("
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 325,
-                "x1": 612,
-                "y0": 623,
-                "y1": 689
-              },
-              "fixes": {
-                "joinSpace": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7,
-                  9
-                ],
-                "drop": [
-                  0,
-                  1,
-                  2
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.conjureHellion": {
-      "id": "def.power.conjureHellion",
-      "kind": "kind.power",
-      "name": "Conjure Hellion",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/magic/unholy/strike-beam-blood-red-purple.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 326.5,
-            "x1": 426.5053,
-            "y0": 451,
-            "y1": 460
-          },
-          "text": "Conjure Hellion ("
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 325,
-                "x1": 612,
-                "y0": 453,
-                "y1": 469
-              },
-              "fixes": {
-                "joinSpace": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "drop": [
-                  0,
-                  1,
-                  2
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.speakWithDead": {
-      "id": "def.power.speakWithDead",
-      "kind": "kind.power",
-      "name": "Speak with Dead",
-      "book": "rr",
-      "cite": "RR p.74",
-      "pages": [
-        76
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/magic/death/skull-humanoid-white-red.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 76,
-          "box": {
-            "x0": 43,
-            "x1": 152.93970000000002,
-            "y0": 291,
-            "y1": 300
-          },
-          "text": "Speak with Dead ("
-        },
-        "description": {
-          "op": "text",
-          "page": 76,
-          "paras": [
-            {
-              "box": {
-                "x0": 45,
-                "x1": 294,
-                "y0": 293,
-                "y1": 309
-              },
-              "fixes": {
-                "joinSpace": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "drop": [
-                  0,
-                  1,
-                  2
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.skinchange": {
-      "id": "def.power.skinchange",
-      "kind": "kind.power",
-      "name": "Skinchange",
-      "book": "rr",
-      "cite": "RR p.74",
-      "pages": [
-        76
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/creatures/mammals/wolf-howl-moon-black.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 76,
-          "box": {
-            "x0": 299.5,
-            "x1": 381.8606,
-            "y0": 121,
-            "y1": 130
-          },
-          "text": "Skinchange ("
-        },
-        "description": {
-          "op": "text",
-          "page": 76,
-          "paras": [
-            {
-              "box": {
-                "x0": 295,
-                "x1": 612,
-                "y0": 123,
-                "y1": 139
-              },
-              "fixes": {
-                "joinSpace": [
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ],
-                "drop": [
-                  0,
-                  1,
-                  2
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.darkPathDemonology": {
-      "id": "def.power.darkPathDemonology",
-      "kind": "kind.power",
-      "name": "Dark Path: Demonology",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/creatures/unholy/demon-fire-horned-clawed.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 70,
-            "x1": 111.98960000000001,
-            "y0": 181,
-            "y1": 190
-          },
-          "text": "Dark Path:"
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 65,
-                "x1": 324,
-                "y0": 183,
-                "y1": 259
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  4,
-                  6,
-                  8,
-                  10,
-                  15,
-                  21,
-                  22,
-                  23,
-                  24
-                ],
-                "drop": [
-                  0
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.darkPathNecromancy": {
-      "id": "def.power.darkPathNecromancy",
-      "kind": "kind.power",
-      "name": "Dark Path: Necromancy",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/magic/death/undead-skeleton-lich-armor.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 70,
-            "x1": 111.98960000000001,
-            "y0": 181,
-            "y1": 190
-          },
-          "text": "Dark Path:"
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 65,
-                "x1": 324,
-                "y0": 183,
-                "y1": 259
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  4,
-                  6,
-                  8,
-                  10,
-                  15,
-                  21,
-                  22,
-                  23,
-                  24
-                ],
-                "drop": [
-                  0
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    "def.power.darkPathTransmogrification": {
-      "id": "def.power.darkPathTransmogrification",
-      "kind": "kind.power",
-      "name": "Dark Path: Transmogrification",
-      "book": "rr",
-      "cite": "RR p.73",
-      "pages": [
-        75
-      ],
-      "meta": {
-        "category": "classPower"
-      },
-      "icon": "icons/magic/control/silhouette-grow-shrink-blue.webp",
-      "fields": {
-        "name": {
-          "op": "expect",
-          "page": 75,
-          "box": {
-            "x0": 70,
-            "x1": 111.98960000000001,
-            "y0": 181,
-            "y1": 190
-          },
-          "text": "Dark Path:"
-        },
-        "description": {
-          "op": "text",
-          "page": 75,
-          "paras": [
-            {
-              "box": {
-                "x0": 65,
-                "x1": 324,
-                "y0": 183,
-                "y1": 259
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  4,
-                  6,
-                  8,
-                  10,
-                  15,
-                  21,
-                  22,
-                  23,
-                  24
-                ],
-                "drop": [
-                  0
-                ]
               }
             }
           ]

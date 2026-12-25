@@ -36,6 +36,5 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   homeland's included (`classes/languages.mjs`, `settleHomelandLanguage`). The
   hire would take its class's and race's tongues and, for a human, the people it
   rolled (`lib/vitals.mjs`, `homelandOf`).
-- **Hired mercenaries as army units** (RR ch. 10-11). A mercenary hire stays
-  a group on the payroll; the Battles tab of a place rates its units by people
-  and troop type, typed there, and reads no payroll and no domain's garrison.
+- **An army's divisions and officers** (RR 435-437). Companies enter a battle as
+  units; who commands each zone, and what an officer adds, is typed there.

@@ -1,0 +1,47 @@
+{{!-- Meeting those who just woke (scripts/location/apps/unrest-meet.mjs): how they woke, what speaks for the party, and the throw. --}}
+<div class="acks-extras-unrest-page active">
+  {{> "modules/acks-extras/templates/location/unrest-art.hbs" img=art icon="fa-comments" art="meeting"}}
+  <div class="acks-extras-unrest-main">
+    <div class="acks-extras-unrest-picks">
+      <button type="button" class="acks-extras-unrest-choice" data-action="canThink" data-thinks="1" aria-pressed="{{#if thinks}}true{{else}}false{{/if}}"><span>{{localize "ACKS-LOCATION.unrest.oneThinks"}}</span><strong>{{localize "ACKS-LOCATION.unrest.rollWoke"}}</strong></button>
+      <button type="button" class="acks-extras-unrest-choice" data-action="canThink" data-thinks="0" aria-pressed="{{#if thinks}}false{{else}}true{{/if}}"><span>{{localize "ACKS-LOCATION.unrest.noneThinks"}}</span><strong>{{localize "ACKS-LOCATION.unrest.passBy"}}</strong></button>
+    </div>
+    {{#if thinks}}
+    <div class="acks-extras-unrest-picks">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" table}}
+      {{#if wakings.length}}
+      <table class="acks-table acks-table--compact">
+        <thead><tr><th scope="col">{{localize "ACKS-LOCATION.unrest.howTheyWoke"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.unrest.reaction"}}</th><th scope="col">{{localize "ACKS-LOCATION.unrest.attacks"}}</th></tr></thead>
+        <tbody>
+          {{#each wakings}}
+          <tr><td>{{name}}</td>
+            <td class="acks-nums"><input type="number" step="1" name="result.{{at}}.shift" value="{{shift}}" aria-label="{{localize 'ACKS-LOCATION.unrest.reactionOf' name=name}}"></td>
+            <td><input type="checkbox" name="result.{{at}}.fights"{{#if fights}} checked{{/if}} aria-label="{{localize 'ACKS-LOCATION.unrest.attacksOf' name=name}}"></td></tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{/if}}
+    </div>
+    {{else}}
+    <div class="acks-extras-unrest-fields"><label><span>{{localize "ACKS-LOCATION.unrest.passAt"}}</span><input type="number" step="1" name="passAt" value="{{passAt}}"></label></div>
+    {{/if}}
+    <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.forParty"}}</h3><span class="acks-tag">{{worth}}</span></header>
+    <div class="acks-extras-unrest-picks">
+      {{#each reasons}}
+      <div class="acks-extras-unrest-reason">
+        <button type="button" class="acks-extras-unrest-choice" data-action="pickReason" data-id="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{#if off}} disabled{{/if}}><span>{{name}}</span><strong class="acks-nums">{{worth}}</strong></button>
+        <button type="button" class="acks-extras-ctl" data-action="editReason" data-id="{{id}}" data-tooltip="ACKS-LOCATION.unrest.editReason" aria-label="{{localize 'ACKS-LOCATION.unrest.editReason'}}"><i class="fa-solid fa-pen" inert></i></button>
+      </div>
+      {{/each}}
+    </div>
+    <div class="acks-extras-unrest-line">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addReason"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addReason"}}</button>
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.other"}}</span><input type="number" step="1" name="other" value="{{other}}"></label>
+    </div>
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cite}}</p>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="onlyReaction"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.onlyReaction"}}</button>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="rollMeeting" data-tooltip="ACKS-LOCATION.unrest.meetTip"><i class="fa-solid fa-dice" inert></i> {{#if thinks}}{{localize "ACKS-LOCATION.unrest.rollWoke"}}{{else}}{{localize "ACKS-LOCATION.unrest.rollPass"}}{{/if}}</button>
+  </footer>
+</div>

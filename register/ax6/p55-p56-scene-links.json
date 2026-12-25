@@ -1,0 +1,17 @@
+[
+  {
+    "id": "ax6.link1",
+    "kind": "kind.sceneLink",
+    "book": "ax6",
+    "name": "Link 1",
+    "pages": [55, 56],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax6.regionMap", "box": { "x0": 541.9, "x1": 551.9, "y0": 460.4, "y1": 470.4 }, "place": "ax6.area", "note": "The hex whose star the inset on p. 8 shows, around its centre." },
+        { "scene": "ax6.plan", "box": { "x0": 119.35, "x1": 141.63, "y0": 667.1, "y1": 678.25 }, "place": "ax6.areaA1", "note": "The two cells at the foot of the front steps, on the plan's lattice." }
+      ],
+      "note": "The region and the plan, both ways. The region's end asks first, as every end on a region map does."
+    }
+  }
+]

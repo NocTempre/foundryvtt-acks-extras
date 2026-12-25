@@ -1,0 +1,14 @@
+{{!-- What the party found, and its way to a share: a page of the scene screen. --}}
+<section class="tab acks-extras-page acks-extras-ss {{tabs.found.cssClass}}" data-group="primary" data-tab="found">
+  {{#each finds}}
+  <h4 class="acks-extras-ss-sub">{{title}}</h4>
+  <ul class="acks-extras-ss-finds">
+    {{#each rows}}<li><span class="acks-extras-ss-find">{{name}}</span><span class="acks-extras-ss-soft">{{state}}</span></li>{{/each}}
+  </ul>
+  {{else}}
+  <p class="acks-extras-ss-soft">{{localize "ACKS-LOCATION.sceneSearch.found.none"}}</p>
+  {{/each}}
+  {{#if unfoundText}}<p class="acks-extras-ss-dash">{{unfoundText}}</p>{{/if}}
+  {{#if finds.length}}<button type="button" class="acks-btn acks-btn--secondary" data-action="openPot">{{localize "ACKS-LOCATION.sceneSearch.found.share"}}</button>
+  {{else if isGM}}{{#if potOpen}}<button type="button" class="acks-btn acks-btn--secondary" data-action="openPot">{{localize "ACKS-LOCATION.sceneSearch.found.pot"}}</button>{{/if}}{{/if}}
+</section>

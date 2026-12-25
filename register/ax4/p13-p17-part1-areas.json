@@ -14,7 +14,7 @@
     "book": "ax4",
     "name": "Part 1 2",
     "anchor": {"number": "2.", "as": "runin"},
-    "pages": [13],
+    "pages": [13], "occupantNotes": {"0": [94, 344]}, "occupantRefs": {"0": null},
     "meta": {"space": "ax4.part1", "parent": "ax4.part1"},
     "things": [{"kind": "floor", "hidden": true, "holds": [{"good": [565, 579], "cost": {"gp": [910, 916]}, "magic": true}]}]
   },
@@ -33,7 +33,7 @@
     "book": "ax4",
     "name": "Part 1 4",
     "anchor": {"number": "4.", "as": "runin"},
-    "pages": [15],
+    "pages": [15], "occupantNotes": {"0": [390, 504]}, "occupantRefs": {"0": "mm.specter"},
     "meta": {"space": "ax4.part1", "parent": "ax4.part1"},
     "things": [{"kind": "floor", "holds": [{"coin": "cp", "at": [365, 367]}, {"coin": "sp", "at": [372, 374]}, {"coin": "gp", "at": [383, 385]}]}, {"kind": "container", "name": [522, 538], "hidden": true, "holds": [{"good": [615, 648], "cost": {"gp": [650, 655]}}, {"good": [662, 702], "cost": {"gp": [704, 707]}}, {"good": [718, 728], "at": [716, 717], "cost": {"gp": [730, 735]}}]}]
   },
@@ -45,7 +45,7 @@
     "anchor": {"number": "5.", "as": "runin"},
     "pages": [15],
     "meta": {"space": "ax4.part1", "parent": "ax4.part1", "roster": ["ax4.npc11"]},
-    "occupantRefs": {"0": "mm.beastmanGoblin"},
+    "occupantNotes": {"0": [89, 156]}, "occupantRefs": {"0": "mm.beastmanGoblin"},
     "occupantCounts": {"0": [0, 2]},
     "occupantsInText": [{"ref": "ax4.npc10", "count": [989, 990]}],
     "things": [{"kind": "container", "name": [1240, 1265], "holds": [{"coin": "cp", "at": [1193, 1199], "unit": [1200, 1213]}]}, {"kind": "floor", "holds": [{"good": [1270, 1293], "at": [1267, 1269], "cost": {"gp": [1295, 1296]}, "weight": {"at": [1300, 1303], "unit": [1303, 1305]}}, {"good": [1335, 1354], "at": [1333, 1334], "cost": {"gp": [1356, 1357]}, "weight": {"at": [1361, 1362], "unit": [1362, 1364]}}, {"good": [1370, 1383], "at": [1367, 1369], "cost": {"sp": [1385, 1386]}, "weight": {"at": [1390, 1391], "unit": [1391, 1393]}}, {"good": [1428, 1444], "at": [1425, 1427], "cost": {"sp": [1446, 1447]}, "weight": {"at": [1451, 1454], "unit": [1454, 1456]}}]}]

@@ -1,67 +1,28 @@
 <section class="standard-form acks-extras-trap-body">
-
-  <div class="acks-extras-hazard-head">
-    <img class="acks-extras-hazard-img" src="{{item.img}}" alt="{{item.name}}" data-edit="img" data-action="editImage"
-         data-tooltip="" aria-label="{{localize 'ACKS-FORMATION.HAZARD.imageHint'}}">
-    <div class="acks-extras-hazard-fields">
-      <div class="form-group">
-        <label>{{localize 'ACKS-FORMATION.HAZARD.field.name'}}</label>
-        <input type="text" name="name" value="{{item.name}}" {{#unless editable}}disabled{{/unless}}>
-      </div>
-    </div>
-  </div>
-
-  <fieldset>
-    <legend>{{localize 'ACKS-FORMATION.traps.legendWhat'}}</legend>
-
+  <section class="tab acks-extras-page {{tabs.trigger.cssClass}}" data-group="primary" data-tab="trigger">
     <div class="form-group">
       <label>{{localize 'ACKS-FORMATION.traps.field.trigger'}}</label>
       <input type="text" name="system.trigger" value="{{system.trigger}}"
-             data-dtype="String" {{#unless editable}}disabled{{/unless}}/>
+             data-dtype="String" {{#unless editable}}disabled{{/unless}}>
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.trigger'}}</p>
     </div>
 
     <div class="form-group">
       <label>{{localize 'ACKS-FORMATION.traps.field.triggerOn'}}</label>
       <input type="number" name="system.triggerOn" value="{{system.triggerOn}}"
-             data-dtype="Number" min="0" {{#unless editable}}disabled{{/unless}}/>
+             data-dtype="Number" min="0" {{#unless editable}}disabled{{/unless}}>
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.triggerOn'}}</p>
     </div>
 
     <div class="form-group">
       <label>{{localize 'ACKS-FORMATION.traps.field.crude'}}</label>
       <input type="checkbox" name="system.crude" {{checked system.crude}}
-             data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}/>
+             data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}>
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.crude'}}</p>
     </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>{{localize 'ACKS-FORMATION.traps.legendLevel'}}</legend>
-
-    <div class="form-group">
-      <label>{{localize 'ACKS-FORMATION.traps.field.level'}}</label>
-      <input type="number" name="system.level" value="{{system.level}}"
-             data-dtype="Number" min="1" max="{{levelMax}}" {{#unless editable}}disabled{{/unless}}/>
-      <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.level'}}</p>
-    </div>
-
-    {{!-- Which levels this trap actually states something for. An imported trap
-          fills all six; a hand-made one usually fills the one being played. --}}
-    {{!-- Each step says its state in words for assistive technology and in a
-          tooltip; the line under the strip says it in text for everyone. --}}
-    <ol class="acks-extras-trap-strip" aria-label="{{localize 'ACKS-FORMATION.traps.strip.label'}}">
-      {{#each levelStrip}}
-        <li class="{{#if current}}is-current{{/if}} {{#if stated}}is-stated{{else}}is-blank{{/if}}"
-            {{#if current}}aria-current="step"{{/if}} data-tooltip-text="{{label}}">
-          <span aria-hidden="true">{{level}}</span>
-          <span class="acks-extras-trap-sr">{{label}}</span>
-        </li>
-      {{/each}}
-    </ol>
-    <p class="hint acks-extras-trap-strip-state" data-tooltip="ACKS-FORMATION.traps.strip.summaryTip">{{levelSummary}}</p>
-    <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.levelStrip'}}</p>
-
+  </section>
+  <section class="tab acks-extras-page acks-extras-page--columns {{tabs.effect.cssClass}}" data-group="primary" data-tab="effect">
+    <div class="acks-extras-page__wide">
     {{!-- The book's own sentence for this level, kept whole beside the typed
           fields the import could read out of it. --}}
     <div class="form-group stacked">
@@ -70,77 +31,73 @@
                 {{#unless editable}}disabled{{/unless}}>{{tier.text}}</textarea>
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.tierText'}}</p>
     </div>
-  </fieldset>
-
-  <fieldset>
-    <legend>{{localize 'ACKS-FORMATION.traps.legendResolve'}}</legend>
-
-    <div class="form-group">
-      <label>{{localize 'ACKS-FORMATION.traps.field.resolution'}}</label>
-      <select name="{{tierPath}}.resolution" data-dtype="String"
-              {{#unless editable}}disabled{{/unless}}>
-        {{selectOptions resolutionChoices valueAttr="value" labelAttr="label" selected=tier.resolution}}
-      </select>
     </div>
+    <fieldset>
+      <legend>{{localize 'ACKS-FORMATION.traps.legendResolve'}}</legend>
 
-    {{#if isSave}}
       <div class="form-group">
-        <label>{{localize 'ACKS-FORMATION.traps.field.saveKey'}}</label>
-        <select name="{{tierPath}}.saveKey" data-dtype="String"
+        <label>{{localize 'ACKS-FORMATION.traps.field.resolution'}}</label>
+        <select name="{{tierPath}}.resolution" data-dtype="String"
                 {{#unless editable}}disabled{{/unless}}>
-          {{selectOptions saveChoices valueAttr="value" labelAttr="label" selected=tier.saveKey}}
+          {{selectOptions resolutionChoices valueAttr="value" labelAttr="label" selected=tier.resolution}}
         </select>
       </div>
+
+      {{#if isSave}}
+        <div class="form-group">
+          <label>{{localize 'ACKS-FORMATION.traps.field.saveKey'}}</label>
+          <select name="{{tierPath}}.saveKey" data-dtype="String"
+                  {{#unless editable}}disabled{{/unless}}>
+            {{selectOptions saveChoices valueAttr="value" labelAttr="label" selected=tier.saveKey}}
+          </select>
+        </div>
+        <div class="form-group">
+          <label>{{localize 'ACKS-FORMATION.traps.field.onSuccess'}}</label>
+          <select name="{{tierPath}}.onSuccess" data-dtype="String"
+                  {{#unless editable}}disabled{{/unless}}>
+            {{selectOptions onSuccessChoices valueAttr="value" labelAttr="label" selected=tier.onSuccess}}
+          </select>
+          <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.onSuccess'}}</p>
+        </div>
+      {{/if}}
+
+      {{#if isAttack}}
+        <div class="form-group">
+          <label>{{localize 'ACKS-FORMATION.traps.field.attackThrow'}}</label>
+          <input type="number" name="{{tierPath}}.attackThrow" value="{{tier.attackThrow}}"
+                 data-dtype="Number" min="0" max="30" {{#unless editable}}disabled{{/unless}}>
+          <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.attackThrow'}}</p>
+        </div>
+      {{/if}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize 'ACKS-FORMATION.traps.legendEffect'}}</legend>
+
       <div class="form-group">
-        <label>{{localize 'ACKS-FORMATION.traps.field.onSuccess'}}</label>
-        <select name="{{tierPath}}.onSuccess" data-dtype="String"
-                {{#unless editable}}disabled{{/unless}}>
-          {{selectOptions onSuccessChoices valueAttr="value" labelAttr="label" selected=tier.onSuccess}}
-        </select>
-        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.onSuccess'}}</p>
+        <label>{{localize 'ACKS-FORMATION.traps.field.damageFormula'}}</label>
+        <input type="text" name="{{tierPath}}.damageFormula" value="{{tier.damageFormula}}"
+               data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.damageFormula'}}</p>
       </div>
-    {{/if}}
 
-    {{#if isAttack}}
       <div class="form-group">
-        <label>{{localize 'ACKS-FORMATION.traps.field.attackThrow'}}</label>
-        <input type="number" name="{{tierPath}}.attackThrow" value="{{tier.attackThrow}}"
-               data-dtype="Number" min="0" max="30" {{#unless editable}}disabled{{/unless}}/>
-        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.attackThrow'}}</p>
+        <label>{{localize 'ACKS-FORMATION.traps.field.pitDepthFeet'}}</label>
+        <input type="number" name="{{tierPath}}.pitDepthFeet" value="{{tier.pitDepthFeet}}"
+               data-dtype="Number" min="0" max="500" {{#unless editable}}disabled{{/unless}}>
+        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.pitDepthFeet'}}</p>
       </div>
-    {{/if}}
-  </fieldset>
 
-  <fieldset>
-    <legend>{{localize 'ACKS-FORMATION.traps.legendEffect'}}</legend>
-
-    <div class="form-group">
-      <label>{{localize 'ACKS-FORMATION.traps.field.damageFormula'}}</label>
-      <input type="text" name="{{tierPath}}.damageFormula" value="{{tier.damageFormula}}"
-             data-dtype="String" {{#unless editable}}disabled{{/unless}}/>
-      <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.damageFormula'}}</p>
-    </div>
-
-    <div class="form-group">
-      <label>{{localize 'ACKS-FORMATION.traps.field.pitDepthFeet'}}</label>
-      <input type="number" name="{{tierPath}}.pitDepthFeet" value="{{tier.pitDepthFeet}}"
-             data-dtype="Number" min="0" max="500" {{#unless editable}}disabled{{/unless}}/>
-      <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.pitDepthFeet'}}</p>
-    </div>
-
-    {{#if tier.pitDepthFeet}}
-      <div class="form-group">
-        <label>{{localize 'ACKS-FORMATION.traps.field.spiked'}}</label>
-        <input type="checkbox" name="{{tierPath}}.spiked" {{checked tier.spiked}}
-               data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}/>
-        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.spiked'}}</p>
-      </div>
-    {{/if}}
-  </fieldset>
-
-  <fieldset>
-    <legend>{{localize 'ACKS-FORMATION.traps.legendWho'}}</legend>
-
+      {{#if tier.pitDepthFeet}}
+        <div class="form-group">
+          <label>{{localize 'ACKS-FORMATION.traps.field.spiked'}}</label>
+          <input type="checkbox" name="{{tierPath}}.spiked" {{checked tier.spiked}}
+                 data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}>
+          <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.spiked'}}</p>
+        </div>
+      {{/if}}
+    </fieldset>
+  </section>
+  <section class="tab acks-extras-page {{tabs.catches.cssClass}}" data-group="primary" data-tab="catches">
     <div class="form-group">
       <label>{{localize 'ACKS-FORMATION.traps.field.scope'}}</label>
       <select name="system.scope" data-dtype="String"
@@ -153,7 +110,7 @@
       <div class="form-group">
         <label>{{localize 'ACKS-FORMATION.traps.field.radiusFeet'}}</label>
         <input type="number" name="{{tierPath}}.radiusFeet" value="{{tier.radiusFeet}}"
-               data-dtype="Number" min="0" max="200" {{#unless editable}}disabled{{/unless}}/>
+               data-dtype="Number" min="0" max="200" {{#unless editable}}disabled{{/unless}}>
         <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.radiusFeet'}}</p>
       </div>
     {{/if}}
@@ -161,22 +118,22 @@
     <div class="form-group">
       <label>{{localize 'ACKS-FORMATION.traps.field.rider'}}</label>
       <input type="text" name="{{tierPath}}.rider" value="{{tier.rider}}"
-             data-dtype="String" {{#unless editable}}disabled{{/unless}}/>
+             data-dtype="String" {{#unless editable}}disabled{{/unless}}>
       <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.rider'}}</p>
     </div>
-  </fieldset>
-
-  <div class="form-group stacked">
-    <label>{{localize 'ACKS-FORMATION.traps.field.description'}}</label>
-    {{!-- The sheet's ONLY render of system.description: a second control of the
-          same name in one form is last-write-wins, and a prose-mirror has no
-          `disabled`, so read-only falls through to the enriched render. --}}
-    {{#if editable}}
-    <prose-mirror class="acks-extras-trap-description content-sized" name="system.description"
-                  value="{{system.description}}" toggled data-document-uuid="{{item.uuid}}">{{{descriptionHTML}}}</prose-mirror>
-    {{else}}
-    <div class="acks-extras-trap-description" data-prose>{{{descriptionHTML}}}</div>
-    {{/if}}
-  </div>
-
+  </section>
+  <section class="tab acks-extras-page {{tabs.description.cssClass}}" data-group="primary" data-tab="description">
+    <div class="form-group stacked">
+      <label>{{localize 'ACKS-FORMATION.traps.field.description'}}</label>
+      {{!-- The sheet's ONLY render of system.description: a second control of the
+            same name in one form is last-write-wins, and a prose-mirror has no
+            `disabled`, so read-only falls through to the enriched render. --}}
+      {{#if editable}}
+      <prose-mirror class="acks-extras-trap-description content-sized" name="system.description"
+                    value="{{system.description}}" toggled data-document-uuid="{{item.uuid}}">{{{descriptionHTML}}}</prose-mirror>
+      {{else}}
+      <div class="acks-extras-trap-description" data-prose>{{{descriptionHTML}}}</div>
+      {{/if}}
+    </div>
+  </section>
 </section>

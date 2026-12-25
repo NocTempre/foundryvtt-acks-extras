@@ -1,0 +1,37 @@
+{{!-- What the builder gives up, and the later powers it buys with it. --}}
+<section class="tab acks-extras-page--columns acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.buildTrades.cssClass}}" data-group="primary" data-tab="buildTrades">
+    {{#if builderState.enabled}}
+    {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
+    <fieldset>
+      <legend>{{localize "ACKS-CLASSES.builder.tradeoffs"}}</legend>
+      <div class="acks-extras-classes-checks">
+        {{#each builderTradeoffs}}
+          <label class="checkbox"><input type="checkbox" name="system.builder.tradeoffs" value="{{key}}" {{#if checked}}checked{{/if}}> {{label}}</label>
+        {{/each}}
+      </div>
+      {{#if builderUnknownTradeoffs.length}}
+        <p class="hint">{{localize "ACKS-CLASSES.builder.unknownTradeoffs"}}:
+          {{#each builderUnknownTradeoffs}}<span class="acks-extras-classes-chip">{{this}}</span>{{/each}}</p>
+      {{/if}}
+    </fieldset>
+    <fieldset>
+      <legend>{{localize "ACKS-CLASSES.builder.trades"}}
+        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.trades" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trade")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trade")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
+      <p class="hint">{{localize "ACKS-CLASSES.builder.tradesHint"}}</p>
+      {{#if builderTrades.length}}
+      <div class="acks-extras-classes-grid acks-extras-classes-grid--trade acks-extras-classes-caps" aria-hidden="true">
+        <span>{{localize "ACKS-CLASSES.builder.trade"}}</span><span></span>
+      </div>
+      {{/if}}
+      {{#each builderTrades}}
+        <div class="acks-extras-classes-grid acks-extras-classes-grid--trade">
+          <select name="system.builder.trades.{{index}}.key" aria-label="{{localize "ACKS-CLASSES.builder.trade"}}">
+            {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+          </select>
+          <label class="checkbox"><input type="checkbox" name="system.builder.trades.{{index}}.skills" {{#if skills}}checked{{/if}}> {{localize "ACKS-CLASSES.builder.tradeSkills"}}</label>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.trades" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trade")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trade")}}"><i class="fa-solid fa-trash" inert></i></button>
+        </div>
+      {{/each}}
+    </fieldset>
+    {{/if}}
+</section>

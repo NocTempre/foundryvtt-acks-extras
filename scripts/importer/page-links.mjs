@@ -30,7 +30,11 @@ const WRITTEN = `a, input, textarea, select, code-mirror, prose-mirror, .editor-
 const PRESSED = "button, [role='button'], summary";
 
 /** The groups a figure can stand in, the nearest of which carries its line of pages. */
-const GROUP = "fieldset, details, article, section, table, .acks-extras-frame__group, .acks-extras-frame__stack, .acks-extras-domain-sheet__block, [class*='__fields'], .acks-extras-item-sheet__group, .acks-extras-item-sheet__stack, .tab, .dialog-content, .standard-form, [data-application-part], .acks-chat, .card-content, .message-content, .window-content";
+const GROUP = "fieldset, details, article, section, table, .acks-extras-frame__group, .acks-extras-frame__stack, .acks-extras-frame__prose-body, .acks-extras-domain-sheet__block, [class*='__fields'], .acks-extras-item-sheet__group, .acks-extras-item-sheet__stack, .tab, .dialog-content, .standard-form, [data-application-part], .acks-chat, .card-content, .message-content, .window-content";
+
+/** The row of a framed sheet's portrait and rails, which has no room for a line beside them: its line stands under the words. */
+const ART_ROW = ".acks-extras-frame__art-row";
+const ART_WORDS = ".acks-extras-frame__prose-body";
 
 /** The attributes a tooltip's words stand in. */
 const TIPS = ["data-tooltip", "data-tooltip-text", "aria-label"];
@@ -70,7 +74,8 @@ function linkOf({ book, page, label }) {
 function groupOf(from) {
   const group = from.closest(GROUP);
   // A table takes no line inside it, so its own group does.
-  return group?.matches("table") ? (group.parentElement && groupOf(group.parentElement)) : group;
+  if (group?.matches("table")) return group.parentElement && groupOf(group.parentElement);
+  return (group?.matches(ART_ROW) ? group.querySelector(ART_WORDS) : null) ?? group;
 }
 
 /**

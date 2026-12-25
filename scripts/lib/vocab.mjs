@@ -1306,6 +1306,10 @@ export const CAPABILITY_PREFIX = "kw:";
  */
 export const isCapabilityToken = (token) => String(token ?? "").startsWith(CAPABILITY_PREFIX);
 
+/** What a spell provides by its type and by its level, as a record's immunity names it. */
+export const spellTypeCap = (/** @type {string} */ type) => `${CAPABILITY_PREFIX}spell-${type.toLowerCase()}`;
+export const spellLevelCap = (/** @type {number} */ level) => `${CAPABILITY_PREFIX}spell-level-${level}`;
+
 /** The prefix of a `refs` entry that names a whole category of ability (an `ABILITY_CATEGORIES` key). */
 const CATEGORY_PREFIX = "category:";
 

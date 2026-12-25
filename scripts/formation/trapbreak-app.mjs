@@ -288,7 +288,7 @@ export default class TrapbreakApp extends WatchMixin(RulesMixin(HandlebarsApplic
     return {
       isGM,
       formationName: formation?.name ?? "",
-      actors: this.candidates.map((a) => ({ id: a.id, name: a.name, selected: a.id === actor?.id })),
+      actors: this.candidates.map((a) => ({ id: a.id, uuid: a.uuid, name: a.name, selected: a.id === actor?.id })),
       hasActor: Boolean(actor),
       targets: inReach.map((p) => ({
         uuid: p.uuid,

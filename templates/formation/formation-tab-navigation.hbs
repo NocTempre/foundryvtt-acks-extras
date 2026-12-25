@@ -1,0 +1,33 @@
+{{!-- A journey's Navigation page: when the day's navigation throw is owed, Throw now for the Judge's own throw (it counts as the day's),
+      and the throws made, newest first. A GM seat's only part: the sheet never configures it for a player, so nothing in it reaches a player's DOM. --}}
+<div class="tab acks-extras-party-sheet__panel{{#if tabs.navigation.active}} active{{/if}}" data-group="primary" data-tab="navigation">
+  <section class="acks-extras-party-sheet__section" data-section="navigation">
+    <h2 class="acks-extras-party-sheet__section-title">{{localize "ACKS-FORMATION.frame.section.navigation"}}</h2>
+    {{#with travel.judge.navigation as |nav|}}
+    <div class="acks-extras-navigation">
+      <div class="acks-extras-navigation__owed">
+        <p class="acks-extras-navigation__line" data-state="{{nav.state}}">{{nav.line}}</p>
+        <button type="button" class="acks-btn--roll" data-action="navigationThrowNow" {{#unless nav.canThrow}}disabled{{/unless}}
+                data-tooltip="{{localize 'ACKS-FORMATION.navigation.throwNowHint'}}">
+          <i class="fa-solid fa-compass" inert></i> {{localize "ACKS-FORMATION.navigation.throwNow"}}
+        </button>
+      </div>
+      {{#if nav.history.length}}
+      <ol class="acks-extras-navigation__history">
+        {{#each nav.history}}
+        <li class="acks-extras-navigation__row{{#if strayed}} is-strayed{{/if}}">
+          <span class="acks-extras-navigation__day acks-nums">{{localize "ACKS-FORMATION.navigation.day" day=day}}</span>
+          <span class="acks-nums">{{hex}}</span>
+          {{#if figures}}<span class="acks-nums">{{figures}}</span>{{/if}}
+          <span class="acks-extras-navigation__verdict">{{verdict}}</span>
+          <span class="acks-extras-navigation__by">{{by}}</span>
+        </li>
+        {{/each}}
+      </ol>
+      {{else}}
+      <p class="hint">{{localize "ACKS-FORMATION.navigation.none"}}</p>
+      {{/if}}
+    </div>
+    {{/with}}
+  </section>
+</div>

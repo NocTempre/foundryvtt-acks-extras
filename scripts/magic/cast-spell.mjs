@@ -92,7 +92,7 @@ import { defenseCite } from "../lib/defenses.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { heldAbility } from "../lib/capabilities.mjs";
 import { tokenGapFeet } from "../lib/distance-units.mjs";
-import { CAPABILITY_PREFIX } from "../lib/vocab.mjs";
+import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
 import { isMagical } from "../lib/item-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -316,9 +316,9 @@ export function castGateExtrasOf(/** @type {Parameters<typeof spellKindsOf>[0]} 
 const schoolsOf = (/** @type {object | null | undefined} */ item) => Array.from(/** @type {{schools?: string[]}} */ (flagOf(item)).schools ?? []);
 
 /**
- * The kinds of spell the stat line prints (its schools), each as the `kw:spell-` capability a
- * record's immunity names a kind by; the copy's own, else its library twin's.
- * @param {{flags?: Record<string, {cookbook?: {id?: string}}>}|null} spell
+ * The kinds of spell the stat line prints (its schools) and its level, each as the `kw:spell-` capability a
+ * record's immunity names it by; the kinds are the copy's own, else its library twin's.
+ * @param {{system?: {lvl?: number}, flags?: Record<string, {cookbook?: {id?: string}}>}|null} spell
  * @param {{byCookbookId?: (type: string, id: string) => object|null}|null} [lookups]
  * @returns {string[]}
  */
@@ -326,7 +326,8 @@ function spellKindsOf(spell, lookups) {
   const id = spell?.flags?.[MODULE_ID]?.cookbook?.id;
   const twin = id ? lookups?.byCookbookId?.("Item", id) : null;
   const kinds = [spell, twin].map((/** @type {object | null | undefined} */ item) => schoolsOf(item)).find((list) => list.length) ?? [];
-  return kinds.map((kind) => `${CAPABILITY_PREFIX}spell-${kind.toLowerCase()}`);
+  const level = Number(spell?.system?.lvl);
+  return [...kinds.map(spellTypeCap), ...(level > 0 ? [spellLevelCap(level)] : [])];
 }
 
 /**

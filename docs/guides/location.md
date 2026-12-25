@@ -8,7 +8,7 @@ some of them have a recruitment market. One actor type covers all of it.
 
 1. Open the **Actors** sidebar tab. Press **Create Actor**.
 2. Type `Riverside Inn` under **Name**. Pick **Location** under **Type**.
-3. Press **Create Actor**. You see **Who is here**.
+3. Press **Create Actor**. You see **Place inside**.
 4. Press **Place inside**. Type `Cellar`. Press **Confirm**. You see **Location: Cellar**.
 
    ![](../releases/v4.0.0/location-sheet.png)
@@ -26,27 +26,27 @@ some of them have a recruitment market. One actor type covers all of it.
 
 A deleted actor leaves a struck-through row, kept so you can act on it.
 
-1. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto **Who is here**. You see **Marcus**.
+1. Open the **People → People** tab. Open the **Actors** sidebar tab. Drag **Marcus** from the sidebar onto the window. You see **Marcus**.
 2. Press **No longer here** on **Marcus**. You see **Nobody is recorded here**.
 
-On a place with a market, **Influence** under **Who is here** asks which
+On a place with a market, **Influence** on the **People** tab asks which
 character is speaking and opens the Influence window for them, with any
 slander held at that place as a row ([influence](influence.md)).
 
-A place a domain holds names that domain beneath who is here. A place inside
+A place a domain holds names that domain on its **People → Factions** tab. A place inside
 a held one names the domain that holds the place around it. Which places a
 domain holds is kept on the domain's own sheet
 ([Holdings](domains.md#holdings)).
 
 ### See which domain holds a place
 
-1. Open the **Place → Contents** tab. You see **Barony of Reed**.
+1. Open the **People → Factions** tab. You see **Barony of Reed**.
 
    ![](../releases/v11.8.0/location-domain.png)
 
-   *A town a domain holds, naming the domain on its Contents tab.*
+   *A town a domain holds, naming the domain on its Factions tab.*
 
-A place's notes have a tab of their own, **Notes**, beside Contents. Everyone
+A place's notes have a tab of their own, **Notes**. Everyone
 who can see the place reads its shared notes there, and its owners can write
 them. Beneath them a place also keeps a private record, which only the Judge
 can read. A place with either written on it is kept when **Clean up empty
@@ -95,7 +95,7 @@ imported gate finds its market once the settlement's market step has run.
 
 ## A place that is a lair
 
-A place an adventure's import makes for a monster's lair opens **Who is here**
+A place an adventure's import makes for a monster's lair opens its **People** tab
 with that monster's line, for the Judge alone, marked **Lair** and **Not rolled
 yet**. The die on it throws the monster's own in-lair count and writes the line,
 hidden from players; a party arriving on the lair's Scene rolls it the same way
@@ -279,7 +279,7 @@ reach.
 **Acting as** shows once the world holds a character to act as.
 
 1. Open the **Judge → Settings** tab. Press **Add a market**. You see **Hire**.
-2. Open the **Judge → Settings** tab. Pick **IV** under **Market class override**.
+2. Open the **Market** tab. Pick **IV** under **Market class override**.
    Open the **Trade** tab. You see **Acting as**.
 
 A market with no class posts no search. Five more tabs appear: **Henchmen**,
@@ -287,11 +287,11 @@ A market with no class posts no search. Five more tabs appear: **Henchmen**,
 
 ## Leave a class out of a market
 
-1. Open the **Judge → Settings** tab. Press **Add a class never offered here**.
+1. Open the **Market → Classes** tab. Press **Add a class never offered here**.
 
    ![](../releases/v11.14.2/location-blocked-classes.png)
 
-   *A market's Settings tab with one class it never offers.*
+   *A market with one class it never offers.*
 
 2. Press **Offer this class again**.
 
@@ -299,14 +299,14 @@ A market with no class posts no search. Five more tabs appear: **Henchmen**,
 
 Removing the market removes its data with it, not just the tabs.
 
-1. Open the **Judge → Settings** tab. Press **Remove the market**. Press **Yes**. You see **Who is here**.
+1. Open the **Judge → Settings** tab. Press **Remove the market**. Press **Yes**. You see **Place inside**.
 
 ## Keep a gladiator school
 
 Any place can hold a school. A Judge sets it up; the player who holds its keeper
 runs it from the same window.
 
-1. Press **Gladiator school**. Press **Open the school**. Press **Take a trainee**.
+1. Open the **People → Games** tab. Press **Gladiator school**. Press **Open the school**. Press **Take a trainee**.
    Type `Flint` under **Name**. Type `100` under **Price (gp)**. Press **Take in**.
    You see **Flint**.
 2. Press **Change this fighter**. Type `The Unbowed` under **Nickname**.
@@ -314,7 +314,7 @@ runs it from the same window.
 3. Open the **Staff** tab. Press **Add staff**. Type `50` under **Wage (gp a month)**. Press **Keep**.
    You see **Trainer**.
 
-**Set up the school**, in the same section of the place's sheet, holds who keeps
+**Set up the school**, on the same tab of the place's sheet, holds who keeps
 it and the terms everything is worked out from: prices, months of training,
 upkeep, wages, rents, prizes and the throws. Every term is blank until you type
 it or an import fills it, and one left blank is asked for instead of guessed.
@@ -337,6 +337,51 @@ month costs and the newest sums; every coin that moves is a row in the school's
 ledger. With nobody keeping the school, or with **Run a
 gladiator school by press** off (Settings tab → Game Settings → ACKS Extras →
 **Automations**), coin is moved by hand and you say how each throw went.
+
+## Ask the crowd and sponsor games
+
+A place's games may ask the crowd what becomes of a beaten fighter, and anybody
+you allow may pay for games to be held. The town of these steps has a contest
+on its bill, a school with two fighters, and a sponsor named.
+
+1. Press **Open the games**. Press **Decide the bout**. Pick **Reed** under **Winner**.
+   Press **Roll once**. You see **Ask the crowd**.
+2. Press **Ask the crowd**. Pick **Spared** under **Verdict**. Press **Decide**.
+   The chat shows **The crowd's verdict**.
+3. Press **Sponsor games**. Type `500` under **Budget (gp)**. Press **Let the schools choose**.
+   You see **Flint**.
+4. Press **Pay and add the contests**. The chat shows **Games announced, contests: 1**.
+
+**Set up the games**, in the same section of the place's sheet, holds the
+figures. On its **Contests** tab each way to fight says what becomes of the
+loser: nothing more, the crowd decides, or a fight to the death. On its **Crowd**
+tab you drop a table of your own for the crowd, say what each of its results
+means, and type what moves the throw. On its **Sponsors** tab you type what
+putting games on costs and say whether characters may sponsor them. Whoever
+plays the ruler always may. All of it is blank until you type it (AXIOMS 4).
+
+- **Ask the crowd** rolls on your table and posts everything that moved the
+  throw. A right click changes the figures or names the verdict; without a table
+  you are asked for it. Where the crowd cannot decide, a player who sponsored
+  the contest may spare or slay the fighter; otherwise the crowd is asked again
+  at once, and a second time undecided spares the fighter with a mocking name.
+  One **Slain in shame** also costs its school the rent, which goes back to the
+  sponsor. A fighter already marked dead is not asked about.
+- **A nickname** is asked for when a fighter earns one: from the crowd, by beating
+  someone with a name of praise while having none, or where you tick **The winner
+  earned a nickname** (right click on **Decide the bout**). It takes the place of
+  the one held before, and shows on the bill of any games the fighter enters.
+- **Experience** goes to a character or henchman who wins, by the beaten side's
+  Hit Dice (RR 310) or, set on the **Crowd** tab, by its worth in gold. A right
+  click on **Decide the bout** shows the sum first and lets you change it.
+- **Let the schools choose** shares the budget out by how many fighters each of
+  the town's schools has, and pairs those of like worth. **Add a contest** on the **Contests** tab takes
+  anybody: a school's fighter, any character or creature, or so many prisoners.
+- **What does not fit the custom** is marked and refuses nothing.
+- **Pay and add the contests** takes the coin from the sponsor and puts the
+  contests on the bill. The schools get their rent as each is decided, and a
+  contest taken off before it is fought hands its part back. The domain that
+  holds the town counts the cost among its festivals that month.
 
 ## Who is common here
 

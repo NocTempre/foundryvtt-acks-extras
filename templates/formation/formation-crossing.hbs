@@ -6,10 +6,8 @@
       has each row's kit and Assisted by (`CROSSING_CHANGES`); any other seat reads them as chips. A swim crossing has its own setup
       and rows (the Rescuer select is a staging pick handled by `CROSSING_CHANGES`). A label wraps its
       control, so no control needs an id of its own. --}}
+<section class="tab acks-extras-party-sheet__panel acks-extras-crossing{{#if tabs.crossing.active}} active{{/if}}" data-group="primary" data-tab="crossing" data-section="crossing">
 {{#if crossing}}
-<section class="acks-extras-crossing">
-  <h3>{{localize "ACKS-FORMATION.crossing.title"}}</h3>
-
   {{#unless crossing.open}}
   <div class="acks-extras-crossing-begin">
     <label class="acks-extras-crossing-field">
@@ -531,5 +529,5 @@
   </ul>
   {{/if}}
   {{/unless}}
-</section>
 {{/if}}
+</section>

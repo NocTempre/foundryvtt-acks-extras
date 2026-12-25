@@ -12,7 +12,7 @@
  * rows; a class is bound by the picker's Apply, and every document is swept at
  * the test's end.
  */
-import { test, expect, live, label, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER, tipWords } from "../fixtures.mjs";
+import { test, expect, live, label, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, rig, rejoin, card, OWNER, tipWords, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -63,7 +63,7 @@ async function standAt(judge, actor, cls, level) {
   const sheet = await classTab(judge, actor);
   const picker = await opens(sheet.locator('[data-action="classPick"]'));
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
-  await picker.locator('select[name="acks-class"]').selectOption(cls.uuid);
+  await pickFrom(picker.locator('select[name="acks-class"]'), cls.uuid);
   await field(picker, "acks-level").fill(String(level));
   await field(picker, "acks-level").press("Tab");
   await expect(field(picker, "acks-level")).toHaveValue(String(level));

@@ -35,6 +35,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { TABLES_UNLOADED, formationSets } from "./rules.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { sceneOf } from "../lib/scene-art.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
 const loc = (key, data) => say(`restPrompt.${key}`, data);
@@ -226,6 +227,15 @@ export class RestPromptApp extends RulesMixin(HandlebarsApplicationMixin(Applica
   async _onClose(options) {
     if (!this.#auto) await game.user.setFlag(MODULE_ID, REST_PROMPT_FLAG, { [this.#formationId]: this.#key });
     await super._onClose(options);
+  }
+
+  /**
+   * @override
+   * @param {object} options
+   * @returns {Promise<object>}
+   */
+  async _prepareContext(options) {
+    return Object.assign(await super._prepareContext(options), { scene: await sceneOf("camp") });
   }
 
   /** The rows with their ticks applied. */

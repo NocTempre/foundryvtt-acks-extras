@@ -381,6 +381,7 @@ function scoreWritten(term) {
  *   the target; false leaves them out, for a caller whose own roll applies them
  * @param {boolean} [opts.records=true] read the character's spell records; false answers the character's own throw, as a printed sheet and its check do
  * @param {string[]|null} [opts.circumstances] the circumstance words the throw is made under (a part of a record that waits on one applies only where it is named). Left out, they are the actor's worn mask's (`wornCircumstances`); an array, empty included, or null is used as given, so such a part is told in `record.pending` and never applied
+ * @param {number|null} [opts.rank] read the target at this rank, not the character's (a treatise of a lower one)
  * @param {number|null} [opts.level] read the target at this level, not the character's (a granted proficiency's `atLevel`)
  * @param {{spell: string, cite: string, value: number|null}|null} [opts.grant] a granted proficiency's set target,
  *   which competes with a record's own `set`; a null `value` is a blank figure and leaves the target unresolved
@@ -392,7 +393,7 @@ function scoreWritten(term) {
  *   `parts` itemizes what moved the target, one entry per ability, spell, score and
  *   conditions source, and is present on a throw. `record` is present only where a spell touched it.
  */
-export function throwOutcome(roll, actor, item, { conditions = true, level = null, grant = null, records = true, circumstances } = {}) {
+export function throwOutcome(roll, actor, item, { conditions = true, level = null, rank = null, grant = null, records = true, circumstances } = {}) {
   const none = (target = null, text = "") => ({ outcome: "throw", target, text });
   // A measure has no target, whatever the target fields still hold.
   if (measures(roll)) return none();
@@ -417,6 +418,7 @@ export function throwOutcome(roll, actor, item, { conditions = true, level = nul
   const target = roll?.target;
   const scales = scalesFor(actor, item);
   if (level != null) scales.level = level;
+  if (rank != null) scales.rank = rank;
   const at = scales[roll?.scale || "level"];
   // A scale nothing here supplies (Arcane Value, Hit Dice): a flat target still
   // answers; a ladder does not, and the sheet shows it whole.
@@ -887,12 +889,12 @@ export async function warmBorrowedClasses(itemOrActor) {
  * @param {Actor|null} [actor] the holder; the ability's own parent by default
  * @returns {{roll: object, actor: Actor|null, verdict: object}|null} null when the ability has no throw
  */
-function pickThrow(item, key, actor = item.actor ?? null) {
+function pickThrow(item, key, actor = item.actor ?? null, rank = null) {
   const rolls = rollsOf(item);
   const wanted = key ?? defaultKeyOf(item);
   const roll = rolls.find((r, i) => keyOf(r, i) === wanted) ?? rolls[0];
   if (!roll) return null;
-  return { roll, actor, verdict: throwOutcome(roll, actor, item) };
+  return { roll, actor, rank, verdict: throwOutcome(roll, actor, item, { rank }) };
 }
 
 /** Did this total meet this target? Null when no target is known; "above" meets or beats, "below" meets or stays under, "result" matches. */
@@ -995,6 +997,7 @@ export async function evaluateThrow(item, key, { bonus = 0, against = null } = {
  * @param {boolean} [opts.skipDialog]   true rolls without asking
  * @param {number} [opts.bonus]         the situational modifier, or what the board opens on
  * @param {string} [opts.messageMode]   the visibility; a secret throw overrides it
+ * @param {number|null} [opts.rank]     the rank the target is read at, the holder's own where it is left out
  * @param {boolean} [opts.post=true]     false posts nothing: the caller shows the result on a card of its own, and the answer adds `evaluated`, `ticked` and `lines`
  * @param {string} [opts.audience]       with `post: false`, who reads the caller's card, already localized: the board states it
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string, secret?: true, evaluated?: Roll|null, ticked?: string[], lines?: string[]}|null>}
@@ -1004,9 +1007,9 @@ export async function evaluateThrow(item, key, { bonus = 0, against = null } = {
  *   circumstance words the throw was made under and `lines` the card lines
  *   they and a bar earned.
  */
-export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
+export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, rank = null, post = true, audience = "" } = {}) {
   await warmBorrowedClasses(item);
-  const picked = pickThrow(item, key);
+  const picked = pickThrow(item, key, undefined, rank);
   if (!picked) return null;
   return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });
 }
@@ -1031,11 +1034,11 @@ function lineCard({ title, actor, detail, tip, audit = "", total, target, suffix
  * throw is posted. `line` (`{detail, tip}`) posts it as a one-line party card in
  * place of the system's own card.
  * @param {Item} item
- * @param {{roll: Throw & Record<string, unknown>, actor: Actor | null, verdict: Verdict & {outcome: string, target: number | null, text: string}}} picked
+ * @param {{roll: Throw & Record<string, unknown>, actor: Actor | null, rank?: number | null, verdict: Verdict & {outcome: string, target: number | null, text: string}}} picked
  */
 async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null, post = true, audience = "" } = {}) {
   await warmBorrowedClasses(item);
-  const { roll, actor } = picked;
+  const { roll, actor, rank = null } = picked;
   let { verdict } = picked;
 
   // An unavailable rung posts nothing; the clicker is told why.
@@ -1079,7 +1082,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // leaves waiting, and a bar is judged against it, so a bar the worn mask or a
   // ticked box brings is told from one the throw already had. A throw a party
   // card carries (`line`) asks for no circumstance: it rolls the throw as read.
-  const open = throwOutcome(roll, actor, item, { circumstances: [] });
+  const open = throwOutcome(roll, actor, item, { rank, circumstances: [] });
   const waiting = line ? new Map() : waitingOn(open);
   const worn = wornCircumstances(actor).filter((word) => waiting.has(word));
   const ruledOut = ruledOutCircumstances(actor).filter((word) => waiting.has(word));
@@ -1109,7 +1112,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // A Judge may tick a word the mask rules out, and the card says so.
   const against = ruledOut.filter((word) => ticked.includes(word));
   // The final words are read afresh (`line` keeps the grant's own figure, which has no box to change).
-  if (!line) verdict = throwOutcome(roll, actor, item, { circumstances: ticked });
+  if (!line) verdict = throwOutcome(roll, actor, item, { rank, circumstances: ticked });
   // A bar the final words bring stops a player's throw and warns a Judge's.
   const bar = verdict.record?.bar;
   const barring = bar && !open.record?.bar ? cited(bar) : "";

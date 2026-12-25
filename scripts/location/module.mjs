@@ -12,6 +12,7 @@
  *  - the ground pile a character's container is set down into (`ground.mjs`).
  */
 import { installCarousing } from "./carousing.mjs";
+import { installUnrest } from "./unrest/cards.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
 import { primaryGMSettled, setPendingOwnership } from "../lib/util.mjs";
@@ -122,6 +123,7 @@ Hooks.once("init", () => {
 
   installStorageTab();
   installCarousing();
+  installUnrest();
   installManagerRefresh();
 
   // A place token's HUD opens the occupants window; the window redraws as bodies come and go.

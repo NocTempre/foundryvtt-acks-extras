@@ -1,0 +1,3 @@
+- **A faction says what it does for outsiders.** Lines that buy goods, carry them for a fee or turn people away, each with its share and page; **Sell** and **Send** move the coin (Actors tab → a faction → **Dealings → Services**).
+- **Characters can ask to join a faction.** Set a fee, a wait and a throw, then press **Ask to join** (Actors tab → a faction → **Dealings → Joining**); what counts toward the throw and a table of outcomes are on **Dealings → Interview**. The Joining tab also lists what a member owes and gets. Switch either off at Settings tab → Game Settings → ACKS II — Extras → **Turn automations on or off**.
+- **Five AX3 factions arrive with their dealings.** Import AX3 into a new world, or delete a faction and import again, to get them.

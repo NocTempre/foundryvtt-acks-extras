@@ -3,7 +3,7 @@
 /**
  * What taming and training ask of the world (`lib/creature-training.mjs`): the
  * record a creature keeps (`flags["acks-extras"].training`, each field a
- * control on its Ecology tab), who may teach it, and what the tab draws.
+ * control on its Training tab), who may teach it, and what the tab draws.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { entryOf, kindOf } from "./growth-facts.mjs";
@@ -103,7 +103,7 @@ function people(/** @type {(string|undefined)[]} */ held) {
 }
 
 /**
- * What the Ecology tab draws of a creature's training.
+ * What the Training tab draws of a creature's training.
  * @param {unknown} creature
  */
 export function trainingPanel(creature) {

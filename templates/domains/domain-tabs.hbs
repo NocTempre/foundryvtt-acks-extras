@@ -3,6 +3,6 @@
 <nav class="acks-tabs tabs acks-extras-domain-sheet__tabs" data-group="primary" aria-label="{{localize 'ACKS-DOMAINS.frame.tabsLabel'}}">
   {{#each tabs}}
   <button type="button" class="acks-tab acks-extras-domain-sheet__pill{{#if active}} active{{/if}}" data-action="tab"
-          data-group="primary" data-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}" inert></i> {{label}}</button>
+          data-group="primary" data-tab="{{id}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}"><i class="{{icon}}" inert></i> {{label}}{{#if pending}} <span class="acks-extras-frame__tab-pending acks-nums" data-tooltip="{{pendingTip}}">{{pending}}</span>{{/if}}</button>
   {{/each}}
 </nav>

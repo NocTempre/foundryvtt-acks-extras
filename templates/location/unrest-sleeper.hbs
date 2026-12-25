@@ -1,0 +1,28 @@
+{{!-- The one who may rise at dawn (scripts/location/apps/unrest-window.mjs): the chance, and who stirs with them. --}}
+<section class="tab acks-extras-unrest-page{{#if tabs.sleeper.active}} active{{/if}}" data-group="primary" data-tab="sleeper">
+  {{> "modules/acks-extras/templates/location/unrest-art.hbs" img=pictures.sleeper icon="fa-bed" art="sleeper" words=day}}
+  <div class="acks-extras-unrest-main">
+    <div class="acks-extras-unrest-over">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" who}}
+      {{#unless sleeper.up}}
+      <label class="acks-extras-unrest-figure"><input type="number" min="0" step="1" name="sleeper.awake" value="{{sleeper.awake}}" placeholder="{{counted}}"><span>{{localize "ACKS-LOCATION.unrest.mindsAwake"}}</span></label>
+      <label class="acks-extras-unrest-figure"><input type="number" min="0" step="1" name="sleeper.perMind" value="{{sleeper.perMind}}"><span>{{localize "ACKS-LOCATION.unrest.forEach"}}</span></label>
+      <label class="acks-extras-unrest-figure"><input type="number" min="0" max="100" step="1" name="sleeper.chance" value="{{sleeper.chance}}" placeholder="{{worked}}"><span>{{localize "ACKS-LOCATION.unrest.chanceLabel"}}</span></label>
+      {{/unless}}
+    </div>
+    <div class="acks-extras-unrest-lists">
+      {{> "modules/acks-extras/templates/location/unrest-list.hbs" wakes}}
+      {{#unless sleeper.up}}{{> "modules/acks-extras/templates/location/unrest-list.hbs" rests}}{{/unless}}
+      {{> "modules/acks-extras/templates/location/unrest-list.hbs" doors}}
+    </div>
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cites.sleeper}}</p>
+    {{#if sleeper.up}}
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="backToSleep"><i class="fa-solid fa-moon" inert></i> {{localize "ACKS-LOCATION.unrest.backToSleep"}}</button>
+    {{else}}
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="doorsOpen"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.doorsOpen"}}</button>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="rollDawn" data-tooltip="ACKS-LOCATION.unrest.dawnTip"><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.rollDawn"}}</button>
+    {{/if}}
+  </footer>
+</section>

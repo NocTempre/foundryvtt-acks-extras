@@ -754,6 +754,7 @@ export const EXTERNAL_MODES = Object.freeze({
           { key: "outnumber", type: "ladder", auto: "fight:outnumber", label: "ACKS-INFLUENCE.mode.morale.outnumber", rungs: ["outnumber1", "outnumber2"] },
           { key: "groupLosses", type: "ladder", auto: "fight:groupLosses", label: "ACKS-INFLUENCE.mode.morale.groupLosses", rungs: ["groupLost1", "groupLost2"] },
           { key: "cornered", type: "printed", label: "ACKS-INFLUENCE.mode.morale.cornered", figure: "noRetreat" },
+          { key: "vagary", type: "signed", label: "ACKS-INFLUENCE.mode.morale.vagary", auto: "vagary" },
           { key: "judgeAdj", type: "signed", label: "ACKS-INFLUENCE.mode.morale.judgeAdj" },
         ],
       },

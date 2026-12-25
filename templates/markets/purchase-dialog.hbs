@@ -1,49 +1,45 @@
 <div class="acks-extras-markets-dialog-body">
+  {{> "modules/acks-extras/templates/lib/scene.hbs"}}
   <div class="acks-extras-markets-itemline">
     <img src="{{item.img}}" width="28" height="28" alt="">
     <strong>{{item.name}}</strong>
     <span data-tooltip="ACKS-MARKETS.tip.cost">{{item.costGp}}{{localize "ACKS-LIB.unit.gp"}}</span>
-  </div>
-  <p class="hint">{{availability.label}}</p>
-  <p class="hint" data-tooltip="ACKS-MARKETS.tip.buyPreview">{{localize "ACKS-MARKETS.purchase.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}}</p>
-
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.buyer"}}</label>
-    <select name="buyerUuid">
-      {{#each buyers}}
-      <option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
-      {{/each}}
-    </select>
+    <span class="hint">{{availability.label}}</span>
+    {{#unless terms.editable}}<span class="hint" data-tooltip="ACKS-MARKETS.tip.buyPreview">{{localize "ACKS-MARKETS.purchase.previewLabel"}}: {{previewGp}}{{localize "ACKS-LIB.unit.gp"}}</span>{{/unless}}
   </div>
 
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.qty"}}</label>
-    <input type="number" name="qty" value="1" min="1" step="1">
+  <div class="acks-extras-markets-terms">
+    <div class="form-group acks-extras-markets-terms__who">
+      <label>{{localize "ACKS-MARKETS.purchase.buyer"}}</label>
+      <select name="buyerUuid" data-socket-pick>
+        {{#each buyers}}
+        <option value="{{id}}" data-uuid="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>
+        {{/each}}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>{{localize "ACKS-MARKETS.purchase.qty"}}</label>
+      <input type="number" name="qty" value="1" min="1" step="1">
+    </div>
+    {{> "modules/acks-extras/templates/markets/trade-price.hbs"}}
+    <div class="form-group acks-extras-markets-terms__who">
+      <label>{{localize "ACKS-MARKETS.imports.hub"}}</label>
+      <select name="hub" data-tooltip="ACKS-MARKETS.imports.hubHint">
+        <option value="">{{localize "ACKS-MARKETS.imports.hubNone"}}</option>
+        <option value="local">{{localize "ACKS-MARKETS.imports.hubLocal"}}{{#if hubWaits.local}} ({{hubWaits.local}}){{/if}}</option>
+        <option value="regional">{{localize "ACKS-MARKETS.imports.hubRegional"}}{{#if hubWaits.regional}} ({{hubWaits.regional}}){{/if}}</option>
+      </select>
+    </div>
+    {{#if terms.editable}}
+    <div class="form-group">
+      <label>{{localize "ACKS-MARKETS.imports.waitDaysField"}}</label>
+      <input type="number" name="waitDays" value="" disabled min="0" step="1" placeholder="{{localize 'ACKS-MARKETS.imports.waitRolled'}}" data-tooltip="ACKS-MARKETS.imports.waitDaysTip">
+    </div>
+    {{/if}}
+    {{#if partyLarge}}
+    <label class="checkbox" data-tooltip="ACKS-MARKETS.purchase.dedicatedHint"><input type="checkbox" name="dedicated"> {{localize "ACKS-MARKETS.purchase.dedicated"}}</label>
+    {{/if}}
   </div>
-
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.imports.hub"}}</label>
-    <select name="hub">
-      <option value="">{{localize "ACKS-MARKETS.imports.hubNone"}}</option>
-      <option value="local">{{localize "ACKS-MARKETS.imports.hubLocal"}}{{#if hubWaits.local}} ({{hubWaits.local}}){{/if}}</option>
-      <option value="regional">{{localize "ACKS-MARKETS.imports.hubRegional"}}{{#if hubWaits.regional}} ({{hubWaits.regional}}){{/if}}</option>
-    </select>
-  </div>
-  <p class="hint">{{localize "ACKS-MARKETS.imports.hubHint"}}</p>
-  {{#if terms.editable}}
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.imports.waitDaysField"}}</label>
-    <input type="number" name="waitDays" value="" min="0" step="1" placeholder="{{localize 'ACKS-MARKETS.imports.waitRolled'}}" data-tooltip="ACKS-MARKETS.imports.waitDaysTip">
-  </div>
-  {{/if}}
-
-  {{#if partyLarge}}
-  <div class="form-group">
-    <label>{{localize "ACKS-MARKETS.purchase.dedicated"}}</label>
-    <input type="checkbox" name="dedicated">
-  </div>
-  <p class="hint">{{localize "ACKS-MARKETS.purchase.dedicatedHint"}}</p>
-  {{/if}}
 
   {{> "modules/acks-extras/templates/markets/trade-terms.hbs"}}
 </div>

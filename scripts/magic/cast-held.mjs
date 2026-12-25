@@ -66,6 +66,9 @@ import { spellOfUuid } from "./item-spell.mjs";
 /** The causes a card names. */
 export const HELD_CAUSES = Object.freeze(["damage", "save", "cast", "time", "removed", "saved", "dismissed"]);
 
+/** Core's `ACTIVE_EFFECT_SHOW_ICON.ALWAYS`: the caster's token wears the held spell's icon though a concentration has no set length. */
+const ICON_ALWAYS = 2;
+
 /** The status a held record carries, by the kind of concentration. */
 export const heldStatusOf = (held) => (held === "stationary" ? "concentrating-and-stationary" : "concentrating");
 
@@ -85,7 +88,7 @@ export const heldStatusOf = (held) => (held === "stationary" ? "concentrating-an
  * @returns {object} the Active Effect data to create on the caster
  */
 export function heldRecordData(mark, { held, now, tail, cap }) {
-  return spellEffectData({ ...mark, startTime: now, statuses: [heldStatusOf(held)], held, tail, duration: cap });
+  return { ...spellEffectData({ ...mark, startTime: now, statuses: [heldStatusOf(held)], held, tail, duration: cap }), showIcon: ICON_ALWAYS };
 }
 
 /** The causes a cast's own delete may name in the operation's options: `saved` is a recurring prompt's pass ending the cast (`cast-recur.mjs`), `dismissed` a dismissal that left the cast nothing standing (`dismissalEnds`). */

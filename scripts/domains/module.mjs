@@ -25,19 +25,23 @@ import {
   urbanFamiliesOf,
 } from "./domain-logic.mjs";
 import * as services from "../lib/services.mjs";
-import { domainIncome, domainMonth, monthSet, runMonth, workedLedger } from "./month.mjs";
+import { domainIncome, domainMonth, monthSet, moraleEffectsOf, runMonth, workedLedger } from "./month.mjs";
 import { installCourt } from "./court.mjs";
 import { installLand } from "./apps/land-board.mjs";
 import { hexCountFor, installDomainMap, territoryOf } from "./domain-map.mjs";
 import { raisedBy } from "./site.mjs";
+import { countLost, installLevies } from "./levies.mjs";
+import { garrisonWages, militiaAway } from "./levy-troops.mjs";
+import { installForayVagaries } from "./foray-vagaries.mjs";
+import { installVagaries } from "./war-vagaries.mjs";
+import { installVagariesWindow } from "./apps/vagaries-window.mjs";
 
 /** The picture a domain is made with when its maker names none: core's castle. */
 const DOMAIN_IMG = "icons/svg/castle.svg";
 
 const TEMPLATES = [
-  "domain-band", "domain-frame", "domain-tabs",
-  "domain-tab-overview", "domain-tab-territory", "domain-tab-holdings", "domain-tab-ledger", "domain-tab-realm", "domain-tab-notes",
-  "domain-lines", "domain-bonds", "month-card", "site-tab",
+  "domain-band", "domain-bonds", "domain-frame", "domain-lines", "domain-tabs", "month-card", "site-tab", "vagaries-window",
+  ...["arrivals", "duties", "events", "expenses", "favors", "hexes", "judge-notes", "monsters", "month", "morale", "notes", "odds", "others", "past", "people", "places", "plan", "realm-month", "revenue", "stronghold", "troops", "vassals"].map((tab) => `domain-tab-${tab}`),
 ].map((name) => `modules/${MODULE_ID}/templates/domains/${name}.hbs`);
 
 Hooks.once("init", () => {
@@ -45,11 +49,26 @@ Hooks.once("init", () => {
   // owns the sub-type.
   CONFIG.Actor.dataModels[DOMAIN_TYPE] = DomainData;
   registerDomainSheet();
+  services.register("domain-troops", { wages: garrisonWages, away: militiaAway, lost: countLost });
   services.register("campaign-income.domains", { of: domainIncome });
+  services.register("domain-morale", { of: moraleEffectsOf });
   registerDomainSheetRefresh();
   installDomainMap();
   installCourt();
   installLand();
+  installLevies();
+  // Off until asked for: the article is extra material, not a rule of the books.
+  game.settings.register(MODULE_ID, "peaceVagaries", {
+    name: "ACKS-DOMAINS.setting.peaceVagaries",
+    hint: "ACKS-DOMAINS.setting.peaceVagariesHint",
+    scope: "world",
+    config: false,
+    type: Boolean,
+    default: false,
+  });
+  installVagaries();
+  installVagariesWindow();
+  installForayVagaries();
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)

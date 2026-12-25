@@ -12,7 +12,7 @@ import { REST_HEAL, stashReader } from "./rest-healing.mjs";
 import { keyOf, mayEditKeyed } from "./edit-keys.mjs";
 import { mouthsOf } from "./formation-model.mjs";
 import { WEATHER_SAVE, weatherSaves } from "./provision-day.mjs";
-import { travelOf } from "./travel.mjs";
+import { travelOf, underRoof } from "./travel.mjs";
 import { borneWeight6 } from "../lib/capacity.mjs";
 import { healRate } from "../lib/heal-rate.mjs";
 import { STONE } from "../lib/item-model.mjs";
@@ -40,7 +40,7 @@ const leastOver = (/** @type {number} */ stone) => Math.floor(stone) + 1;
  * @returns {ThrowRow[]}
  */
 function nightRows(formation) {
-  const t = /** @type {{day: {kind?: string}, camp: {heads: import("./healers.mjs").CareHeads}}} */ (travelOf(formation));
+  const t = /** @type {{day: {kind?: string}, camp: {heads: import("./healers.mjs").CareHeads}}} */ (underRoof(travelOf(formation)));
   /** @type {ThrowRow[]} */
   const rows = [];
   const care = t.day.kind === "camp" ? careToday(formation, t.camp.heads, stashReader(formation.id)) : null;

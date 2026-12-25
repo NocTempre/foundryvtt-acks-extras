@@ -45,7 +45,7 @@ import { mapDoorsProblems } from "../../scripts/importer/door-dots.mjs";
 import { LINE, lineOwed, lineProblems } from "../../scripts/importer/transforms/line-figures.mjs";
 import { thingsProblems } from "../../scripts/importer/transforms/place-things.mjs";
 import { listedSpellProblems } from "../../scripts/importer/transforms/listed-spells.mjs";
-import { occupantCountProblems, occupantRefProblems, textOccupants } from "../../scripts/importer/transforms/place-occupants.mjs";
+import { lineCreatureOf, occupantCountProblems, occupantNoteProblems, occupantRefProblems, textOccupants } from "../../scripts/importer/transforms/place-occupants.mjs";
 import { itemShapeProblems } from "../../scripts/importer/transforms/item-shape.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
@@ -3709,7 +3709,7 @@ async function provenLines(doc, entry, fields) {
  * What a keyed place holds and the creatures its prose counts, as its row states them by position
  * (`transforms/place-things.mjs`, `transforms/place-occupants.mjs`), proven against the text the place reads.
  * @param {object} doc the open reference book
- * @param {{id: string, things?: import("../../scripts/importer/transforms/place-things.mjs").ThingRow[], occupantsInText?: import("../../scripts/importer/transforms/place-occupants.mjs").TextOccupantRow[], occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, [number, number]>}} entry the register row
+ * @param {{id: string, things?: import("../../scripts/importer/transforms/place-things.mjs").ThingRow[], occupantsInText?: import("../../scripts/importer/transforms/place-occupants.mjs").TextOccupantRow[], occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, [number, number]|{text: [number, number]}|{one: true}>, occupantNotes?: Record<string, [number, number]>}} entry the register row
  * @param {Record<string, object|undefined>} fields the entry's compiled instructions
  */
 async function provenThings(doc, entry, fields) {
@@ -3720,7 +3720,7 @@ async function provenThings(doc, entry, fields) {
   const text = descriptionText(read.fields.description ?? []);
   const problems = [...(things ? thingsProblems(things, text) : []), ...textOccupants(occupantsInText, text).problems];
   if (problems.length) throw new Error(problems.join("; "));
-  return { ...(things && { things }), ...(occupantsInText && { occupantsInText }), ...(entry.occupantCounts && (await provenCounts(doc, entry, fields))) };
+  return { ...(things && { things }), ...(occupantsInText && { occupantsInText }), ...((entry.occupantCounts ?? entry.occupantNotes) && (await provenCounts(doc, entry, fields))) };
 }
 
 /**
@@ -3784,15 +3784,18 @@ function provenBouts(bouts, { rows }) {
 /**
  * Ship what a row states by position beside its fields, each part proven first.
  * @param {object} doc the open reference book
- * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, games?: object, school?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} entry the register row
- * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, games?: object, school?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} ship the compiled entry, written to
+ * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, games?: object, unrest?: object, school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} entry the register row
+ * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, games?: object, unrest?: object, school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} ship the compiled entry, written to
  */
 async function proveStated(doc, entry, ship) {
   if (entry.lines) ship.lines = await provenLines(doc, entry, ship.fields);
-  if (entry.things || entry.occupantsInText || entry.occupantCounts) Object.assign(ship, await provenThings(doc, entry, ship.fields));
+  if (entry.things || entry.occupantsInText || entry.occupantCounts || entry.occupantNotes) Object.assign(ship, await provenThings(doc, entry, ship.fields));
   if (entry.carousing) ship.carousing = entry.carousing;
   if (entry.games) ship.games = entry.games;
+  if (entry.unrest) ship.unrest = entry.unrest;
   if (entry.school) ship.school = entry.school;
+  if (entry.rooms) ship.rooms = entry.rooms;
+  if (entry.terms) ship.terms = entry.terms;
   if (entry.bouts) ship.bouts = provenBouts(entry.bouts, ship.fields);
   if (entry.pool) ship.pool = entry.pool;
   if (entry.luck) ship.luck = entry.luck;
@@ -3821,18 +3824,22 @@ function nameFixesOf({ str }, wraps, stated) {
 const namedRunOf = (pd, at, page) => (at ? axRunAt(pd, /** @type {{x: number, y: number}} */ (at), page) : null);
 
 /**
- * An entry's stated counts of its occupants, each proven a figure of the count the page prints.
+ * An entry's stated counts of its occupants, each proven a figure of the count the page prints, and the conditions on
+ * their being there, each proven to hold words.
  * @param {object} doc the open book
- * @param {{id: string, occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, [number, number]>}} entry the register row
+ * @param {{id: string, occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, [number, number]|{text: [number, number]}|{one: true}>, occupantNotes?: Record<string, [number, number]>}} entry the register row
  * @param {Record<string, object|undefined>} fields the entry's compiled instructions
  */
 async function provenCounts(doc, entry, fields) {
-  const probe = /** @type {object} */ (probeOf(entry.id, entry, fields, Object.keys(fields).filter((key) => key.startsWith("occupants."))));
+  const probe = /** @type {object} */ (probeOf(entry.id, entry, fields, Object.keys(fields).filter((key) => key === "description" || key.startsWith("occupants."))));
   /** @type {{fields?: {occupants?: Record<string, unknown>}}} */
   const read = await executeEntry(doc, probe, { tables: {} }, entry.id, {});
   const wrong = occupantCountProblems(entry.id, entry, read);
   if (wrong.length) throw new Error(`${entry.id}: occupants ${wrong.join(", ")} hold no count at their spans`);
-  return { occupantCounts: entry.occupantCounts };
+  const bare = occupantNoteProblems(entry.id, entry, read);
+  if (bare.length) throw new Error(`${entry.id}: occupants ${bare.join(", ")} hold no words at their notes' spans`);
+  const { occupantCounts, occupantNotes } = entry;
+  return { ...(occupantCounts && { occupantCounts }), ...(occupantNotes && { occupantNotes }) };
 }
 
 /**
@@ -4819,28 +4826,32 @@ async function compileLegacyMonster(doc, entry, kindRow) {
 
 /**
  * The paired instructions of a table whose labels stand in their own column, each centred on its row's lines: a row
- * opens where the gap above a line of text is `gap` points or more, and `x` parts the labels from the text.
+ * opens where the gap above a line of text is `gap` points or more, and `x` parts the labels from the text. A region
+ * whose leading is too uneven for that states its rows as `bands` ([y0, y1] pairs), and one may part at an `x` of its own.
+ * `labelEnd` ends the labels short of the text, past columns another row reads; `cuts` part the text into further cells.
  * @param {unknown} doc the open reference book
  * @param {unknown} first the page of the regions that name none
  * @param {unknown} assists the rows on each page, in reading order, and the two measures
  */
 async function datedRows(doc, first, assists) {
-  const { rows: regions, dated: { x, gap } } = /** @type {{rows: {page?: number, x0: number, x1: number, y0: number, y1: number}[], dated: {x: number, gap: number}}} */ (assists);
+  const { rows: regions, dated } = /** @type {{rows: {page?: number, x?: number, x0: number, x1: number, y0: number, y1: number, bands?: [number, number][]}[], dated: {x: number, gap: number, labelEnd?: number, cuts?: number[]}}} */ (assists);
   const labels = /** @type {object[]} */ ([]);
   const rows = /** @type {object[]} */ ([]);
-  for (const { page = Number(first), x0, x1, y0, y1 } of regions) {
+  const { gap, cuts = [] } = dated;
+  for (const { page = Number(first), x = dated.x, x0, x1, y0, y1, bands } of regions) {
     const pd = /** @type {{items: {x: number, y: number, str: string}[]}} */ (await pageItems(doc, page));
     const items = pd.items.filter((it) => it.str.trim() && it.x >= x0 && it.x <= x1 && it.y >= y0 && it.y <= y1);
     const tops = /** @type {{y: number}[]} */ (toLines(items.filter((it) => it.x >= x))).map((line) => line.y);
     const opens = tops.filter((y, i) => !i || y - tops[i - 1] >= gap);
-    for (const [i, top] of opens.entries()) {
-      const band = { y0: top - gap / 2, y1: (opens[i + 1] ?? y1 + gap) - gap / 2 };
+    const spans = bands ?? opens.map((top, i) => [top - gap / 2, (opens[i + 1] ?? y1 + gap) - gap / 2]);
+    for (const [top, foot] of spans) {
+      const band = { y0: top, y1: foot };
       const section = `r${labels.length + 1}`;
       const label = items.find((it) => it.x < x && it.y > band.y0 && it.y < band.y1);
       if (!label) throw new Error(`no label beside the row at y${top} p.${page}`);
-      const at = /** @type {(box: object) => object} */ ((box) => ({ .../** @type {object} */ (withFixes({ box: { ...box, ...band }, section }, pd)), page }));
-      labels.push(at({ x0, x1: x }));
-      rows.push(at({ x0: x, x1 }));
+      const at = /** @type {(box: object, cell?: string) => object} */ ((box, cell = "") => ({ .../** @type {object} */ (withFixes({ box: { ...box, ...band }, section: section + cell }, pd)), page }));
+      labels.push(at({ x0, x1: dated.labelEnd ?? x }));
+      for (const [i, from] of [x, ...cuts].entries()) rows.push(at({ x0: from, x1: cuts[i] ?? x1 }, i ? `.${i + 2}` : ""));
     }
   }
   return { labels: { op: "text", page: first, paras: labels }, rows: { op: "text", page: first, paras: rows } };
@@ -4858,6 +4869,23 @@ async function statedParas(doc, assists) {
 }
 
 /**
+ * What an entry a block names is read by: its own fields, or, for a creature made from a room's stat line
+ * (`lineCreatureOf`), the label and count of that line. Null where nothing compiled, or where the line's
+ * creature has an entry of its own.
+ * @typedef {Record<string, {fields: Record<string, Instr>, occupantRefs?: Record<string, string|null>}>} Compiled
+ * @param {Compiled} compiled
+ * @param {string} id
+ * @returns {Record<string, Instr>|null}
+ */
+function namedFields(compiled, id) {
+  const { place, index } = lineCreatureOf(id) ?? { place: "", index: "" };
+  const { fields = {}, occupantRefs = {} } = compiled[place] ?? {};
+  const name = occupantRefs[index] ? undefined : fields[`occupants.${index}.name`];
+  // The creature's name is read as printed, not looked up.
+  return compiled[id]?.fields ?? (name ? { name: { ...name, table: undefined }, count: fields[`occupants.${index}.count`] } : null);
+}
+
+/**
  * The cuts an organisation's block states, with what each reads copied into the
  * organisation's own `fields`, so one press of the entry reads every page they
  * stand on. A cut is authored as `{in?, para?, over?, at, key}`: a letter range of
@@ -4867,7 +4895,7 @@ async function statedParas(doc, assists) {
  * @typedef {{op?: string, page: number, title?: string, box?: object, boxes?: object[], fixes?: object[], paras?: ({page?: number} & Record<string, unknown>)[]}} Instr
  * @typedef {{in?: string, para?: number, over?: boolean, at: [number, number], key: string}} Cut
  * @typedef {{id: string, title?: Cut, count?: true}} Person
- * @typedef {{leader?: string | Person, members?: (string | Person)[], relations?: {source?: Cut}[], aims?: {text: Cut, when?: Cut, hidden?: boolean}[], senators?: {id?: string, name: Cut, party: Cut}[]}} Block
+ * @typedef {{leader?: string | Person, members?: (string | Person)[], relations?: {source?: Cut}[], aims?: {text: Cut, when?: Cut, hidden?: boolean}[], nameFrom?: "seat" | Cut, senators?: {id?: string, name: Cut, party: Cut}[], services?: object[], joining?: object, duties?: object[]}} Block
  * @param {Block} block the organisation's block
  * @param {{id: string, book: string, fields: Record<string, Instr>, compiled: Record<string, {fields: Record<string, Instr>}>}} of
  */
@@ -4884,28 +4912,39 @@ function stateCuts(block, { id, book, fields, compiled }) {
   };
   const cut = (/** @type {Cut} */ { in: from, para, over, at, key }, person = "") => {
     const src = from ?? person;
-    const read = src === id ? own : compiled[src]?.fields;
+    const read = src === id ? own : namedFields(compiled, src);
     if (!read?.name) throw new Error(`a cut reads ${src}, which did not compile`);
-    const paras = para === undefined ? [] : (read.description?.paras ?? []).slice(para, para + (over ? 2 : 1));
+    // A table is read by its rows, everything else by its description.
+    const body = read.description ?? read.rows;
+    const paras = para === undefined ? [] : (body?.paras ?? []).slice(para, para + (over ? 2 : 1));
     const [text, ...rest] = paras;
     if (para !== undefined && !text) throw new Error(`a cut reads paragraph ${para} of ${src}, which has none`);
-    const instr = text ? { op: "text", page: text.page ?? read.description?.page ?? 0, paras: [{ ...text, continues: undefined }, ...rest] } : read.name;
+    const instr = text ? { op: "text", page: text.page ?? body?.page ?? 0, paras: [{ ...text, continues: undefined }, ...rest] } : read.name;
     return { field: readOf(instr), at, key, cite: citeFor(book, instr.page) };
   };
   const counted = (/** @type {string} */ who) => {
-    const name = compiled[who]?.fields["name"];
+    const { name, count } = namedFields(compiled, who) ?? {};
     if (!name) throw new Error(`a count reads ${who}, which did not compile`);
+    if (count) return readOf(count);
     const { page, box, boxes, fixes } = name;
     return readOf(/** @type {Instr} */ ({ op: "value", page, pattern: "countParen", stripColon: true, box, boxes, fixes }));
+  };
+  /** Every cut inside a part of the block, however deep it stands; the rest of the part as authored. */
+  const cutAll = (/** @type {unknown} */ part) => {
+    if (Array.isArray(part)) return part.map(cutAll);
+    if (part === null || typeof part !== "object") return part;
+    return "at" in part && "key" in part ? cut(/** @type {Cut} */ (part)) : Object.fromEntries(Object.entries(part).map(([k, v]) => [k, cutAll(v)]));
   };
   const person = (/** @type {string | Person} */ p) => (typeof p === "string" ? p : { ...p, ...(p.title ? { title: cut(p.title, p.id) } : {}), ...(p.count ? { count: counted(p.id) } : {}) });
   return {
     ...block,
+    ...(typeof block.nameFrom === "object" ? { nameFrom: cut(block.nameFrom) } : {}),
     ...(block.leader ? { leader: person(block.leader) } : {}),
     ...(block.members ? { members: block.members.map(person) } : {}),
     ...(block.relations ? { relations: block.relations.map((r) => (r.source ? { ...r, source: cut(r.source) } : r)) } : {}),
     ...(block.senators ? { senators: block.senators.map((s) => ({ ...s, name: cut(s.name, s.id), party: cut(s.party, s.id) })) } : {}),
     ...(block.aims ? { aims: block.aims.map((aim) => ({ ...aim, text: cut(aim.text), ...(aim.when ? { when: cut(aim.when) } : {}) })) } : {}),
+    ...Object.fromEntries(Object.entries({ services: block.services, joining: block.joining, duties: block.duties }).filter(([, part]) => part).map(([k, part]) => [k, cutAll(part)])),
   };
 }
 
@@ -4968,6 +5007,28 @@ async function compileSettingTable(doc, entry) {
     texts.push(withFixes({ box: { x0: region.x0 - 2, x1: region.x1, y0, y1 }, section }, pd, new Set([r.label])));
   });
   return made({ labels: { op: "text", page, paras: labels }, rows: { op: "text", page, paras: texts } });
+}
+
+/**
+ * The organisations with each one after those its cuts read, which must have compiled first.
+ * @template {{id: string, organisation?: object}} T
+ * @param {T[]} entries
+ * @returns {T[]}
+ */
+function inCutOrder(entries) {
+  /** @type {Set<T>} */
+  const ordered = new Set();
+  /** @type {Set<T>} */
+  const seen = new Set();
+  const visit = (/** @type {T} */ entry) => {
+    if (seen.has(entry)) return;
+    seen.add(entry);
+    const block = JSON.stringify(entry.organisation ?? {});
+    for (const other of entries) if (block.includes(`"in":"${other.id}"`)) visit(other);
+    ordered.add(entry);
+  };
+  for (const entry of entries) visit(entry);
+  return [...ordered];
 }
 
 /**
@@ -5078,7 +5139,9 @@ async function compileOrganisation(doc, entry, compiled) {
   // a tie to a row that has to have compiled.
   const personId = (v) => (typeof v === "string" ? v : typeof v?.id === "string" ? v.id : "");
   const named = [block.seat, personId(block.leader), ...(block.holdings ?? []), ...(block.members ?? []).map(personId), ...(block.senators ?? []).map(personId), ...(block.controls ?? [])].filter(Boolean);
-  const gone = named.filter((id) => !compiled[id]);
+  /** @type {unknown} */
+  const made = compiled;
+  const gone = /** @type {string[]} */ (named).filter((id) => !namedFields(/** @type {Compiled} */ (made), id));
   if (gone.length) throw new Error(`organisation names ${gone.join(", ")}, which did not compile`);
   // Where the prose names the body after a PERSON — a master's school — the
   // run-in is still what finds and guards the paragraph (`anchor`), and the
@@ -8725,6 +8788,7 @@ async function main() {
         if (unstated.length) throw new Error(unstated.join("; "));
         await proveStated(doc, entry, ship);
         if (entry.occupantRefs) ship.occupantRefs = entry.occupantRefs;
+        if (entry.occupantNames) ship.occupantNames = entry.occupantNames;
         if (_skips) {
           // Entries sharing a page report the same furniture; dedup on merge.
           for (const [p, boxes] of Object.entries(_skips)) {
@@ -8834,7 +8898,7 @@ async function main() {
     for (const shipped of [out, ...Object.values(contentOut)]) await shipStated(list, shipped.entries, { doc, registers, warn });
     await shipGroupDefenses(list, out.entries, { doc, registers, warn });
     for (const entry of pendingPictures) await compilePictureRow(doc, entry, { list, out, registers, warn });
-    for (const entry of pendingOrganisations) {
+    for (const entry of inCutOrder(pendingOrganisations)) {
       try {
         const { _skips, ...ship } = await compileOrganisation(doc, entry, out.entries);
         await proveStated(doc, entry, ship);
@@ -8856,7 +8920,12 @@ async function main() {
     // A relation is only as good as its other end: one that names an
     // organisation that did not compile is dropped, and said.
     for (const entry of pendingOrganisations) {
-      const block = out.entries[entry.id]?.organisation;
+      const ship = out.entries[entry.id];
+      if (!ship) continue;
+      // Written again, so the file lists them as the register does.
+      Reflect.deleteProperty(out.entries, entry.id);
+      out.entries[entry.id] = ship;
+      const block = ship.organisation;
       if (!block?.relations) continue;
       const kept = block.relations.filter((r) => out.entries[r.to]?.kind === "kind.organisation");
       if (kept.length !== block.relations.length) warn(`${entry.id}: ${block.relations.length - kept.length} relation(s) name an organisation that did not compile — dropped`);

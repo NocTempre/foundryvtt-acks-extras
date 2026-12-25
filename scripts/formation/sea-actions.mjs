@@ -3,8 +3,8 @@
 /** The At sea tab's own presses and its Waters select, as the party sheet registers them. All but Fish are the Judge's. */
 import { askFishing } from "./fishing.mjs";
 import { requestPartyPress } from "./player-requests.mjs";
-import { SURVIVAL_FLAG, survivalStateOf } from "./provision-day.mjs";
-import { MODULE_ID } from "./constants.mjs";
+import { survivalStateOf } from "./provision-day.mjs";
+import { writeSurvival } from "./survival-marks.mjs";
 import { askWind } from "./sea-day.mjs";
 import { mealsOf } from "./sea-stores.mjs";
 import { shipAtSea } from "./sea.mjs";
@@ -66,10 +66,10 @@ export const SEA_ACTIONS = {
 };
 
 /**
- * The days without fresh food or the scurvy typed over the bodies aboard a seat may change.
+ * The days without fresh food, the scurvy or the Constitution lost typed over the bodies aboard a seat may change.
  * @param {unknown} sheet
  * @param {unknown} control
- * @param {(actor: import("./sea-stores.mjs").Ship, input: HTMLInputElement) => {staleDays?: number, scurvy?: number} | null} said  null leaves a body as it is
+ * @param {(actor: import("./sea-stores.mjs").Ship, input: HTMLInputElement) => {staleDays?: number, scurvy?: number, conLost?: number} | null} said  null leaves a body as it is
  */
 async function typeScurvy(sheet, control, said) {
   const app = /** @type {Sheet} */ (sheet);
@@ -79,7 +79,7 @@ async function typeScurvy(sheet, control, said) {
     const patch = actor?.isOwner ? said(actor, input) : null;
     if (!actor || !patch) continue;
     const whole = Object.fromEntries(Object.entries(patch).map(([key, n]) => [key, Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0]));
-    await actor.setFlag(MODULE_ID, SURVIVAL_FLAG, { ...survivalStateOf(/** @type {never} */ (actor)), ...whole });
+    await writeSurvival(actor, { ...survivalStateOf(/** @type {never} */ (actor)), ...whole });
   }
   app.render();
 }
@@ -99,6 +99,11 @@ export const SEA_CHANGES = Object.freeze({
    * @param {unknown} control
    */
   "input[data-scurvy-for]": (sheet, control) => typeScurvy(sheet, control, (actor, input) => (actor.id === input.dataset["scurvyFor"] ? { scurvy: Number(input.value) } : null)),
+  /**
+   * @param {unknown} sheet
+   * @param {unknown} control
+   */
+  "input[data-con-lost-for]": (sheet, control) => typeScurvy(sheet, control, (actor, input) => (actor.id === input.dataset["conLostFor"] ? { conLost: Number(input.value) } : null)),
   /**
    * @param {unknown} sheet
    * @param {unknown} control

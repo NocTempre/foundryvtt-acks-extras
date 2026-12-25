@@ -27,6 +27,16 @@
   align-items: center;
 }
 
+.acks-extras-classes-sheet .acks-extras-classes-header .acks-extras-portrait {
+  max-height: 11em;
+}
+
+/* Beside a people's picture the names of the source stand over each other, each with its field. */
+.acks-extras-classes-sheet .has-picture .acks-extras-classes-source {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+}
+
 .acks-extras-classes-sheet .acks-extras-classes-source label {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
@@ -99,6 +109,9 @@
 .acks-extras-classes-table input.acks-extras-classes-num-wide {
   width: 7em;
 }
+
+/* A row for each type of spell, all of them in view. */
+.acks-ui .acks-extras-classes-table--tight td { padding-block: var(--acks-sp-1); vertical-align: middle; }
 
 /* A ladder's rungs are a table under the ladder's own header row, indented
    so the rungs read as belonging to it. */
@@ -190,7 +203,7 @@
    and every caption to its left drifts off the field it names. One control
    is 1.6em, a checkbox with its word 4em, a pair of controls 3.5em. */
 .acks-extras-classes-grid--tplhead {
-  grid-template-columns: 3.5em 3.5em minmax(0, 2fr) minmax(0, 1.2fr) minmax(0, 1fr) 3.5em 3.5em minmax(0, 1fr) 1.6em;
+  grid-template-columns: 3em 3em minmax(0, 1.8fr) minmax(5.4em, 1fr) minmax(0, 0.8fr) 3em 3em 5.8em 1.6em;
 }
 
 .acks-extras-classes-grid--tplability {
@@ -213,32 +226,49 @@
   grid-template-columns: 3.5em 7.5em minmax(0, 3fr) minmax(0, 1fr) 1.6em;
 }
 
+/* Each list below has one caption row over it, so its columns are fixed here for both. */
+.acks-extras-classes-grid--path { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
+.acks-extras-classes-grid--pathopt { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
+.acks-extras-classes-grid--training { grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
+.acks-extras-classes-grid--tradition { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) 1.6em; }
+.acks-extras-classes-grid--skill { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) 1.6em; }
+.acks-extras-classes-grid--builderskill { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 4em 1.6em; }
+.acks-extras-classes-grid--magicval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 4em 6em 1.6em; }
+.acks-extras-classes-grid--power { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 5em 4em minmax(0, 1fr) 1.6em; }
+.acks-extras-classes-grid--trade { grid-template-columns: minmax(0, 1fr) 1.6em; }
+.acks-extras-classes-grid--trade > label { grid-area: 2 / 1; }
+.acks-extras-classes-grid--trait { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1fr) 1.6em; }
+
 .acks-extras-classes-grid--racerung {
   grid-template-columns: 3.5em minmax(0, 1.5fr) 5em 5em minmax(0, 1fr) 3.5em;
 }
 
-/* The award's middle column varies with its kind — one name and its ref, or
-   the offer's four controls — so it is a wrapping flex row of its own. */
+/* The award's middle column stands on two lines whatever its kind, so no row is shorter than its neighbour. */
 .acks-extras-classes-award-body {
+  display: grid;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+}
+
+.acks-extras-classes-award-line {
   display: flex;
-  flex-wrap: wrap;
   gap: var(--acks-sp-2);
   align-items: center;
   min-width: 0;
 }
 
-.acks-extras-classes-award-body > select {
+.acks-extras-classes-award-line > select {
   flex: 0 1 auto;
   width: auto;
   max-width: 12em;
 }
 
-.acks-extras-classes-award-body > input[type="number"] {
+.acks-extras-classes-award-line > input[type="number"] {
   flex: 0 0 auto;
   width: 3.5em;
 }
 
-.acks-extras-classes-award-body > input[type="text"] {
+.acks-extras-classes-award-line > input[type="text"] {
   flex: 1 1 6em;
   min-width: 4em;
 }
@@ -303,13 +333,16 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-rung > input.acks-extras-classes-ref,
 .acks-extras-classes-grid > input.acks-extras-classes-ref,
 .acks-extras-classes-refbox--inline > input.acks-extras-classes-ref,
-.acks-extras-classes-award-body > input.acks-extras-classes-ref {
+.acks-extras-classes-award-line > input.acks-extras-classes-ref {
   flex: 0 1 10em;
   width: 10em;
   min-width: 4em;
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
+/* A reference in a column of its own fills it. */
+.acks-extras-classes-grid > input.acks-extras-classes-ref { inline-size: 100%; }
 
 .acks-extras-classes-rung > input.acks-extras-classes-ref {
   min-width: 9em;
@@ -319,7 +352,7 @@ a.acks-extras-classes-refname {
 .acks-extras-classes-rung > input.acks-extras-classes-ref:focus,
 .acks-extras-classes-grid > input.acks-extras-classes-ref:focus,
 .acks-extras-classes-refbox--inline > input.acks-extras-classes-ref:focus,
-.acks-extras-classes-award-body > input.acks-extras-classes-ref:focus {
+.acks-extras-classes-award-line > input.acks-extras-classes-ref:focus {
   flex-basis: 20em;
   width: 20em;
   opacity: 1;
@@ -954,6 +987,7 @@ a.acks-extras-classes-refname {
 
 .acks-extras-classes-tabpane.active {
   display: flex;
+  padding-top: var(--acks-sp-3);
 }
 
 /* A row of checkboxes reads as a row, not as a stack of one-word paragraphs. */
@@ -993,6 +1027,17 @@ a.acks-extras-classes-refname {
   gap: var(--acks-sp-2);
 }
 
+/* The slots are the wide table of a tradition, the point pool the narrow one. */
+.acks-extras-classes-castcols {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+.acks-extras-classes-castcols > fieldset { flex: 1 1 12em; min-width: 0; }
+.acks-extras-classes-castcols > fieldset:first-child { flex: 3 1 31em; }
+
 .acks-extras-classes-template-edit,
 .acks-extras-classes-tradition-edit {
   display: flex;
@@ -1000,6 +1045,8 @@ a.acks-extras-classes-refname {
   gap: var(--acks-sp-2);
   margin-top: var(--acks-sp-2);
 }
+
+.acks-extras-classes-template-edit { padding: var(--acks-sp-4); }
 
 /* Sending a character back through the generator replaces what they own, so
    the control sits last in the header row and is drawn in the warning ink —
@@ -1072,20 +1119,6 @@ a.acks-extras-classes-refname {
   border-inline-start: 2px solid var(--acks-rule-color-soft);
   padding-inline-start: var(--acks-sp-4);
   margin-block: var(--acks-sp-3);
-}
-
-/* An option's training: three fields of very different appetite. The weapon
-   list is a sentence and gets the room; the armour rung is a short select; the
-   styles are two or three words. Left to a plain flex row the select eats the
-   line and the two lists show four characters each. */
-.acks-extras-classes-path-training {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr);
-  gap: var(--acks-sp-2);
-}
-
-.acks-extras-classes-path-training > * {
-  min-width: 0;
 }
 
 /* CLASS MODIFIERS — the training effect as its own Effects-tab section

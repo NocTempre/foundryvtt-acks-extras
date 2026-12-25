@@ -70,6 +70,7 @@
   },
   {
     "id": "def.equip.barrel",
+    "statedFigures": {"holds":{"at":[28,30],"unit":[31,37]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Barrel",

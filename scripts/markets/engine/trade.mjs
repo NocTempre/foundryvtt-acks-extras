@@ -37,6 +37,7 @@ import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
+import * as services from "../../lib/services.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets, refuseAnswer } from "../rules.mjs";
@@ -54,6 +55,7 @@ import { partyOf, partySize } from "./parties.mjs";
 import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } from "./printed.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { alreadyWritten } from "./market-ledger.mjs";
+import { officialAsks, routePrice, salesWith, treasureOf } from "./treasure-sale.mjs";
 
 /** Item types the goods market trades. */
 export const TRADE_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.bundle]);
@@ -143,9 +145,10 @@ export function demandStepsFor(goods, category) {
  * @param {number} o.magicBaseGp - base cost of a magic item
  * @param {object} o.goods - the market's goods (its demand layers, read by `trueDemand`)
  * @param {"party"|"merchant"|null} [o.bargain]
+ * @param {number} [o.dearerPct] - the percent profiteers put on mundane goods here (`profiteersAt`)
  * @returns {{unitCp:number, breakdown:{label:string, cp:number}[]}|{error:string, table:string}}
  */
-export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain = null }) {
+export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain = null, dearerPct = 0 }) {
   if (magic) {
     const prices = magicPrices(["buyPct"]);
     if (!prices) return printedError("priceProse");
@@ -155,7 +158,7 @@ export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain 
   const swing = bargain ? bargaining() : null;
   if (bargain && !swing) return printedError("bargainingProse");
   const category = categoryOf(itemData);
-  return quote({
+  const priced = quote({
     costGp,
     direction: "buy",
     demandSteps: demandStepsFor(goods, category),
@@ -163,6 +166,18 @@ export function buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain 
     bargain,
     bargainPct: swing ? { buy: swing.buyPct, sell: swing.sellPct } : null,
   });
+  if (dearerPct === 0 || priced.error) return priced;
+  const more = Math.round((priced.unitCp * dearerPct) / 100);
+  return { ...priced, unitCp: priced.unitCp + more, breakdown: [...priced.breakdown, { label: "profiteers", cp: priced.unitCp + more }] };
+}
+
+/**
+ * The percent war profiteers add to the price of mundane goods in the realm a market stands in (JJ 112).
+ * @param {unknown} location
+ * @returns {number}
+ */
+export function profiteersAt(location) {
+  return /** @type {{at: (place: unknown, key: string) => number} | null} */ (/** @type {unknown} */ (services.get("troop-effects")))?.at(location, "pricePct") ?? 0;
 }
 
 const d100 = async () => (await new Roll("1d100").evaluate()).total;
@@ -469,7 +484,7 @@ async function writePurchase(location, payload) {
     opposed = await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload });
   }
   const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
-  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain }), payload);
+  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain, dearerPct: profiteersAt(location) }), payload);
   if (priced.error) return priced;
   const totalGp = toGp(priced.unitCp * qty);
 
@@ -814,7 +829,8 @@ async function writeSale(location, payload) {
   }
   const bargain = flag.magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
   // The price is the one the requesting seat reads, whichever client runs the write.
-  const plan = pricedByHand(salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) }), payload);
+  const treasure = treasureOf(location, seller, payload);
+  const plan = pricedByHand(routePrice(salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) }), location, treasure), payload);
   if (plan.missing) return printedError(plan.missing);
   if (!(plan.unitCp > 0) || !(plan.bandValueGp > 0)) return err("untradeable");
 
@@ -869,6 +885,7 @@ async function writeSale(location, payload) {
     "system.market.goods.existenceRolls": goods.existenceRolls,
     "system.market.goods.totals": goods.totals,
     "system.market.goods.partyMonths": goods.partyMonths,
+    ...(treasure ? { "system.market.goods.treasureSales": salesWith(location, treasure.partyId, plan.bandValueGp * qty) } : {}),
     "system.market.marketLog": newLog,
   });
 
@@ -881,6 +898,7 @@ async function writeSale(location, payload) {
   await postCard(location, seller, lines.join("<br>"));
   const gmLines = gmDetailLines({ existRow });
   if (gmLines.length) await postGmNote({ location, trader: seller, html: gmLines.join("<br>") });
+  if (treasure) await officialAsks({ location, seller, treasure, goods: `${qty}× ${itemData.name}`, valueGp: plan.bandValueGp * qty });
 
   Hooks.callAll(HOOKS.SOLD, { location, seller, itemName: itemData.name, qty, totalGp });
   return { ok: true, qty, unitGp: toGp(plan.unitCp), totalGp, ...(gridFallback ? { gridFallback } : {}), ...(capWaived != null ? { capWaived } : {}) };

@@ -1,0 +1,4 @@
+{{!-- The month's expenses: its lines, the tribute and duties owed the liege, and the total over what is set. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.expenses.active}} active{{/if}}" data-group="primary" data-tab="expenses">
+  {{> "modules/acks-extras/templates/domains/domain-lines.hbs" lines=ledger.expenses others=ledger.otherExpenses othersArray="otherExpenses" lock=lock canEdit=canEdit expenses=true}}
+</div>

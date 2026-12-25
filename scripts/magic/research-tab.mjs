@@ -1,6 +1,7 @@
 /* global game, foundry, fromUuid, fromUuidSync, ui */
 /**
  * The Research tab of the location sheet: the facility values, the open projects
+ * in a list and the one picked there
  * with their researchers, credited research and costs, and each project's
  * components bucket, with the day each posted and credited as a strip, the posted days beneath it
  * with an X to withdraw each, a pace to work a day at and the Post days… button, which opens
@@ -19,8 +20,12 @@
  * stored on a new scroll, or stored as a charge in an item dropped on the prompt.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { researchApi, linkedCharacters, recordOf, liveDeps, levelOf, intBonusOf, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
 import { groundOf } from "./research-ground.mjs";
+import { aidsOf, intBonusOf, levelOf, scribeRanksOf } from "./research-people.mjs";
+import { researcherReads } from "./research-books.mjs";
+import { barringOrder } from "./research-order.mjs";
+import { bindReplaces, isReplaces, onPayMaterial, onShowProject, showNewProject, showOne, subjectPatch } from "./research-tab-parts.mjs";
+import { researchApi, linkedCharacters, recordOf, liveDeps, loc, announce, projectEntries, formulasOf, cookbookOf, giftedOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
 import { PROJECT_KINDS, FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
 import { isCreatureKind } from "./research-creature.mjs";
 import { askResearch } from "./research-throw.mjs";
@@ -32,7 +37,7 @@ import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The partials the tab draws, loaded at `init` with the module's templates. */
 export const RESEARCH_TAB_TEMPLATE = `modules/${MODULE_ID}/templates/magic/research-tab.hbs`;
-export const RESEARCH_TEMPLATES = Object.freeze([RESEARCH_TAB_TEMPLATE, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE]);
+export const RESEARCH_TEMPLATES = Object.freeze([RESEARCH_TAB_TEMPLATE, `modules/${MODULE_ID}/templates/magic/research-costs.hbs`, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE]);
 
 /** The windows a prompt of this tab opens name the module's scroll contract. */
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
@@ -79,8 +84,10 @@ export async function prepareResearchTab(sheet, context) {
   for (const project of record.projects.filter((p) => p.status === "open")) entries[project.id] = await projectEntries(project);
   const deps = liveDeps();
   const { powerApi } = await import("./power-ledger-live.mjs");
-  context.research = panelModel({
+  const { magicStanding } = await import("../character-sheet/tabs/magic.mjs");
+  const panel = panelModel({
     record,
+    readerOf: (/** @type {string} */ uuid) => deps.readerOf(location, uuid),
     tables: deps.tables(),
     linked: linkedCharacters(location),
     today: deps.today(),
@@ -93,6 +100,9 @@ export async function prepareResearchTab(sheet, context) {
     levelOf,
     intBonusOf,
     groundOf,
+    aidsOf,
+    scribeRanksOf,
+    reads: { ...(await researcherReads(magicStanding)), orderBars: (/** @type {import("./research-order.mjs").Work} */ project) => barringOrder(location, project) },
     giftedOf,
     paceOf: (id) => paceOf(sheet, id),
     formulasOf,
@@ -101,7 +111,9 @@ export async function prepareResearchTab(sheet, context) {
     powerOf: (uuid, kind) => powerApi.balance(fromUuidSync(uuid), kind),
     addPowerOf: (id) => powerRowOf(sheet, id),
   });
-  context.researchOpen = context.research.openCount;
+  showOne(sheet, panel);
+  context.research = panel;
+  context.researchOpen = panel.openCount;
 }
 
 /** The id of the project a control sits in. */
@@ -139,6 +151,7 @@ async function onNewProject() {
   const spec = await promptProject(this.actor);
   if (!spec) return;
   announce(await researchApi.create(this.actor, spec));
+  showNewProject(this);
   this.render();
 }
 
@@ -393,11 +406,13 @@ async function onDesignItem(_event, target) {
 /** The actions the location sheet spreads into its own. */
 export const RESEARCH_TAB_ACTIONS = {
   newResearchProject: onNewProject,
+  showResearchProject: onShowProject,
   designResearchItem: onDesignItem,
   postResearchDays: onPostDays,
   withdrawResearchDay: onWithdrawDay,
   closeResearchProject: onCloseProject,
   finishResearchProject: rollAction(onFinishProject),
+  payResearchMaterial: rollAction(onPayMaterial),
   chooseResearchPlacement: onChoosePlacement,
   removeResearchAssistant: onRemoveAssistant,
   toggleResearchPower: onTogglePower,
@@ -481,7 +496,9 @@ export function bindResearchTab(sheet) {
     });
   }
 
+  bindReplaces(root, location, write);
   for (const zone of root.querySelectorAll("[data-bucket-drop]")) {
+    if (isReplaces(zone)) continue;
     takesDrops(zone, async (data) => {
       const id = zone.dataset.bucketDrop;
       const project = recordOf(location).projects.find((p) => p.id === id);
@@ -504,7 +521,7 @@ export function bindResearchTab(sheet) {
         notifyGuidance("warn", loc(wanted === "Actor" ? "refused.drop.creature" : "refused.drop.subject"));
         return;
       }
-      await write(researchApi.update(location, id, { subject: { uuid: doc.uuid, name: doc.name, img: doc.img ?? "" } }));
+      await write(researchApi.update(location, id, subjectPatch(doc)));
     });
   }
 }

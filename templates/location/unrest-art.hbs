@@ -1,0 +1,6 @@
+{{!-- The picture beside a tab of the unrest window, with its pen and the words under it. --}}
+<div class="acks-extras-unrest-art">
+  {{#if img}}<img src="{{img}}" alt="">{{else}}<i class="fa-solid {{icon}}" inert></i>{{/if}}
+  <button type="button" class="acks-extras-ctl" data-action="editArt" data-art="{{art}}" data-tooltip="ACKS-LOCATION.unrest.editArt" aria-label="{{localize 'ACKS-LOCATION.unrest.editArt'}}"><i class="fa-solid fa-pen" inert></i></button>
+  {{#if words}}<p class="acks-extras-unrest-art__when"><strong>{{words.big}}</strong><span>{{words.small}}</span></p>{{/if}}
+</div>

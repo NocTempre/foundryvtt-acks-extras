@@ -257,7 +257,7 @@ export function buildTreasureView({ formationId = null, members = [], pots = [],
   else if (!effects) reason = "nothing";
 
   return {
-    pots: ownPots.map((p) => ({ id: p.potId, name: p.name, selected: p.potId === pot?.potId })),
+    pots: ownPots.map((/** @type {{potId: string, uuid: string, name: string}} */ p) => ({ id: p.potId, uuid: p.uuid, name: p.name, selected: p.potId === pot?.potId })),
     hasPots: ownPots.length > 0,
     pot: pot ? { id: pot.potId, name: pot.name, faceDown: pot.faceDown ?? 0 } : null,
     lots: lotRows,

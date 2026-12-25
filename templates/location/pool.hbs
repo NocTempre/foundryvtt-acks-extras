@@ -1,7 +1,7 @@
-{{!-- The draw pool of a place's Contents tab (scripts/location/apps/pool-tab.mjs `poolView`), for the
+{{!-- The draw pool, a place's Draws page (scripts/location/apps/pool-tab.mjs `poolView`), for the
       Judge alone. Its number and tick write by their own listeners, so the sheet's submit-on-change never sees it. --}}
-<details class="section acks-extras-pool"{{#if pool.open}} open{{/if}} data-pool>
-  <summary data-tooltip="ACKS-LOCATION.pool.tip">{{localize "ACKS-LOCATION.pool.heading"}}</summary>
+<div class="acks-extras-pool" data-pool>
+  <p class="acks-extras-place-hint">{{localize "ACKS-LOCATION.pool.tip"}}</p>
   {{#with pool.socket}}{{> "modules/acks-extras/templates/lib/bucket.hbs"}}{{/with}}
   {{#if pool.broken}}<p class="acks-empty">{{pool.broken}}</p>{{/if}}
   {{#if pool.rows.length}}
@@ -55,4 +55,4 @@
     </tbody>
   </table>
   {{/if}}
-</details>
+</div>

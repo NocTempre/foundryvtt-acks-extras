@@ -3,7 +3,8 @@
  * A place's games on both seats: a contest a Judge adds by hand stands on the
  * bill, a player bets on it from their character's purse, the Judge's press
  * decides it once and pays the bet, and a right click names the winner. The
- * day's card is rolled from the lists' tables. Every document is the test's own.
+ * day's card is rolled from the lists' tables. The crowd judges a beaten fighter,
+ * and a character's win teaches it. Every document is the test's own.
  */
 import * as fixtures from "../fixtures.mjs";
 
@@ -23,7 +24,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  */
-const { expect } = fixtures;
+const { expect, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, opens, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -73,7 +74,7 @@ test("a player's bet leaves the purse, and the Judge's word pays it once", NEW, 
   const board = player.getByRole("dialog").last();
   await expect(board).toBeVisible();
   if (await board.locator('input[name="stake"]').count() === 0) {
-    await board.getByRole("combobox").selectOption({ label: hero.name });
+    await pickFrom(board.locator("select"), { label: hero.name });
     await board.locator("footer button").first().click();
   }
   const stake = player.locator('input[name="stake"]');
@@ -105,4 +106,23 @@ test("the day's card is rolled from the list's table", NEW, async ({ judge, ledg
   await stored(judge, place.uuid, "system.games.card").toHaveLength(3);
   await expect(win.locator("h3").first()).toHaveText("2 bulls");
   await expect(win.getByText(L("odds", { a: 1, b: 2 }), { exact: true })).toBeVisible();
+});
+
+test("the crowd judges the beaten, and the winner learns from the fight", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const table = await ledger.create("RollTable", { name: `Reed crowd ${tag}`, formula: "1d1", replacement: true, results: [{ type: "text", description: "Boos", range: [1, 1] }, { type: "text", description: "Cheers", range: [2, 9] }] });
+  const [hero, beaten] = [await ledger.create("Actor", { name: `Wren ${tag}`, type: "character", ownership: { default: 3 }, system: { details: { level: 1 } } }), await ledger.create("Actor", { name: `Sedge ${tag}`, type: "character", system: { details: { level: 0 } } })];
+  const first = bout({ ends: "crowd", a: { name: hero.name, uuid: hero.uuid }, b: { name: beaten.name, uuid: beaten.uuid, worth: 40 } });
+  const place = await ledger.create("Actor", { name: `Reed stand ${tag}`, type: "acks-extras.location", system: { games: { heading: "The stand", xpBy: "worth", card: [first], crowd: { tableUuid: table.uuid, map: [{ at: 1, verdict: "slain" }, { at: 2, verdict: "spared" }], ordinary: 3 } } } });
+  const win = await games(judge, place);
+  const ruling = await opens(win.locator('[data-action="decideBout"]'), "right");
+  await expect(ruling.locator('input[name="xp.a"]')).toHaveValue("40");
+  await ruling.locator('select[name="winner"]').selectOption("a");
+  await ruling.getByRole("button", { name: label("ACKS-LIB.throwDialog.once") }).click();
+  await stored(judge, hero.uuid, "system.details.xp.value").toBe(40);
+  // The figure for one without a level carries the throw past the table's first result.
+  await win.locator('[data-action="askCrowd"]').click();
+  await stored(judge, place.uuid, "system.games.card.0.losers.0.verdict").toBe("spared");
+  await expect(await card(judge, L("fate.spared", { name: beaten.name }))).toBeVisible();
+  await expect(win.locator('[data-action="askCrowd"]')).toHaveCount(0);
 });

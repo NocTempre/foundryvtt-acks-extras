@@ -51,7 +51,8 @@
     "styles/monsters.css",
     "styles/scene-search.css",
     "styles/treasure.css",
-    "styles/vehicles.css"
+    "styles/vehicles.css",
+    "styles/sludge.css"
   ],
   "languages": [
     {
@@ -106,7 +107,8 @@
       "encounterZone": {},
       "trapZone": {},
       "aura": {},
-      "powerPlace": {}
+      "powerPlace": {},
+      "sludge": {}
     },
     "Item": {
       "attitude": {},

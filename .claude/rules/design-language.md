@@ -32,6 +32,7 @@ design system, approved as a board the same day.
 | A roll | A filled die: a click rolls, a right click opens its numbers | `acks-extras-frame__mini` |
 | A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `importer/page-links.mjs`, `acks-extras-pages` |
 | A result in chat | Head, result, reasons, then buttons | `lib/roll-card.mjs`, `acks-chat` |
+| Scenery, or the one creature or people a window is about | A low strip across the head, or the whole picture beside the fields | `acks-extras-scene-strip` (`lib/scene-art.mjs`), `acks-extras-portrait` |
 
 **Glyphs** are Font Awesome's, which Foundry ships. Which one means what is the
 session's choice: `fa-pen` edits, `fa-xmark` takes off a list and leaves the

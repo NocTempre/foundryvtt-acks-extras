@@ -26,7 +26,7 @@
  * deleted. Who may press is Foundry's own permission, the character's
  * ownership. Where the decisions were made is `docs/character-sheet/DECISIONS.md`.
  */
-import { MODULE_ID, LANG } from "./constants.mjs";
+import { MODULE_ID, LANG, WOUND_FLAG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
@@ -51,9 +51,6 @@ import { startBedRest } from "./bed-rest.mjs";
 import { BED_REST_FLAG, bedRests } from "../lib/bed-rest.mjs";
 
 const loc = makeLoc(LANG);
-
-/** The flag under `flags["acks-extras"]` that marks a wound effect and holds its record. */
-export const WOUND_FLAG = "wound";
 
 /** The scar tiers a wound row's select offers; the scarring standing counts the tier of every recorded wound. */
 export const WOUND_TIERS = SCAR_TIERS;

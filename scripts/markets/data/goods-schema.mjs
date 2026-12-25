@@ -23,6 +23,7 @@ import { INVESTMENT_KINDS } from "../rules/investments.mjs";
 import { MAGIC_STOCK_MODES } from "../rules/magic-stock.mjs";
 import { STAY_AT } from "../rules/stay.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
+import { treasureFields } from "./treasure-fields.mjs";
 
 const fields = () => foundry.data.fields;
 
@@ -93,6 +94,7 @@ export function goodsSchema() {
     // Which charge the market's gate takes on entry (engine/gate.mjs): the
     // class's toll and tariff, or the city's toll and duty. Null defers to "class".
     gateToll: new f.StringField({ required: false, nullable: true, initial: null, choices: [...GATE_TOLLS] }),
+    ...treasureFields(),
     // Demand modifiers, one row per merchandise-type key; price shifts one
     // step per point. Three layers, read only through `trueDemand`
     // (rules/demand.mjs): `demand` is the BASE (generated, or supplied by a

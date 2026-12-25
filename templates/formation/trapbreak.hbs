@@ -9,7 +9,7 @@
       <div class="acks-extras-trapbreak-grid">
         <label class="acks-label" for="{{@root.partId}}-actor">{{localize "ACKS-FORMATION.traps.breakActor"}}</label>
         <select id="{{@root.partId}}-actor" name="actorId">
-          {{#each actors}}<option value="{{id}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
+          {{#each actors}}<option value="{{id}}" data-uuid="{{uuid}}" {{#if selected}}selected{{/if}}>{{name}}</option>{{/each}}
         </select>
       </div>
     {{else}}

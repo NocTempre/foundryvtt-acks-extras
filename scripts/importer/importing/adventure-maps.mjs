@@ -59,8 +59,11 @@ import { heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventu
 import { carousingRows, fillCarousing } from "./carousing.mjs";
 import { fillGames } from "./games.mjs";
 import { fillSchools } from "./schools.mjs";
+import { fillLibraries } from "./libraries.mjs";
+import { fillUnrest } from "./unrest.mjs";
 import { fillPools } from "./place-pools.mjs";
 import { regionSiteClaim } from "./region-places.mjs";
+import { laySludges } from "./sludge.mjs";
 import {
   regionRoute, regionZone, outputFacts, pictureQueue, regionPins, regionLinkPlace, servesMap, pictureOf, wallsOf,
 } from "../transforms/region-scene.mjs";
@@ -178,11 +181,7 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
         });
         made++;
       }
-      // The menus and lists of deeds name the tables, so they follow them.
-      await fillCarousing(bookId, (id) => importedTable(id));
-      await fillPools(bookId, (id) => importedTable(id, { copies: false }));
-      await fillGames(bookId, (id) => importedTable(id, { copies: false }));
-      await fillSchools(bookId);
+      await fillPlaceTools(bookId);
     }
   } finally {
     bar.finish();
@@ -200,6 +199,19 @@ export async function cookbookImportRollTables({ books = null, repair = null } =
   }
   ui.notifications.info(notice("tablesMade", { n: made, present: skipped, pack: packLabel("RollTable") }));
   return { made, skipped };
+}
+
+/**
+ * What a book's places hold for their tools. The menus and lists of deeds name the tables, so this follows them.
+ * @param {string} bookId
+ */
+async function fillPlaceTools(bookId) {
+  await fillCarousing(bookId, (id) => importedTable(id));
+  await fillPools(bookId, (id) => importedTable(id, { copies: false }));
+  await fillGames(bookId, (id) => importedTable(id, { copies: false }));
+  await fillSchools(bookId);
+  await fillLibraries(bookId);
+  await fillUnrest(bookId, (id) => importedTable(id, { copies: false }));
 }
 
 /**
@@ -444,6 +456,7 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
         sayLost("zone", job.id, error);
       });
     }
+    await laySludges(jobs, heldFrame, counts);
     // Every map this run can reach exists now, so every link can be joined.
     await joinLinks(counts);
   } finally {
@@ -1105,6 +1118,12 @@ async function ensureZone({ bookId, id, row }, counts) {
   if (!made) return void counts.zonesRefused++;
   counts.zones++;
   counts.created.regions.push(made.uuid);
+}
+
+/** A map's held scene and its frame, or null where the world holds none. */
+function heldFrame(id, stated) {
+  const scene = heldMapOf(id);
+  return scene ? { scene, frame: liveFrame(stated, scene) } : null;
 }
 
 /** A link Region's end key (`linkEndKey`), or "" for any other Region. */

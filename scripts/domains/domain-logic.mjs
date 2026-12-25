@@ -12,7 +12,7 @@ import { escape, numOrNull } from "../lib/util.mjs";
 import { isIndex, isRecord, rowsOf } from "../lib/sheet-rows.mjs";
 import { ATTITUDES, STAYS } from "./incursion-logic.mjs";
 import { OUTCOMES } from "./recon-logic.mjs";
-import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
 
 const ALIGNMENT_KEYS = Object.freeze(Object.keys(ALIGNMENTS));
 
@@ -33,12 +33,12 @@ const pick = (v, list) => (list.includes(v) ? v : "");
 
 /**
  * What a seat that is not shown a field cannot be allowed to write: a hidden
- * holding is kept whole, and a territory row's reveal mark and, while it is
- * unrevealed, its land value are kept as stored.
+ * holding is kept whole, and a territory row's reveal mark, what a survey made
+ * of it and, while it is unrevealed, its land value are kept as stored.
  */
 const SECRETS = Object.freeze({
   holdings: { whole: (row) => Boolean(row.hidden), fields: () => ["hidden"] },
-  territory: { whole: () => false, fields: (row) => (row.revealed ? ["revealed"] : ["revealed", "landValue"]) },
+  territory: { whole: () => false, fields: (row) => (row.revealed ? ["revealed", "believed"] : ["revealed", "believed", "landValue"]) },
   encounters: { whole: () => true, fields: () => [] },
 });
 
@@ -158,6 +158,7 @@ export function normalizeTerritoryRow(raw, makeId = defaultId) {
     count: "count" in r ? countOrNull(r.count) : 1,
     map,
     landValue: figure(r.landValue),
+    believed: figure(r.believed),
     improvement: figure(r.improvement) ?? 0,
     families: count(r.families),
     revealed: Boolean(r.revealed),
@@ -198,6 +199,8 @@ export function normalizeStructure(raw, makeId = defaultId) {
     unitCapacity: figure(r.unitCapacity),
     shp: figure(r.shp),
     costGp: figure(r.costGp),
+    wornGp: figure(r.wornGp) ?? 0,
+    raisedAt: figure(r.raisedAt),
     note: text(r.note),
   };
 }
@@ -268,6 +271,15 @@ function normalizeArrival(raw, makeId = defaultId) {
   return { id: text(r.id) || makeId(), label: text(r.label), from: text(r.from), kind: ARRIVALS.includes(r.kind) ? r.kind : "coin", gp: figure(r.gp), dueAt: figure(r.dueAt) };
 }
 
+/** Troops called up and still on their way. */
+function normalizeLevy(raw, makeId = defaultId) {
+  const r = isRecord(raw) ? raw : {};
+  return {
+    id: text(r.id) || makeId(), kind: LEVIES.includes(r.kind) ? r.kind : LEVIES[0], type: text(r.type), troops: Math.max(0, Math.trunc(figure(r.troops) ?? 0)),
+    calledAt: figure(r.calledAt), dueAt: figure(r.dueAt), shift: Math.trunc(figure(r.shift) ?? 0), qualify: figure(r.qualify) ?? 1, groupUuid: text(r.groupUuid), stackKey: text(r.stackKey),
+  };
+}
+
 /** One revenue or expense the named lines do not cover. A blank figure is unset. */
 export function normalizeOtherLine(raw, makeId = defaultId) {
   const r = isRecord(raw) ? raw : {};
@@ -308,6 +320,7 @@ export const ROW_LISTS = Object.freeze({
   favors: normalizeBond,
   duties: normalizeBond,
   arrivals: normalizeArrival,
+  levies: normalizeLevy,
   encounters: normalizeEncounter,
   otherRevenue: normalizeOtherLine,
   otherExpenses: normalizeOtherLine,
@@ -347,6 +360,7 @@ export function normalizeDomain(raw, { makeId = defaultId } = {}) {
     revenue: normalizeLines(r.revenue, REVENUE_LINES),
     expenses: normalizeLines(r.expenses, EXPENSE_LINES),
     tributeGp: figure(r.tributeGp),
+    levyDead: Object.fromEntries(["conscript", "militia", "clanhold"].map((key) => [key, Math.max(0, intOrNull(r.levyDead?.[key]) ?? 0)])),
     morale: { current: intOrNull(morale.current), base: intOrNull(morale.base) },
   };
   for (const [key, normalize] of Object.entries(ROW_LISTS)) out[key] = rowsOf(r[key]).map((row) => normalize(row, makeId));
@@ -459,7 +473,7 @@ export function strongholdValueOf(structures) {
   for (const row of rowsOf(structures)) {
     const gp = figure(row?.costGp);
     if (gp === null) unknown += 1;
-    else total += gp;
+    else total += Math.max(0, gp - (figure(row?.wornGp) ?? 0));
   }
   return { total, unknown };
 }

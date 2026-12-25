@@ -10,6 +10,7 @@ const catalog = {
     simplified: { shape: "scalar", type: "number" },
     fatigue: { shape: "scalar", type: "number" },
     sleep: { shape: "scalar", type: "number" },
+    ration: { shape: "record", columns: ["foodWeight6:number", "waterWeight6:number", "waterGallons:number"] },
     healing: { shape: "scalar", type: "string" },
     water: { shape: "jsonMap" },
     exposure: { shape: "jsonMap" },

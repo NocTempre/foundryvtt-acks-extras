@@ -1,6 +1,6 @@
 /* global game */
 /**
- * The Judge's word on a scene's ruler: the select on the Judge tab and the chip
+ * The Judge's word on a scene's ruler: the select on the Judge's tools page and the chip
  * with its clear on the Kit tab, over the party's scene. The word is a scene
  * flag of its own (`MEASURE_OVERRIDE_FLAG`), so the sync that rewrites the
  * measurement flag reads it and never writes over it. Judge only; a
@@ -69,7 +69,7 @@ export const MEASURE_ACTIONS = {
 };
 
 /**
- * The Judge tab's select, by the selector the party sheet's `_onChangeForm`
+ * The Judge's tools page's select, by the selector the party sheet's `_onChangeForm`
  * matches. It is a staging pick: a change is no form submit, and the pick is
  * spent before the write so the redraw shows what was stored.
  */

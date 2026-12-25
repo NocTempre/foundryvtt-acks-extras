@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { expect } from "@playwright/test";
 import { ROOT } from "./env.mjs";
+import { windowMeasure } from "./shot.mjs";
 import { markOwn, ownPages, pageRefs, withoutRefs } from "../../scripts/importer/page-refs.mjs";
 
 let lang;
@@ -68,6 +69,27 @@ export async function opens(control, button = "left") {
   return page.locator(`[id="${await opened.getAttribute("id")}"]`);
 }
 
+/** @type {(field: import("@playwright/test").Locator, want: string | { label: string } | { index: number }) => Promise<unknown>} Pick from a drop down, or from the list of the socket that stands in its place where it picks documents. */
+export async function pickFrom(field, want) {
+  const socket = field.locator("xpath=following-sibling::*[1][contains(@class, 'acks-extras-pick-socket')]");
+  if (!(await socket.count())) return field.selectOption(want);
+  const at = await field.evaluate((/** @type {HTMLSelectElement} */ el, wanted) => {
+    const all = [...el.options];
+    const told = typeof wanted === "string" ? { value: wanted } : wanted;
+    const option = "index" in told ? all[told.index] : all.find((one) => ("label" in told ? one.label.trim() === told.label : one.value === told.value));
+    return option ? { value: option.value, held: option.selected, place: all.filter((one) => one.value && !one.disabled).indexOf(option) } : null;
+  }, want);
+  expect(at, "the socket offers it").not.toBeNull();
+  if (!at || at.held) return at;
+  if (at.value) {
+    const list = await opens(socket.locator('[data-action="socketList"]'));
+    await list.locator('input[name="choice"]').nth(at.place).check();
+    await list.locator('[data-action="ok"]').click();
+    await expect(list).toHaveCount(0);
+  } else await socket.locator('[data-action="socketClear"]').click();
+  return at;
+}
+
 /** Close a window by its header: windows overlap, and an overlapped control cannot be pressed. */
 export async function shut(win) {
   await win.locator('[data-action="close"]').first().click();
@@ -124,6 +146,27 @@ export async function tab(win, id) {
   }).toPass({ timeout: 30_000 });
 }
 
+/** @type {(win: import("@playwright/test").Locator) => import("@playwright/test").Locator} The page a tabbed window shows. */
+export const shownPage = (win) => win.locator('.tab[data-group="primary"].active');
+
+/**
+ * Open every page of a tabbed window at the size it stands at, and answer what each hides or breaks:
+ * the faults of the window rules, every control that has to be scrolled to, and every row with one-line and two-line entries.
+ * @param {import("@playwright/test").Locator} win
+ * @returns {Promise<string[]>}
+ */
+export async function pagesHiding(win) {
+  const ids = await win.locator('.tab[data-group="primary"]').evaluateAll((pages) => pages.map((page) => page.getAttribute("data-tab") ?? ""));
+  /** @type {string[]} */
+  const found = [];
+  for (const id of ids) {
+    await tab(win, id);
+    const { faults, notes } = await windowMeasure(win);
+    found.push(...[...faults, ...notes.filter((note) => /^(?:below the fold|uneven lines)/u.test(note))].map((what) => `${id}: ${what}`));
+  }
+  return found;
+}
+
 /** Press the sidebar's tab `id` and answer that tab's panel. */
 export async function sidebarTab(page, id) {
   await page.locator(`#sidebar-tabs [data-tab="${id}"]`).click();
@@ -163,8 +206,24 @@ export async function card(page, text) {
   return page.locator("#chat [data-message-id]").filter({ hasText: text }).last();
 }
 
+/** @type {(page: import("@playwright/test").Page, text?: string) => Promise<number>} How many of the world's chat messages hold `text`. */
+export const cardsHolding = (page, text = "") => page.evaluate((wanted) => {
+  const { game } = /** @type {{ game: { messages: { contents: { content: string }[] } } }} */ (/** @type {unknown} */ (globalThis));
+  return game.messages.contents.filter(({ content }) => content.includes(wanted)).length;
+}, text);
+
 /** What core's own lang key `key` shows on this seat, for a control of core's that has no hook but its words. */
 export const coreLabel = (page, key) => page.evaluate((k) => game.i18n.localize(k), key);
+
+/**
+ * How many parts the glyph named `name` on the token `tokenId` draws on this seat, 0 without one.
+ * @param {import("@playwright/test").Page} page
+ * @param {string} tokenId
+ * @param {string} name
+ * @returns {Promise<number>}
+ */
+export const glyphParts = (page, tokenId, name) => page.evaluate(([id, glyph]) =>
+  canvas.tokens?.get(id)?.children.find((child) => child.name === glyph)?.children.length ?? 0, [tokenId, name]);
 
 /**
  * View the scene `sceneId` as a Judge does, from the Scenes tab's context menu,
@@ -351,7 +410,7 @@ export async function chooseClass(sheet, classUuid, band) {
   await tab(sheet, "class");
   const picker = await opens(sheet.locator('[data-action="classPick"]'));
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
-  await picker.locator('select[name="acks-class"]').selectOption(classUuid);
+  await pickFrom(picker.locator('select[name="acks-class"]'), classUuid);
   if (band) await picker.locator('select[name="acks-template"]').selectOption(band);
   await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
   await expect(picker).toHaveCount(0);

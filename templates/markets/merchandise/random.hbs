@@ -1,0 +1,28 @@
+{{!-- Where the good stands on the random table: a page of the merchandise sheet. --}}
+<section class="tab acks-extras-page {{tabs.random.cssClass}}" data-group="primary" data-tab="random">
+  <fieldset>
+    <legend>{{localize 'ACKS-MARKETS.merchandise.legend.random'}}</legend>
+    <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.random'}}</p>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.randomTable'}}</label>
+      <select name="system.random.table" {{#unless editable}}disabled{{/unless}}>
+        {{#each randomTableChoices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+    <div class="acks-extras-merchandise-grid">
+      <label class="acks-extras-merchandise-cell">
+        <span>{{localize 'ACKS-MARKETS.merchandise.field.randomMin'}}</span>
+        <input type="number" step="1" name="system.random.min" value="{{system.random.min}}" data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+      </label>
+      <label class="acks-extras-merchandise-cell">
+        <span>{{localize 'ACKS-MARKETS.merchandise.field.randomMax'}}</span>
+        <input type="number" step="1" name="system.random.max" value="{{system.random.max}}" data-dtype="Number" {{#unless editable}}disabled{{/unless}}>
+      </label>
+    </div>
+    <div class="form-group">
+      <label>{{localize 'ACKS-MARKETS.merchandise.field.randomSpecial'}}</label>
+      <input type="checkbox" name="system.random.special" {{checked system.random.special}} {{#unless editable}}disabled{{/unless}}>
+      <p class="hint">{{localize 'ACKS-MARKETS.merchandise.hint.randomSpecial'}}</p>
+    </div>
+  </fieldset>
+</section>

@@ -622,6 +622,41 @@ counted}`. The provider's optional `ready()` loads the tables `of` reads; a drop
 command)`, and the same function serves a group hire. No provider means the drop writes null figures and the group's
 officer tooltip carries the page reference alone.
 
+### Contract `troop-effects` v1
+
+What the vagaries in force do to an army or a domain (`scripts/domains/war-vagaries.mjs`), for the tools that count troops.
+`of(actor)` answers `[{key, value, label}]`, a row for each figure, by the keys of `EFFECT_KEYS` in
+`scripts/domains/vagary-logic.mjs`. `at(place, key)` answers one figure summed for the domain that holds a place: 0 with
+none, or 1 for a figure that multiplies (`mercenaryCrop`, `levyTraining`).
+
+### Contract `army-vagaries` v1
+
+`open(actor)` opens the Vagaries window of a group or a domain, for a Judge. The group sheet's Vagaries button calls it.
+
+### Contract `army` v1
+
+What the vagaries ask of whoever keeps troops; without a provider a card says that nobody is on record.
+`armyOf(group)` answers `{leader, commanders: [{actor, group}], units}`, each unit `{group, stack, name, type, troops,
+source, morale, loyalty, wage, veteran, out}`, `stack` its key. `addTroops(group, unit)`, `newCompany(leader, {name,
+loyalty})` (answers its group), `dropTroops(group, stack, count)` (how many went) and `restTroops(group, stack, {until,
+note})` write it.
+
+### Contract `foray-vagaries` v1
+
+`draw(place, {stake, count, first, defending})` throws and posts a foray's vagaries and answers `{stake, distance,
+surprise}`, two factors and a modifier, or null where none come. `choices()` lists the table for a board once `ready()` has
+settled, and `moraleOf(actor)` answers what the vagaries of its fight add to a creature's morale.
+
+### Contract `hireling-loyalty` v1
+
+`of(actor)` answers a hireling's loyalty with everything that counts toward it, null for nobody's hireling. `add(actor, delta,
+reason, note)` writes a lasting change to it, `reason` as the loyalty ledger says it (`other`).
+
+### Contract `month-vagary` v1
+
+`due(domain, {recruited})` is called when a domain's month has been run; its provider (`scripts/domains/peace.mjs`) throws a
+vagary of peace where its switch is on, and never fails the month.
+
 ### Contract `unit-inspect` v1
 
 Provider: henchmen (`scripts/henchmen/engine/training.mjs`, registered when the file loads). Consumer: the group sheet's Unit section. `of(group)` answers `{label, tip}` for a hired unit the seat may inspect, else null; the sheet draws one button with them and calls `press(group)`. No provider means no Inspect button.

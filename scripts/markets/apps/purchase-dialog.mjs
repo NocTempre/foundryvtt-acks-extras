@@ -5,7 +5,7 @@
  * preview; the engine re-derives everything on submit.
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
-import { performPurchase, availabilityFor, buyQuote } from "../engine/trade.mjs";
+import { performPurchase, availabilityFor, buyQuote, profiteersAt } from "../engine/trade.mjs";
 import { performImportOrder } from "../engine/imports.mjs";
 import { hubWait, marketRules } from "../engine/printed.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
@@ -19,6 +19,7 @@ import { termsFields, termsTyped } from "./terms-fields.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { marketSets } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { sceneOf } from "../../lib/scene-art.mjs";
 
 /**
  * What the purchase template renders. `item` is `{name, costGp, img, type,
@@ -49,7 +50,7 @@ function purchaseContext(location, item, buyer) {
   // has neither: the flat Tower price. A price the imported tables cannot
   // support previews as zero.
   const goods = location.system.market.goods;
-  const preview = buyQuote({ itemData: item, costGp: item.costGp, magic, magicBaseGp: baseGp, goods });
+  const preview = buyQuote({ itemData: item, costGp: item.costGp, magic, magicBaseGp: baseGp, goods, dearerPct: profiteersAt(location) });
   const crowd = marketRules(["crowdSize"]);
   // A hub's wait shows only as imported; unread, the option names the hub alone.
   const waitText = (hub) => {
@@ -68,6 +69,19 @@ function purchaseContext(location, item, buyer) {
   };
 }
 
+/**
+ * Open the days until it arrives only while a hub is picked: what this market holds is handed over at once.
+ * @param {HTMLElement} root
+ */
+function waitForHub(root) {
+  const hub = /** @type {HTMLSelectElement | null} */ (root.querySelector('[name="hub"]'));
+  const days = /** @type {HTMLInputElement | null} */ (root.querySelector('[name="waitDays"]'));
+  if (!hub || !days) return;
+  hub.addEventListener("change", () => {
+    days.disabled = !hub.value;
+  });
+}
+
 /** Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer. */
 export async function openPurchaseDialog(location, item, buyer = null) {
   await Promise.all([ensureMarketClass(location), marketSets.trade.load()]);
@@ -75,9 +89,11 @@ export async function openPurchaseDialog(location, item, buyer = null) {
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.purchase.title`, { name: item.name, location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/purchase-dialog.hbs`,
-    context,
+    context: { ...context, scene: await sceneOf("market") },
     label: game.i18n.localize(`${LANG}.purchase.submit`),
     icon: "fas fa-coins",
+    size: "form",
+    wire: waitForHub,
   });
   if (!data) return;
   // A held row is bought off the shelf; there is no hub to order it from.

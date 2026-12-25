@@ -221,6 +221,8 @@ const FIELD_SPECS = {
   "waives": { kind: "select", choices: () => V.choicesOf(V.SWAP_STEPS) },
   "waived": { kind: "boolean" },
   "max": { kind: "levelValue" },
+  // Whether a summon row's ceiling counts Hit Dice.
+  "maxHd": { kind: "boolean" },
   "rollBonus": { kind: "levelValue" },
   "rollBonusMax": { kind: "levelValue" },
   "throwDice": { kind: "levelValue" },
@@ -416,7 +418,7 @@ const TYPE_FIELDS = {
   capability: ["ref", "appliesTo", "range", "amount", "frequency", "value", "wait", "waitUnit", "restriction", "notEngaged", ...LASTS_FIELDS, "notStacksWith"],
   damage: ["appliesTo", "roll", "rollBonus", "rollBonusMax", "damage", "value", "max", "timesVs.times", "timesVs.kinds", "saveEffect", "delivery", "throwDice", "throwDiceMax", "extraordinary", ...LASTS_FIELDS, "rounds", "recur", "recurAt", "recurSave", "recurTarget", ...HD_FIELDS, "exemptSizeFrom", "exemptSizeOver", "reversed"],
   heal: ["appliesTo", "healKind", "roll", "rollBonus", "rollBonusMax", "value", "max", "saveEffect", "recur", "recurAt", "recurTarget", "reversed"],
-  summon: ["summonFormat", "ref", "amount", "roll", "value", "max", "control", "controlEnd"],
+  summon: ["summonFormat", "ref", "amount", "roll", "value", "max", "maxHd", "hdCap", "vsKinds", "control", "controlEnd"],
   control: ["appliesTo", "control"],
   // Neither kind reads a figure: a save decides whether it lands, and `appliesTo` names who it meets.
   slay: ["appliesTo", "saveEffect", "delivery", ...HD_FIELDS, "reversed"],
@@ -458,7 +460,7 @@ const INVOCATION_FIELDS = ["invocationFrom", "invocationTo"];
 /** The fields whose control carries a tooltip saying what the field does; each reads `tip.<name>`. */
 const TIPPED_FIELDS = new Set([
   "key", "saveEffect", "delivery", "extraordinary", "lasts", "recur", "pick", "reversed", "stacksWith", "notStacksWith",
-  "max", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom",
+  "max", "maxHd", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom",
   "exemptSizeOver", "ownSave", "pickKind", "attackKinds", "endsOn", "untimed", "ifHas", "appliesToRoll",
   "schools", "elements", "bySelection", "saveCategories", "perDie", "gate.occasion",
   "invocationFrom", "invocationTo", "controlEnd", ...HD_FIELDS, ...OWN_LASTING_FIELDS, "timesVs.times", "timesVs.kinds",
@@ -470,7 +472,7 @@ const LOCATED_FIELDS = new Set(["rounds", "exemptSizeFrom", "exemptSizeOver", "l
 /** The fields only a spell's row edits: what a cast does with the row, which no ability row has. */
 const SPELL_ONLY_FIELDS = new Set([
   "saveEffect", "delivery", "extraordinary", "lasts", "recur", "pick", "reversed",
-  "max", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom", "stacksWith",
+  "max", "maxHd", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom", "stacksWith",
   "exemptSizeOver", "ownSave", "pickKind", "endsOn", "untimed", "controlEnd", ...INVOCATION_FIELDS, ...HD_FIELDS, ...OWN_LASTING_FIELDS, "timesVs.times", "timesVs.kinds",
 ]);
 

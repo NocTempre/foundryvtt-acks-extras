@@ -1,0 +1,1 @@
+- With **Water at hand** ticked (party sheet → Expedition → Day), or following a river, End day has everyone drink there and fills the vessels. **Refill** (party sheet → Expedition → Stores) says when no water is marked near, and still fills them.

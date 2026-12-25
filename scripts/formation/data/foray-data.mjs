@@ -157,6 +157,9 @@ const battleUnitField = () => new foundry.data.fields.SchemaField({
   left: count(),
   breach: bool(),
   engine: pick(["", ...ENGINES]),
+  groupUuid: str(),
+  stackKey: str(),
+  written: bool(),
 });
 
 /** One of the two armies: its stance, its commander, and what stands for or against all its units. */

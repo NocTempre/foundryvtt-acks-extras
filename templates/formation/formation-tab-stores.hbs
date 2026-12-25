@@ -1,0 +1,33 @@
+{{!-- The Stores page of a journey, on land and at sea: what is carried and who goes without. --}}
+<section class="tab acks-extras-party-sheet__panel{{#if tabs.stores.active}} active{{/if}}" data-group="primary" data-tab="stores" data-section="stores">
+  {{#if formation}}
+  <div class="acks-extras-columns">
+  {{#with travel.sea as |sea|}}
+  <div data-section="sea-stores">
+    <table class="acks-table acks-table--compact">
+      <thead>
+        <tr>
+          <th scope="col">{{localize "ACKS-FORMATION.sea.stores.aboard"}}</th>
+          <th scope="col">{{localize "ACKS-FORMATION.sea.stores.state"}}</th>
+          <th scope="col" class="acks-nums">{{localize "ACKS-FORMATION.sea.stores.days"}}</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-tooltip-text="{{sea.stores.foodTip}}"><td>{{localize "ACKS-FORMATION.camp.food"}}</td><td>{{localize "ACKS-FORMATION.sea.stores.mouths" n=sea.stores.mouths}}</td><td class="acks-nums">{{sea.stores.food}}</td></tr>
+        <tr data-tooltip-text="{{sea.stores.waterTip}}"><td>{{localize "ACKS-FORMATION.camp.water"}}</td><td></td><td class="acks-nums">{{sea.stores.water}}</td></tr>
+        <tr data-tooltip="{{localize 'ACKS-FORMATION.sea.stores.staleHint'}}"><td>{{localize "ACKS-FORMATION.sea.stores.stale"}}</td><td>{{#if sea.stores.warn}}<span class="acks-extras-frame__chip {{#if sea.stores.harm}}is-neg{{else}}is-warn{{/if}}">{{sea.stores.warn}}</span>{{/if}}</td><td class="acks-nums">{{#if sea.judge}}<input type="number" min="0" step="1" data-pick="sea-stale" data-sea-stale value="{{sea.stores.staleDays}}" aria-label="{{localize 'ACKS-FORMATION.sea.stores.stale'}}">{{else}}{{sea.stores.staleDays}}{{/if}}</td></tr>
+      </tbody>
+    </table>
+    {{#if sea.judge}}
+    <div class="acks-extras-formation-travel-pickers">
+      <label data-tooltip="{{localize 'ACKS-FORMATION.sea.stores.calamitiesHint'}}">{{localize "ACKS-FORMATION.sea.stores.calamities"}}
+        <input type="number" min="0" step="1" name="travel.sea.calamities" value="{{sea.stores.calamities}}">
+      </label>
+    </div>
+    {{/if}}
+  </div>
+  {{/with}}
+  {{> "modules/acks-extras/templates/formation/formation-camp-stores.hbs"}}
+  </div>
+  {{/if}}
+</section>

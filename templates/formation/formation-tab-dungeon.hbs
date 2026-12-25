@@ -1,8 +1,8 @@
 {{!-- The mode tab in the delve (Dungeon): the turn clock's own actions at its
       head, and with them the party's one Trapbreaking opener (the Judge's
       always, a player's when a member they own may make the throw), the
-      strip's tiles, the Turn plan and the crossing. The lights and spells are
-      the Kit tab's. --}}
+      strip's tiles. The Turn plan, the crossing and the base are pages of their
+      own; the lights and spells are the Kit tab's. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.mode.active}} active{{/if}}" data-group="primary" data-tab="mode">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -16,31 +16,10 @@
     {{#if (or seat.ownsMember canTrapbreak)}}
     <div class="acks-extras-party-sheet__head-actions">
       {{#if seat.ownsMember}}
-      {{!-- A Judge's Turn and Round spend the clock; a member-owner's ask the Judge, drawn with the speech bubble. --}}
-      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceTurn"
-              data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceTurnHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askSpendTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-half acks-extras-gi--hourglass" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceTurn"}}
-      </button>
-      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="advanceRound"
-              data-tooltip="{{#if isGM}}{{localize 'ACKS-FORMATION.app.advanceRoundHint'}}{{else}}{{localize 'ACKS-LOCATION.sceneSearch.screen.button.askRoundTip'}}{{/if}}">
-        {{#if isGM}}<i class="fa-solid fa-hourglass-start" inert></i>{{else}}<i class="fa-solid fa-comment" inert></i>{{/if}} {{localize "ACKS-FORMATION.app.advanceRound"}}
-      </button>
-      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="restTurn"
-              data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
-        <i class="fa-solid fa-campfire" inert></i> {{localize "ACKS-FORMATION.frame.pill.restTurn"}}
-      </button>
-      {{/if}}
-      {{#if isGM}}
-      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="undoTurn"
-              data-tooltip="{{localize 'ACKS-FORMATION.app.undoTurnHint'}}">
-        <i class="fa-solid fa-rotate-left" inert></i> {{localize "ACKS-FORMATION.frame.pill.undo"}}
-      </button>
-      {{/if}}
-      {{#if seat.ownsMember}}
-      <button type="button" class="acks-extras-party-sheet__head-pill{{#if strip.delve.hurried}} is-on{{/if}}" data-action="togglePace"
-              aria-pressed="{{#if strip.delve.hurried}}true{{else}}false{{/if}}"
-              data-tooltip="{{localize 'ACKS-FORMATION.app.paceHint'}}">
-        <i class="fa-solid {{#if strip.delve.hurried}}fa-person-running{{else}}fa-person-walking{{/if}}" inert></i> {{localize "ACKS-FORMATION.frame.pill.hurried"}}
+      {{> "modules/acks-extras/templates/formation/formation-clock-presses.hbs"}}
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="travelEndDay"
+              data-tooltip="{{localize 'ACKS-FORMATION.travel.endDayDelveHint'}}">
+        <i class="fa-solid fa-moon" inert></i> {{localize "ACKS-FORMATION.travel.endDay"}}
       </button>
       {{/if}}
       {{#if canTrapbreak}}
@@ -55,73 +34,5 @@
   </header>
 
   {{> "modules/acks-extras/templates/formation/formation-strip.hbs"}}
-  {{> "modules/acks-extras/templates/formation/formation-base.hbs"}}
-
-  {{!-- The Turn plan: what each member spends the stationary turn on. A row
-        with no entry keeps watch; the seats that may choose for a member get
-        the select and Lock, and a reason that stops every choice is shown. --}}
-  {{#if plan.rows.length}}
-  <section class="acks-extras-turn-plan">
-    <h3>{{localize "ACKS-FORMATION.plan.title"}}</h3>
-    {{#if plan.rest}}
-    <p class="acks-extras-turn-plan-rest{{#if plan.rest.rests}} is-rest{{/if}}">
-      {{#if plan.rest.rests}}{{localize "ACKS-FORMATION.plan.restsThisTurn"}}{{else}}{{localize "ACKS-FORMATION.plan.restNeeds" names=plan.rest.missing}}{{/if}}
-    </p>
-    {{/if}}
-    <ul class="acks-extras-turn-plan-rows">
-      {{#each plan.rows}}
-      <li class="acks-extras-turn-plan-row" data-plan-actor="{{this.actorId}}">
-        <span class="acks-extras-turn-plan-name">{{this.name}}</span>
-        <span class="acks-extras-turn-plan-entry"{{#if this.entry.what}} data-tooltip-text="{{this.entry.what}}"{{/if}}>
-          {{#if this.entry}}
-          {{this.entry.label}}{{#if this.entry.where}} · {{this.entry.where}}{{/if}}{{#if this.entry.figure}} · <span class="acks-nums" data-tooltip-text="{{this.entry.figure.tip}}">{{this.entry.figure.text}}</span>{{/if}}{{#if this.entry.done}} · {{localize "ACKS-FORMATION.plan.done"}}{{else}}{{#if this.entry.multi}} · <span class="acks-nums" data-tooltip-text="{{this.entry.tip}}">{{localize "ACKS-FORMATION.plan.turnsLeft" remaining=this.entry.remaining turns=this.entry.turns}}</span>{{/if}}{{/if}}
-          {{else}}
-          {{localize "ACKS-FORMATION.plan.keepsWatch"}}
-          {{/if}}
-        </span>
-        {{#if this.block}}<span class="acks-extras-turn-plan-block">{{this.block}}</span>{{/if}}
-        {{#if this.canControl}}
-        <span class="acks-extras-turn-plan-controls">
-          {{#if this.hasChoices}}
-          <select data-pick="plan-{{this.actorId}}" aria-label="{{localize 'ACKS-FORMATION.plan.choose' name=this.name}}">
-            {{#each this.options}}
-            <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}{{#if this.tip}} data-tooltip-text="{{this.tip}}"{{/if}}>{{this.label}}</option>
-            {{/each}}
-            {{#each this.groups}}
-            <optgroup label="{{this.label}}">
-              {{#each this.options}}
-              <option value="{{this.value}}"{{#if this.selected}} selected{{/if}}{{#if this.disabled}} disabled{{/if}}>{{this.label}}</option>
-              {{/each}}
-            </optgroup>
-            {{/each}}
-          </select>
-          <button type="button" data-action="planLock" aria-label="{{localize 'ACKS-FORMATION.plan.lockHint'}}" data-tooltip="">
-            <i class="fa-solid fa-lock" inert></i> {{localize "ACKS-FORMATION.plan.lock"}}
-          </button>
-          {{/if}}
-          {{#if this.entry}}
-          <button type="button" data-action="planUnlock" aria-label="{{localize 'ACKS-FORMATION.plan.unlockHint'}}" data-tooltip="">
-            <i class="fa-solid fa-eye" inert></i> {{localize "ACKS-FORMATION.plan.keepWatch"}}
-          </button>
-          {{/if}}
-        </span>
-        {{/if}}
-        {{#if this.note}}<span class="acks-extras-turn-plan-note is-{{this.note.kind}}" role="status">{{this.note.text}}</span>{{/if}}
-      </li>
-      {{/each}}
-    </ul>
-    {{#if seat.ownsMember}}
-    <div class="acks-extras-turn-plan-foot">
-      <button type="button" class="acks-btn acks-btn--sm" data-action="searchHere"
-              data-tooltip="{{localize 'ACKS-FORMATION.plan.searchHereTip'}}">
-        {{localize "ACKS-FORMATION.plan.searchHere"}}
-      </button>
-    </div>
-    {{/if}}
-    <p class="hint">{{localize "ACKS-FORMATION.plan.hint"}}</p>
-  </section>
-  {{/if}}
-
-  {{> "modules/acks-extras/templates/formation/formation-crossing.hbs"}}
   {{/if}}
 </div>

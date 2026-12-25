@@ -13,6 +13,7 @@ import {
 import {
   FOOD_AND_GAME, refillActor, spendFood, spendShares, spendWater,
 } from "../scripts/formation/provision-spend.mjs";
+import { goodsForRow } from "../scripts/lib/bundles-logic.mjs";
 import { RATION_LEVELS, advanceSurvival, freshSurvival } from "../scripts/lib/survival.mjs";
 
 let passed = 0;
@@ -180,12 +181,12 @@ const told = (wording, base) => {
 
 ok("magic items whose names merely contain a provision's letters are no provision", () => {
   for (const name of [
-    "Ring of Regeneration", "Potion of Brilliant Restoration", "Ring of Water Walking",
-    "Leather Armor +1, Eelskin", "1 flask of holy water", "Rope", "Wineskin",
+    "Ring of Regeneration", "Potion of Swift Restoration", "Ring of Water Walking",
+    "Leather Armor +1, Goatskin", "1 flask of holy water", "Rope", "Wineskin",
   ]) {
     assert.equal(provisionOf(item(name, 3)), null, name);
   }
-  const bag = carrying(item("Ring of Regeneration", 1), item("Potion of Brilliant Restoration", 2), item("Ring of Water Walking", 1), item("1 flask of holy water", 4));
+  const bag = carrying(item("Ring of Regeneration", 1), item("Potion of Swift Restoration", 2), item("Ring of Water Walking", 1), item("1 flask of holy water", 4));
   assert.equal(daysCarried(bag, FOOD) + daysCarried(bag, WATER), 0, "none of them feeds or waters anyone");
 });
 
@@ -583,6 +584,23 @@ ok("a refill sets every sized vessel to full by unsetting what is left, and skip
   assert.deepEqual(never.writes, [], "a vessel never drawn on is not written");
   assert.equal(half.flags["acks-extras"].provision.perUnit, 0.5, "the declared size stays");
   assert.deepEqual(bare.writes, []);
+});
+
+ok("a barrel holds the days its page gives, until something is packed in it or no size was read", () => {
+  const barrel = (/** @type {object} */ page) => Object.assign(stamped("Barrel", 2, { cookbook: { id: "def.equip.barrel", read: page } }), { id: "barrel" });
+  const water = barrel({ holds: { amount: 9, unit: "gallon" }, daily: 3 });
+  assert.deepEqual([provisionOf(water).kind, provisionOf(water).days], ["water", 6]);
+  assert.equal(provisionOf(barrel({ holds: { amount: 9, unit: "gallon" } })), null, "with no day's need read it is a barrel and no water");
+  const nails = Object.assign(item("Nails", 1), { flags: { "acks-extras": { containedIn: "barrel" } } });
+  assert.equal(provisionOf(Object.assign(water, { parent: { items: [water, nails] } })), null, "a barrel of nails holds no water");
+});
+
+ok("bought and looted rations keep the size of the one they are copied from", () => {
+  /** @type {unknown} */
+  const week = stamped("Rations, Iron", 1, { cookbook: { id: "def.equip.rationsIron", read: { days: 5 } } });
+  const data = /** @type {{name: string}} */ (JSON.parse(JSON.stringify(week)));
+  const [bought] = goodsForRow(data, 3);
+  assert.deepEqual([provisionOf(bought).perUnit, provisionOf(bought).days], [5, 15]);
 });
 
 await chain;

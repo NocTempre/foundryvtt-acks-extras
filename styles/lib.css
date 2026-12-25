@@ -191,30 +191,6 @@ body.acks-lib-sheet-theme .sheet.journal-entry {
 
 /* --- Group sheet --- */
 
-.acks-lib-group-sheet .acks-lib-group-content {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-4);
-  padding: var(--acks-sp-3) var(--acks-sp-4);
-
-  /* The content box is the sheet's scroller, shared by its parts: a group holds
-     arbitrarily many stacks, each with its own roster. */
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-/* A part of the group sheet lays out as the body once did; one with nothing in it takes no room. */
-.acks-lib-group-sheet .acks-lib-group-part {
-  display: flex;
-  flex-direction: column;
-  gap: var(--acks-sp-4);
-}
-
-.acks-lib-group-sheet .acks-lib-group-part:not(:has(> *)) {
-  display: none;
-}
-
 /* A section head is the sheet's one piece of banner type: spot-colour INK on
    paper (Rule 1 — the burgundy is a surface only under reversed text), ruled
    off from the body by the soft hairline. */
@@ -1006,6 +982,19 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--acks-sp-3);
+}
+
+.acks-lib-group-sheet .summary-fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  gap: var(--acks-sp-3);
+}
+
+.acks-lib-group-sheet .acks-lib-group-summary {
+  padding-block: var(--acks-sp-2);
 }
 
 /* The faction line: the caption, the card's name and the presses, wrapping at a narrow width. */

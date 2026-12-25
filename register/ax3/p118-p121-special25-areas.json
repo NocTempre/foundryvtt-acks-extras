@@ -1,5 +1,5 @@
 [
-  {"id": "ax3.special25-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 1", "anchor": {"number": "1.", "as": "runin"}, "pages": [118, 119, 120], "meta": {"space": "ax3.special25", "parent": "ax3.special25", "roster": ["ax3.npc9"]}, "assists": {"excludeBoxes": [{"page": 118, "x0": 300, "x1": 575, "y0": 78, "y1": 312}], "columns": [36, 306], "flowColumns": {"119": [55, 325], "120": [36, 306]}}, "things": [
+  {"id": "ax3.special25-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 1", "anchor": {"number": "1.", "as": "runin"}, "pages": [118, 119, 120], "occupantNotes": {"1": [1429, 1661]}, "occupantRefs": {"0": null, "1": null, "2": null, "3": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25", "roster": ["ax3.npc9"]}, "assists": {"excludeBoxes": [{"page": 118, "x0": 300, "x1": 575, "y0": 78, "y1": 312}], "columns": [36, 306], "flowColumns": {"119": [55, 325], "120": [36, 306]}}, "things": [
       {"kind": "container", "name": [2605, 2609], "holds": [{"coin": "cp", "at": [2709, 2713]}, {"coin": "sp", "at": [2717, 2721]}, {"coin": "gp", "at": [2729, 2731]}]}
     ]},
   {
@@ -13,7 +13,7 @@
     },
     "pages": [
       120
-    ],
+    ], "occupantNotes": {"0": [112, 205]}, "occupantRefs": {"0": null},
     "meta": {
       "space": "ax3.special25",
       "parent": "ax3.special25",
@@ -71,7 +71,7 @@
     },
     "pages": [
       120
-    ],
+    ], "occupantNotes": {"0": [193, 263]}, "occupantRefs": {"0": null},
     "meta": {
       "space": "ax3.special25",
       "parent": "ax3.special25"
@@ -106,7 +106,7 @@
       ]
     }
   },
-  {"id": "ax3.special25-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 6", "anchor": {"number": "6.", "as": "runin"}, "pages": [120, 121], "meta": {"space": "ax3.special25", "parent": "ax3.special25", "roster": ["ax3.npc9", "ax3.npc8"]}, "assists": {"columns": [36, 306], "flowColumns": {"121": [55, 325]}}, "things": [
+  {"id": "ax3.special25-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 25 6", "anchor": {"number": "6.", "as": "runin"}, "pages": [120, 121], "occupantNotes": {"0": [523, 580]}, "occupantRefs": {"0": null}, "meta": {"space": "ax3.special25", "parent": "ax3.special25", "roster": ["ax3.npc9", "ax3.npc8"]}, "assists": {"columns": [36, 306], "flowColumns": {"121": [55, 325]}}, "things": [
       {"kind": "container", "holds": [{"coin": "gp", "at": [958, 961]}, {"coin": "sp", "at": [965, 969]}, {"coin": "cp", "at": [977, 981]}]}
     ]},
   {

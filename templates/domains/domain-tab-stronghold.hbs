@@ -1,0 +1,61 @@
+{{!-- The stronghold's structures, and the press that begins one. What they are worth together stands in the frame. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.stronghold.active}} active{{/if}}" data-group="primary" data-tab="stronghold">
+  <div class="acks-extras-domain-sheet__block">
+    {{#if structures.length}}
+    <table class="acks-table acks-extras-domain-table">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-DOMAINS.field.structure"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.unitCount"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.ac"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.unitCapacity"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.shp"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.cost"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.field.worn"}}</th>
+          <th>{{localize "ACKS-DOMAINS.field.note"}}</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each structures}}
+        <tr>
+          <td><input type="hidden" name="system.structures.{{index}}.id" value="{{id}}">
+              <input type="text" name="system.structures.{{index}}.name" value="{{name}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.structure'}}"></td>
+          <td><input type="number" min="0" step="1" name="system.structures.{{index}}.count" value="{{count}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.unitCount'}}"></td>
+          <td><input type="number" step="any" name="system.structures.{{index}}.ac" value="{{ac}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.ac'}}"></td>
+          <td><input type="number" step="any" name="system.structures.{{index}}.unitCapacity" value="{{unitCapacity}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.unitCapacity'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.perUnit'}}"></td>
+          <td><input type="number" step="any" name="system.structures.{{index}}.shp" value="{{shp}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.shp'}}"></td>
+          <td><input type="number" min="0" step="any" name="system.structures.{{index}}.costGp" value="{{costGp}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.cost'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.cost'}}"></td>
+          <td><input type="number" min="0" step="any" name="system.structures.{{index}}.wornGp" value="{{wornGp}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.worn'}}" data-tooltip="{{localize 'ACKS-DOMAINS.hint.worn'}}"></td>
+          <td><input type="text" name="system.structures.{{index}}.note" value="{{note}}" {{@root.lock}}
+                     aria-label="{{localize 'ACKS-DOMAINS.field.note'}}"></td>
+          <td class="row-actions">
+            {{#if @root.canEdit}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="structures" data-index="{{index}}" data-id="{{id}}" aria-label="{{localize 'ACKS-DOMAINS.sheet.removeRowTitle'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
+          </td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="acks-empty">{{localize "ACKS-DOMAINS.sheet.structuresEmpty"}}</p>
+    {{/if}}
+    {{#if raising}}<p class="acks-extras-domain-hint">{{raising}} <button type="button" class="acks-extras-domain-sheet__link" data-action="goTab" data-tab="month">{{localize "ACKS-DOMAINS.sheet.tab.month"}}</button></p>{{/if}}
+    {{#if canEdit}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="rowAdd" data-array="structures">
+        <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.sheet.addStructure"}}
+      </button>
+      {{#if isGM}}
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="buildStronghold" data-tooltip="ACKS-DOMAINS.needs.tip.buildStronghold"><i class="fa-solid fa-trowel-bricks" inert></i> {{localize "ACKS-DOMAINS.needs.press.buildStronghold"}}</button>
+      {{/if}}
+    </div>
+    {{/if}}
+  </div>
+</div>

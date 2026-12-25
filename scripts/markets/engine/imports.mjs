@@ -42,7 +42,7 @@ import {
   TRADE_TYPES,
   deliverGoods,
   isMasterwork,
-  buyQuote,
+  buyQuote, profiteersAt,
   marketMonthStart,
   resolveMonthlyAvailability,
   resolveSearchDayActions,
@@ -137,7 +137,7 @@ async function writeImportOrder(location, payload) {
   const swing = !magic && partyRanks > 0 && merchantRanks > 0 ? bargaining() : null;
   const opposed = swing ? await opposedBargain({ trader: buyer, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus, payload }) : null;
   const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
-  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain }), payload);
+  const priced = pricedByHand(buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain, dearerPct: profiteersAt(location) }), payload);
   if (priced.error) return priced;
   const totalGp = toGp(priced.unitCp * qty);
   const paid = await adapter.spendGold(buyer, totalGp, game.i18n.format(`${LANG}.imports.payReason`, { qty, name: itemData.name }), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });

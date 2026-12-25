@@ -101,7 +101,7 @@ const keyed = (rows) => keyedRows(rows);
 /* ------------------------------------------------------------------ */
 
 t("every kind of the dispatch has its card place, its opening rule and its save rule in one table, and a type outside it has none", () => {
-  assert.deepEqual(Object.keys(APPLY_KINDS), ["ignite", "conditionGrant", "conditionRemove", "slay", "destroyItem", "illusion", "detect", "light", "dispel", "capability", "movement", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform", "purify", "seal", "summon"]);
+  assert.deepEqual(Object.keys(APPLY_KINDS), ["ignite", "conditionGrant", "conditionRemove", "slay", "destroyItem", "illusion", "detect", "light", "dispel", "capability", "movement", "teleport", "sense", "createObject", "wall", "afflictionDelay", "curse", "transform", "purify", "seal", "summon"]);
   const applied = Object.keys(APPLY_KINDS).filter((type) => applyKind(type) !== null);
   assert.deepEqual(applied, Object.keys(APPLY_KINDS).filter((type) => type !== "summon"), "each has its writes, and a summoning takes a step in their place");
   assert.equal(applyKind("summon"), null);
@@ -117,6 +117,12 @@ t("every kind of the dispatch has its card place, its opening rule and its save 
   assert.equal(placeOf({ type: "damage" }), null);
   assert.deepEqual(["conditionGrant", "ignite"].map(livesKind), [true, true]);
   assert.deepEqual(["conditionRemove", "slay", "destroyItem", "damage"].map(livesKind), [false, false, false, false]);
+});
+
+t("what moves a creature takes a save of a target whose row says so, and none of a willing one", () => {
+  const at = (/** @type {string} */ appliesTo, /** @type {string} */ lasts, type = "movement", saveEffect = "negates") => ({ type, appliesTo, lasts, saveEffect });
+  const facts = (/** @type {ReturnType<typeof at>} */ row) => [String(placeOf(row)), Boolean(rowResisted(row, null))];
+  assert.deepEqual([at("target", "duration"), at("target", "instant"), at("recipient", "instant"), at("recipient", "duration"), at("self", "instant"), at("area", "duration", "movement", ""), at("target", "instant", "teleport"), at("target", "duration", "capability")].map(facts), [["rowAndLine", true], ["rowAndLine", true], ["rowAndLine", false], ["rowAndLine", false], ["line", false], ["line", false], ["rowAndLine", true], ["rowAndLine", true]]);
 });
 
 t("a condition row opens only when it names a condition, and a slay and a destroy row open with no figure", () => {
@@ -408,6 +414,20 @@ await ta("a lifting row with nothing to lift writes an applied entry that says s
   await applyOnTarget(cardFor([LIFT], { t1_calm: { state: "pending" } }), "t1", [{ rowKey: "calm" }], deps);
   assert.deepEqual(log.lifts, []);
   assert.deepEqual([log.entries.t1_calm.state, log.entries.t1_calm.lifted, log.entries.t1_calm.listed], ["applied", [], []]);
+});
+
+await ta("a target that fails its save is moved and keeps the record, one that saves keeps none, and a teleport writes nothing either way", async () => {
+  const lift = { key: "up", type: "movement", appliesTo: "target", saveEffect: "negates", lasts: "duration" };
+  const jump = { key: "gone", type: "teleport", appliesTo: "target", saveEffect: "negates", lasts: "instant" };
+  const landed = async (/** @type {typeof lift} */ row, /** @type {object} */ resist) => {
+    const actor = holder("Actor.h1");
+    const { deps, log } = applyDeps(actor, [row]);
+    await applyOnTarget(cardFor([row], { [`t1_${row.key}`]: { state: "pending" } }, { targets: { t1: { uuid: "Actor.h1", name: "Holder", resist } } }), "t1", [{ rowKey: row.key }], deps);
+    const { made, entries } = /** @type {{made: object[], entries: Record<string, {state: string, saved: boolean | null}>}} */ (/** @type {unknown} */ (log));
+    return [made.length, entries[`t1_${row.key}`]?.state, entries[`t1_${row.key}`]?.saved];
+  };
+  const all = [await landed(lift, FAIL), await landed(lift, PASS), await landed({ ...lift, appliesTo: "recipient" }, PASS), await landed(jump, FAIL), await landed(jump, PASS)];
+  assert.deepEqual(all, [[1, "applied", false], [0, "applied", true], [1, "applied", null], [0, "applied", false], [0, "applied", true]]);
 });
 
 await ta("a slay row takes the hit points to zero in one write with no defense stage, leaves a dead record the row keyed, and an Undo restores both", async () => {

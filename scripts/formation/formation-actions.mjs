@@ -85,7 +85,8 @@ import {
 } from "./hex-stock-run.mjs";
 import { askStrayAndBegin, confirmDiscovery, confirmEnd, confirmReanchor, shiftTruth as moveTruth } from "./lost-dialog.mjs";
 import { askNavigation, postNavigationThrow } from "./navigation-card.mjs";
-import { applyTravelForm, clearDeclaredCountry, travelOf } from "./travel.mjs";
+import { applyTravelForm, clearDeclaredCountry, travelOf, underRoof } from "./travel.mjs";
+import { standingWaterOf } from "./foraging.mjs";
 import { applyPartyForm } from "./party-form.mjs";
 import { setClockByHand, stepClock } from "./clock-hand.mjs";
 import { openCountryBrush, PAINT_LAYERS } from "../battlemap/terrain-paint.mjs";
@@ -111,6 +112,7 @@ import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { sayUnloaded } from "./rules.mjs";
 import { storedPosition } from "../lib/token-centre.mjs";
+import { openSludgeOf } from "./sludge-window.mjs";
 
 /**
  * The behaviors behind the party sheet, the single formation UI. A handler
@@ -505,7 +507,7 @@ export const SHARED_ACTIONS = {
    * Spend an hour looking. `present` is the Judge's answer to "is there
    * anything here" (the hex's stock, or yes, or no) and `target` what the
    * party is looking for; both are read from the selects at the foot of the
-   * Wilderness tab's Points of interest. A seat that owns a member calls the
+   * Points tab. A seat that owns a member calls the
    * hour from its own Points section instead: the Judge's client makes it on
    * the Judge's stored answers.
    */
@@ -681,6 +683,11 @@ export const SHARED_ACTIONS = {
   exposeDisease: rollAction(async function exposeDisease(event) {
     await exposeParty(gmFormation(this), { event });
   }),
+
+  /** Open the sewer sludge's window. */
+  openSludge() {
+    openSludgeOf(gmFormation(this));
+  },
 
   /** Make a party of NPC adventurers met here: rolled on a click, set on the board a right click opens. */
   makeNpcParty: rollAction(async function makeNpcParty(event, target) {
@@ -1648,7 +1655,10 @@ export const SHARED_ACTIONS = {
     if (!formation || !seatOwnsMember(formation)) return;
     const { filled, skipped } = await refillVessels(formation, { only: (actor) => actor.isOwner });
     const said = [];
-    if (filled.length) said.push(loc("camp.vessels.refilled", { count: filled.length }));
+    if (filled.length) {
+      said.push(loc("camp.vessels.refilled", { count: filled.length }));
+      if (!standingWaterOf(underRoof(travelOf(formation)))) said.push(loc("camp.vessels.noWater"));
+    }
     if (skipped.length) {
       said.push(loc("camp.vessels.skipped", { items: skipped.map(({ actor, item }) => `${actor.name}: ${item.name}`).join(", ") }));
     }
@@ -1838,7 +1848,7 @@ async function changeRescuer(app, select) {
 }
 
 /**
- * A rung select of the Camp section's Going without table: a change sets that
+ * A rung select of the Stores tab's Going without table: a change sets that
  * member's hunger or thirst rung by hand (`setBodyRung`). A rung belongs to the
  * actor, not the formation record, so the write is the actor's, made from this
  * seat where it owns the actor: the select is a staging pick, so its change is

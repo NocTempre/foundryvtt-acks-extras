@@ -1,0 +1,1 @@
+- Hunger, thirst and cold now show on the character: the condition on the token, and the Constitution lost taken off the score until it is given back (party sheet → Expedition → Stores → Going without, where **CON lost** can be typed). When none is left, a card tells the Judge. A box turns it off: Settings tab → Game Settings → ACKS II — Extras, the automations form.

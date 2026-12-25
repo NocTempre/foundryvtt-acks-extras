@@ -1,78 +1,43 @@
-  <section class="tab acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.builder.cssClass}}" data-group="primary" data-tab="builder">
+<section class="tab acks-extras-page--columns acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.builder.cssClass}}" data-group="primary" data-tab="builder">
     <div class="form-group">
       <label class="checkbox">
-        <input type="checkbox" name="system.builder.enabled" {{#if builderState.enabled}}checked{{/if}} />
+        <input type="checkbox" name="system.builder.enabled" {{#if builderState.enabled}}checked{{/if}}>
         {{localize "ACKS-CLASSES.builder.enabled"}}
       </label>
       <p class="hint">{{localize "ACKS-CLASSES.builder.enabledHint"}}</p>
     </div>
-
     {{#if builderState.enabled}}
-    {{#if builderSummary}}
-      <fieldset>
-        <legend>{{localize "ACKS-CLASSES.builder.summary"}}</legend>
-        <p>
-          {{localize "ACKS-CLASSES.builder.points"}}: <span data-tooltip="ACKS-CLASSES.tip.points">{{builderSummary.points.spent}}{{#if builderSummary.points.base}} / {{builderSummary.points.base}}{{/if}}</span>
-          &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.powersLeft"}}: <span data-tooltip="ACKS-CLASSES.tip.powersLeft">{{builderSummary.powers.left}}</span>
-          &nbsp;·&nbsp; {{localize "ACKS-CLASSES.builder.baseXp"}}: <span data-tooltip="ACKS-CLASSES.tip.baseXp">{{builderSummary.baseXp}}</span>
-          &nbsp;·&nbsp; {{localize "ACKS-CLASSES.sheet.maximumLevel"}}: <span data-tooltip="ACKS-CLASSES.tip.maxLevel">{{#if builderSummary.maxLevel}}{{builderSummary.maxLevel}}{{else}}{{localize "ACKS-CLASSES.sheet.capNone"}}{{/if}}</span>
-        </p>
-        {{#if builderIssues.length}}
-          <ul class="acks-extras-classes-issues">
-            {{#each builderIssues}}<li>{{this}}</li>{{/each}}
-          </ul>
-        {{/if}}
+    <div>
         <button type="button" data-action="builderDerive" {{#unless builderHasTables}}disabled{{/unless}}>
           <i class="fa-solid fa-gears" inert></i> {{localize "ACKS-CLASSES.builder.derive"}}
         </button>
         <p class="hint">{{localize "ACKS-CLASSES.builder.deriveHint"}}</p>
-      </fieldset>
-    {{/if}}
-
+    </div>
+    {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.builder.categories"}}</legend>
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.builder.hdValue"}}</label>
-        <input name="system.builder.hdValue" type="number" value="{{builderState.hdValue}}" min="0" step="1" />
+        <input name="system.builder.hdValue" type="number" value="{{builderState.hdValue}}" min="0" step="1">
       </div>
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.builder.fightingValue"}}</label>
-        <input name="system.builder.fighting.value" type="number" value="{{builderState.fighting.value}}" min="0" step="1" />
-        <input name="system.builder.fighting.sub" type="text" value="{{builderState.fighting.sub}}" maxlength="1" placeholder="a/b" aria-label="{{localize "ACKS-CLASSES.builder.fightingSub"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.fightingSub"}}" class="acks-extras-classes-subinput" />
+        <div class="form-fields">
+          <input name="system.builder.fighting.value" type="number" value="{{builderState.fighting.value}}" min="0" step="1">
+          <input name="system.builder.fighting.sub" type="text" value="{{builderState.fighting.sub}}" maxlength="1" placeholder="a/b" aria-label="{{localize "ACKS-CLASSES.builder.fightingSub"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.fightingSub"}}" class="acks-extras-classes-subinput">
+        </div>
       </div>
       <div class="form-group">
         <label>{{localize "ACKS-CLASSES.builder.thieveryValue"}}</label>
-        <input name="system.builder.thievery.value" type="number" value="{{builderState.thievery.value}}" min="0" step="1" />
+        <input name="system.builder.thievery.value" type="number" value="{{builderState.thievery.value}}" min="0" step="1">
       </div>
       <div class="form-group">
         <label data-tooltip="{{localize "ACKS-CLASSES.builder.damageBonusHint"}}">{{localize "ACKS-CLASSES.builder.damageBonus"}}</label>
-        <input name="system.builder.fighting.damageBonus" type="text" value="{{builderState.fighting.damageBonus}}" />
+        <input name="system.builder.fighting.damageBonus" type="text" value="{{builderState.fighting.damageBonus}}">
         <p class="hint">{{localize "ACKS-CLASSES.builder.damageBonusHint"}}</p>
       </div>
     </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.builder.magicValues"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.magic" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.magicValue")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.magicValue")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.builder.magicHint"}}</p>
-      {{#each builderMagic}}
-        <div class="acks-extras-classes-row">
-          <input name="system.builder.magic.{{index}}.type" type="text" value="{{type}}" list="{{@root.partId}}-magic-types" placeholder="{{localize "ACKS-CLASSES.builder.magicType"}}" aria-label="{{localize "ACKS-CLASSES.builder.magicType"}}" />
-          <span class="acks-extras-classes-refname">{{typeLabel}}</span>
-          <input name="system.builder.magic.{{index}}.label" type="text" value="{{label}}" placeholder="{{localize "ACKS-CLASSES.sheet.label"}}" aria-label="{{localize "ACKS-CLASSES.sheet.label"}}" />
-          <input name="system.builder.magic.{{index}}.value" type="number" value="{{value}}" min="0" step="1" aria-label="{{localize "ACKS-CLASSES.builder.value"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.value"}}" />
-          <label class="checkbox" data-tooltip="{{localize "ACKS-CLASSES.builder.delayedHint"}}">
-            <input type="checkbox" name="system.builder.magic.{{index}}.delayed" {{#if delayed}}checked{{/if}} />
-            {{localize "ACKS-CLASSES.builder.delayed"}}
-          </label>
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.magic" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.magicValue")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.magicValue")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-      <datalist id="{{@root.partId}}-magic-types">
-        {{#each magicTypeKeys}}<option value="{{this}}"></option>{{/each}}
-      </datalist>
-    </fieldset>
-
+    <div class="acks-extras-page__column">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.builder.race"}}</legend>
       <div class="form-group">
@@ -81,77 +46,14 @@
           <option value="" {{#unless system.race}}selected{{/unless}}>—</option>
           {{#each builderRaces}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
         </select>
+      </div>
+      <div class="form-group">
         <label>{{localize "ACKS-CLASSES.builder.racialValue"}}</label>
-        <input name="system.builder.race.value" type="number" value="{{builderState.race.value}}" min="-1" step="1" aria-describedby="{{@root.partId}}-racial-value-hint" />
+        <input name="system.builder.race.value" type="number" value="{{builderState.race.value}}" min="-1" step="1" aria-describedby="{{@root.partId}}-racial-value-hint">
         <p class="hint" id="{{@root.partId}}-racial-value-hint">{{localize "ACKS-CLASSES.builder.racialValueHint"}}</p>
       </div>
       {{#if raceUnresolved}}<p class="notification warning">{{localize "ACKS-CLASSES.builder.raceUnresolved"}}</p>{{/if}}
     </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.builder.thieverySkills"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.thievery.skills" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <div data-accept-drop data-list="builderSkills">
-        <p class="hint">{{localize "ACKS-CLASSES.sheet.dropHere"}}</p>
-        {{#each builderSkills}}
-          <div class="acks-extras-classes-row">
-            {{#if name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{name}}</a>
-            {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{ref}}</span>{{/if}}
-            <input class="acks-extras-classes-ref" name="system.builder.thievery.skills.{{index}}" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}" />
-            {{#if ref}}<input type="number" min="1" step="1" value="{{atLevel}}" data-skill-level="{{ref}}" aria-label="{{localize "ACKS-CLASSES.sheet.atLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.atLevel"}}">{{/if}}
-            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.thievery.skills" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}"><i class="fa-solid fa-trash" inert></i></button>
-          </div>
-        {{/each}}
-      </div>
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.builder.tradeoffs"}}</legend>
-      <div class="acks-extras-classes-checks">
-        {{#each builderTradeoffs}}
-          <label class="checkbox"><input type="checkbox" name="system.builder.tradeoffs" value="{{key}}" {{#if checked}}checked{{/if}} /> {{label}}</label>
-        {{/each}}
-      </div>
-      {{#if builderUnknownTradeoffs.length}}
-        <p class="hint">{{localize "ACKS-CLASSES.builder.unknownTradeoffs"}}:
-          {{#each builderUnknownTradeoffs}}<span class="acks-extras-classes-chip">{{this}}</span>{{/each}}</p>
-      {{/if}}
-    </fieldset>
-
-    <fieldset>
-      <legend>{{localize "ACKS-CLASSES.builder.trades"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.trades" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trade")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.trade")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.builder.tradesHint"}}</p>
-      {{#each builderTrades}}
-        <div class="acks-extras-classes-row">
-          <select name="system.builder.trades.{{index}}.key" aria-label="{{localize "ACKS-CLASSES.builder.trade"}}">
-            {{#each options}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-          </select>
-          <label class="checkbox"><input type="checkbox" name="system.builder.trades.{{index}}.skills" {{#if skills}}checked{{/if}}> {{localize "ACKS-CLASSES.builder.tradeSkills"}}</label>
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.trades" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trade")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.trade")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-    </fieldset>
-
-    <fieldset data-accept-drop data-list="builderPowers">
-      <legend>{{localize "ACKS-CLASSES.builder.powers"}}
-        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.powers" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
-      <p class="hint">{{localize "ACKS-CLASSES.sheet.dropHere"}}</p>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="builderPickPower">{{localize "ACKS-CLASSES.builder.pick.open"}}</button>
-      {{#each builderPowers}}
-        <div class="acks-extras-classes-row">
-          {{#if refName}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{refName}}</a>
-          {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if name}}{{name}}{{else}}{{ref}}{{/if}}</span>{{/if}}
-          <input class="acks-extras-classes-ref" name="system.builder.powers.{{index}}.ref" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}" />
-          <input name="system.builder.powers.{{index}}.name" type="hidden" value="{{name}}" />
-          <input name="system.builder.powers.{{index}}.cost" type="number" value="{{cost}}" step="0.5" aria-label="{{localize "ACKS-CLASSES.builder.powerCost"}}" data-tooltip="{{localize "ACKS-CLASSES.builder.powerCost"}}" />
-          <input name="system.builder.powers.{{index}}.atLevel" type="number" value="{{atLevel}}" min="1" step="1" aria-label="{{localize "ACKS-CLASSES.sheet.atLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.atLevel"}}">
-          <input name="system.builder.powers.{{index}}.note" type="text" value="{{note}}" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}" />
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.powers" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderPower")}}"><i class="fa-solid fa-trash" inert></i></button>
-        </div>
-      {{/each}}
-    </fieldset>
-
     <div class="form-group">
       <label>{{localize "ACKS-CLASSES.builder.stronghold"}}</label>
       <select name="system.builder.stronghold">
@@ -162,9 +64,11 @@
 
     <div class="form-group">
       <label data-tooltip="{{localize "ACKS-CLASSES.builder.xpAdjustmentHint"}}">{{localize "ACKS-CLASSES.builder.xpAdjustment"}}</label>
-      <input name="system.builder.xpAdjustment" type="number" value="{{builderState.xpAdjustment}}" step="1" />
-      <label>{{localize "ACKS-CLASSES.sheet.note"}}</label>
-      <input name="system.builder.notes" type="text" value="{{builderState.notes}}" />
+      <div class="form-fields">
+        <input name="system.builder.xpAdjustment" type="number" value="{{builderState.xpAdjustment}}" step="1">
+        <input name="system.builder.notes" type="text" placeholder="{{localize "ACKS-CLASSES.sheet.note"}}" aria-label="{{localize "ACKS-CLASSES.sheet.note"}}" value="{{builderState.notes}}">
+      </div>
+    </div>
     </div>
     {{/if}}
-  </section>
+</section>

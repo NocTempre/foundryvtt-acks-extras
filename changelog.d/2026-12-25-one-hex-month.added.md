@@ -1,0 +1,1 @@
+- **Month → This month lists what waits for the ruler** (Actors tab → a domain → Month → This month): land, a stronghold being built, a short garrison, bandits, monsters and debt, each with its button. **Bandits beaten** records a victory over them (RR 351).

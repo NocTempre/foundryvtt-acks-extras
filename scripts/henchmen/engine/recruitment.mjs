@@ -57,6 +57,7 @@ import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { actorAt, docOf, judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
+import * as services from "../../lib/services.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
@@ -470,6 +471,7 @@ export const rollMonth = henchmenSets.recruit.command(async (location, anchorTim
     const segment = segmentKeyFor(spec);
     const result = await rollMonthlyPool(spec, marketClass, rollDice);
     if (result.error) continue;
+    if (spec.kind === "mercenary") result.quantity = Math.floor(result.quantity * (vagaryAt(location, "mercenaryCrop") ?? 1));
     marketRolls.push({ segment, monthStartTime: anchorTime, total: result.quantity, detail: result.detail });
     if (result.quantity <= 0) continue;
     candidates.push(
@@ -560,6 +562,9 @@ function feeMarketClass(location, employer, posting) {
   return posting?.network ? (effectiveMarketClass(location, employer) ?? town) : town;
 }
 
+/** @type {(location: Actor, key: string) => number | undefined} what a vagary of the realm a market stands in makes of one figure; undefined with no domains to ask */
+const vagaryAt = (location, key) => /** @type {{at: (place: unknown, key: string) => number} | null} */ (/** @type {unknown} */ (services.get("troop-effects")))?.at(location, key);
+
 /**
  * Roll and charge one week's search fee (RR 162: fee per week per hireling
  * type, rolled), at `marketClass` (the town's own unless the caller says;
@@ -576,11 +581,13 @@ function feeMarketClass(location, employer, posting) {
  * @param {object} [opts]
  * @param {boolean} [opts.judge=false] - the Judge declares the post this fee opens (`spendGold`'s `judge`)
  * @param {number} [opts.marketClass] - the class the fee is read at
+ * @param {string} [opts.kind] - whom the search is for: a bidding war makes finding mercenaries dearer (JJ 112)
  * @returns {Promise<{gp: number, paid: boolean, refused: boolean}>}
  */
-async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass } = {}) {
-  const mc = marketClass;
-  const formula = searchFeeFormula(mc);
+async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass, kind = "" } = {}) {
+  const dearer = kind === "mercenary" ? vagaryAt(location, "hiringPct") ?? 0 : 0;
+  const plain = searchFeeFormula(marketClass);
+  const formula = dearer === 0 ? plain : `ceil((${plain}) * ${(100 + dearer) / 100})`;
   const roll = await new Roll(formula).evaluate();
   const gp = roll.total;
   let paid = false;
@@ -796,6 +803,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     fee = await chargeWeeklyFee(location, employer, 1, {
       judge: judgeDeclares(requestUserId),
       marketClass: feeMarketClass(location, employer, posting),
+      kind: spec.kind,
     });
     // Nothing is persisted on a refusal: the month's rolls above are silent,
     // so dropping them shows nobody a market the employer did not pay to see.
@@ -1086,7 +1094,7 @@ async function processLocationNow(location, /** @type {number} */ currentTime) {
       for (let w = feesPaid; w < weeksElapsed && feeClass != null; w++) {
         const fee
           = employer || !posting.employerUuid
-            ? await chargeWeeklyFee(location, employer, w + 1, { marketClass: feeMarketClass(location, employer, posting) })
+            ? await chargeWeeklyFee(location, employer, w + 1, { marketClass: feeMarketClass(location, employer, posting), kind: posting.spec?.kind })
             : { gp: 0, paid: false, refused: true };
         if (fee.refused) {
           posting.status = "closed";

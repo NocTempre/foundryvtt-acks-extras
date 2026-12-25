@@ -7,8 +7,10 @@
 import assert from "node:assert/strict";
 import { PRIORITY, registerTable, resetTables, unregisterTable } from "../scripts/lib/tables.mjs";
 import { ART_SIDES, BOOK_ART_DOC, artRowProblems, treasureArt } from "../scripts/lib/book-art.mjs";
+import { artOf, ownPicture, sceneOf } from "../scripts/lib/scene-art.mjs";
+import { MINTED_ITEM_IMG } from "../scripts/lib/constants.mjs";
 import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
-import { passed, test as ok } from "./suite.mjs";
+import { passed, test as ok, testAsync } from "./suite.mjs";
 
 /** Register `tables` as the WORLD layer of the art document (notifies, so the index drops). */
 const load = (tables, priority = PRIORITY.WORLD) => registerTable({ id: BOOK_ART_DOC, source: { pages: "ZZ p.1" }, cites: {}, tables }, { priority, source: "test" });
@@ -216,6 +218,33 @@ ok("artRowProblems: a texture needs a kind and has pool null", () => {
   has(tex("", null, "x/a.webp"), "a texture needs a kind");
   has({ ...tex("grime", null, "x/a.webp"), pool: "zz.p1" }, "a texture has pool null");
   has(tex("grime", -1, "x/a.webp"), "band");
+});
+
+await testAsync("a scene is the picture the Judge named, else the import's, else none", async () => {
+  const named = new Map([["marketPicture", "x/mine.webp"]]);
+  Object.assign(globalThis, { game: { settings: { get: (/** @type {string} */ _scope, /** @type {string} */ key) => named.get(key) ?? "" } } });
+  resetTables();
+  assert.equal(await sceneOf("camp"), "");
+  assert.equal(artOf("race-dwarf"), "");
+  load({ zz: [tex("scene-camp", null, "x/camp.webp"), tex("scene-market", null, "x/market.webp")] });
+  assert.equal(await sceneOf("camp"), "x/camp.webp");
+  assert.equal(await sceneOf("market"), "x/mine.webp");
+  named.clear();
+  assert.equal(await sceneOf("market"), "x/market.webp");
+});
+
+ok("a stock picture is no picture of a thing's own", () => {
+  class Doc {
+    static DEFAULT_ICON = "x/bag.svg";
+    static getDefaultArtwork = (/** @type {{type?: string | undefined}} */ { type }) => ({ img: `x/${type}.svg` });
+    type = "race";
+    /** @param {string | null} img */
+    constructor(img) {
+      this.img = img;
+    }
+  }
+  for (const img of ["x/bag.svg", "x/race.svg", MINTED_ITEM_IMG, "", null]) assert.equal(ownPicture(new Doc(img)), "", String(img));
+  assert.equal(ownPicture(new Doc("x/mine.webp")), "x/mine.webp");
 });
 
 resetTables();

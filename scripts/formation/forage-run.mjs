@@ -5,9 +5,12 @@
  * rolls them and deposits what is found into the forager's own pack.
  */
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
-import { escape as esc, makeLoc, tenths } from "./../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, tenths } from "./../lib/util.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
+import { STONE } from "../lib/item-model.mjs";
+import { SURVIVAL_DOC } from "../lib/survival.mjs";
+import { ensure, optTable } from "../lib/tables.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
 import { getMemberActor, getPartyActor, realMembers, isDown, mouthsOf } from "./formation-model.mjs";
@@ -16,6 +19,8 @@ import { holdsAbility } from "../lib/capabilities.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyGroups, standingWaterOf, yieldDays, FORAGE_KINDS } from "./foraging.mjs";
 import { markFed } from "./provision-spend.mjs";
+import { refillVessels } from "./provision-day.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { traceOf } from "../lib/roll-dialog.mjs";
 import { askThrows, editedThrow, savedChange } from "../lib/throw-dialog.mjs";
@@ -104,6 +109,20 @@ export async function deposit(actor, kind, days) {
   return inGoodsTurn(() => depositNow(actor, kind, days));
 }
 
+/**
+ * What a unit of a find weighs, in sixths of a stone: a day of food or water by
+ * the imported ration (RR p. 276), wood by the stone it is counted in. Null
+ * where the ration was not imported.
+ * @param {string} kind
+ * @returns {Promise<number | null>}
+ */
+async function foundWeight6(kind) {
+  if (kind === "firewood") return STONE;
+  await ensure(SURVIVAL_DOC, ["ration"]);
+  const ration = /** @type {Record<string, unknown> | null} */ (optTable(SURVIVAL_DOC, "ration"));
+  return numOrNull(ration?.[kind === "water" ? "waterWeight6" : "foodWeight6"]);
+}
+
 /** `deposit`, inside its goods turn. */
 async function depositNow(actor, kind, days) {
   const fish = kind === "fish";
@@ -119,10 +138,11 @@ async function depositNow(actor, kind, days) {
     await existing.update(patch);
     return existing;
   }
+  const weight6 = await foundWeight6(kind);
   const [made] = await actor.createEmbeddedDocuments("Item", [{
     name,
     type: "item",
-    system: { quantity: days },
+    system: { quantity: days, ...(weight6 === null ? {} : { weight6 }) },
     // Fish feeds as food does and is no fresh food (RR p. 321).
     flags: { [MODULE_ID]: fish ? { foraged: "food", provision: { fresh: false } } : { foraged: kind } },
   }]);
@@ -309,8 +329,10 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
     const { kind, unpriced, automatic } = entry;
     if (unpriced) results.push({ kind, unpriced });
     // Standing water needs no throw: everyone fills what they can carry.
-    else if (automatic) results.push({ kind, automatic: true, found: forageYield(kind)?.amount ?? null });
-    else {
+    else if (automatic) {
+      const filled = kind === "water" && automationOn("automateDrinkAtWater") ? (await refillVessels(formation)).filled.length : 0;
+      results.push({ kind, automatic: true, filled, found: forageYield(kind)?.amount ?? null });
+    } else {
       const fed = kind === "food" ? traits.filter((f) => f.survival && f.eligible) : [];
       for (const { actor } of fed) await markFed(actor, formation, 1);
       const done = await throwWork(entry, edits);
@@ -333,7 +355,7 @@ function forageLines(results) {
   const fed = results.flatMap((r) => (r.fed ? [{ k: "fed", names: r.fed.join(", ") }] : []));
   return [...fed, ...results.filter((r) => !r.unpriced).map((r) => {
     const label = kindLabel(r.kind);
-    if (r.automatic) return { k: "automatic", label };
+    if (r.automatic) return r.filled ? { k: "automaticFilled", label, n: r.filled } : { k: "automatic", label };
     // A party-wide throw (water) names who threw it; "" is the party's best with no one named.
     const by = r.perParty ? { by: r.by ?? "" } : {};
     if (!r.found || r.found <= 0) return { k: "nothing", label, throws: r.throws, ...by };

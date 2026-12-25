@@ -207,6 +207,13 @@ t("an effect row wears the sheet's cell in its tone: a condition is negative wit
   assert.equal(effectRow({ type: "summon" }, img).tone, "ts");
 });
 
+t("a choice between moving a willing creature and one that saves says which is which", () => {
+  const push = { type: "movement", lasts: "duration", pick: "will" };
+  const rows = [{ ...push, key: "a", appliesTo: "target", saveEffect: "negates", pickOption: "no" }, { ...push, key: "b", appliesTo: "recipient", saveEffect: "none", pickOption: "yes" }];
+  const says = (/** @type {typeof rows} */ of) => /** @type {{spell: {groups: {options: {label: string}[]}[]}}} */ (dialogContext(baseCtx({ rows: of, groups: { normal: [{ id: "will", options: of.map((row) => ({ token: row.pickOption, rows: [{ row, key: row.key }] })) }] } }), {})).spell.groups[0]?.options.map(({ label }) => /dialog.(?:un)?willing/u.exec(label)?.[0] ?? "");
+  assert.deepEqual([says(rows), says(rows.map((row) => ({ ...row, appliesTo: "recipient" })))], [["dialog.unwilling", "dialog.willing"], ["", ""]]);
+});
+
 t("a pick group's options are effect rows with a tone each, the chosen option marked", () => {
   const rows = [
     { key: "a1", type: "damage", roll: "1d4", damage: ["fire"], pick: "form", pickOption: "flame" },

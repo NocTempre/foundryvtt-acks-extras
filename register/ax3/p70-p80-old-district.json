@@ -195,6 +195,11 @@
     "pages": [
       75
     ],
+    "occupantsInText": [
+      {
+        "ref": "mm.carrionHorror"
+      }
+    ],
     "meta": {
       "group": "Old District — Points of Interest"
     }

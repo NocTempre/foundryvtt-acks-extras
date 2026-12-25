@@ -51,7 +51,7 @@
   --acks-extras-button-size: var(--acks-fs-label);
   --acks-extras-button-size-small: var(--acks-fs-fine);
   --acks-extras-button-height: 32px;
-  --acks-extras-button-height-small: 22px;
+  --acks-extras-button-height-small: 24px;
 
   /* On, or picked from a few: a tab, a switch, a choice. */
   --acks-extras-on-fill: var(--acks-burgundy);
@@ -502,6 +502,11 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   }
 }
 
+/* The figure on a line of its own, so no long word makes one step taller than the rest. */
+.acks-extras-scale__mark {
+  display: block;
+}
+
 .acks-extras-scale.is-small {
   display: inline-flex;
   flex: none;
@@ -526,6 +531,31 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
       background: var(--acks-spot);
     }
   }
+}
+
+/* --- Pictures ---------------------------------------------------------------
+   A scene lies across the head of a window about resting or trading, cut to a
+   low strip whose foot, where the people and tents stand, is kept. A portrait
+   shows one creature or people whole. Each is there only where a picture is. */
+
+.acks-extras-scene-strip {
+  display: block;
+  flex: 0 0 auto;
+  width: 100%;
+  height: 8em;
+  object-fit: cover;
+  object-position: 50% 60%;
+  border: var(--acks-border-hair);
+}
+
+.acks-extras-portrait {
+  display: block;
+  flex: 0 0 auto;
+  align-self: start;
+  max-width: min(16em, 100%);
+  max-height: 20em;
+  object-fit: contain;
+  border: var(--acks-border-hair);
 }
 
 /* --- Rows and labels --------------------------------------------------------
@@ -750,12 +780,104 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   padding: 0;
 }
 
+.acks-extras-flush.application .window-content .form-footer {
+  inset-block-end: 0;
+}
+
+/* The part named `beside` stands beside every page, under the header, where the window is wide enough, and under the page where it is not. */
+.acks-extras-beside.application {
+  container: beside / inline-size;
+}
+
+@container beside (min-width: 40em) {
+  .acks-extras-beside.application .window-content {
+    display: grid;
+    grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 20em);
+
+    & > * { grid-column: 1; }
+    & > [data-application-part="beside"] { grid-area: 1 / 2 / span 3; }
+    & > .form-footer { grid-column: 1 / -1; }
+  }
+}
+
 /* A tab past the edge is a tab that does not exist. */
 .acks-extras.application nav.tabs {
   flex: 0 0 auto;
   flex-wrap: wrap;
   justify-content: flex-start;
 }
+
+.acks-extras-flush.application .window-content > nav.tabs {
+  margin: var(--acks-sp-3) var(--acks-sp-5) 0;
+}
+
+/* --- A tab page that scrolls by itself --------------------------------------
+   `--columns` stands its sections side by side where the page is wide enough.
+   Only the open page is laid out, so Foundry's own rule still hides the rest. */
+
+.acks-extras .acks-extras-page.active {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--acks-sp-3) var(--acks-sp-2) var(--acks-sp-3) 0;
+  overflow: hidden auto;
+}
+
+.acks-extras :is(.acks-extras-page--columns.active, .acks-extras-columns) {
+  display: grid;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19em), 1fr));
+  align-content: start;
+  align-items: start;
+}
+
+.acks-extras .acks-extras-page__wide { grid-column: 1 / -1; }
+
+/* A stack of fields that takes one column. */
+.acks-extras .acks-extras-page__column,
+.acks-extras :is(.acks-extras-page--columns, .acks-extras-page__column) > fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+}
+
+/* A list beside the one row it shows (scripts/lib/shown-rows.mjs). */
+
+/* Prose under its own label takes the page's width. */
+.acks-extras .form-group.stacked:has(> prose-mirror) {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.acks-extras .acks-extras-master {
+  display: grid;
+  grid-template-columns: minmax(8em, 12em) minmax(0, 1fr);
+  gap: var(--acks-sp-5);
+  align-items: start;
+}
+
+.acks-extras .acks-extras-master__list {
+  display: grid;
+  gap: var(--acks-sp-2);
+  margin: 0 0 var(--acks-sp-3);
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras .acks-extras-master__row {
+  justify-content: start;
+  inline-size: 100%;
+  block-size: auto;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  text-align: start;
+  white-space: normal;
+}
+
+.acks-extras [data-row-page][hidden] { display: none; }
 
 /* --- Tab groups down the side (scripts/lib/tab-groups.mjs) ------------------
    What stands above the tab row spans the window; the column runs beside the
@@ -1025,6 +1147,59 @@ body.acks-lib-sheet-theme :is(.acks, .acks-ui) .window-content .list-header :is(
   box-shadow: var(--acks-extras-pick-edge);
 }
 
+/* --- Tabs inside a page -------------------------------------------------------
+   The tabs of one entry shown beside a list stand a step under the window's own. */
+
+.acks-ui .acks-extras-leaves .sheet-tabs {
+  margin: 0;
+}
+
+.acks-ui .acks-extras-leaves .sheet-tabs > [data-tab] {
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+  font-size: var(--acks-fs-fine);
+}
+
+/* --- Tiles of figures ---------------------------------------------------------
+   One row of a window's standing figures: a glyph and the value over its name.
+   A value set in the tile is a field. */
+
+.acks-extras-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  gap: var(--acks-sp-1) var(--acks-sp-3);
+  min-inline-size: 0;
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-ink);
+  background: var(--acks-paper-warm);
+  color: var(--acks-ink);
+}
+
+.acks-extras-tile__glyph {
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-tile__value {
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-size: var(--acks-fs-h3);
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  line-height: 1.15;
+}
+
+.acks-extras-tile__name {
+  grid-column: 1 / -1;
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+
 /* --- A column of numbers, its heading and the fields in it ------------------ */
 
 .acks-table :is(td, th).acks-nums,
@@ -1251,9 +1426,61 @@ legend > .acks-extras-ctl {
   text-align: start;
 }
 
+/* The pages of what stands above the tabs take a row under the page, never the page's own cell. */
+.acks-extras-tabhost > .acks-extras-tabhost__strip ~ .acks-extras-pages {
+  grid-area: auto / 1 / auto / -1;
+  padding: 0;
+  overflow: visible;
+}
+
+.acks-extras-flush > .acks-extras-tabhost > .acks-extras-tabhost__strip ~ .acks-extras-pages {
+  padding: 0 var(--acks-sp-4);
+}
+
 .acks-extras-pages > :is(a, span) {
   display: inline-flex;
   align-items: center;
   min-height: var(--acks-extras-win-press);
   white-space: nowrap;
+}
+
+/* A place's picture leading a window, its name over the foot of it. With no
+   picture its glyph stands on the banner's own ground. */
+.acks-extras-scene {
+  position: relative;
+  display: grid;
+  align-items: end;
+  overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 20%, var(--acks-burgundy-mid), var(--acks-burgundy-deep));
+}
+
+.acks-extras-scene > img {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  border: 0;
+  object-fit: cover;
+}
+
+.acks-extras-scene > .fa-solid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: rgb(255 255 255 / 22%);
+  font-size: var(--acks-fs-display);
+  scale: 2;
+}
+
+.acks-extras-scene > div {
+  position: relative;
+  padding: var(--acks-sp-6) var(--acks-sp-5) var(--acks-sp-4);
+  background: linear-gradient(transparent, rgb(0 0 0 / 78%) 55%);
+}
+
+.acks-extras .acks-extras-scene :is(h2, p) {
+  margin: 0;
+  border: 0;
+  color: white;
 }

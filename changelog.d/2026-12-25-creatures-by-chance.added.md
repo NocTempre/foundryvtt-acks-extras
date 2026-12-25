@@ -1,0 +1,1 @@
+- **A creature that is there only by chance, or only once woken, says so** in the notes of its row on the place's roster (Actors sidebar tab → the place → its roster). The importer reads the words from the book for AX5 and AX6.

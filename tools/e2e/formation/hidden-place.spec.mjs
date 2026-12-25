@@ -11,6 +11,11 @@
  */
 import { test, expect, live, openSheet, opens, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, sheetSight, OWNER } from "../fixtures.mjs";
 
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{ id: string, uuid: string, name: string }} Made */
+/** @typedef {{ create: (kind: string, data: object, options?: { parent: string }) => Promise<Made>, track: (uuid: string, kind: string) => Promise<void> }} Ledger */
+
 live(import.meta.url);
 
 const NONE = 0;
@@ -21,7 +26,7 @@ const hud = (page) => page.locator("#token-hud");
 const entry = (directory, place) => directory.locator(`[data-entry-id="${place.id}"]`);
 
 /** The record id the world made for a party actor, once its create hook has made one. */
-async function formationOf(judge, party) {
+async function formationOf(/** @type {Page} */ judge, /** @type {Made} */ party) {
   let fid = null;
   await expect(async () => {
     const rows = await actorRows(judge, "acks-extras.party", ["flags.acks-extras.formationId"]);
@@ -32,11 +37,11 @@ async function formationOf(judge, party) {
 }
 
 /**
- * A party journeying on a hex scene, its sheet open on the Wilderness tab with
+ * A party journeying on a hex scene, its sheet open on the Points tab with
  * the hex it stands in stocked by the Judge's own press: a count of none typed,
  * so the stock holds only the points the Judge adds.
  */
-async function ground(judge, ledger) {
+async function ground(/** @type {Page} */ judge, /** @type {Ledger} */ ledger) {
   const tag = tagOf();
   const ids = await playerIds(judge);
   const scene = await ledger.create("Scene", { name: `Hidden place scene ${tag}`, width: 2200, height: 1600, padding: 0, tokenVision: false, grid: { type: 2, size: 100 }, ownership: { default: OBSERVER } });
@@ -48,7 +53,7 @@ async function ground(judge, ledger) {
   const sheet = await openSheet(judge, party.uuid);
   await sheet.locator('select[name="travel.mode"]').selectOption("journey");
   await storedSetting(judge, "acks-extras", "formations").toMatchObject({ [fid]: { travel: { mode: "journey" } } });
-  await tab(sheet, "mode");
+  await tab(sheet, "points");
   const stocking = await opens(sheet.locator('[data-action="hexStock"]'));
   await stocking.locator('input[name="judgeCount"]').fill("0");
   await stocking.locator('[data-action="stock"]').click();
@@ -58,29 +63,29 @@ async function ground(judge, ledger) {
 }
 
 /** The Judge adds a point of its own to the stocked hex and answers its row on the sheet. */
-async function addPoint(sheet, name) {
+async function addPoint(/** @type {Locator} */ sheet, /** @type {string} */ name) {
   const asking = await opens(sheet.locator('[data-action="hexAddPoint"]'));
   await asking.locator('input[name="name"]').fill(name);
   await asking.locator('[data-action="ok"]').click();
   await expect(asking).toHaveCount(0);
-  const row = sheet.locator('[data-section="poi"] li').filter({ hasText: name });
+  const row = sheet.locator('[data-section="points"] li').filter({ hasText: name });
   await expect(row).toBeVisible();
   return row;
 }
 
 /** The Judge presses the row's Make it a place; the row then names the place, which is tracked for the sweep. */
-async function makePlace(ledger, row) {
+async function makePlace(/** @type {Ledger} */ ledger, /** @type {Locator} */ row) {
   await row.locator('[data-action="hexPlace"]').click();
-  const uuid = await row.locator('[data-action="openPlace"]').getAttribute("data-uuid");
+  const uuid = await row.locator('[data-action="openPlace"]').getAttribute("data-uuid") ?? "";
   await ledger.track(uuid, "Actor");
-  return { uuid, id: uuid.split(".").pop() };
+  return { uuid, id: uuid.split(".").pop() ?? "" };
 }
 
 /** The stored scene holds a token of the place that is hidden, or is not. */
 const tokenOf = (judge, scene, place, hidden) => stored(judge, scene.uuid, "tokens").toContainEqual(expect.objectContaining({ actorId: place.id, hidden }));
 
 /** The token's spot on a seat's canvas, once the canvas has stopped panning. */
-async function spotOf(page, token) {
+async function spotOf(/** @type {Page} */ page, /** @type {{ id: string }} */ token) {
   let last = null;
   let at = null;
   await expect(async () => {
@@ -101,7 +106,7 @@ async function pressSpot(page, at) {
 }
 
 /** The HUD of the token standing on `token`'s spot on a seat. */
-async function openHud(page, token) {
+async function openHud(/** @type {Page} */ page, /** @type {{ id: string }} */ token) {
   await expect(async () => {
     await pressSpot(page, await spotOf(page, token));
     await expect(hud(page)).toBeVisible({ timeout: 4000 });
@@ -110,7 +115,7 @@ async function openHud(page, token) {
 }
 
 /** The seat presses the spot and no HUD opens. */
-async function noHud(page, token) {
+async function noHud(/** @type {Page} */ page, /** @type {{ id: string }} */ token) {
   await pressSpot(page, await spotOf(page, token));
   await expect(hud(page)).toBeHidden();
 }

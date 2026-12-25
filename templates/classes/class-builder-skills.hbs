@@ -1,0 +1,29 @@
+{{!-- The builder's thief skills. --}}
+<section class="tab acks-extras-classes-tabpane acks-extras-classes-builder-part {{#if editable}}acks-extras-classes-editable{{/if}} {{tabs.buildSkills.cssClass}}" data-group="primary" data-tab="buildSkills">
+    {{#if builderState.enabled}}
+    {{> "modules/acks-extras/templates/classes/class-builder-sum.hbs"}}
+    <fieldset>
+      <legend>{{localize "ACKS-CLASSES.builder.thieverySkills"}}
+        <button type="button" class="acks-extras-ctl" data-action="rowAdd" data-array="builder.thievery.skills" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
+      <div data-accept-drop data-list="builderSkills">
+        <p class="hint">{{localize "ACKS-CLASSES.sheet.dropHere"}}</p>
+        {{#if builderSkills.length}}
+        <div class="acks-extras-classes-grid acks-extras-classes-grid--builderskill acks-extras-classes-caps" aria-hidden="true">
+          <span>{{localize "ACKS-CLASSES.sheet.awardRow.what"}}</span><span>{{localize "ACKS-CLASSES.sheet.refShort"}}</span><span>{{localize "ACKS-CLASSES.sheet.atLevel"}}</span><span></span>
+        </div>
+        {{/if}}
+        {{#each builderSkills}}
+          <div class="acks-extras-classes-grid acks-extras-classes-grid--builderskill">
+            <span class="acks-extras-classes-refbox">
+            {{#if name}}<a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{name}}</a>
+            {{else if ref}}<span class="acks-extras-classes-refname acks-extras-classes-refname--unresolved" data-tooltip="{{localize "ACKS-CLASSES.sheet.unresolvedRef"}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{ref}}</span>{{/if}}
+            </span>
+            <input class="acks-extras-classes-ref" name="system.builder.thievery.skills.{{index}}" type="text" value="{{ref}}" placeholder="{{localize "ACKS-CLASSES.sheet.dropHint"}}" aria-label="{{localize "ACKS-CLASSES.sheet.refField"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refField"}}">
+            {{#if ref}}<input type="number" min="1" step="1" value="{{atLevel}}" data-skill-level="{{ref}}" aria-label="{{localize "ACKS-CLASSES.sheet.atLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.atLevel"}}">{{else}}<span></span>{{/if}}
+            <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="builder.thievery.skills" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.builderSkill")}}"><i class="fa-solid fa-trash" inert></i></button>
+          </div>
+        {{/each}}
+      </div>
+    </fieldset>
+    {{/if}}
+</section>

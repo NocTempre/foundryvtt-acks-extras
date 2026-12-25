@@ -9,7 +9,7 @@ import { bool, int, num, str } from "../../lib/fields.mjs";
 
 /** @typedef {"training" | "ready" | "out" | "dead"} FighterState `out` for one who failed the training */
 /** @typedef {{place: string, bout: string, rent: number, prize: number, death: boolean}} Booking a contest a fighter was sent to, and what is paid for it */
-/** @typedef {{id: string, uuid: string, name: string, style: string, state: FighterState, unfit: boolean, ready: number | null, worth: number | null, rent: number | null, prize: number | null, fights: number[], booked: Booking}} Fighter */
+/** @typedef {{id: string, uuid: string, name: string, style: string, state: FighterState, unfit: boolean, ready: number | null, worth: number | null, rent: number | null, prize: number | null, fights: number[], booked: Booking, last: {bout: string, rent: number}}} Fighter `last` is the newest contest settled, for a rent handed back */
 /** @typedef {{id: string, role: string, uuid: string, name: string, count: number, wage: number | null, note: string}} Staff */
 /** @typedef {Record<"candidate" | "kit" | "months" | "worth" | "upkeep" | "healEach" | "perTrainer" | "perMaster" | "perGuard" | "perHealer" | "wageTrainer" | "wageMaster" | "wageGuard" | "wageHealer" | "rent" | "rentVeteran" | "deathTimes" | "prize" | "roundTo" | "fightsYear" | "gradFail" | "gradFailUnfit" | "slain" | "lost" | "slainDeath" | "freeWins" | "freeFights" | "fund" | "rivals", number | null> & Record<"gradRoll" | "fateRoll", string>} Terms */
 /** @typedef {import("../../lib/ledger.mjs").LedgerRow} LedgerRow */
@@ -52,6 +52,7 @@ export const schoolField = () => new foundry.data.fields.SchemaField({
     worth: least(), rent: least(), prize: least(),
     fights: new foundry.data.fields.ArrayField(num({ nullable: false, initial: 0 })),
     booked: new foundry.data.fields.SchemaField({ place: str(), bout: str(), rent: int(0, { min: 0, integer: false }), prize: int(0, { min: 0, integer: false }), death: bool() }),
+    last: new foundry.data.fields.SchemaField({ bout: str(), rent: int(0, { min: 0, integer: false }) }),
   }),
   staff: rows({ id: str(), role: str({ initial: "trainer" }), uuid: str(), name: str(), count: int(1, { min: 0 }), wage: least(), note: str() }),
   terms: new foundry.data.fields.SchemaField({

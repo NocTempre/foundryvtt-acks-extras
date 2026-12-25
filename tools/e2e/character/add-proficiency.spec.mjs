@@ -12,9 +12,13 @@
  * the one test that reads the imported library's general list is `@corpus`.
  * Every document is swept at its test's end.
  */
-import { test, expect, live, label, indexRows, tab, opens, shut, sidebarTab, stored, playerIds, person, tagOf, blocked, OWNER } from "../fixtures.mjs";
+import { test, expect, live, label, indexRows, tab, opens, shut, sidebarTab, stored, playerIds, person, tagOf, blocked, OWNER, pickFrom } from "../fixtures.mjs";
 
 live(import.meta.url);
+
+/** @typedef {import("@playwright/test").Page} Page */
+/** @typedef {import("@playwright/test").Locator} Locator */
+/** @typedef {{uuid: string, id: string, name: string}} Doc */
 
 const replaces = { annotation: { type: "replaces", description: "character-sheet-add-proficiency" } };
 const OBSERVER = 2;
@@ -23,13 +27,18 @@ const COOKBOOK = "flags.acks-extras.cookbook.id";
 const GRANTED = "flags.acks-extras.grantedFrom";
 const ADD = (key) => label(`ACKS-ABILITIES.add.${key}`);
 const BUTTON = '[data-action="proficiencyCreate"]';
+/** @type {(sheet: Locator, list: string) => Locator} */
 const button = (sheet, list) => sheet.locator(`${BUTTON}[data-list="${list}"]`);
+/** @type {(win: Locator) => Locator} */
 const select = (win) => win.locator('select[name="ref"]');
+/** @type {(win: Locator) => Locator} The button that lists what its socket takes. */
+const listOf = (win) => win.locator('[data-action="socketList"]');
+/** @type {(win: Locator) => Locator} */
 const pick = (win) => win.locator('button[data-action="pick"]');
 const blank = (win) => win.locator('button[data-action="blank"]');
 const itemAt = (actor, id) => `${actor.uuid}.Item.${id}`;
 
-/** A character's sheet on its Abilities tab, opened from the Actors directory of `page`. */
+/** @type {(page: Page, actor: Doc) => Promise<Locator>} A character's sheet on its Abilities tab, opened from the Actors directory of `page`. */
 async function abilitiesOf(page, actor) {
   const directory = await sidebarTab(page, "actors");
   const search = directory.getByRole("searchbox");
@@ -47,23 +56,26 @@ async function rowIds(sheet) {
   return Promise.all((await sheet.locator('[data-tab="abilities"] [data-item-id]').all()).map((row) => row.getAttribute("data-item-id")));
 }
 
-/** The one row the tab gained since `before`, by id. */
+/**
+ * The one row the tab gained since `before`, by id.
+ * @returns {Promise<string>}
+ */
 async function gained(sheet, before) {
   let fresh = [];
   await expect.poll(async () => (fresh = (await rowIds(sheet)).filter((id) => !before.includes(id))).length).toBe(1);
   return fresh[0];
 }
 
-/** What a pick window offers: each option's ref and its text. */
+/** @type {(win: Locator) => Promise<{ref: string | null, name: string}[]>} What a pick window offers: each option's ref and its text. */
 async function offered(win) {
-  await expect(select(win)).toBeVisible();
+  await expect(listOf(win)).toBeVisible();
   const rows = await Promise.all((await select(win).locator("option").all()).map(async (o) => ({ ref: await o.getAttribute("value"), name: ((await o.textContent()) ?? "").trim() })));
   return rows.filter((o) => o.ref);
 }
 
-/** Pick `ref` in an open window and press Add: the window closes. */
+/** @type {(win: Locator, ref: string) => Promise<void>} Pick `ref` in an open window and press Add: the window closes. */
 async function add(win, ref) {
-  await select(win).selectOption(ref);
+  await pickFrom(select(win), ref);
   await pick(win).click();
   await expect(win).toHaveCount(0);
 }
@@ -84,18 +96,21 @@ async function shelf(judge, ledger) {
   return { tag, ids, def, ref, cls };
 }
 
-/** A character the Player owns, with the typed class where `cls` is given. */
-async function owned(ledger, shelved, cls = null) {
+/**
+ * A character the Player owns, with the typed class where `cls` is given.
+ * @returns {Promise<Doc>}
+ */
+async function owned(ledger, shelved, cls = /** @type {{name: string} | null} */ (null)) {
   const name = `Hand holder ${shelved.tag}`;
-  if (!cls) return (await person(ledger, name, { owners: { [shelved.ids.player]: OWNER } })).actor;
-  return ledger.create("Actor", { name, type: "character", system: { details: { class: cls.name, level: 1 } }, ownership: { default: 0, [shelved.ids.player]: OWNER } });
+  if (!cls) return /** @type {{actor: Doc}} */ (await person(ledger, name, { owners: { [shelved.ids.player]: OWNER } })).actor;
+  return /** @type {Doc} */ (await ledger.create("Actor", { name, type: "character", system: { details: { class: cls.name, level: 1 } }, ownership: { default: 0, [shelved.ids.player]: OWNER } }));
 }
 
 test("each list's button is shown with its tooltip to the Player who owns the character, and neither to one who only observes it", replaces, async ({ judge, player, ledger }) => {
   const ids = await playerIds(judge);
   const tag = tagOf();
-  const mine = (await person(ledger, `Hand owner ${tag}`, { owners: { [ids.player]: OWNER } })).actor;
-  const seen = (await person(ledger, `Hand observer ${tag}`, { owners: { [ids.player]: OBSERVER } })).actor;
+  const mine = /** @type {{actor: Doc}} */ (await person(ledger, `Hand owner ${tag}`, { owners: { [ids.player]: OWNER } })).actor;
+  const seen = /** @type {{actor: Doc}} */ (await person(ledger, `Hand observer ${tag}`, { owners: { [ids.player]: OBSERVER } })).actor;
 
   const sheet = await abilitiesOf(player, mine);
   for (const [list, tip] of [["class", "addClassTip"], ["general", "addGeneralTip"]]) {
@@ -119,9 +134,9 @@ test("Class proficiency offers the bound class's own list to the Player, and the
   await expect(win).toContainText(ADD("title.class"));
   expect((await offered(win)).map((o) => o.ref)).toEqual([shelved.ref]);
   // Every control takes focus from the keyboard, in order.
-  await select(win).focus();
-  await expect(select(win)).toBeFocused();
-  await select(win).press("Tab");
+  await listOf(win).focus();
+  await expect(listOf(win)).toBeFocused();
+  await listOf(win).press("Tab");
   await expect(pick(win)).toBeFocused();
   await pick(win).press("Tab");
   await expect(blank(win)).toBeFocused();

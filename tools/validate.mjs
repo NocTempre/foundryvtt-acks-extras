@@ -692,7 +692,7 @@ function globalObjectCallAt(ns, k) {
   }
 }
 
-/** @typedef {{file: string, text: string, lines: string[], contracts: Set<string>, rootClasses: Set<string>, scrollClass: string, dialogCalls: Set<string>}} ScrollScan a script under the window contract: its text, the classes that carry a scroll contract, and the template root classes */
+/** @typedef {{file: string, text: string, lines: string[], contracts: Set<string>, rootClasses: Set<string>, innerClasses: Map<string, Set<string>>, scrollClass: string, dialogCalls: Set<string>}} ScrollScan a script under the window contract: its text, the classes that carry a scroll contract, and the root and inner classes of the templates */
 
 /** @type {(text: string, index: number) => number} The line of an offset of `text`. */
 const textLineOf = (text, index) => text.slice(0, index).split("\n").length;
@@ -775,12 +775,13 @@ function scrollDialogProblems(scan) {
 
 /** @type {(scan: ScrollScan) => void} 8b: no part names its own root element as its scroll target. */
 function scrollRootProblems(scan) {
-  const { file, text, rootClasses } = scan;
+  const { file, text, rootClasses, innerClasses } = scan;
+  const inner = [...text.matchAll(/[\w-]+\.hbs/gu)].map(([name]) => innerClasses.get(name));
   for (const m of text.matchAll(/scrollable:\s*\[([^\]]*)\]/g)) {
     for (const sel of m[1].matchAll(/["'`]([^"'`]*)["'`]/g)) {
       if (!sel[1].startsWith(".")) continue;
       const cls = sel[1].slice(1);
-      if (!rootClasses.has(cls)) continue;
+      if (!rootClasses.has(cls) || inner.some((classes) => classes?.has(cls))) continue;
       fail(
         file,
         `line ${textLineOf(text, m.index)}: scrollable names ".${cls}", which is a template ROOT element — querySelector searches descendants only, so this part retains no scroll position. Use scrollable: [""] to address the part's own root`,
@@ -1759,19 +1760,24 @@ if (module_?.id) {
   });
   const contractDefined = contracts.size > 0;
 
-  // The classes on the FIRST element of each template — exactly the selectors a
-  // part must not name in `scrollable`.
+  // The classes on the FIRST element of each template — the selectors a part
+  // must not name in `scrollable` — and each template's other classes, since
+  // one window's root class is another's inner one.
   const rootClasses = new Set();
+  /** @type {Map<string, Set<string>>} */
+  const innerClasses = new Map();
   walk(path.join(ROOT, "templates"), (full) => {
     if (!full.endsWith(".hbs")) return;
-    const m = /<[a-zA-Z][^>]*\sclass="([^"{]+)"/.exec(fs.readFileSync(full, "utf8"));
-    if (m) for (const c of m[1].split(/\s+/).filter(Boolean)) rootClasses.add(c);
+    const tags = fs.readFileSync(full, "utf8").replaceAll(/\{\{!--.*?--\}\}|\{\{.*?\}\}/gsu, " ").match(/<[a-z][^>]*>/giu) ?? [];
+    const [root, ...inner] = tags.map((tag) => /\sclass="(?<names>[^"]*)"/u.exec(tag)?.groups?.names.split(/\s+/u).filter(Boolean) ?? []);
+    for (const c of root ?? []) rootClasses.add(c);
+    innerClasses.set(path.basename(full), new Set(inner.flat()));
   });
 
   walk(path.join(ROOT, "scripts"), (full) => {
     if (!full.endsWith(".mjs")) return;
     const text = fs.readFileSync(full, "utf8");
-    const scan = { file: rel(full), text, lines: text.split("\n"), contracts, rootClasses, scrollClass: SCROLL_CLASS, dialogCalls: DIALOG_CALLS };
+    const scan = { file: rel(full), text, lines: text.split("\n"), contracts, rootClasses, innerClasses, scrollClass: SCROLL_CLASS, dialogCalls: DIALOG_CALLS };
 
     // 8a. every declared `classes` array joins the scroll contract.
     if (contractDefined) {

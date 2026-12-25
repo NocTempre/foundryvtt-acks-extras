@@ -1,0 +1,1 @@
+- The result of a contest nobody bet on, and a character stepping into the ring, post their card to the chat instead of an empty message (Actors tab → the place → **Games and bets → Open the games**).

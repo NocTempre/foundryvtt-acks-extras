@@ -29,7 +29,7 @@
  * written), and only by a seat that owns the character; a hand cannot delete
  * it. Where the effect's decisions were made is `docs/character-sheet/DECISIONS.md`.
  */
-import { MODULE_ID, LANG } from "./constants.mjs";
+import { MODULE_ID, LANG, WOUND_FLAG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -37,7 +37,7 @@ import { scarringModifiers, scarringRule } from "../lib/wounds.mjs";
 import { characterSheetSets, refuseQuiet } from "./rules.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE, CIRCUMSTANCE, INFLUENCE_TONES } from "../lib/vocab.mjs";
-import { WOUND_FLAG, isWoundEffect, woundStanding } from "./wounds.mjs";
+import { isWoundEffect, woundStanding } from "./wounds.mjs";
 
 const loc = makeLoc(LANG);
 

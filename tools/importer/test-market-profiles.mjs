@@ -190,7 +190,7 @@ ok("an erratum note cites the page it corrects, lands once, and follows the note
 ok("a place with no market gains the whole subtree", () => {
   const [p] = marketProfiles({ grids: [GRID], records: { mkt1: { families: "90", marketClass: "V" } }, resolve: goodsResolver([]) });
   const { update, wrote } = marketProfileUpdate(null, p, SOURCE);
-  assert.deepEqual(wrote, { marketClass: true, families: true, demand: true, gateToll: false });
+  assert.deepEqual(wrote, { marketClass: true, families: true, demand: true, gateToll: false, treasureTax: false });
   assert.equal(update["system.market"].marketClassOverride, 5);
   assert.equal(update["system.market"].urbanFamilies, 90);
   assert.deepEqual(update["system.market"].goods.dmProfile.source, SOURCE);
@@ -200,8 +200,20 @@ ok("an import never overwrites what the Judge set", () => {
   const [p] = marketProfiles({ grids: [GRID], records: { mkt1: { families: "90", marketClass: "V" } }, resolve: goodsResolver([]) });
   const judged = { marketClassOverride: 2, urbanFamilies: 12, goods: { demand: [{ category: "salt", modifier: -1 }], dmProfile: { source: null } } };
   const { update, wrote } = marketProfileUpdate(judged, p, SOURCE);
-  assert.deepEqual(wrote, { marketClass: false, families: false, demand: false, gateToll: false });
+  assert.deepEqual(wrote, { marketClass: false, families: false, demand: false, gateToll: false, treasureTax: false });
   assert.deepEqual(update, {});
+});
+
+await ok("a record's tax on treasure is switched on where no Judge has said, with whom its fence turns away", () => {
+  const records = { mkt1: { families: "90", marketClass: "V", treasureTax: { page: 3, crop: {}, fenceRefuses: "lawful" } } };
+  const [p] = marketProfiles({ grids: [GRID], records, resolve: goodsResolver([]) });
+  assert.equal(marketProfileUpdate(null, p, SOURCE).wrote.treasureTax, true);
+  const { update, wrote } = marketProfileUpdate({ goods: { treasureTax: { on: null } } }, p, SOURCE);
+  assert.deepEqual([wrote.treasureTax, update["system.market.goods.treasureTax.on"], update["system.market.goods.treasureFence.refusesLawful"]], [true, true, true]);
+  // A Judge who turned it off keeps it off, unless a repair forces it.
+  const off = { goods: { treasureTax: { on: false } } };
+  assert.equal(marketProfileUpdate(off, p, SOURCE).wrote.treasureTax, false);
+  assert.equal(marketProfileUpdate(off, p, SOURCE, { force: true }).wrote.treasureTax, true);
 });
 
 ok("a record's gate toll lands where the place holds none, and never over the Judge's choice unless forced", () => {
@@ -268,7 +280,7 @@ ok("a forced repair writes the class, families and base over the Judge's, but ne
   const [p] = marketProfiles({ grids: [GRID], records: { mkt1: { families: "90", marketClass: "V" } }, resolve: goodsResolver([]) });
   const judged = { marketClassOverride: 2, urbanFamilies: 12, goods: { demand: [{ category: "salt", modifier: -1 }], dmProfile: { source: null } } };
   const { update, wrote } = marketProfileUpdate(judged, p, SOURCE, { force: true });
-  assert.deepEqual(wrote, { marketClass: true, families: true, demand: true, gateToll: false });
+  assert.deepEqual(wrote, { marketClass: true, families: true, demand: true, gateToll: false, treasureTax: false });
   assert.equal(update["system.market.marketClassOverride"], 5);
   assert.deepEqual(update["system.market.goods.demand"], p.demand);
   const later = { ...judged, goods: { demand: [{ category: "salt", modifier: 1 }], dmProfile: { source: { book: "ax3", page: "ax3 p.1" } } } };
@@ -370,7 +382,7 @@ ok("a made market carries its column's base and the page it was read from, nothi
   const profiles = marketProfiles({ grids: [SIDEWAYS], resolve: STOCKED });
   for (const p of profiles) {
     const { update, wrote } = marketProfileUpdate(null, p, SOURCE);
-    assert.deepEqual(wrote, { marketClass: false, families: false, demand: true, gateToll: false });
+    assert.deepEqual(wrote, { marketClass: false, families: false, demand: true, gateToll: false, treasureTax: false });
     const goods = update["system.market"].goods;
     assert.deepEqual(goods.demand, p.demand);
     assert.deepEqual(goods.dmProfile.source, SOURCE);

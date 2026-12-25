@@ -29,6 +29,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, descriptorsFor, sameDescription, deleteDescribed, divideStack, oneAtATime, bundleSizeOf } from "../../lib/item-model.mjs";
+import { divideFill, joinFill } from "../../lib/fill-share.mjs";
 import { quantityOf, isStackable, stackSignature } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
 import { setPath } from "../../lib/dotted-path.mjs";
@@ -201,6 +202,7 @@ async function splitNow(item, slot) {
   const data = item.toObject();
   delete data._id;
   setPath(data, q.path, taken);
+  const kept = divideFill(data, taken, q.value);
   data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], [SPLIT_FROM]: item.id } };
   // The declared slot travels with the copy, so `setWorn` has a slot to accept.
   data.flags[MODULE_ID].gear = { ...data.flags[MODULE_ID].gear, slots: [slot] };
@@ -208,7 +210,7 @@ async function splitNow(item, slot) {
     ? await createCopyBeside(item, data, copyIdFor(item, q.value), descriptorsFor(item))
     : await getDocumentClass("Item").create(data);
   if (!created) return null;
-  await item.update({ [q.path]: q.value - taken });
+  await item.update({ [q.path]: q.value - taken, ...kept });
   return created;
 }
 
@@ -255,12 +257,13 @@ export async function restack(split) {
     await split.unsetFlag(MODULE_ID, SPLIT_FROM);
     return false;
   }
-  if (!matchesStack(split, stack)) {
+  const poured = joinFill(stack, split);
+  if (!poured || !matchesStack(split, stack)) {
     await setWorn(split, null);
     await split.unsetFlag(MODULE_ID, SPLIT_FROM);
     return false;
   }
-  await stack.update({ [into.path]: (stackCountOf(stack) ?? 0) + (stackCountOf(split) ?? 1) });
+  await stack.update({ [into.path]: (stackCountOf(stack) ?? 0) + (stackCountOf(split) ?? 1), ...poured });
   await deleteDescribed(split);
   return true;
 }

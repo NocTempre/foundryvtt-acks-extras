@@ -515,10 +515,9 @@ function revisedByProblems(e, out) {
   else if (laterBook(e.book, bookOf(to)) !== bookOf(to)) out.push(`${id}: meta.revisedBy names ${to}, and ${bookOf(to)} is not a later printing than ${e.book}`);
 }
 
-/** @type {(e: Entry, out: string[]) => void} The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.edition`. */
+/** @type {(e: Entry, out: string[]) => void} The single-valued kind-bound keys: `meta.actor`, `meta.gateToll`, `meta.treasureTax`, `meta.edition`. */
 function oneValueMetaProblems(e, out) {
-  const { id = "?" } = e;
-  const meta = e.meta ?? {};
+  const { id = "?", meta = {} } = e;
   if (meta.actor !== undefined) {
     if (e.kind !== "kind.npc") out.push(`${id}: meta.actor belongs on an npc row only`);
     else if (meta.actor !== "character") out.push(`${id}: meta.actor ${JSON.stringify(meta.actor)} is not an actor a person binds to (character)`);
@@ -527,6 +526,7 @@ function oneValueMetaProblems(e, out) {
     if (e.kind !== "kind.marketRecord") out.push(`${id}: meta.gateToll belongs on a market record only`);
     else if (meta.gateToll !== "city") out.push(`${id}: meta.gateToll ${JSON.stringify(meta.gateToll)} is not a gate toll a record switches to (city)`);
   }
+  if (meta.treasureTax !== undefined && (e.kind !== "kind.marketRecord" || !Number.isInteger(meta.treasureTax?.page) || typeof meta.treasureTax.crop !== "object")) out.push(`${id}: meta.treasureTax gives a market record the page and the crop of its city's picture`);
   if (meta.edition !== undefined) {
     if (e.kind !== "kind.class" && e.kind !== "kind.spell") out.push(`${id}: meta.edition belongs on a class or spell row only`);
     else if (meta.edition !== "acks1") out.push(`${id}: meta.edition ${JSON.stringify(meta.edition)} is not an edition a class or spell is printed in (acks1)`);

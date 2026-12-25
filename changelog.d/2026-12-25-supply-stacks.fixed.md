@@ -1,0 +1,1 @@
+- Splitting or giving away part of a stack divides the water left in it and keeps an opened ration where it was. A barrel holds water. Found food, water and firewood have a weight. Hunger and thirst give back the Constitution each took, not each other's. Import the Revised Rulebook's tables and equipment again for the barrel and the weights.

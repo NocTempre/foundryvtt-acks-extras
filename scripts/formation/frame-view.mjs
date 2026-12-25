@@ -50,10 +50,48 @@ export const MODE_TEMPLATES = Object.freeze({
 export const modeTabOf = (mode, atSea) => (mode === "journey" && atSea ? "sea" : String(mode));
 
 /**
- * Every tab the frame can show, in row order; `judge` is a GM seat's only and
- * `camp` is there only while a camp stands (`campTabStands`).
+ * The pages a mode has beside its first, one subject to a page, by the key
+ * `modeTabOf` answers with.
+ * @type {Readonly<Record<string, readonly string[]>>}
  */
-export const TAB_IDS = Object.freeze(["mode", "order", "skills", "standing", "kit", "sightings", "camp", "judge"]);
+export const MODE_PAGES = Object.freeze({
+  delve: Object.freeze(["plan", "crossing", "stores", "night", "base"]),
+  journey: Object.freeze(["day", "movement", "stores", "night", "base", "country", "points", "forage", "sky"]),
+  settlement: Object.freeze(["streets", "base"]),
+  sea: Object.freeze(["day", "course", "stores", "night", "base", "waters", "wind", "forage", "sky"]),
+});
+
+/** Every page that belongs to a mode, each once. */
+const MODE_PAGE_IDS = Object.freeze(["plan", "crossing", "day", "movement", "course", "stores", "streets", "night", "base", "country", "points", "waters", "wind", "forage", "sky"]);
+
+/** The Judge's pages of a journey. */
+const JOURNEY_JUDGE_IDS = Object.freeze(["where", "astray", "navigation", "shown", "hand"]);
+
+/** Every page that is a GM seat's only; `judge` stands in every mode. */
+const JUDGE_IDS = Object.freeze([...JOURNEY_JUDGE_IDS, "judge"]);
+
+/**
+ * Every tab the frame can show, in row order; the Judge's are a GM seat's only and
+ * `camp` is there only while a camp stands (`campTabStands`), and a journey's
+ * `night` only while none does.
+ */
+export const TAB_IDS = Object.freeze(["mode", ...MODE_PAGE_IDS, "camp", "sightings", "order", "skills", "standing", "kit", ...JUDGE_IDS]);
+
+/**
+ * What a seat's tab row is chosen by. `without` names the mode's pages that
+ * have nothing to show this seat now.
+ * @typedef {{mode: string, isGM: boolean, atSea?: boolean, camp?: boolean, sightings?: number, without?: readonly string[]}} FrameSeat
+ */
+
+/**
+ * The tab ids a seat has, in row order.
+ * @param {FrameSeat} seat
+ * @returns {string[]}
+ */
+function seatTabIds({ mode, isGM, atSea = false, camp = false, without = [] }) {
+  const pages = new Set(MODE_PAGES[modeTabOf(modeOf(mode), atSea)]?.filter((id) => !without.includes(id)));
+  return TAB_IDS.filter((id) => (isGM || !JUDGE_IDS.includes(id)) && (modeOf(mode) === "journey" || !JOURNEY_JUDGE_IDS.includes(id)) && (id !== "camp" || camp) && (id !== "night" || !camp) && (!MODE_PAGE_IDS.includes(id) || pages.has(id)));
+}
 
 /**
  * The mode tab's label and its head glyph, by travel mode.
@@ -66,7 +104,10 @@ const MODE_TAB = Object.freeze({
   sea: { label: "ACKS-FORMATION.tab.sea", icon: "fa-solid fa-sailboat" },
 });
 
-/** The order tab's label by travel mode: the same roster, named for where it walks. */
+/**
+ * The order tab's label by travel mode: the same roster, named for where it walks.
+ * @type {Readonly<Record<string, string>>}
+ */
 const ORDER_TAB = Object.freeze({
   delve: "ACKS-FORMATION.tab.order",
   journey: "ACKS-FORMATION.tab.train",
@@ -83,41 +124,35 @@ const percent = (n, of) => (of > 0 ? Math.max(0, Math.min(100, Math.round((n / o
 
 /**
  * The parts a seat renders, in order. With no formation the sheet is the band
- * and the empty-state frame; a player's list never names `judge`, so nothing
+ * and the empty-state frame; a player's list never names a Judge's page, so nothing
  * Judge-only is ever rendered into a player's DOM.
- * The Camp tab's part is in the list only while `camp` says a camp stands.
- * @param {{isGM: boolean, hasFormation: boolean, camp?: boolean}} seat
+ * @param {FrameSeat & {hasFormation: boolean}} seat
  * @returns {string[]}
  */
-export function framePartIds({ isGM, hasFormation, camp = false }) {
-  if (!hasFormation) return ["band", "frame"];
-  return ["band", "frame", "tabs", ...TAB_IDS.filter((id) => (id !== "judge" || isGM) && (id !== "camp" || camp))];
+export function framePartIds({ hasFormation, ...seat }) {
+  return hasFormation ? ["band", "frame", "tabs", ...seatTabIds(seat)] : ["band", "frame"];
 }
 
 /**
  * The tab row for a mode and a seat: `{id, label, icon?, cssClass?}` in order.
  * The mode tab reads Dungeon, Wilderness, City or At sea and the order tab Order, Train
- * or Company; the Camp tab stands while `camp` is true; the Judge tab is
+ * or Company; the Camp tab stands while `camp` is true; the Judge's are
  * dashed (`is-judge`) and a GM seat's only. The Sightings tab carries `count`,
  * the entries the seat's feed draws, where there are any.
- * @param {{mode: string, isGM: boolean, atSea?: boolean, camp?: boolean, sightings?: number}} seat
+ * @param {FrameSeat} seat
  * @returns {Array<{id: string, label: string, count?: number, icon?: string, cssClass?: string}>}
  */
-export function frameTabs({ mode, isGM, atSea = false, camp = false, sightings = 0 }) {
-  const m = modeOf(mode);
-  const tabs = [
-    { id: "mode", label: game.i18n.localize(MODE_TAB[modeTabOf(m, atSea)]?.label ?? "") },
-    { id: "order", label: game.i18n.localize(ORDER_TAB[m]) },
-    { id: "skills", label: game.i18n.localize("ACKS-FORMATION.tab.skills") },
-    { id: "standing", label: game.i18n.localize("ACKS-FORMATION.tab.standing") },
-    { id: "kit", label: game.i18n.localize("ACKS-FORMATION.tab.kit") },
-    { id: "sightings", label: game.i18n.localize("ACKS-FORMATION.tab.sightings"), ...(sightings > 0 ? { count: sightings } : {}) },
-  ];
-  if (camp) tabs.push({ id: "camp", label: game.i18n.localize("ACKS-FORMATION.tab.camp") });
-  if (isGM) {
-    tabs.push({ id: "judge", label: game.i18n.localize("ACKS-FORMATION.tab.judge"), icon: "fa-solid fa-gavel", cssClass: "is-judge" });
-  }
-  return tabs;
+export function frameTabs(seat) {
+  const m = /** @type {string} */ (modeOf(seat.mode));
+  /** @type {Record<string, string>} */
+  const named = { mode: MODE_TAB[modeTabOf(m, seat.atSea ?? false)]?.label ?? "", order: ORDER_TAB[m] ?? "" };
+  const count = seat.sightings ?? 0;
+  return seatTabIds(seat).map((id) => ({
+    id,
+    label: game.i18n.localize(named[id] ?? `ACKS-FORMATION.tab.${id}`),
+    ...(id === "sightings" && count > 0 ? { count } : {}),
+    ...(JUDGE_IDS.includes(id) ? { icon: "fa-solid fa-gavel", cssClass: "is-judge" } : {}),
+  }));
 }
 
 /**
@@ -204,7 +239,27 @@ function mouthsParts({ total, rows }) {
 /** A press carried where `can` holds; a seat that cannot make it keeps the cell's reading alone. */
 const pressIf = (can, action, press) => (can ? { action, press } : {});
 
-/** The figures rail: hit points, supplies, mouths, pace and light, on every seat. */
+/**
+ * The Concentration cell, on the rail only while a member holds a spell: how many hold one, and who holds what.
+ * @param {ReturnType<typeof import("./held-spells.mjs").heldView> | undefined} held
+ */
+function heldCell(held) {
+  if (!held?.count) return [];
+  return [railCell({
+    key: "held",
+    icon: "fa-solid fa-star-shooting acks-extras-gi--star-swirl",
+    name: loc("figure.held"),
+    reading: held.lines.join("; "),
+    sub: String(held.count),
+    cls: held.risk ? "is-magic is-warn" : "is-magic",
+    parts: held.risk ? held.warnings.join("\n") : loc("tip.held"),
+    action: "goTab",
+    tab: "order",
+    press: loc("presses.roster"),
+  })];
+}
+
+/** The figures rail: hit points, supplies, mouths, pace and light, on every seat, and what is held by concentration. */
 function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
   const strip = view.strip ?? {};
   const mode = modeOf(strip.mode);
@@ -272,14 +327,14 @@ function figureCells(view, { seat, headcount, hitPoints, clockTime }) {
       cls: view.hurried ? "is-warn" : "",
       parts: mode === "delve" ? strip.delve?.tips?.speed ?? "" : "",
       ...(journey
-        ? { action: "goTab", tab: "mode", press: loc("presses.movement") }
+        ? { action: "goTab", tab: strip.atSea ? "course" : "movement", press: loc("presses.movement") }
         : pressIf(seat.ownsMember, "togglePace", loc("presses.pace"))),
     });
   }
 
   const light = railCell({ key: "light", icon: "fa-solid fa-fire-flame-curved", name: loc("figure.light"), ...lightReading(view, { mode, clockTime }), action: "goTab", tab: "kit", press: loc("presses.kit") });
 
-  return [hp, supplies, mouths, pace, light];
+  return [hp, supplies, mouths, pace, light, ...heldCell(view.held)];
 }
 
 /**
@@ -451,7 +506,7 @@ function keyLegend(rails) {
   return { title: loc("key.title"), sub: loc("key.sub"), groups, foot: loc("key.foot") };
 }
 
-/** The episode state on the Judge tab's head: its line, and whether an episode is open. */
+/** The episode state on the Judge's tools page's head: its line, and whether an episode is open. */
 function judgeState(travel) {
   const lost = travel?.lost;
   if (lost?.active) return { state: game.i18n.format("ACKS-FORMATION.lost.astraySince", { days: lost.days, hexes: lost.fakedHexes }), open: true };

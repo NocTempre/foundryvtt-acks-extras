@@ -9,7 +9,6 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 ## Wave 3 — the automation
 
 - **The title tier**, magistrates as actors, and tithes by congregation.
-- **An unpaid stronghold's decay**.
 - **A month left half run**: the domain is written first, then each settlement;
   a settlement whose write fails is corrected by hand.
 - **The cut-over**: the henchmen facts (domain income, social rank,
@@ -20,20 +19,20 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 ## On the map
 
-- **A map colour the Judge picks**: a field on the record, set from the
-  Overview, which the Domains mode reads before the hashed one.
+- **A map colour the Judge picks**: a field on the record, set in the
+  frame, which the Domains mode reads before the hashed one.
 
 ## Not in any wave
 
-- The hex survey and a ruler's believed land value.
-- Call to arms: the troops themselves (their arrival is listed on the lord's Realm tab).
+- Call to arms: the troops themselves (their arrival is listed on the lord's Arrivals tab).
 - Domain encounters: looting supplies alone, and a reaction modified by what an envoy says, are by hand. Garrison troops and
   their battle rating are typed.
 - Ending the month on a calendar trigger, the growth of a congregation (JJ 99), and a budget of each character's activities
   (JJ 99-100).
-- The effects of a vagary of recruitment, which the card names and the Judge plays.
+- What a vagary asks a player to decide, and what it tells them, is the Judge's to play: who joins an alliance, which facts a spy gives away, what a friendly lord offers.
+- A vagary's speed, supply, reconnaissance and weather are in force on the army's record and in the `troop-effects` contract; no march reads them yet.
 - The party sheet naming its domain.
-- A construction project paid from a purse, and overseers picked from the characters rather than counted (RR 174).
+- Overseers of a construction project picked from the characters rather than counted (RR 174).
 - A garrison troop roster (a record's troop table stays in the notes).
 - Prune survival for an organisation's seat.
 - Treasure for a ruler's entourage.

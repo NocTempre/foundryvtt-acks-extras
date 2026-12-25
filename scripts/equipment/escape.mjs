@@ -643,7 +643,7 @@ async function throwAttack(attacker, entry, plan, event, outside = null) {
   const figures = escapeFigures();
   const weapons = weaponsOf(attacker);
   const options = [
-    ...weapons.map((item) => ({ value: item.id, label: !burn && cutsWeb(item.system?.damage?.base) ? loc("dialog.qualifies", { name: referredName(item) }) : referredName(item) })),
+    ...weapons.map((/** @type {{id: string, uuid: string, name: string, system?: {damage?: {base?: string}}}} */ item) => ({ value: item.id, uuid: item.uuid, label: !burn && cutsWeb(item.system?.damage?.base) ? loc("dialog.qualifies", { name: referredName(item) }) : referredName(item) })),
     { value: "", label: loc("dialog.none") },
   ];
   const ask = [];

@@ -1,0 +1,4 @@
+{{!-- The favors the liege has granted, and the press that rolls the month's favor or duty. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.favors.active}} active{{/if}}" data-group="primary" data-tab="favors">
+  {{> "modules/acks-extras/templates/domains/domain-bonds.hbs" array="favors" rows=favors lock=lock canEdit=canEdit roll=true}}
+</div>

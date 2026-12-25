@@ -10,7 +10,8 @@
  * `ref`, its count `amount`, its Hit Dice `value` and the count's ceiling at
  * the caster level `max` (LevelValue objects, passed through unresolved), its
  * `summonFormat`, `control` and `controlEnd` (what becomes of the creatures when
- * the control ends).
+ * the control ends). `hdCap` is the most Hit Dice each creature may have, `vsKinds`
+ * the types one of which it must be, and `maxHd` says `max` counts Hit Dice.
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -30,13 +31,13 @@ const flagOf = (item) => {
 /**
  * One `summon` row, as stored.
  * @typedef {{type?: string, key?: string, ref?: string, name?: string, amount?: number|null, value?: object|null, max?: object|null, summonFormat?: string, control?: string, controlEnd?: string,
- *   roll?: string, invocationFrom?: number|null, invocationTo?: number|null, pick?: string, pickOption?: string}} StoredSummon
+ *   hdCap?: object|null, vsKinds?: string[], maxHd?: boolean, roll?: string, invocationFrom?: number|null, invocationTo?: number|null, pick?: string, pickOption?: string}} StoredSummon
  */
 
 /**
  * One of `summonOptionsOf`'s rows.
  * @typedef {{ref: string, name: string, amount: number, value: object|null, max: object|null, summonFormat: string, control: string, controlEnd: string,
- *   roll?: string, invocationFrom?: number, invocationTo?: number, pick?: string, option?: string}} SummonOption
+ *   hdCap?: object, vsKinds?: string[], maxHd?: boolean, roll?: string, invocationFrom?: number, invocationTo?: number, pick?: string, option?: string}} SummonOption
  */
 
 /**
@@ -91,6 +92,9 @@ export function summonOptionsOf(spell, { twin = null } = {}) {
     summonFormat: row.summonFormat ?? "",
     control: row.control ?? "",
     controlEnd: row.controlEnd ?? "",
+    ...(row.hdCap ? { hdCap: row.hdCap } : {}),
+    ...(row.vsKinds?.length ? { vsKinds: [...row.vsKinds] } : {}),
+    ...(row.maxHd ? { maxHd: true } : {}),
     ...(row.roll ? { roll: row.roll } : {}),
     ...(row.invocationFrom == null ? {} : { invocationFrom: row.invocationFrom }),
     ...(row.invocationTo == null ? {} : { invocationTo: row.invocationTo }),
