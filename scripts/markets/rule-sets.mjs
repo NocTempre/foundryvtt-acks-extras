@@ -9,14 +9,14 @@
  * merchandise catalogue's rows (a good's label, its price and step, its demand
  * source); `commission` is the worker rates and the research figures a commission is planned from,
  * which `trade` names too, since a magic item is ordered through it;
- * `rangeOfTrade` is the trade-route table; `trade` and `venture` also name `magicItems` (a magic item's price and transaction grid) and `identify` is an identification attempt's prose; `fortunes` is what a month brings an investment; `generator` is the demand
+ * `rangeOfTrade` is the trade-route table; `trade` and `venture` also name `magicItems` (a magic item's price and transaction grid) and `identify` is an identification attempt's prose; both name `domain` for what a charter of monopoly does to a trade; `fortunes` is what a month brings an investment; `generator` is the demand
  * generator's console, which lists goods from the catalogue and reads the
  * land-revenue counts. The hiring market reads the
  * `availability` document too and has its own entries. `rules.mjs` builds the sets.
  */
 export default {
-  trade: { docs: ["availability", "mercantile", "magicItems", "voyages", "magicResearch"] },
-  venture: { docs: ["availability", "mercantile", "magicItems", "voyages"] },
+  trade: { docs: ["availability", "mercantile", "magicItems", "voyages", "magicResearch", "domain"] },
+  venture: { docs: ["availability", "mercantile", "magicItems", "voyages", "domain"] },
   gate: { docs: ["mercantile", "voyages", "availability"] },
   catalogue: { docs: ["mercantile"] },
   commission: { docs: ["construction", "magicItems", "magicResearch"] },

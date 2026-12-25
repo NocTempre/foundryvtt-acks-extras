@@ -745,6 +745,16 @@ export function forgetImportedIndex() {
 export const importedItemFor = (id) => importedItem(id);
 
 /**
+ * The key a lock lists for the imported item of a cookbook id, or null where the world holds none. The item is the original: a copy names it as its source.
+ * @param {string|undefined} id
+ * @returns {Promise<{uuid: string, name: string, source: string|null}|null>}
+ */
+export async function importedKey(id) {
+  const item = id ? /** @type {{uuid: string, name: string}|null} */ (await importedItem(id)) : null;
+  return item && { uuid: item.uuid, name: item.name, source: null };
+}
+
+/**
  * The uuid of the imported item for a cookbook id, or null, answered from the
  * shelves' indexes with no document loaded or instantiated: what a binding that
  * only links to the item asks, where `importedItemFor` would load every Item

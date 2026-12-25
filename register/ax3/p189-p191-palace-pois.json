@@ -13,7 +13,8 @@
     "meta": {
       "group": "Palace District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [872, 874], "note": [924, 1040]}]
   },
   {
     "id": "ax3.poi77",
@@ -28,7 +29,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [379, 381], "note": [431, 565]}]
   },
   {
     "id": "ax3.poi78",
@@ -43,7 +45,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc48"}, {"ref": "ax3.npc49"}, {"ref": "ax3.npc50"}, {"ref": "ax3.npc104", "count": [1405, 1407], "note": [1405, 1512]}]
   },
   {
     "id": "ax3.poi78U",
@@ -58,7 +61,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [376, 385], "index": 0, "count": [414, 418], "note": [414, 462]}, {"ref": "ax3.npc104", "count": [778, 780]}]
   },
   {
     "id": "ax3.poi79",
@@ -75,7 +79,8 @@
     "meta": {
       "group": "Palace District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc104", "count": [362, 364], "note": [457, 652]}, {"named": [395, 411], "index": 0, "count": [392, 394], "note": [457, 652]}]
   },
   {
     "id": "ax3.poi80",
@@ -90,7 +95,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc104", "count": [391, 393], "note": [486, 681]}, {"named": [424, 440], "of": "ax3.poi79", "index": 0, "count": [421, 423], "note": [486, 681]}]
   },
   {
     "id": "ax3.poi81",
@@ -105,7 +111,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [309, 320], "index": 0, "count": [322, 325], "note": [840, 1140]}, {"named": [495, 508], "index": 1, "count": [492, 494], "note": [462, 538]}, {"ref": "ax3.npc104", "count": [513, 515], "note": [462, 538]}, {"named": [495, 508], "of": "ax3.poi81", "index": 1, "count": [492, 494], "note": [462, 538]}, {"ref": "ax3.npc104", "count": [513, 515], "note": [462, 538]}]
   },
   {
     "id": "ax3.poi81U",
@@ -121,7 +128,8 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc104", "count": [476, 478], "note": [452, 487]}]
   },
   {
     "id": "ax3.poi82",
@@ -136,6 +144,7 @@
     ],
     "meta": {
       "group": "Palace District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [729, 740], "index": 0, "count": [723, 728]}, {"named": [1661, 1675], "of": "ax3.poi63", "index": 5, "count": [1655, 1660], "note": [1729, 1814]}, {"named": [1683, 1699], "of": "ax3.poi63", "index": 6, "count": [1677, 1682], "note": [1729, 1814]}, {"named": [1710, 1728], "of": "ax3.poi63", "index": 7, "count": [1704, 1709], "note": [1729, 1814]}]
   }
 ]

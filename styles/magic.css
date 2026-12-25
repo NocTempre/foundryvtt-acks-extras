@@ -11,52 +11,136 @@
   gap: var(--acks-sp-2);
 }
 
+.acks-magic-build.active {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-block-start: var(--acks-sp-3);
+}
+
 /* A notice carries its explanation in a tooltip, so it must look askable. */
 .acks-magic-notice {
   cursor: help;
 }
 
-/* A chosen row of a custom spell: its words take the width, its figure what a figure needs. */
-.acks-magic-build td input[type="text"] {
-  width: 100%;
+/* A custom spell's build: its type, its parts in two columns, then the sum at the foot. */
+.acks-magic-icons,
+.acks-magic-build__types,
+.acks-magic-piece__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
 }
 
-/* What a row does, its numbers and its kind share one line. */
-.acks-magic-build td .acks-magic-lv > :is(select, input[type="text"]) {
-  flex: 1 1 8em;
+.acks-magic-icons .acks-extras-ctl {
+  width: var(--acks-extras-win-press);
+  height: var(--acks-extras-win-press);
+}
+
+.acks-magic-build__parts {
+  display: grid;
+  flex: 1 1 0;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-5);
+  min-height: 0;
+}
+
+/* An effect a piece holds of its own: its words take the width, its presses stand after them. */
+.acks-magic-piece__row > span {
+  flex: 1 1 0;
+}
+
+/* The effects and the targets have no natural end, so they alone scroll. */
+.acks-magic-build__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+
+  & > .acks-extras-bucket {
+    flex: none;
+    gap: var(--acks-sp-2);
+  }
+
+  & > :is([data-bucket="effect"], [data-bucket="target"]) {
+    flex: 0 1 auto;
+    overflow-y: auto;
+  }
+
+  & > [data-bucket="target"]:has(.acks-extras-bucket__row) {
+    min-height: 6em;
+  }
+
+  & > [data-bucket="effect"] {
+    flex: 1 1 auto;
+  }
+
+  & .acks-extras-bucket__drop {
+    padding-block: var(--acks-sp-2);
+  }
+
+  & :is(.acks-extras-bucket__name, .acks-extras-bucket__open, .acks-extras-bucket__line) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  & .acks-extras-bucket__open {
+    max-width: 100%;
+    vertical-align: bottom;
+  }
+
+  & > [data-bucket="effect"] > .acks-extras-bucket__drop {
+    flex: 1 0 auto;
+  }
+}
+
+.acks-magic-build__reset {
+  align-self: start;
   width: auto;
-  min-width: 0;
 }
 
-.acks-magic-build td input[type="number"] {
-  width: 100%;
-}
+.acks-magic-build__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-rule-hair) solid var(--acks-ink-faint);
 
-/* A chart's own words are long, so a part folds to the window and not to them. */
-.acks-magic-build fieldset,
-.acks-magic-build [data-build-pick] {
-  min-width: 0;
-}
-
-.acks-magic-build .acks-table {
-  table-layout: fixed;
-}
-
-.acks-magic-build .acks-table thead th {
-  white-space: normal;
-
-  &:nth-child(2) {
-    width: 6em;
+  & > p {
+    margin: 0;
   }
 
-  &:nth-child(3) {
-    width: 2.5em;
+  & > .hint {
+    flex: 1 1 100%;
   }
 }
 
-/* A socket stands apart from the rows over it and the list under it. */
-.acks-magic-build fieldset .acks-extras-bucket {
-  margin-block: var(--acks-sp-3);
+.acks-magic-build__level {
+  flex: 1 0 auto;
+
+  & strong {
+    font-family: var(--acks-font-display);
+    font-size: var(--acks-fs-body);
+  }
+}
+
+.acks-magic-build__bonus,
+.acks-magic-build__acts {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+
+  & > input {
+    width: 4em;
+  }
+}
+
+.acks-magic-build__acts {
+  margin-inline-start: auto;
 }
 
 /* The lists a spell prints on: one grid row per list, labels above. */
@@ -150,55 +234,6 @@
 
 .acks-magic-pick input {
   margin: 0;
-}
-
-/* Effect rows: kind, reading, controls. */
-.acks-magic-effects {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.acks-magic-effect {
-  display: flex;
-  align-items: baseline;
-  gap: var(--acks-sp-2);
-  padding: var(--acks-sp-1) 0;
-  border-bottom: 1px solid var(--acks-rule-color-soft);
-}
-
-.acks-magic-effect-kind {
-  flex: 0 0 8em;
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-fs-label);
-  font-weight: var(--acks-weight-medium);
-  color: var(--acks-ink-soft);
-}
-
-.acks-magic-effect-text {
-  flex: 1 1 auto;
-}
-
-.acks-magic-effect-ctls {
-  display: inline-flex;
-  gap: var(--acks-sp-2);
-  align-self: center;
-}
-
-/* A row's option in its choice group, who wrote it, and the fields left blank (on a line of their own). */
-.acks-magic-effect {
-  flex-wrap: wrap;
-}
-
-.acks-magic-effect-option,
-.acks-magic-effect-origin,
-.acks-magic-effect-unread {
-  font-size: var(--acks-fs-fine);
-  color: var(--acks-ink-soft);
-}
-
-.acks-magic-effect-unread {
-  flex: 0 0 100%;
 }
 
 .acks-magic-active-effects {
@@ -1375,4 +1410,102 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(18ch, 1fr));
   gap: var(--acks-sp-2);
+}
+
+/* The Mechanics tab: the effects beside what a cast of them comes to. Neither list has a natural end, so each column alone scrolls. */
+.acks-magic-mechanics.active {
+  flex: 1 1 0;
+  min-height: 0;
+  padding-block-start: var(--acks-sp-3);
+}
+
+.acks-magic-mechanics__columns {
+  display: grid;
+  flex: 1 1 0;
+  grid-template: minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-5);
+  min-height: 0;
+}
+
+.acks-magic-mechanics__column {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+div.acks-magic-mechanics__column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-5);
+}
+
+/* The two columns' headings share one line. */
+.acks-magic-mechanics .acks-extras-bucket__head {
+  align-items: center;
+  min-height: var(--input-height);
+}
+
+.acks-magic-mechanics .acks-extras-bucket__legend {
+  white-space: nowrap;
+}
+
+/* The level stands beside the words it completes. */
+.acks-magic-preview .acks-extras-bucket__legend {
+  margin-inline-end: 0;
+}
+
+.acks-magic-preview input[type="number"] {
+  flex: none;
+  width: 3.5em;
+}
+
+.acks-magic-preview .hint {
+  flex: 1;
+  margin: 0;
+}
+
+.acks-magic-preview__facts {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+  margin: 0;
+}
+
+.acks-magic-preview__facts dt {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-magic-preview__facts dd {
+  margin: 0;
+  font-weight: var(--acks-weight-medium);
+}
+
+.acks-magic-preview :is(td, tbody th) {
+  vertical-align: top;
+  text-align: start;
+}
+
+.acks-magic-preview .acks-table--compact tbody th[scope="row"] {
+  white-space: nowrap;
+}
+
+.acks-magic-preview tbody th > i {
+  width: 1.5em;
+}
+
+.acks-magic-preview :is(td, th) > img {
+  width: 1.2em;
+  height: 1.2em;
+  border: 0;
+  vertical-align: middle;
+}
+
+.acks-magic-preview small {
+  display: block;
+  color: var(--acks-ink-soft);
+}
+
+.acks-magic-preview td > div + div {
+  margin-block-start: var(--acks-sp-2);
 }

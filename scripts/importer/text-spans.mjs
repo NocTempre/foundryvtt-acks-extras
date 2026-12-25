@@ -1438,6 +1438,20 @@ export function diceExpression(text, from, to) {
   return part;
 }
 
+/**
+ * The roll a printed count is, as Foundry reads it: dice alone, or dice and whole figures added, taken away or
+ * multiplied (`3d4x7` is `3d4*7`), else null.
+ * @type {(text: string, from: number, to: number) => string|null}
+ */
+export function countRoll(text, from, to) {
+  const part = /** @type {string|null} */ (sliceOf(text, from, to));
+  if (part === null || isWordChar(text[from - 1] ?? "") || isWordChar(text[to] ?? "")) return null;
+  const roll = part.toLowerCase().replaceAll(/[x×]/gu, "*").replaceAll(/[ ,]/gu, "");
+  const terms = roll.split(/[*+-]/u);
+  const dice = terms.filter((term) => diceExpression(term, 0, term.length) !== null);
+  return dice.length > 0 && terms.every((term) => dice.includes(term) || wholeCount(term, 0, term.length) !== null) ? roll : null;
+}
+
 /** A count as a creature's reproduction cell states it: a dice expression as printed, else a whole figure as text. */
 function countText(text, from, to) {
   const dice = diceExpression(text, from, to);

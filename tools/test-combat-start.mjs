@@ -11,6 +11,7 @@
  * wrapper. That the system's real methods behave so is the live recipe's to prove.
  */
 import assert from "node:assert/strict";
+import { patchingLibWrapper } from "./foundry-mock.mjs";
 import { passed, testAsync as test } from "./suite.mjs";
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
@@ -21,18 +22,7 @@ console.warn = (text) => warnings.push(String(text));
 const registrations = [];
 globalThis.CONFIG = { Combat: { documentClass: null } };
 globalThis.game = { user: { isGM: true }, combats: new Map() };
-globalThis.libWrapper = {
-  register(id, target, fn, type) {
-    registrations.push({ id, target, type });
-    const path = target.split(".");
-    const name = path.pop();
-    const owner = path.reduce((at, key) => at[key], globalThis);
-    const original = owner[name];
-    owner[name] = function (...args) {
-      return fn.call(this, (...a) => original.apply(this, a), ...args);
-    };
-  },
-};
+globalThis.libWrapper = patchingLibWrapper(registrations);
 
 /** What each stand-in did, in order: `flag:unset`, `status:surprised`, `matrix`. */
 const log = [];

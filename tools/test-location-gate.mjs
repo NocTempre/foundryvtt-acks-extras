@@ -9,6 +9,7 @@
  * ends.
  */
 import assert from "node:assert/strict";
+import { passed, testAround } from "./suite.mjs";
 import { readFileSync } from "node:fs";
 import { Coll } from "./foundry-mock.mjs";
 
@@ -49,14 +50,10 @@ function place(name, { parent = null, market = false, role = "" } = {}) {
   return actor;
 }
 
-let passed = 0;
-const ok = (name, fn) => {
+const ok = testAround(() => {
   actors.clear();
   byUuid.clear();
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+});
 
 ok("the nearest market above a gate is its point of entry", () => {
   const region = place("Region", { market: true });

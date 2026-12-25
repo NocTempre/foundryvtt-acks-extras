@@ -6,11 +6,12 @@
  * the party, whom to talk to and where it is strong. GROUND: seat, places and
  * quarters. IDENTITY: kind, parent, colour and pictures, for a seat that may edit. ORG CHART and LOCATIONS: the organisation's rows as a
  * tree of cards with the tools that roll, add, edit and send them out, and as
- * the places they stand on (lib's org-chart-ui.mjs draws both). MEMBERS: everyone
- * the organisation affiliates, its roster and then each chart row's holder (drag
- * an actor onto the sheet), with the STRENGTH table of unnamed people counted by
- * level beneath it; the Judge edits it cell by cell and a player reads it unless
- * it is hidden whole.
+ * the places they stand on (lib's org-chart-ui.mjs draws both). MEMBERS and RECORD
+ * (`members-tab.mjs`): everyone the organisation affiliates as portraits, by where
+ * they stand, and what each did. STAFF (`staff-tab.mjs`): its posts and who holds
+ * them. MONEY (`money-tab.mjs`): treasury, wages and ledger, for a seat that owns it.
+ * STRENGTH: the unnamed people counted by level; the Judge edits it cell by cell
+ * and a player reads it unless it is hidden whole.
  * RELATIONS: its own stance toward other organisations, the reverse view, and
  * totals per subject. SERVICES, JOINING and INTERVIEW:
  * what it does for outsiders, how one gets in and what counts there (`dealings-tab.mjs`). STANDING: the Judge's ledger of valued, reasoned rows
@@ -52,10 +53,19 @@ import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { TabGroupsMixin } from "../../lib/tab-groups.mjs";
+import { WatchMixin } from "../../lib/watch-mixin.mjs";
+import { actorSocket, isBeing } from "../../lib/actor-socket.mjs";
+import { bindSockets } from "../../lib/document-socket.mjs";
 import { abstractHead } from "../../lib/scene-art.mjs";
+import { hijinksSet, plain } from "../hijinks.mjs";
 import { HIJINK_ACTIONS, bindHijinks, hijinksView, worksHijinks } from "./hijinks-board.mjs";
-import { DEALING_ACTIONS, bindDealings, dealingsView, pressAsk } from "./dealings-tab.mjs";
+import { DEALING_ACTIONS, bindDealings, dealingsView, pressAsk, waitsClock } from "./dealings-tab.mjs";
 import { FRONT_ACTIONS, frontView, wearColor } from "./front-page.mjs";
+import { NEWCOMER, PEOPLE_ACTIONS, bindPeople, peopleView } from "./members-tab.mjs";
+import { STAFF_ACTIONS, bindStaff, staffView } from "./staff-tab.mjs";
+import { MONEY_ACTIONS, moneyView } from "./money-tab.mjs";
+import { SCHOOL_ACTIONS, bindSchool, pressTake, runsSchool, schoolPages, schoolUuids, showsActor } from "../../location/apps/school-pages.mjs";
+import { isSchool } from "../../location/school/store.mjs";
 import { STANDING_ACTIONS, bindStanding, recordAbout, standingView } from "./standing-tab.mjs";
 import { SENATE_ACTIONS, bindSenate, isSenate, senateView } from "./senate-board.mjs";
 
@@ -89,7 +99,7 @@ export function districtRegionOptions() {
 const ROW_FIELDS = Object.freeze({ holdings: ["note"], members: ["title", "quantity"] });
 
 /** The actor sheet registered as the default for the faction sub-type. */
-export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))) {
+export class FactionSheet extends TabGroupsMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-flush", "acks-extras-faction-sheet", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { resizable: true },
@@ -113,6 +123,10 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
       ...STANDING_ACTIONS,
       ...FRONT_ACTIONS,
       ...DEALING_ACTIONS,
+      ...PEOPLE_ACTIONS,
+      ...STAFF_ACTIONS,
+      ...MONEY_ACTIONS,
+      ...SCHOOL_ACTIONS,
       addRelation: FactionSheet.#onAddRelation,
       removeRelation: FactionSheet.#onRemoveRelation,
       toggleRelationHidden: FactionSheet.#onToggleRelationHidden,
@@ -128,7 +142,7 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
     { id: "overview", icon: "fa-flag", label: "ACKS-LIB.tabGroup.profile", tabs: ["overview", "ground", "locations", "identity"] },
-    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["members", "orgChart"] },
+    { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["yard", "members", "record", "staff", "money", "strength", "orgChart"] },
     { id: "dealings", icon: "fa-handshake", label: "ACKS-LIB.tabGroup.dealings", tabs: ["services", "joining", "interview"] },
     { id: "ties", icon: "fa-link", label: "ACKS-LIB.tabGroup.ties", tabs: ["relations", "standing"] },
     { id: "schemes", icon: "fa-mask", label: "ACKS-LIB.tabGroup.schemes", tabs: ["hijinks", "trials", "syndicate", "petitions", "senators", "senate"] },
@@ -136,6 +150,16 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
   ];
 
   static TAB_PAGES = true;
+
+  /** The groups of a gladiator school: its money stands with the terms, in a group of its own. */
+  static SCHOOL_GROUPS = FactionSheet.TAB_GROUPS.flatMap((group) => (group.id === "people"
+    ? [{ ...group, tabs: group.tabs.filter((id) => id !== "money") }, { id: "school", icon: "fa-hand-fist", label: "ACKS-LIB.tabGroup.school", tabs: ["money", "terms"] }]
+    : [group]));
+
+  /** @override */
+  _tabGroups() {
+    return isSchool(/** @type {never} */ (this.actor)) ? FactionSheet.SCHOOL_GROUPS : super._tabGroups();
+  }
 
   static TABS = {
     primary: {
@@ -145,7 +169,13 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
         { id: "identity", icon: "fas fa-palette" },
         { id: "orgChart", icon: "fas fa-sitemap" },
         { id: "locations", icon: "fas fa-map-location-dot" },
+        { id: "yard", icon: "fas fa-hand-fist" },
         { id: "members", icon: "fas fa-user-group" },
+        { id: "record", icon: "fas fa-list-check" },
+        { id: "staff", icon: "fas fa-user-tie" },
+        { id: "money", icon: "fas fa-sack-dollar" },
+        { id: "terms", icon: "fas fa-scale-unbalanced" },
+        { id: "strength", icon: "fas fa-people-group" },
         { id: "services", icon: "fas fa-gem" },
         { id: "joining", icon: "fas fa-door-open" },
         { id: "interview", icon: "fas fa-comments" },
@@ -164,6 +194,18 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     },
   };
 
+  /** The day and the waits as last drawn (`waitsClock`). */
+  #clock = "";
+
+  /** @override */
+  _watchList() {
+    const shown = (/** @type {Actor.Stored} */ actor) => showsActor(/** @type {never} */ (this.actor), actor);
+    // A mark on somebody, such as slain or in bed, moves them in the yard.
+    const marked = (/** @type {{parent: Actor.Stored}} */ { parent }) => Boolean(parent?.uuid) && shown(parent);
+    const passed = () => waitsClock(/** @type {never} */ (this.actor)) !== this.#clock;
+    return [["updateWorldTime", passed], ["updateActor", shown], ["deleteActor", shown], ["createActiveEffect", marked], ["deleteActiveEffect", marked]];
+  }
+
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
@@ -176,17 +218,8 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     context.isGM = isGM;
     const works = worksHijinks(actor);
     const sits = isSenate(actor);
+    this.#clock = waitsClock(/** @type {never} */ (actor));
     const dealings = await dealingsView(/** @type {never} */ (actor), this.isEditable);
-    const absent = new Set([
-      ...(works ? [] : ["hijinks", "trials", "syndicate"]), ...(sits ? [] : ["petitions", "senators", "senate"]), this.isEditable ? "" : "identity",
-      dealings.showsServices ? "" : "services", dealings.showsJoining ? "" : "joining", dealings.showsInterview ? "" : "interview",
-    ]);
-    context.dealings = dealings;
-    if (absent.has(this.tabGroups.primary)) this.tabGroups.primary = "overview";
-    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id)));
-    context.tabs = tabs;
-    for (const [id, tab] of Object.entries(tabs)) tab.label = game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`);
-
     const opt = (value, label, selected) => ({ value, label, selected });
     context.kindOptions = FACTION_KINDS.map((k) => opt(k, loc(`kind.${k}`), k === sys.kind));
     context.kindLabel = loc(`kind.${sys.kind}`);
@@ -258,7 +291,10 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     context.orgLocations = locationsContext(actor, { isGM });
 
     // Members: everyone the organisation affiliates (its roster, then each chart row's holder), with a live check that the actor still exists.
-    context.members = liveRows(readableRows(sys.affiliation ?? sys.members, isGM))
+    // A school's own fighters and staff are for whoever runs it.
+    const house = /** @type {import("../../location/school/fields.mjs").SchoolHouse} */ (actor);
+    const runs = runsSchool(house);
+    context.members = liveRows(readableRows(sys.affiliation ?? sys.members, isGM)).filter(({ school }) => runs || !school)
       .map((row) => ({
         ...row,
         missing: !fromUuidSync(row.uuid),
@@ -301,6 +337,33 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
         }
       : { visible: false };
 
+    if (works) await hijinksSet.load();
+    const people = /** @type {import("./members-tab.mjs").Person[]} */ (context.members);
+    const elsewhere = runs ? schoolUuids(house) : new Set();
+    const leads = /** @type {{uuid: string, name: string} | null} */ (context.leader);
+    context.people = peopleView(this, { members: people, leader: leads, elsewhere });
+    context.staff = staffView(this, people);
+    const school = schoolPages(this, () => moneyView(house));
+    context.school = school;
+    // What it has and owes is for whoever keeps it, which for a school is its keeper's player.
+    context.money = school?.money ?? (house.isOwner && !isSchool(house) ? moneyView(house) : null);
+    // Its yard shows a school's people: the members' page is there for anybody else it has.
+    const noMembers = runs && people.every(({ uuid }) => elsewhere.has(uuid) || uuid === leads?.uuid);
+
+    // A page with nothing to show is left out for a seat that can put nothing there.
+    const shown = { identity: false, record: context.people.record.any, staff: context.staff.any || runs, strength: context.strength.visible && context.strength.columns.length > 0 };
+    const absent = new Set([
+      ...(works ? [] : ["hijinks", "trials", "syndicate"]), ...(sits ? [] : ["petitions", "senators", "senate"]),
+      ...(this.isEditable ? [] : Object.keys(shown).filter((id) => !shown[id])), context.strength.visible ? "" : "strength", context.money ? "" : "money",
+      ...(runs ? [] : ["yard"]), school?.terms ? "" : "terms", noMembers ? "members" : "",
+      dealings.showsServices ? "" : "services", dealings.showsJoining ? "" : "joining", dealings.showsInterview ? "" : "interview",
+    ]);
+    context.dealings = dealings;
+    if (absent.has(this.tabGroups.primary)) this.tabGroups.primary = "overview";
+    const tabs = Object.fromEntries(Object.entries(this._prepareTabs("primary")).filter(([id]) => !absent.has(id)));
+    context.tabs = tabs;
+    for (const [id, tab] of Object.entries(tabs)) tab.label = game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`);
+
     const ledger = standingView(actor);
     Object.assign(context, ledger, frontView(actor, { leaderUuid: leader?.uuid ?? "", members: context.members, standing: ledger.standing }));
 
@@ -341,6 +404,11 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     // An officer line takes its own drops (the chart's `bindOfficerDrops`); one that reached here is not the sheet's to file.
     if (event?.target?.closest?.("[data-org-drop]")) return;
     const tab = event?.target?.closest?.(".tab")?.dataset?.tab ?? this.tabGroups.primary;
+    if (tab === "yard" && isBeing(actor)) {
+      const trainee = /** @type {Actor.Stored} */ (actor);
+      await pressTake(/** @type {never} */ (this.actor), trainee);
+      return;
+    }
     // A place takes the seat when dropped on the seat row or when there is no
     // seat yet, and otherwise joins the holdings — never both.
     if (isLocation(actor)) {
@@ -444,7 +512,11 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     const stored = (this.actor.system.members ?? []).map((r) => r.toObject?.() ?? r);
     // A concealed row is not drawn for a player and is not theirs to drop.
     if (!game.user.isGM && stored.some((r) => r.uuid === uuid && r.hidden)) return;
-    await this.actor.update({ "system.members": stored.filter((r) => r.uuid !== uuid) });
+    // The deeds of somebody the players were never told of stay untold once the row is gone.
+    const covert = stored.some((r) => r.uuid === uuid && r.hidden);
+    const deeds = /** @type {import("../people-logic.mjs").Deed[]} */ (this.actor.system.record);
+    const record = plain(deeds).map((deed) => (covert && deed.uuid === uuid ? { ...deed, hidden: true } : deed));
+    await this.actor.update({ "system.members": stored.filter((r) => r.uuid !== uuid), ...(covert ? { "system.record": record } : {}) });
   }
 
   /** The hidden mark is the Judge's secret: any other seat is refused with the sheet's own warning. */
@@ -475,6 +547,7 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
   /**
    * Write the whole strength block, normalised, against the stored table. A table
    * the Judge hid is not drawn for another seat and is not theirs to write.
+   * @param {object} strength
    */
   async #writeStrength(strength) {
     if (!this.isEditable) return;
@@ -594,6 +667,15 @@ export class FactionSheet extends TabGroupsMixin(PicksMixin(HandlebarsApplicatio
     bindSenate(this);
     bindStanding(this);
     bindDealings(this);
+    bindPeople(this);
+    bindStaff(this);
+    bindSchool(this);
+    bindSockets(this.element, { [NEWCOMER]: actorSocket({
+      write: async (uuid) => {
+        const actor = docOf(uuid);
+        if (actor) await this.#addMember(actor);
+      },
+    }) }, { editable: this.isEditable });
     for (const el of this.element.querySelectorAll("[data-row-field]")) {
       el.addEventListener("change", (event) => this.#onRowField(event));
     }

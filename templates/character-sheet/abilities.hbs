@@ -6,7 +6,7 @@
     {{#each ab.filters}}
     <button type="button" class="acks-extras-frame__pill is-filter{{#if on}} is-on{{/if}}" data-action="abilityFilter" data-filter="{{key}}">{{label}}<span class="acks-extras-frame__pill-n acks-nums">{{n}}</span></button>
     {{/each}}
-    {{#if ab.editable}}
+    {{#if @root.editing}}
     <span class="acks-spacer"></span>
     <button type="button" class="acks-extras-frame__chip" data-action="proficiencyCreate" data-list="class" data-tooltip="{{localize 'ACKS-CHARACTER.abilities.addClassTip'}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.abilities.addClass"}}</button>
     <button type="button" class="acks-extras-frame__chip" data-action="proficiencyCreate" data-list="general" data-tooltip="{{localize 'ACKS-CHARACTER.abilities.addGeneralTip'}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.abilities.addGeneral"}}</button>
@@ -64,10 +64,12 @@
           {{#if row.editable}}
           <span class="acks-extras-frame__grp">
             <button type="button" class="acks-extras-ctl{{#if row.favorite}} is-on{{/if}}" data-action="itemFavorite" data-tooltip="{{localize (ifThen row.favorite 'ACKS.items.RemoveFromFavorites' 'ACKS.items.AddToFavorites')}}" aria-label="{{localize (ifThen row.favorite 'ACKS.items.RemoveFromFavorites' 'ACKS.items.AddToFavorites')}}"><i class="{{#if row.favorite}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
-            {{#if row.erodes}}<button type="button" class="acks-extras-ctl" data-action="erodesClear" aria-label="{{localize 'ACKS-CLASSES.zero.erodesClear'}}" data-tooltip="{{localize 'ACKS-CLASSES.zero.erodesClear'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/if}}
+            {{#if (and @root.editing row.erodes)}}<button type="button" class="acks-extras-ctl" data-action="erodesClear" aria-label="{{localize 'ACKS-CLASSES.zero.erodesClear'}}" data-tooltip="{{localize 'ACKS-CLASSES.zero.erodesClear'}}"><i class="fa-solid fa-eraser" inert></i></button>{{/if}}
             <button type="button" class="acks-extras-ctl" data-action="itemShow" data-tooltip="{{localize 'ACKS.Show'}}" aria-label="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-eye" inert></i></button>
+            {{#if @root.editing}}
             <button type="button" class="acks-extras-ctl" data-action="itemEdit" data-tooltip="{{localize 'ACKS.Edit'}}" aria-label="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
             <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+            {{/if}}
           </span>
           {{/if}}
         </span>

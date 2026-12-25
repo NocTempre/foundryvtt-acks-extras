@@ -15,6 +15,7 @@
  * is one off the item's quantity: neither is stored again here. FOUNDRY-FREE.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { useKey } from "../lib/magic-vocab.mjs";
 import { roundSeconds, SECONDS_PER_HOUR, turnSeconds } from "../lib/time-unit.mjs";
 import { averageMonthDays, daysPerWeek, secondsPerDay } from "../lib/world-time.mjs";
 
@@ -24,8 +25,8 @@ export const FLAG_MAGIC_ITEM = "magicItem";
 /** What a use takes: nothing, some of the item's charges, one of the item itself, or the power, which is gone once used. */
 export const POWER_SPEND = Object.freeze({ none: "", charges: "charges", item: "item", power: "power" });
 
-/** How a power is brought about: an action, a round declared as a spell is, a turn, an attack that hits, in place of a cleave (TT 55), or for as long as the item is worn. */
-export const POWER_ACTIVATION = Object.freeze({ action: "", round: "round", turn: "turn", attack: "attack", cleave: "cleave", worn: "worn" });
+/** How a power is brought about: an action, as the spell itself is cast, a round declared as a spell is, a turn, an attack that hits, in place of a cleave (TT 55), or for as long as the item is worn. */
+export const POWER_ACTIVATION = Object.freeze({ action: "", spell: "spell", round: "round", turn: "turn", attack: "attack", cleave: "cleave", worn: "worn" });
 
 /** The spans a limit counts its uses in, each with its length in world seconds. */
 const LIMIT_SPANS = Object.freeze({
@@ -62,6 +63,7 @@ export const LIMIT_PERIODS = Object.freeze(Object.keys(LIMIT_SPANS));
  * @property {{dice: string, unit: string}} cap  the longest the effect lasts; blank for no cap
  * @property {Record<string, unknown>} extras
  * @property {string} origin  `REGISTER_ORIGIN` while it stands as the import wrote it
+ * @property {boolean} ability  whether a character's own ability casts it, at the character's level and with what their other abilities add
  */
 
 /** @typedef {{flags?: Record<string, Record<string, unknown>|undefined>}} Flagged */
@@ -133,6 +135,7 @@ function readPower(raw, index) {
     cap: { dice: text(cap["dice"]), unit: text(cap["unit"]) },
     extras: isObject(p["extras"]) ? p["extras"] : {},
     origin: text(p["origin"]),
+    ability: false,
   };
 }
 
@@ -166,13 +169,34 @@ export function powersOf(item) {
   return Array.isArray(list) ? list.map(readPower) : [];
 }
 
+/** @typedef {{type?: string, spell?: string, spellRef?: {uuid?: string, cookbookId?: string, name?: string}, frequency?: string, castingTime?: string, reversed?: boolean}} SpellRow */
+
+/** @type {Record<string, string|undefined>} The times a `spellLike` row's `castingTime` states for a spell-like ability; blank is the spell's own time, cast and declared as the spell. */
+const TIME_ACTIVATION = { action: POWER_ACTIVATION.action, round: POWER_ACTIVATION.round, turn: POWER_ACTIVATION.turn };
+
 /**
- * One power of an item by its key.
+ * The spells an ability casts (JJ p. 307): one power for each `spellLike` row that names a spell's document, under the key its uses are counted by.
+ * @param {Flagged|null|undefined} item
+ * @returns {ItemPower[]}
+ */
+export function abilityPowers(item) {
+  const extras = item?.flags?.[MODULE_ID]?.["extras"];
+  const rows = /** @type {SpellRow[]} */ (isObject(extras) ? [...(/** @type {Iterable<SpellRow>|undefined} */ (extras["effects"]) ?? [])] : []);
+  return rows.flatMap((row) => {
+    const spell = text(row.spellRef?.cookbookId) || text(row.spellRef?.uuid);
+    if (row.type !== "spellLike" || !spell) return [];
+    const activation = TIME_ACTIVATION[text(row.castingTime)] ?? POWER_ACTIVATION.spell;
+    return [{ ...readPower({ key: useKey(row), spell, mode: row.reversed === true ? "reversed" : "normal", activation }, 0), ability: true }];
+  });
+}
+
+/**
+ * One power of an item by its key, or the spell an ability casts under it.
  * @param {Flagged|null|undefined} item
  * @param {string} key
  * @returns {ItemPower|null}
  */
-export const powerOf = (item, key) => powersOf(item).find((p) => p.key === key) ?? null;
+export const powerOf = (item, key) => [...powersOf(item), ...abilityPowers(item)].find((p) => p.key === key) ?? null;
 
 /**
  * A span in world seconds, 0 where it states none.

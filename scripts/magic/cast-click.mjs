@@ -73,7 +73,7 @@ function needOf({ key, severity }) {
  */
 function asksOfRows(ctx, state, answer, kept) {
   const open = optionsOf(ctx, answer.mode, answer.invocationLevel).some(({ id, tokens }) => tokens.length > 1 && !tokens.includes(ctx.saved?.picks?.[id] ?? ""));
-  return open || (kindChoices(kept).length > 1 && !state.pickKind) || (ctx.levelNeeded === true && ctx.levelAt(state.casterLevel).value === null);
+  return open || (kindChoices(kept).length > 1 && !state.pickKind) || (ctx.levelNeeded === true && ctx.levelAt(state.casterLevel, answer.mode).value === null);
 }
 
 /**
@@ -90,7 +90,7 @@ export function castNeeds(ctx, state) {
   /** @type {(rows: object[], mode: string, picks: Picks, at: object) => unknown} */
   const rowsAt = rowsForMode;
   const kept = /** @type {KeyedRow[]} */ (rowsAt(ctx.rows, mode, picks, { invocationLevel }));
-  const found = ctx.verdictsAt(mode, picks, ctx.levelAt(state.casterLevel).value, answer.allocation, invocationLevel, answer.procedure);
+  const found = ctx.verdictsAt(mode, picks, ctx.levelAt(state.casterLevel, mode).value, answer.allocation, invocationLevel, answer.procedure);
   if (found.some((f) => f.severity === "block" && needOf(f) === null)) return [];
   /** @type {Set<string>} */
   const needs = new Set();

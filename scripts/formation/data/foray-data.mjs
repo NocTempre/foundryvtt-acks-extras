@@ -2,39 +2,24 @@
 /* global foundry */
 /**
  * What a place keeps of the forays into it: a row for each level of its dungeon
- * and each group of monsters met in the wilds about it (`foray-logic.mjs`), and a
- * row for each room of its dungeon.
+ * (`foray-logic.mjs`), and a row for each room of it.
  */
 import { TOWN_CLASSES, TOWN_FIGURES, TOWN_SHAPES } from "../town-logic.mjs";
 import { bool, int, num, str } from "../../lib/fields.mjs";
 import { AWARENESS, SITUATION_IDS, STAGES, STANCES, TERRAINS, UNIT_KINDS, UNIT_STATES, ZONES } from "../battle-logic.mjs";
 import { ENGINES, MATERIALS, SITES } from "../siege-logic.mjs";
-import { KINDS } from "../foray-logic.mjs";
 import { BUILDING_DISTRICTS, BUILDING_SIZES, BUILDING_TYPES, BUILDING_USES } from "../building-logic.mjs";
 import { ROOM_KINDS } from "../room-logic.mjs";
 
 const count = () => num({ integer: true, min: 0 });
 const tally = () => new foundry.data.fields.NumberField({ required: true, nullable: false, integer: true, min: 0, initial: 0 });
 
-/** One platoon a company brings: its rating, its level, how much of it still stands and the save it throws. */
-const unitField = () => new foundry.data.fields.SchemaField({
-  id: str(),
-  name: str(),
-  uuid: str(),
-  br: num({ min: 0 }),
-  level: count(),
-  strength: new foundry.data.fields.NumberField({ required: true, nullable: false, integer: true, min: 0, max: 100, initial: 100 }),
-  save: num({ integer: true }),
-});
-
 /** One row; a blank figure is worked out, thrown for or not yet known. */
 export const forayField = () => new foundry.data.fields.SchemaField({
   id: str(),
-  kind: new foundry.data.fields.StringField({ required: true, initial: KINDS[0], choices: [...KINDS] }),
   name: str(),
   partyId: str(),
   out: new foundry.data.fields.ArrayField(str()),
-  rear: new foundry.data.fields.ArrayField(str()),
   level: count(),
   size: str(),
   total: count(),
@@ -43,13 +28,6 @@ export const forayField = () => new foundry.data.fields.SchemaField({
   attempt: count(),
   unknown: bool(),
   hired: bool(),
-  xpTotal: count(),
-  xpEach: count(),
-  challenge: num({ integer: true }),
-  lair: bool(),
-  split: count(),
-  weary: tally(),
-  units: new foundry.data.fields.ArrayField(unitField()),
   situational: int(0),
   from: str(),
   travel: count(),

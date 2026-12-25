@@ -1,0 +1,2 @@
+- AX3 also imports three passages it skipped, AX4 links every tunnel end on the city's second map to the streets above, and AX5's two spells list their effects (Items tab → the spell → Effects).
+- AX4 and AX5: two searched places now hold their treasure, the salt crevice is a trap, and the dragon and the tower's resident stand on their places' lists, with when they are there (Actors tab → the place).

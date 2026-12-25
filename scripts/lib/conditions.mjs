@@ -81,8 +81,11 @@ const HURT_OR_FAILED = Object.freeze(["damage", "save"]);
 /** The slots a `castFail` reads: the die's size and the highest result on which the spell fails. */
 const CAST_FAIL_DIE = "failDie";
 const CAST_FAIL_EDGE = "failEdge";
-const CAST_FAIL_DIVINE = Object.freeze({ kind: "divine", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, raw: "disfavoredProse" });
-const CAST_FAIL_ARCANE = Object.freeze({ kind: "arcane", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, raw: "forgetfulProse" });
+/** The slots of the missed prayer or study that brings the condition: the days that may be missed, and in how many. */
+const STUDY_MISSED = "missedDays";
+const STUDY_WITHIN = "missedWithin";
+const CAST_FAIL_DIVINE = Object.freeze({ kind: "divine", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, missed: STUDY_MISSED, within: STUDY_WITHIN, raw: "disfavoredProse" });
+const CAST_FAIL_ARCANE = Object.freeze({ kind: "arcane", die: CAST_FAIL_DIE, edge: CAST_FAIL_EDGE, missed: STUDY_MISSED, within: STUDY_WITHIN, raw: "forgetfulProse" });
 
 /**
  * One row per roll a condition reaches.
@@ -134,6 +137,8 @@ const row = (on, slot, extra = {}) => Object.freeze({ on, slot, ...extra });
  * @property {string} kind
  * @property {string} die
  * @property {string} edge
+ * @property {string} missed
+ * @property {string} within
  * @property {string} raw
  */
 
@@ -532,7 +537,7 @@ function slotTable() {
   /** @type {Record<string, readonly string[]>} */
   const table = {};
   for (const [key, c] of Object.entries(CONDITIONS)) {
-    const slots = new Set([...(c.mods ?? []).map((m) => m.slot), ...(c.castFail ? [c.castFail.die, c.castFail.edge] : [])]);
+    const slots = new Set([...(c.mods ?? []).map((m) => m.slot), ...(c.castFail ? [c.castFail.die, c.castFail.edge, c.castFail.missed, c.castFail.within] : [])]);
     if (slots.size) table[key] = Object.freeze([...slots]);
   }
   return table;

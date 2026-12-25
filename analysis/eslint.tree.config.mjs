@@ -24,6 +24,7 @@ import { automations } from "./automations.mjs";
 import { coldTables } from "./cold-tables.mjs";
 import globals from "./globals.json" with { type: "json" };
 import { errataNamed } from "./errata-notes.mjs";
+import { iconNames } from "./icon-names.mjs";
 import { noticeWords } from "./notice-words.mjs";
 import { oneOwner } from "./one-owner.mjs";
 import { pointerResolves } from "./pointers.mjs";
@@ -75,6 +76,8 @@ export const THROWS = Object.entries(ASKED).map(([roller, options]) => ({
 const CONCRETE = new Set(["AcksCharacterSheet", "FollowerCardSheet", "GroupSheet", "TemplateSheet", "VehicleSheet"]);
 
 const SIZED = "A window opens at a size of the style control board, named by an acks-extras-win-- class (styles/lib-parts.css)";
+const FRAMED = "The style control board says which windows have a frame (scripts/lib/window-frame.mjs): a window names acks-extras-holder where it holds objects in play, and sets no frame of its own";
+
 /**
  * Refuses a window in the module's look and without its name, which none of the
  * shared parts reach. A rule of its own, so that its record leaves no room for
@@ -87,6 +90,12 @@ const windowClass = {
   create: (context) => ({
     'Property[key.name="classes"] > ArrayExpression:has(> Literal[value="acks-ui"]):not(:has(> Literal[value="acks-extras"]))': (/** @type {import("estree").Node} */ node) => {
       context.report({ node, message: 'A window of the module names "acks-extras" beside "acks-ui": styles/lib-parts.css dresses its buttons and tick boxes by the pair' });
+    },
+    'Property[key.name="window"] > ObjectExpression:not(:has(> Property[key.name="positioned"])) > Property:matches([key.name=/^(?:frame|minimizable)$/], [key.name="resizable"][value.value=false])': (/** @type {import("estree").Node} */ node) => {
+      context.report({ node, message: FRAMED });
+    },
+    'ClassBody > MethodDefinition[key.name="_renderFrame"]': (/** @type {import("estree").Node} */ node) => {
+      context.report({ node, message: FRAMED });
     },
     // A window the first refusal names is not named for its size too.
     'Property[key.name="position"] > ObjectExpression > Property[key.name=/^(?:width|height)$/] > Literal[value>0]': (/** @type {import("estree").Node} */ node) => {
@@ -190,7 +199,7 @@ export default [
   { ignores: ["**/*.workflow.mjs", "tools/rules-tests/**"] },
   {
     files: ["**/*.mjs"],
-    plugins: { "import-x": importX, "no-unsanitized": noUnsanitized, "own": { rules: { automations, "cold-tables": coldTables, "errata-named": errataNamed, "notice-words": noticeWords, "one-owner": oneOwner, "pointer-resolves": pointerResolves, "window-class": windowClass } }, regexp },
+    plugins: { "import-x": importX, "no-unsanitized": noUnsanitized, "own": { rules: { automations, "cold-tables": coldTables, "errata-named": errataNamed, "icon-names": iconNames, "notice-words": noticeWords, "one-owner": oneOwner, "pointer-resolves": pointerResolves, "window-class": windowClass } }, regexp },
     languageOptions: { globals: readable(globals.shared) },
     settings: { "import-x/resolver-next": [createNodeResolver()] },
     rules: {
@@ -211,7 +220,7 @@ export default [
     },
   },
   { files: ["scripts/**/*.mjs"], languageOptions: { globals: readable(globals.scripts) }, rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
-  { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
+  { files: ["scripts/**/*.mjs"], rules: { "own/automations": "error", "own/cold-tables": "error", "own/icon-names": "error", "own/notice-words": "error", "own/one-owner": "error", "own/window-class": "error" } },
   { files: ["scripts/lib/notify.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...SHELVES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },
   // The library itself, and two whose actions await `loadLibrary` before each read.
   { files: ["scripts/lib/library.mjs", "scripts/classes/template-packages.mjs"], rules: { "no-restricted-syntax": ["error", ...REALMS, ...THROWS, ...DRAWN_PLACE, ...READ_RECORD, ...NOTICES, ...LANGUAGE, ...PARKED, ...DROP_DOWNS, ...TYPED_DICE] } },

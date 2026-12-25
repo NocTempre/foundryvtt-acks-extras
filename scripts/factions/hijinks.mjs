@@ -11,12 +11,14 @@ import {
   aidsOf, bandAt, bareKinds, chargeAt, sameCrime, crewOutcome, crewParts, daysLeft, defenceCost, earningLevel, honchoOf, incomeWith, isCaught, memberTribute, pleaOf, ruffianAid, rungAt,
   sentenceOf, syndicateLimits, takeoverParts, takingsOf, totalOf, trialParts,
 } from "./hijinks-logic.mjs";
+import { keepsMoney, moneyRow } from "./money.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
 import { skillThrow } from "../abilities/adventuring-throw.mjs";
 import { importedLadderTarget } from "../abilities/skill-ladders.mjs";
 import { getRetainMax } from "../henchmen/acks-adapter.mjs";
 import { henchmanLimitBase, henchmanWage } from "../henchmen/rules/wages.mjs";
 import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { heldAbility, itemHasCapability } from "../lib/capabilities.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { inTurn } from "../lib/record-delete.mjs";
@@ -43,7 +45,7 @@ import { monthStart, secondsPerDay, spanDays } from "../lib/world-time.mjs";
 /** @typedef {{marketClass: number | null, hideoutGp: number | null, treasuryGp: number | null, tributeAt: number | null, formerLevel: number | null, formerCha: number, takeoverModifier: number, income: {at: number, gp: number}[]}} Base */
 /** @typedef {{uuid: string, name: string, quantity?: number, hidden?: boolean}} MemberRow */
 /**
- * @typedef {Actor.Stored & {system: {kind: string, syndicate: Base, hijinks: Hijink[], arrests: Arrest[], seatUuid: string, leaderUuid: string, affiliation: MemberRow[],
+ * @typedef {Actor.Stored & {system: {kind: string, syndicate: Base, hijinks: Hijink[], arrests: Arrest[], seatUuid: string, leaderUuid: string, log: import("./money.mjs").MoneyRow[], record: import("./people-logic.mjs").Deed[], affiliation: MemberRow[],
  *   strength: {rows: import("./hijinks-logic.mjs").StrengthRow[]}, headcount: number, strengthTotal: number}}} Syndicate
  */
 /** @typedef {Roll.Evaluated<Roll<Record<string, unknown>>>[]} Dice */
@@ -275,28 +277,45 @@ function overworked({ system }, hijink) {
 }
 
 /**
- * What a syndicate's update holds where coin moved: its treasury, and the month's income its boss learns from.
- * @param {Base} base
+ * What a syndicate's update holds where coin moved: its treasury, the month's income its boss learns from, and a row of its ledger.
+ * @param {Syndicate["system"]} system
  * @param {number} coin
+ * @param {{what: string, who?: string}} row what the coin was for
  */
-const coinMoved = ({ treasuryGp, income }, coin) => ({
+const coinMoved = ({ syndicate: { treasuryGp, income }, log }, coin, row) => ({
   "system.syndicate.treasuryGp": (treasuryGp ?? 0) + coin,
   "system.syndicate.income": incomeWith(income, monthStart(game.time.worldTime), Math.round(coin)),
+  ...(keepsMoney() ? { "system.log": [...plain(log), moneyRow({ ...row, gp: coin })] } : {}),
 });
+
+/** @typedef {{uuid: string, name: string, mark: string, gp?: number | null}} Done one of a crew, and how it went for them */
+
+/**
+ * A hijink written on the record of each of its crew somebody wrote down.
+ * @param {Syndicate["system"]} system
+ * @param {string} what
+ * @param {Done[]} done
+ */
+function deedsOf({ record }, what, done) {
+  if (!automationOn("automateFactionRecord")) return {};
+  const deeds = done.filter(({ uuid }) => uuid).map(({ uuid, name, mark, gp = null }) => ({ id: foundry.utils.randomID(), uuid, name, at: Math.floor(game.time.worldTime), what, mark, gp, hidden: false }));
+  return deeds.length > 0 ? { "system.record": [...plain(record), ...deeds] } : {};
+}
 
 /**
  * Write one hijink's row, and the syndicate's treasury where coin moved.
  * @param {Syndicate} syndicate
  * @param {Hijink} hijink
  * @param {Partial<Hijink>} changes
- * @param {{coin?: number, arrests?: Arrest[]}} [also]
+ * @param {{coin?: number, arrests?: Arrest[], done?: Done[]}} [also]
  */
-async function writeHijink(syndicate, hijink, changes, { coin = 0, arrests = [] } = {}) {
+async function writeHijink(syndicate, hijink, changes, { coin = 0, arrests = [], done = [] } = {}) {
   await inTurn(syndicate, async () => {
     const { system } = syndicate;
     await syndicate.update(/** @type {never} */ ({
       "system.hijinks": plain(system.hijinks).map((row) => (row.id === hijink.id ? { ...row, ...changes } : row)),
-      ...(coin === 0 ? {} : coinMoved(system.syndicate, coin)),
+      ...(coin === 0 ? {} : coinMoved(system, coin, { what: coin < 0 ? "fee" : "takings", who: kindName(hijink.kind) })),
+      ...deedsOf(system, kindName(hijink.kind), done),
       ...(arrests.length > 0 ? { "system.arrests": [...plain(system.arrests), ...arrests] } : {}),
     }));
   });
@@ -447,7 +466,7 @@ export async function throwHijink(syndicate, hijink, edits = {}) {
   creditHands(free, hands, takings.gp, levelOf);
   const low = kind.planned && free.length > 0;
   const longest = Math.max(0, ...free.map(({ thrower }) => hands[thrower.index]?.lowDays ?? 0));
-  await writeHijink(syndicate, hijink, { phase: low ? "lyingLow" : "done", crew: hands, since: game.time.worldTime, days: low ? longest : null, takingsGp: takings.gp }, { coin: takings.gp ?? 0, arrests });
+  await writeHijink(syndicate, hijink, { phase: low ? "lyingLow" : "done", crew: hands, since: game.time.worldTime, days: low ? longest : null, takingsGp: takings.gp }, { coin: takings.gp ?? 0, arrests, done: settled.map((row) => doneOf(row, hands)) });
   const { crimes } = tablesNow();
   await postInChatMode(/** @type {never} */ ({
     speaker: speakerOf(syndicate),
@@ -464,6 +483,17 @@ export async function throwHijink(syndicate, hijink, edits = {}) {
       ].filter(Boolean),
     }),
   }));
+}
+
+/**
+ * How a hijink went for one of its crew.
+ * @param {Thrown} row
+ * @param {Hand[]} hands
+ * @returns {Done}
+ */
+function doneOf({ thrower: { hand, name, index }, success, caught }, hands) {
+  const mark = success ? "won" : "lost";
+  return { uuid: hand.uuid, name, mark: caught ? "caught" : mark, gp: hands[index]?.earnedGp ?? null };
 }
 
 /**
@@ -529,7 +559,7 @@ async function writeSentence(syndicate, arrest, { sentence, cost }) {
     const { system } = syndicate;
     await syndicate.update(/** @type {never} */ ({
       "system.arrests": plain(system.arrests).map((row) => (row.id === arrest.id ? { ...row, sentence, days: null } : row)),
-      ...(cost === 0 ? {} : coinMoved(system.syndicate, 0 - cost)),
+      ...(cost === 0 ? {} : coinMoved(system, 0 - cost, { what: "fine" })),
     }));
   });
 }
@@ -624,9 +654,8 @@ export function tributeOf(syndicate) {
  */
 export async function collectTribute(syndicate, typed = null) {
   const { gp, counted } = tributeOf(syndicate);
-  const { syndicate: base } = syndicate.system;
   const paid = typed ?? gp;
-  await syndicate.update(/** @type {never} */ ({ ...coinMoved(base, paid), "system.syndicate.tributeAt": game.time.worldTime }));
+  await syndicate.update(/** @type {never} */ ({ ...coinMoved(syndicate.system, paid, { what: "tribute" }), "system.syndicate.tributeAt": game.time.worldTime }));
   await postInChatMode(/** @type {never} */ ({
     speaker: speakerOf(syndicate),
     content: renderRollCard({

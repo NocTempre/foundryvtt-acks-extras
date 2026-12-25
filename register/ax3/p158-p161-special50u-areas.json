@@ -18,11 +18,11 @@
   {"id": "ax3.special50u-1", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 1", "anchor": {"hash": "1jdb8ak", "as": "runin"}, "pages": [158], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [1008, 1109], "at": [1005, 1007], "cost": {"gp": [1111, 1116]}, "weight": {"at": [1123, 1125], "unit": [1126, 1128]}, "lot": true}]},
       {"kind": "container", "name": [1164, 1183], "holds": [{"coin": "gp", "at": [1195, 1200]}]}
-    ]},
+    ], "occupantsInText": [{"ref": "ax3.npc26", "note": [1204, 1260]}]},
   {"id": "ax3.special50u-2", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 2", "anchor": {"hash": "1e39yvh", "as": "runin"}, "pages": [159], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "container", "name": [1078, 1097], "holds": [{"coin": "gp", "at": [1110, 1115]}]},
       {"kind": "fixture", "holds": [{"good": [60, 68], "cost": {"gp": [144, 148]}}, {"good": [206, 265], "at": [201, 205], "cost": {"gp": [341, 344]}}, {"good": [792, 821], "at": [788, 791], "cost": {"gp": [862, 863]}}, {"good": [1245, 1324], "at": [1242, 1244], "cost": {"gp": [1326, 1331]}, "weight": {"at": [1338, 1342], "unit": [1343, 1345]}, "lot": true}, {"good": [1361, 1380], "cost": {"gp": [1462, 1465]}}]}
-    ]},
+    ], "occupantsInText": [{"ref": "ax3.npc27", "note": [2520, 2617]}]},
   {"id": "ax3.special50u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 3", "anchor": {"hash": "4m84nt", "as": "runin"}, "pages": [159], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [165, 184], "at": [161, 164], "cost": {"gp": [186, 189]}, "weight": {"at": [196, 197], "unit": [198, 200]}, "lot": true}, {"good": [212, 227], "at": [209, 211], "cost": {"gp": [229, 232]}, "weight": {"at": [239, 240], "unit": [241, 243]}, "lot": true}, {"good": [255, 271], "at": [252, 254], "cost": {"gp": [273, 276]}, "weight": {"at": [283, 284], "unit": [285, 287]}, "lot": true}, {"good": [299, 316], "at": [296, 298], "cost": {"gp": [318, 320]}, "weight": {"at": [327, 330], "unit": [331, 333]}, "lot": true}, {"good": [344, 356], "at": [342, 343], "cost": {"gp": [358, 361]}, "weight": {"at": [368, 369], "unit": [370, 372]}, "lot": true}, {"good": [383, 393], "at": [381, 382], "cost": {"gp": [395, 398]}, "weight": {"at": [405, 408], "unit": [409, 411]}, "lot": true}, {"good": [425, 436], "cost": {"gp": [438, 441]}, "weight": {"at": [445, 446], "unit": [447, 449]}}, {"good": [552, 615], "at": [549, 551], "cost": {"gp": [617, 622]}, "weight": {"at": [629, 633], "unit": [634, 636]}, "lot": true}]},
       {"kind": "container", "name": [921, 940], "holds": [{"coin": "gp", "at": [952, 955]}]}
@@ -42,7 +42,8 @@
     "meta": {
       "space": "ax3.special50u",
       "parent": "ax3.special50u"
-    }
+    },
+    "things": [{"kind": "fixture", "holds": [{"good": [52, 57], "at": [48, 51], "cost": {"gp": [59, 65]}, "weight": {"at": [72, 75], "unit": [76, 78]}, "lot": true}]}]
   },
   {
     "id": "ax3.special50u-5",
@@ -64,7 +65,7 @@
   {"id": "ax3.special50u-6", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 6", "anchor": {"hash": "1k3th20", "as": "runin"}, "pages": [159, 160], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [168, 190], "cost": {"gp": [192, 196]}, "weight": {"at": [200, 201], "unit": [202, 204]}}]},
       {"kind": "container", "name": [290, 300], "holds": [{"coin": "gp", "at": [332, 337]}, {"coin": "gp", "at": [359, 364]}]}
-    ]},
+    ], "occupantsInText": [{"named": [55, 65], "index": 0, "count": [51, 54], "note": [1166, 1219]}]},
   {"id": "ax3.special50u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 7", "anchor": {"hash": "11pxg33", "as": "runin"}, "pages": [160], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "fixture", "holds": [{"good": [596, 680], "at": [593, 595], "cost": {"gp": [682, 687]}, "weight": {"at": [694, 696], "unit": [697, 699]}, "lot": true}]}
     ]},
@@ -121,7 +122,9 @@
     "meta": {
       "space": "ax3.special50u",
       "parent": "ax3.special50u"
-    }
+    },
+    "occupantsInText": [{"named": [607, 619], "of": "ax3.special50f2-1", "index": 6, "count": [603, 606], "note": [566, 754]}, {"named": [659, 668], "of": "ax3.special50f3-4", "index": 0, "note": [566, 754]}, {"named": [686, 694], "of": "ax3.special50f3-4", "index": 1, "note": [566, 754]}, {"ref": "ax3.npc26", "note": [566, 754]}, {"ref": "ax3.npc27", "note": [566, 754]}, {"ref": "ax3.npc28", "note": [566, 754]}],
+    "things": [{"kind": "fixture", "name": [374, 383], "holds": [{"good": [106, 122], "cost": {"gp": [124, 131]}, "weight": {"at": [138, 141], "unit": [142, 144]}}]}]
   },
   {"id": "ax3.special50u-12", "kind": "kind.location", "book": "ax3", "name": "Special Location 50u 12", "anchor": {"hash": "142zmeo", "as": "runin"}, "pages": [160, 161], "meta": {"space": "ax3.special50u", "parent": "ax3.special50u"}, "things": [
       {"kind": "container", "name": [508, 516], "holds": [{"good": [518, 531], "magic": true}, {"good": [533, 556], "magic": true}, {"good": [558, 580], "magic": true}, {"good": [584, 602], "at": [582, 583], "magic": true}, {"good": [606, 623], "at": [604, 605], "magic": true}, {"good": [625, 644], "magic": true}, {"good": [646, 667], "magic": true}, {"good": [669, 695], "magic": true}]},
@@ -146,7 +149,9 @@
     "meta": {
       "space": "ax3.special50u",
       "parent": "ax3.special50u"
-    }
+    },
+    "occupantsInText": [{"named": [277, 289], "of": "ax3.special50f2-1", "index": 6, "count": [273, 276], "note": [236, 441]}, {"named": [346, 355], "of": "ax3.special50f3-4", "index": 0, "note": [236, 441]}, {"named": [373, 381], "of": "ax3.special50f3-4", "index": 1, "note": [236, 441]}, {"ref": "ax3.npc26", "note": [236, 441]}, {"ref": "ax3.npc27", "note": [236, 441]}, {"ref": "ax3.npc28", "note": [236, 441]}],
+    "things": [{"kind": "floor", "holds": [{"good": [28, 64], "cost": {"gp": [106, 112]}, "weight": {"at": [122, 125], "unit": [126, 128]}}]}]
   },
   {
     "id": "ax3.special50u-14",
@@ -163,7 +168,8 @@
     "meta": {
       "space": "ax3.special50u",
       "parent": "ax3.special50u"
-    }
+    },
+    "things": [{"kind": "fixture", "holds": [{"good": [348, 378], "cost": {"gp": [380, 386]}, "weight": {"at": [393, 395], "unit": [396, 398]}}]}]
   },
   {
     "id": "ax3.special50u-15",

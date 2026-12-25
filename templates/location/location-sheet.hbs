@@ -180,12 +180,9 @@
       {{#if isGM}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setUpGames"><i class="fa-solid fa-gear" inert></i> {{localize "ACKS-LOCATION.games.setUp"}}</button>{{/if}}
     </div>
     {{/if}}
-    {{#if school}}
-    <div class="acks-extras-place-venue" data-school>
-      <h4 class="bucket-header">{{localize "ACKS-LOCATION.school.section"}} ({{school.fighters}})</h4>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="openSchool"><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.school.open"}}</button>
-      {{#if isGM}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setUpSchool"><i class="fa-solid fa-gear" inert></i> {{localize "ACKS-LOCATION.school.setUp"}}</button>{{/if}}
-    </div>
+    {{#if schools}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" schools.bucket}}
+    {{#if schools.editable}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="foundSchool"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.school.found"}}</button>{{/if}}
     {{/if}}
   </section>
 

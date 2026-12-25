@@ -1,22 +1,9 @@
 <div class="acks-extras-frame__stack">
   {{> "modules/acks-extras/templates/lib/window-head.hbs"}}
-  <div class="acks-extras-markets-entry-fields">
-    {{#each markets}}
-    <div class="form-group">
-      <label>{{label}}</label>
-      <select name="system.markets.{{index}}" {{#unless @root.editable}}disabled{{/unless}}>
-        {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </div>
-    {{/each}}
-    {{#each goods}}
-    <div class="form-group">
-      <label>{{label}}</label>
-      <select name="system.goods.{{index}}" {{#unless @root.editable}}disabled{{/unless}}>
-        {{#each choices}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
-      </select>
-    </div>
-    {{/each}}
+  <div class="acks-extras-routes__sockets">{{#each sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}</div>
+  <div class="acks-extras-routes__line">
+    <label>{{localize "ACKS-MARKETS.routes.impact"}} <input type="number" step="1" name="system.impact" value="{{system.impact}}" placeholder="{{localize 'ACKS-MARKETS.route.printed'}}" {{#unless editable}}disabled{{/unless}}></label>
+    <label>{{localize "ACKS-MARKETS.routes.priceSteps"}} <input type="number" step="1" name="system.priceSteps" value="{{system.priceSteps}}" placeholder="{{localize 'ACKS-MARKETS.route.printed'}}" {{#unless editable}}disabled{{/unless}}></label>
   </div>
   <p class="hint">{{localize "ACKS-MARKETS.route.hint"}}</p>
 </div>

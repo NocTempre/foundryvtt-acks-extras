@@ -10,6 +10,7 @@
  * Run: node tools/test-scene-part.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testRound } from "./suite.mjs";
 
 const handlers = {};
 globalThis.Hooks = { on: (name, fn) => { (handlers[name] ??= []).push(fn); } };
@@ -96,8 +97,7 @@ const reset = () => {
   place.system.regionUuid = "";
 };
 const fire = (name, ...args) => Promise.all((handlers[name] ?? []).map((fn) => fn(...args)));
-let n = 0;
-const t = async (name, fn) => { reset(); await fn(); n++; console.log(`ok - ${name}`); };
+const t = testRound(reset);
 
 await t("a scene is a part by its flag alone", () => {
   assert.equal(isScenePart(sceneOf("Scene.A", { part: 1 })), true);
@@ -369,4 +369,4 @@ await t("unlinking a Region needs the region and the place it names", async () =
   assert.equal(region.getFlag(MODULE, "location"), undefined);
 });
 
-console.log(`scene-part: ${n} checks OK`);
+console.log(`scene-part: ${passed} checks OK`);

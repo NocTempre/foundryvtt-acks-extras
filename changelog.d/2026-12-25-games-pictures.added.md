@@ -1,0 +1,1 @@
+- Games and bets: a bout can carry its own pair of pictures and the bill can show marks in turn, and a list of fighters can have a table of levels, rolled with the fighter (Actors tab → the place → Games and bets → set up → Pictures, Pairs and Contests). AX3's import fills them.

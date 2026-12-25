@@ -1,0 +1,93 @@
+{{!-- A faction's people: the portrait board with the picked person beside it, then what each did. members-tab.mjs draws both. --}}
+{{#*inline "acksExtrasFactionWho"}}
+<aside class="faction-who acks-extras-people-side" data-uuid="{{people.who.uuid}}">
+  {{#if people.who}}
+  <div class="faction-who__head">
+    <img class="acks-extras-figure" src="{{people.who.img}}" alt="">
+    <div>
+      <a class="faction-link{{#if people.who.missing}} is-missing{{/if}}" data-action="openDoc" data-uuid="{{people.who.uuid}}">{{people.who.name}}</a>
+      <span>{{people.who.where}}</span>
+      {{#if people.who.missing}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-FACTIONS.sheet.memberMissing"}}</span>{{/if}}
+      {{#if people.who.hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}
+    </div>
+  </div>
+  {{> @partial-block}}
+  {{else}}<p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.membersEmpty"}}</p>{{/if}}
+</aside>
+{{/inline}}
+{{#if tabs.members}}
+<section class="tab faction-tab faction-page {{tabs.members.cssClass}}" data-group="primary" data-tab="members">
+  <div class="faction-page__main">{{> "modules/acks-extras/templates/lib/portrait-board.hbs" people.board}}</div>
+  {{#> acksExtrasFactionWho}}
+  {{#if people.who.typed}}
+  <label>{{localize "ACKS-FACTIONS.sheet.memberTitle"}}
+    <input type="text" data-row-field="members.title" value="{{people.who.title}}"></label>
+  {{else if people.who.title}}<p>{{people.who.title}}</p>{{/if}}
+  {{#if people.who.counted}}
+  <label>{{localize "ACKS-FACTIONS.sheet.memberCount"}}
+    <input type="number" data-row-field="members.quantity" value="{{people.who.quantity}}" min="0" step="1"></label>
+  {{/if}}
+  {{#if people.who.figures}}
+  <dl class="faction-figures">{{#each people.who.figures}}<div><dt>{{label}}</dt><dd class="acks-nums">{{value}}</dd></div>{{/each}}</dl>
+  {{/if}}
+  <div class="faction-who__acts">
+    {{#if people.who.maySend}}<button type="button" class="acks-btn" data-action="sendOnJob" data-tooltip="ACKS-FACTIONS.people.send.tip"><i class="fa-solid fa-mask" inert></i> {{localize "ACKS-FACTIONS.people.send.press"}}</button>{{/if}}
+    {{#if people.who.typed}}
+    <span class="acks-extras-ctls">
+      {{#if isGM}}<button type="button" class="acks-extras-ctl" data-action="toggleMemberHidden" aria-label="{{localize 'ACKS-FACTIONS.sheet.hideHint'}}" data-tooltip=""><i class="fa-solid {{#if people.who.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}" inert></i></button>{{/if}}
+      <button type="button" class="acks-extras-ctl" data-action="removeMember" aria-label="{{localize 'ACKS-FACTIONS.sheet.removeMemberHint'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+    </span>
+    {{/if}}
+  </div>
+  {{/acksExtrasFactionWho}}
+</section>
+{{/if}}
+
+{{#if tabs.record}}
+<section class="tab faction-tab faction-page {{tabs.record.cssClass}}" data-group="primary" data-tab="record">
+  <div class="faction-page__main">
+    {{#if people.record.any}}
+    <div class="faction-scroll">
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-FACTIONS.people.col.who"}}</th><th scope="col">{{localize "ACKS-FACTIONS.people.col.strip"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.people.figure.won"}}</th>
+        <th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.people.figure.gp"}}</th>
+      </tr></thead>
+      {{#each people.record.groups}}
+      <tbody>
+        <tr class="faction-record__group"><th scope="rowgroup" colspan="4">{{title}}</th></tr>
+        {{#each rows}}
+        <tr class="acks-extras-pick{{#if on}} is-on{{/if}}">
+          <td><span class="faction-record__who"><img class="acks-extras-figure" src="{{img}}" alt="">{{#if uuid}}<button type="button" class="faction-record__name" data-action="pickTile" data-key="{{uuid}}" name="record-{{uuid}}"{{#if on}} aria-current="true"{{/if}}>{{name}}</button>{{else}}{{name}}{{/if}}</span></td>
+          <td>{{> "modules/acks-extras/templates/lib/record-strip.hbs" strip}}</td>
+          <td class="acks-nums">{{won}}</td><td class="acks-nums">{{gp}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+      {{/each}}
+    </table>
+    </div>
+    {{> "modules/acks-extras/templates/lib/record-strip.hbs" legend=people.record.legend}}
+    {{else}}<p class="acks-empty">{{localize "ACKS-FACTIONS.people.noRecord"}}</p>{{/if}}
+  </div>
+  {{#> acksExtrasFactionWho}}
+  {{#if people.who.deeds}}
+  <ul class="faction-deeds" aria-label="{{localize 'ACKS-FACTIONS.people.figure.deeds'}}">
+    {{#each people.who.deeds}}
+    <li data-deed="{{id}}">
+      <span><strong>{{word}}</strong>{{#if what}} {{what}}{{/if}}<small>{{day}}{{#if coin}}, {{coin}}{{/if}}</small>{{#if hidden}}{{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}</span>
+      {{#if @root.editable}}
+      <span class="acks-extras-ctls">
+        <button type="button" class="acks-extras-ctl" data-action="editDeed" aria-label="{{localize 'ACKS-FACTIONS.people.deed.edit'}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>
+        <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dropDeed" aria-label="{{localize 'ACKS-FACTIONS.people.deed.drop'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
+      </span>
+      {{/if}}
+    </li>
+    {{/each}}
+  </ul>
+  {{else if people.record.any}}<p class="acks-empty">{{localize "ACKS-FACTIONS.people.noDeeds"}}</p>{{/if}}
+  {{#if editable}}<div class="faction-who__acts"><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addDeed"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FACTIONS.people.deed.add"}}</button></div>{{/if}}
+  {{/acksExtrasFactionWho}}
+</section>
+{{/if}}

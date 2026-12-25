@@ -583,3 +583,13 @@ The owner approved the tool as drawn: two prices side by side, and an official w
 **The session's reading of AX3 p. 57 and p. 73, not the owner's words.** The figures belong to the market: a typed one wins, and a blank one reads the import. Every sale of found treasure of the last month raises the chance, a fence's included, and the running total can be corrected for each party, which is how treasure banked there is counted. Both the throw and its result are the Judges'; the tax is taken only as a Judge presses. What the fence pays is one faction's term, so every reader asks `fenceTerms`, and the field can move to the faction without them.
 
 **Rejected.** Taking the tax as the official asks: the seller may talk their way out, bribe or flee.
+
+## 2026-12-25 — A trade route follows its road, warns instead of refusing, and keeps what it moves apart
+
+The owner, approving the board: "Show both a view on the scene and the menu to create them", "RAW wins and automation is a prefill with warnings/refusals GMs can override, not a design limit", "value and delta are separate buckets", and "routes that overlap should flag if you try to create a duplicate".
+
+**Ruled** (the session's reading, for the owner to overturn). A row for each route, good and market holds what the route moves; the market's own figure is never written by a route. An overlap is the same two markets by the same way, or one trader's same two markets; two traders on one stretch is shown and not warned of. A route out of range moves nothing until the Judge keeps it. Two routes between one pair count once, the nearer. A steady route has a good for each market, and its number is by level; a power held without the class counts by its copies. A player's window shows their trader's reports, never the market's figures, and a player makes no route between markets.
+
+**Rejected.** A straight line for every route: a direct line now says that no way is drawn. Carrying the summed figure over from before: no release held it.
+
+*Cost.* The Revised Rulebook's tables are imported again before the number of routes is known. A way by road and water together is not worked out.

@@ -36,12 +36,12 @@ field beneath it changes.
 
 **Mechanics** holds the rows a cast reads: a summoning row calls creatures, and
 the others are rolled and written onto the targets from the cast card. The
-system's Active Effects sit below them. A row says what it does, whom it applies
+system's Active Effects stand beside them. A row says what it does, whom it applies
 to and its value, flat or per level.
 
 On the same sheet:
 
-1. Open the **Mechanics** tab. Press **Add a row**. Pick **Light** under **Kind**.
+1. Open the **Mechanics** tab. Press **Add an effect**. Pick **Light** under **Kind**.
 2. Type `35` under **Bright radius**. Press **Close Window**.
 
 A **Light** row's radii, in feet, are blank until typed from your book; the page
@@ -53,14 +53,15 @@ A blank radius sheds nothing at that level.
 
 ### Cast a spell
 
-The **Magic** tab of a character shows each list the class casts from, with its
-slots at each spell level as the imported class progression gives them (RR §V.1,
-Castings per Day), named in the count's tooltip.
+The **Magic** group of a character has a tab for each list the class casts from
+(**Spells** where it names none), in the color of its kind of magic, with a pick of spell levels beside the heading. The slots stand on the
+[resource board](character-sheet.md#the-resource-board), as the imported class progression gives them (RR §V.1,
+Castings per Day).
 
 On the sheet of Marcus, a caster of your own holding the Ember spell with its
 light row:
 
-1. Open the **Class → Magic** tab. Press **Cast** on **Ember**. The chat shows **Ember**.
+1. Open the **Magic → Spells** tab. Press **Cast** on **Ember**. The chat shows **Ember**.
 
 A click casts with every value worked out. It asks only for a choice the cast
 cannot go without: a target, an option, a creature, a weapon where the target
@@ -90,19 +91,34 @@ the rolled amount to the hit points written.
 
 ### Repertoire
 
-Under a list whose caster chooses a repertoire, each spell level with slots also
-reads *Repertoire*, the spells in it against its places (RR §V.3, Spell
+A list's tab shows every spell by level and then by name, or the one level pressed beside them, and *All levels*
+brings them back. The corners of a spell's picture carry its type and its level.
+
+Where a list's caster chooses a repertoire, *Repertoire* reads the spells in it against its places (RR §V.3, Spell
 Repertoires); the tooltip names the slots and Intellect bonus the places come
 from. An excess shows in the warning colour and nothing refuses it. The
-bookmark on a spell's row keeps it in the spell book only: the row reads *Spell
-book*, the spell leaves the count, and Cast blocks a Player and warns a Judge.
+bookmark on a spell's row, in edit mode, keeps it in the spell book only: the spell stands
+under *Spell book*, leaves the count, and Cast blocks a Player and warns a Judge.
+
+**The mark on a spell's row** says how it is known, and a press opens it: the spell book with its
+formula and the pages it fills there, the deity a prayed list is prayed to, or who gave it. Orange
+says the book was left behind or lost, and that spell alone can then fail when cast (RR p. 181; its
+switch is with the other automations). A right click sets any of it by hand. In edit mode the deity
+goes in the socket over a prayed list: any faction, or a new one of the kind Deity.
 Pressing it again puts the spell back. A prayerful list shows neither.
+
+A spell on two of the class's lists is held for each apart. One dropped on a list's tab is learned there; in
+edit mode the round arrows on its row send it to the other list, and the cross takes it off this one. **Cast from** in the cast
+window says which list pays. A list's tab also marks the day's study or prayer done or missed.
+
+*Edit*, in the sheet's title bar, shows what sets the Magic tabs up: a new spell, the arrows, the bookmark, the
+signatures, the bin, and *Not needed* for a caster with no daily study. The sheet opens without them.
 
 ### Spell signatures
 
-*Spell signature*, on the **Magic** tab, holds how a caster's magic looks (RR
+*Spell signature*, on the **Magic → Casting** tab, holds how a caster's magic looks (RR
 ch. 5, p. 183): *For every spell*, and *Recognised as*, the order, faith or
-person it is known by. The pen on a spell's row gives that spell a look of its
+person it is known by. In edit mode the pen on a spell's row gives that spell a look of its
 own. The cast card shows the look to everyone.
 
 **Recognise** on the card throws for your selected character: Collegiate Wizardry
@@ -115,23 +131,23 @@ is not recorded.
 
 ### Failure throws
 
-A Disfavored caster's divine spell and a Forgetful caster's arcane spell (the
+A Disfavored caster's prayed spell and a Forgetful caster's studied spell (the
 conditions on **Token HUD → Status Effects**) call for a failure throw once the
 slot is spent: the card opens with a *Failure throw* row, and a failing result
 ends the cast there. The die and band come from your book at import; with none
 imported no throw is made, and the row's tooltip names the page. The condition
-ends when the Judge toggles it off.
+ends when the Judge toggles it off, and one that came from missed days when that list's day is marked done.
 
 ### Invocations
 
-A character whose class casts by gnosis has a Magic tab with no spell switch and
+A character whose class casts by gnosis has a list tab with no spell switch and
 no pool. An invocation's cast window adds the level (up to the tradition's cap, in
 its tooltip), the pace (hasty, regular or methodical), the implement set dropped from the inventory, and a typed situational
 modifier. The card posts the throw, the marks and any mishap; the caster's owner
 has **Revert** and, where wounds are due, **Mortal Wounds**. A figure not
 imported blocks a Player's cast and warns a Judge's.
 
-The Magic tab's casting strip shows stigma against its threshold, corruption with
+The strip under **Magic → Casting** shows stigma against its threshold, corruption with
 the wounds due, and the implement sets carried, each stepped by hand by an owner;
 **Purify** clears the stigma and posts a card with **Undo**. An item's
 **Durability** tab shows its implement set, with **Reset damage**, and offers
@@ -150,7 +166,7 @@ place is clicked on the map, the slot is spent only after that, and cancelling
 spends nothing. The caster carries a record for the spell's imported duration;
 when it ends, a chat card counts the creatures still standing, with **Dismiss**.
 The character sheet's cast cell and Magic tab show and dismiss them too
-([character sheet](character-sheet.md#the-band-and-the-rails)).
+([character sheet](character-sheet.md#the-portrait-row)).
 
 For a caster inside a party token ([formation guide](formation.md)), the
 creatures join that party as members instead: no token is placed, and the spell's
@@ -241,8 +257,8 @@ part of the throw, and a right click opens the figures first.
 
 A repertoire with no room shows **Spell it replaces** on the **Subject** page, which takes a spell of that
 level, dropped or picked from its list. The spell replaced stays in the spell book. The formulas a
-character holds beside their spell books are under **Formulas** on the character sheet's
-**Magic** tab, where a formula found or bought is added by dropping what it makes.
+character holds beside their spell books are on the character sheet's
+**Magic → Formulas** tab, where a formula found or bought is added by dropping what it makes.
 
 What is filled in for you can be turned off under **Settings tab → Game Settings →
 ACKS II — Extras → Automations**.

@@ -1,0 +1,2 @@
+- A caster who studies one kind of magic and prays for another researches by the list the spell is on: a prayed spell is never the one replaced, and each list's rituals have their own count and attribute (RR p. 397). Location sheet → Research.
+- A generated caster or monster of two lists gets the slots of both and spells from each: a monster template's window → Generate.

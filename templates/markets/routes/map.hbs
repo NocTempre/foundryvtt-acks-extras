@@ -1,0 +1,29 @@
+{{!-- Routes on a piece of their map (`apps/route-pane.mjs`): the scene's picture under lines, portraits and each market's class. --}}
+<figure class="acks-extras-routes__map">
+  <svg viewBox="{{box}}" preserveAspectRatio="xMidYMid meet" role="group" aria-label="{{title}}" font-size="{{letter}}">
+    {{#if src}}<image href="{{src}}" x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" preserveAspectRatio="none"></image>{{/if}}
+    {{#each lines}}
+    <g class="acks-extras-route is-{{kind}}{{#if picked}} is-picked{{/if}}"{{#if ../press}} data-action="pickRoute" data-key="{{key}}"{{/if}}>
+      <polyline class="is-edge" points="{{points}}"></polyline>
+      <polyline class="is-line" points="{{points}}"></polyline>
+      {{#if (eq kind "water")}}<polyline class="is-inner" points="{{points}}"></polyline>{{/if}}
+      {{#if far}}<g transform="translate({{middle.x}} {{middle.y}}) scale({{../letter}})"><path class="is-far" d="M0 -0.8 L0.85 0.65 L-0.85 0.65 Z"></path><path class="is-bang" d="M0 -0.3 V0.15 M0 0.38 V0.42"></path></g>{{/if}}
+    </g>
+    {{/each}}
+    {{#each lines}}{{#if label}}<text class="acks-extras-route__miles{{#if picked}} is-picked{{/if}}" x="{{label.x}}" y="{{label.y}}" transform="rotate({{label.turn}} {{label.x}} {{label.y}})">{{label.text}}</text>{{/if}}{{/each}}
+    {{#each faces}}
+    <g class="acks-extras-route__faces{{#if picked}} is-picked{{/if}}"><title>{{names}}</title>
+      {{#each people}}<image href="{{img}}" x="{{x}}" y="{{y}}" width="{{../face}}" height="{{../face}}" preserveAspectRatio="xMidYMin slice"></image>{{/each}}
+      <rect x="{{x}}" y="{{y}}" width="{{wide}}" height="{{face}}"></rect>
+      {{#if more}}<text x="{{moreX}}" y="{{moreY}}">{{more}}</text>{{/if}}
+    </g>
+    {{/each}}
+    {{#each marks}}
+    <g class="acks-extras-route__market{{#if picked}} is-picked{{/if}}"><title>{{name}}</title>
+      <circle cx="{{x}}" cy="{{y}}" r="{{../badge}}"></circle><text x="{{x}}" y="{{at}}">{{cls}}</text>
+      {{#unless ../src}}<text class="is-name" x="{{x}}" y="{{under}}">{{name}}</text>{{/unless}}
+    </g>
+    {{/each}}
+  </svg>
+  <figcaption>{{#each legend}}<span>{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=key}} {{label}}</span>{{/each}}</figcaption>
+</figure>

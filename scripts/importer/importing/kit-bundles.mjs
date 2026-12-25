@@ -22,6 +22,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { PHYSICAL_ITEM_TYPES, creatureKeys } from "../../lib/vocab.mjs";
+import { treasureArt } from "../../lib/book-art.mjs";
 import { bundleRow } from "../../lib/bundles-logic.mjs";
 import { kitBundleData, KIT_BOOK } from "../kit-presets.mjs";
 import { escapeText } from "../prose.mjs";
@@ -90,6 +91,19 @@ function sameBundle(held, data) {
   );
 }
 
+/** The picture of a set of gear an imported book prints, else the plain one. */
+const kitPicture = () => /** @type {{src: string} | null} */ (treasureArt({ side: "texture", kind: "gear-kit" }))?.src ?? DEFAULT_IMG.ITEM;
+
+/**
+ * Give a held kit its picture while it still wears the plain one.
+ * @param {unknown} held
+ * @param {string} img
+ */
+async function wearPicture(held, img) {
+  const kit = /** @type {{img: string, update: (data: object) => Promise<unknown>} | null | undefined} */ (held);
+  if (kit && kit.img !== img && kit.img === DEFAULT_IMG.ITEM) await kit.update({ img });
+}
+
 /**
  * Mint (or bring up to date) one bundle per kit spec. GM only; never throws
  * for one spec or for the library read, so a refusal costs that kit and no
@@ -121,14 +135,16 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   }
   const resolveWords = (words) => resolveByIds(words, find);
   const folders = new Map();
+  const img = kitPicture();
   for (const spec of specs) {
     try {
       const resolved = await resolveWords(spec.words);
       const { rows, unresolved } = resolved;
       // A spec with neither a name nor a label (its label positions read nothing) is named by its variant alone.
       const name = spec.name || (spec.label ? game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label }) : spec.variant);
-      const data = kitBundleData(spec, rows, { name, img: DEFAULT_IMG.ITEM, escape: escapeText, unresolved });
+      const data = kitBundleData(spec, rows, { name, img, escape: escapeText, unresolved });
       const held = await importedItem(spec.id);
+      await wearPicture(held, img);
       if (held && rewrite) {
         left(name, resolved);
         if (sameBundle(held, data)) continue;

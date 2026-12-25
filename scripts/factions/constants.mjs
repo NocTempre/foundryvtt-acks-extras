@@ -18,7 +18,7 @@ export const FACTION_TYPE = `${MODULE_ID}.faction`;
  * What sort of organisation a faction is. Only `AUTHORITY_KINDS` branches on
  * it.
  */
-export const FACTION_KINDS = Object.freeze(["guild", "temple", "syndicate", "noble", "watch", "merchant", "senate", "other"]);
+export const FACTION_KINDS = Object.freeze(["guild", "temple", "deity", "syndicate", "noble", "watch", "merchant", "senate", "school", "other"]);
 
 /**
  * The inks a faction's colour is imported as, by the word a register row gives:

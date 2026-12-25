@@ -15,7 +15,7 @@ import { cutWords, floated, shot, windowMeasure } from "./shot.mjs";
 
 /** @import { Locator, Page } from "@playwright/test" */
 /** @typedef {import("./guide-steps.mjs").Act} Act */
-/** @typedef {{ judge: Page, player: Page, seats?: { open: Map<string, { page: Page }> }, ledger: { create: (kind: string, data: object, options?: object) => Promise<{ id: string, uuid: string }>, track: (uuid: string, kind: string) => unknown, sweepTracked: (options?: { only?: string[] }) => Promise<{ failed: unknown[] }> } }} Seats what a guide's spec is handed */
+/** @typedef {{ judge: Page, player: Page, seats?: { open: Map<string, { page: Page }> }, ledger: { create: (kind: string, data: object, options?: object) => Promise<{ id: string, uuid: string, name: string }>, track: (uuid: string, kind: string) => unknown, sweepTracked: (options?: { only?: string[] }) => Promise<{ failed: unknown[] }> } }} Seats what a guide's spec is handed */
 
 /** @type {(text: string) => string} A text as a pattern that means its own letters. */
 const literal = (text) => text.replaceAll(/[$()*+./?[\\\]^{|}]/gu, String.raw`\$&`).replaceAll("'", String.raw`\x27`);
@@ -36,8 +36,8 @@ async function front(page) {
 const control = (where, text) => where.locator("button, button span, a, summary, [role=tab], [data-action], .context-item, .acks-extras-frame__row-label").and(where.locator('*:not([data-action="openTabGroup"], [data-action="openTabGroup"] *)')).filter({ hasText: exactly(text) })
   .or(where.locator(["aria-label", "data-tooltip", "data-tooltip-text"].map((name) => `[${name}=${JSON.stringify(text)}], [${name}^=${JSON.stringify(`${text} — `)}], [${name}^=${JSON.stringify(`${text} · `)}]`).join(", ")));
 
-/** @type {(where: Locator, text: string) => Locator} The field the label `text` is for, else the one under it, whole or as words within a longer one, or named so where a table's head is all that shows. The name in a sheet's header shows no label, so it is never the one a step means. */
-const field = (where, text) => where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input, select, textarea)").filter({ hasText: new RegExp(String.raw`${literal(text)}(?!\p{L})`, "u") })).filter({ visible: true }).first()
+/** @type {(where: Locator, text: string) => Locator} The field the label `text` is for, else the one under it, whole or as words within a longer one (a list in the label runs on from its words with a capital), or named so where a table's head is all that shows. The name in a sheet's header shows no label, so it is never the one a step means. */
+const field = (where, text) => where.locator("label").filter({ hasText: exactly(text) }).or(where.locator("label:has(input, select, textarea)").filter({ hasText: new RegExp(String.raw`${literal(text)}(?!\p{Ll})`, "u") })).filter({ visible: true }).first()
   .locator("xpath=(id(@for)|self::*[not(id(@for)[self::input or self::select or self::textarea])]/descendant::*|self::*[not(id(@for)[self::input or self::select or self::textarea])]/following::*)[self::input or self::select or self::textarea][1]")
   .or(where.locator("input:not(.acks-extras-window-head__name), select, textarea").and(where.locator(`[aria-label=${JSON.stringify(text)}]`)));
 
@@ -66,10 +66,11 @@ async function dragOnto(at, onto) {
   await at.dragTo(onto);
 }
 
-/** @type {(at: Locator) => Promise<void>} Press a control. A folder is pressed to open it, so one an earlier section left open stands. The press answers once the window it opens is drawn, which a first opening of a long list takes its time over. */
+/** @type {(at: Locator) => Promise<void>} Press a control. A folder is pressed to open it and Edit to turn it on, so one an earlier section left open or on stands. The press answers once the window it opens is drawn, which a first opening of a long list takes its time over. */
 async function pressOn(at) {
   const open = await at.evaluate((/** @type {HTMLElement} */ el) => {
     const { game } = /** @type {{ game: { folders: { _expanded: Record<string, boolean> } } }} */ (/** @type {unknown} */ (globalThis));
+    if (el.dataset["action"] === "editMode") return el.getAttribute("aria-pressed") === "true";
     const id = el.dataset["action"] === "toggleFolder" ? el.closest("[data-folder-id]")?.getAttribute("data-folder-id") : null;
     return Boolean(id) && Object.entries(game.folders._expanded).some(([uuid, on]) => on && uuid.endsWith(`.${id}`));
   });
@@ -81,7 +82,10 @@ const tabNamed = (where, name) => where.locator('[data-action="openTabGroup"], [
 
 /** @type {Record<string, [(where: Locator, act: Act, page: Page) => Locator, (at: Locator, act: Act) => Promise<unknown>]>} For each form of step, what it is done to and the doing. */
 const ACTS = {
-  sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), (at) => at.click()],
+  sidebar: [(_where, { what }, page) => page.locator(`#sidebar-tabs [data-tab][aria-label=${JSON.stringify(what)}]`), async (at) => {
+    // Open already, with its list out: a wide window may lie over its button.
+    if (!await at.and(at.page().locator("#sidebar:has(#sidebar-content.expanded) .active")).count()) await at.click();
+  }],
   // `Gear → Trade` is a group down the side, then its tab on top.
   tab: [(where, { what }) => tabNamed(where, what.split(" → ", 1)[0] ?? what), async (at, { what }) => {
     const within = what.split(" → ", 2)[1];

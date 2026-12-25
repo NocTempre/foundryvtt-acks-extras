@@ -20,43 +20,25 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { sheetWorld, spellRecords } from "./foundry-mock.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const ROOT = "ACKS-ABILITIES";
 const textOf = (key) => LANG[key] ?? key;
-const format = (key, data = {}) => String(textOf(key)).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
-class Stub {}
 const posted = [];
 const chat = [];
-globalThis.game = {
-  user: { id: "u1", isGM: true },
-  i18n: { localize: textOf, format, has: () => true },
-  settings: { get: (scope, key) => (key === "skip-dialog-key" ? "shiftKey" : {}) },
-  actors: new Map(),
-  items: [],
-  packs: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))), flattenObject: (o) => o },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async (_t, data) => JSON.stringify(data.result) } },
-};
 const dice = [];
 const formulas = [];
 /** A click that holds the skip-dialog key, so a roll goes straight to the card. */
 const CLICK = { shiftKey: true };
-globalThis.Roll = class {
-  constructor(formula) { this.formula = formula; formulas.push(formula); }
-  static validate() { return true; }
-  async evaluate() { this.total = dice.shift() ?? 10; return this; }
-  async render() { return "dice"; }
-  async toMessage(data, options) { posted.push({ roll: this, data, options }); }
-};
-globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => { chat.push(data); } };
+sheetWorld({
+  textOf, posted, formulas,
+  total: () => dice.shift() ?? 10,
+  create: (data) => chat.push(data),
+  setting: (scope, key) => (key === "skip-dialog-key" ? "shiftKey" : {}),
+});
+const { format } = game.i18n;
 
 const rolls = await import("../scripts/abilities/ability-rolls.mjs");
 const { throwOutcome, throwText, targetOf, autoText } = rolls;
@@ -69,20 +51,7 @@ const { ADVENTURING_REF } = await import("../scripts/classes/grants.mjs");
 
 /* --- fixtures ---------------------------------------------------------------- */
 let serial = 0;
-/** An ability: its name, cookbook id, what it provides and its throws. */
-function item(name, { id = "", provides = [], rolls: list = [], cite = "" } = {}) {
-  const flags = { "acks-extras": { extras: { rolls: list, effects: [], provides }, cookbook: id || cite ? { id, cite } : undefined } };
-  return { id: `i${++serial}`, type: "ability", name, system: {}, flags, getFlag: (scope, key) => flags[scope]?.[key] };
-}
-const throwOf = (key, target, over = {}) => ({ key, label: "", formula: "1d20", rollType: "above", scale: "level", condition: "", target, ...over });
-const flat = (n) => ({ kind: "flat", flat: n });
-const part = (on, value, over = {}) => ({ key: `${on}${value}${serial++}`, on, value, provides: ["kw:spellrecord"], ...over });
-const record = (label, parts, cite = "XX p.1") => ({
-  id: `fx${++serial}`,
-  disabled: false,
-  statuses: [],
-  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replaceAll(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
-});
+const { item, throwOf, flat, part, record } = spellRecords(() => ++serial);
 /** A character at level 3 holding `items`, under `effects`, with stored Adventuring figures and what the sheet's other halves read. */
 function actor(items, effects = [], stored = { dungeonbashing: 17, climb: 7, listening: 17, searching: 17, trapbreaking: 17 }) {
   const a = {

@@ -7,6 +7,7 @@ import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
+import { DASH } from "../../lib/figure-text.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { RulesMixin } from "../../lib/rules/rules-mixin.mjs";
@@ -153,8 +154,11 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
       dm: belief.dm,
       pending: isAwaiting(belief),
       dmLabel: dmLabel(belief.dm),
+      own: belief.own,
+      ownLabel: dmLabel(belief.own) ?? DASH,
       tip: "",
     }));
+    context.ownShown = isGM || context.beliefs.some((b) => b.own !== null);
     // The Judge's one-click answer: a good awaiting, a market to read, and an outcome whose figures are not the Judge's to type.
     context.canAnswer = isGM && report.outcome !== "false" && Boolean(goods) && context.beliefs.some((b) => b.pending);
     context.canEditNotes = canEditNotes;
@@ -220,11 +224,11 @@ export default class ReportSheet extends RulesMixin(PicksMixin(HandlebarsApplica
     bindSockets(element, { addGood: addGoodSocket(this.item) });
     const outcome = element.querySelector("[data-report-outcome]");
     outcome?.addEventListener("change", () => this.item.update({ "system.outcome": outcome.value }));
-    for (const input of element.querySelectorAll("[data-report-dm]")) {
+    for (const input of element.querySelectorAll("[data-report-dm], [data-report-own]")) {
       input.addEventListener("change", () => {
         const beliefs = beliefRows(this.item);
         const row = beliefs[Number(input.dataset.index)];
-        if (row) row.dm = storedDm(input.value);
+        if (row) row[input.hasAttribute("data-report-own") ? "own" : "dm"] = storedDm(input.value);
         return this.item.update({ "system.beliefs": beliefs });
       });
     }

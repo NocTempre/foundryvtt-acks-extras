@@ -190,6 +190,15 @@
 
 /* The editor rail stacks four cells and spills into further columns that grow
    inward — rtl on the grid, ltr restored on the buttons. */
+.acks-extras-item-sheet__rail--left {
+  width: var(--acks-extras-rail-left);
+}
+
+.acks-extras-item-sheet__rail--right {
+  width: var(--acks-extras-rail-right);
+  margin-inline-start: var(--acks-sp-2);
+}
+
 .acks-extras-item-sheet__rail--editor {
   grid-template-rows: repeat(4, var(--acks-extras-cell));
   grid-auto-flow: column;
@@ -656,6 +665,16 @@
 .acks-extras-item-sheet__field.is-xs .acks-input,
 .acks-extras-item-sheet .acks-input.is-xs {
   width: 5ch;
+}
+
+/* A formula's pages, small enough that its row stays one line. */
+.acks-ui.acks-extras-item-sheet .acks-extras-item-sheet__field .acks-input[data-formula-pages] {
+  flex: none;
+  width: 6ch;
+  height: calc(24px * var(--acks-extras-k));
+  min-height: 0;
+  padding: var(--acks-sp-1);
+  text-align: center;
 }
 
 .acks-extras-item-sheet__field.is-sm .acks-input {

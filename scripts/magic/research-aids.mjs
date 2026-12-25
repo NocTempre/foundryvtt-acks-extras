@@ -25,14 +25,14 @@ const SCHOOLS = Object.freeze({
 /** The proficiencies taken in ranks, by the name a sheet holds them under. */
 export const RANKED_AIDS = Object.freeze(/** @type {Record<string, string>} */ ({ engineering: "Magical Engineering", alchemy: "Alchemy" }));
 
-/** The abilities held or not held, each by how its name on a sheet opens. */
+/** The abilities held or not held, each by how its name on a sheet opens: a proficiency, or the class power that is the same (JJ pp. 311-324). */
 export const HELD_AIDS = Object.freeze(/** @type {Record<string, RegExp>} */ ({
   lore: /^loremastery\b/iu,
-  death: /^black lore\b/iu,
+  death: /^(?:black lore|secrets of the dark arts)\b/iu,
   protection: /^bright lore\b/iu,
-  summoning: /^mastery of conjuration\b/iu,
-  enchantment: /^mastery of enchantments?\b/iu,
-  transmogrification: /^transmogrification\b/iu,
+  summoning: /^(?:mastery of conjuration|conjure dark powers)\b/iu,
+  enchantment: /^mastery of (?:enchantments?|domination and deception)\b/iu,
+  transmogrification: /^(?:transmogrification|grotesque arts of transformation)\b/iu,
 }));
 
 /** @type {(tables: unknown) => Figures} */

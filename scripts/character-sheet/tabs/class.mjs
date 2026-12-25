@@ -109,6 +109,7 @@ export function buildClassTab(actor) {
   const sys = actor.system ?? {};
   // The inputs render `stored`; the level the tab reasons about is `sys`'s.
   const stored = storedSystem(actor);
+  const owned = Boolean(actor.isOwner);
   const storedName = String(stored.details?.class ?? "");
   const classItem = classForActor(actor);
   // A 0th-level character's threshold is the gate's, as stored on the character.
@@ -141,8 +142,9 @@ export function buildClassTab(actor) {
     preview: null,
     paths: [],
     damageBonus: null,
-    editable: actor.isOwner,
+    editable: owned,
     isNew: Boolean(sys.isNew),
+    unmade: owned && !storedName && !classItem,
     reserveFund: legacyFund(actor),
   };
   if (classItem) {

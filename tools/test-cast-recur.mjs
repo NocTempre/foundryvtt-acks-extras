@@ -11,6 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
+import { castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
@@ -476,17 +477,7 @@ t("the mode's rows are what a prompt reads: a row of the unpicked form is no pro
 /*  The cast itself                                                   */
 /* ------------------------------------------------------------------ */
 
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 4;
-    this.result = "4";
-    return this;
-  }
-};
+globalThis.Roll = sevens("4", { total: 4 });
 const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
 
 const spell = (rows, extra = {}) => ({
@@ -499,27 +490,7 @@ const spell = (rows, extra = {}) => ({
 });
 function runDeps() {
   const calls = { posts: [], records: [] };
-  return {
-    calls,
-    deps: {
-      lookups: { byCookbookId: () => null, fromUuidSync: () => null },
-      read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false } }),
-      ask: async () => ({ mode: "normal", picks: {} }),
-      notify: () => {},
-      adjustPool: async () => {},
-      castId: () => "castX",
-      roll: () => 1,
-      post: async (c) => {
-        calls.posts.push(c);
-        return { id: "m1", flags: { "acks-extras": { castCard: c } } };
-      },
-      apply: async () => ({ ok: true }),
-      record: async (c, data) => calls.records.push(data),
-      throwRow: async () => null,
-      now: () => 10,
-      isGM: () => false,
-    },
-  };
+  return { calls, deps: castDeps(calls, { record: async (c, data) => calls.records.push(data) }) };
 }
 
 await ta("a timed cast with a row that recurs on the caster's turn keeps the caster's record, flag-timed, though no row lasts the duration; an untimed cast keeps none, and a bearer row never does", async () => {

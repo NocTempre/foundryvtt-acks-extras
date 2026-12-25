@@ -17,7 +17,7 @@
  * Run: node tools/test-influence-retarget.mjs
  */
 import assert from "node:assert/strict";
-import { setProperty } from "./foundry-mock.mjs";
+import { influenceWorld } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -62,7 +62,7 @@ class MockApplication {
 }
 
 globalThis.acksExtras ??= {};
-globalThis.Hooks = {
+const bus = {
   on: (name, fn) => (hooks.set(++hookId, { name, fn }), hookId),
   off: (name, id) => void hooks.delete(id),
   once() { return 0; },
@@ -73,39 +73,10 @@ globalThis.Hooks = {
     fire(name, payload);
   },
 };
+globalThis.Hooks = bus;
 const noNote = () => undefined;
 globalThis.ui = { notifications: { warn: noNote, info: noNote, error: noNote } };
-globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }, CHAT_MESSAGE_STYLES: { OTHER: 0 } };
-globalThis.foundry = {
-  utils: {
-    setProperty,
-    randomID: () => `r${++serial}`,
-    deepClone: (v) => structuredClone(v),
-    expandObject: (o) => {
-      const out = {};
-      for (const [key, value] of Object.entries(o)) setProperty(out, key, value);
-      return out;
-    },
-    mergeObject: (a, b) => ({ ...a, ...b }),
-  },
-  data: { regionBehaviors: { RegionBehaviorType: class {} }, fields: new Proxy({}, { get: () => class {} }) },
-  applications: {
-    api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => Base },
-    ux: { DragDrop: { implementation: class { bind() { return this; } } } },
-    handlebars: { renderTemplate: () => Promise.resolve("") },
-  },
-};
-const me = { isGM: true, id: "gm", get targets() { return targets; } };
-globalThis.game = {
-  items: new Map(),
-  actors: new Map(),
-  scenes: [],
-  packs: [],
-  user: me,
-  users: { get: () => null, filter: () => [], find: () => null, activeGM: null },
-  i18n: { localize: (k) => k, format: (k) => k },
-  settings: { get: () => true },
-};
+const me = influenceWorld({ randomID: () => `r${++serial}`, ApplicationV2: MockApplication, targets: () => targets, actors: new Map(), items: new Map() });
 globalThis.acksExtras.lib = { resolveLevelValue: () => 0 };
 
 const makeActor = (id) => {
@@ -124,7 +95,7 @@ const { collectModifiers } = await import("../scripts/influence/modifier-hook.mj
 // A listener the way a consumer's is: the rows are the target's standing, named
 // for the target so a row can be told from another target's.
 const standing = (name) => ({ label: `standing of ${name}`, value: 1 });
-Hooks.on("acksExtras.influenceModifiers", ({ targetActor, modifiers }) => {
+bus.on("acksExtras.influenceModifiers", ({ targetActor, modifiers }) => {
   if (targetActor) modifiers.push(standing(targetActor.name));
 });
 

@@ -379,11 +379,6 @@
       "count": 1
     }
   },
-  "scripts/equipment/spellbook.mjs": {
-    "regexp/no-super-linear-backtracking": {
-      "count": 2
-    }
-  },
   "scripts/equipment/sweep.mjs": {
     "own/automations": {
       "count": 1
@@ -1925,19 +1920,11 @@
       "count": 2
     }
   },
-  "tools/toolchain-tests/test-ip-quarantine.mjs": {
-    "regexp/no-unused-capturing-group": {
-      "count": 1
-    }
-  },
   "tools/toolchain-tests/test-ip-scan.mjs": {
     "no-restricted-syntax": {
       "count": 1
     },
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
       "count": 1
     }
   },
@@ -1946,16 +1933,6 @@
       "count": 1
     },
     "no-unsanitized/method": {
-      "count": 1
-    }
-  },
-  "tools/toolchain-tests/test-logs.mjs": {
-    "regexp/no-unused-capturing-group": {
-      "count": 1
-    }
-  },
-  "tools/toolchain-tests/test-release-preflight.mjs": {
-    "regexp/no-unused-capturing-group": {
       "count": 1
     }
   },
@@ -1975,9 +1952,6 @@
       "count": 1
     },
     "no-unsanitized/method": {
-      "count": 1
-    },
-    "regexp/no-unused-capturing-group": {
       "count": 1
     }
   },

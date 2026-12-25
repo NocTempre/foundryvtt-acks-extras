@@ -94,7 +94,8 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [19, 22]}]
   },
   {
     "id": "ax3.special75u-5",
@@ -111,7 +112,8 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [263, 267]}]
   },
   {
     "id": "ax3.special75u-6",
@@ -128,7 +130,8 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [153, 156]}]
   },
   {
     "id": "ax3.special75u-7",
@@ -145,7 +148,8 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [155, 158], "note": [155, 246]}]
   },
   {
     "id": "ax3.special75u-8",
@@ -162,7 +166,8 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-3", "index": 0, "count": [155, 158]}]
   },
   {
     "id": "ax3.special75u-9",
@@ -180,12 +185,13 @@
     "meta": {
       "space": "ax3.special75u",
       "parent": "ax3.special75u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special75u-12", "index": 5, "note": [330, 391]}]
   },
   {"id": "ax3.special75u-10", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 10", "anchor": {"hash": "1ueaqh9", "as": "runin"}, "pages": [187], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
       {"kind": "container", "name": [300, 322], "holds": [{"coin": "gp", "at": [495, 500]}, {"coin": "sp", "at": [507, 512]}]},
       {"kind": "floor", "holds": [{"good": [328, 344], "at": [324, 327], "cost": {"gp": [346, 348]}, "weight": {"at": [352, 353], "unit": [354, 356]}}]}
-    ]},
+    ], "occupantsInText": [{"ref": "ax3.npc47", "note": [516, 740]}, {"ref": "ax3.npc46", "note": [516, 740]}]},
   {"id": "ax3.special75u-11", "kind": "kind.location", "book": "ax3", "name": "Special Location 75u 11", "anchor": {"hash": "13baup8", "as": "runin"}, "pages": [187], "occupantsInText": [{"of": "ax3.special75u-12", "index": 3, "count": [213, 216], "note": [437, 550]}, {"of": "ax3.special75u-12", "index": 5, "count": [230, 233], "note": [437, 550]}], "meta": {"space": "ax3.special75u", "parent": "ax3.special75u"}, "things": [
       {"kind": "container", "name": [104, 110], "holds": [{"coin": "sp", "at": [197, 202]}]}
     ]},

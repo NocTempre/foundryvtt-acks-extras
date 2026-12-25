@@ -128,7 +128,7 @@
       "count": 4
     },
     "no-inline-style": {
-      "count": 2
+      "count": 1
     }
   },
   "templates/equipment/item-sheet/details.hbs": {
@@ -147,9 +147,6 @@
     }
   },
   "templates/equipment/item-sheet/rails.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 2
-    },
     "no-inline-style": {
       "count": 1
     }
@@ -211,11 +208,6 @@
   "templates/formation/encounter-card.hbs": {
     "biome/noUndeclaredClasses": {
       "count": 3
-    }
-  },
-  "templates/formation/foray-tab.hbs": {
-    "biome/noUndeclaredClasses": {
-      "count": 1
     }
   },
   "templates/formation/formation-country-card.hbs": {

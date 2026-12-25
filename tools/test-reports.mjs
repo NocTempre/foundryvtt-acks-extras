@@ -9,6 +9,7 @@
  * Run: npm test
  */
 import fs from "node:fs";
+import { partyFoundry } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same } from "./suite.mjs";
 
 const {
@@ -265,9 +266,12 @@ check("a second report does not make a second house", world.settingWrites === 1)
 const written = objects.allReports().map(objects.plainReport);
 check("three reports exist, all the house's own", written.length === 3 && written.every((r) => r.ownerUuid === HOUSE_OWNER));
 const p1a = objects.objectsAt(townA.uuid).map(objects.plainReport).find((r) => r.partyId === "p1");
-same("a party's report carries its beliefs, their stored labels and its time", [p1a.beliefs, p1a.time, p1a.marketName], [[{ category: "aa", dm: 3, label: "Good A" }, { category: "bb", dm: -2, label: "Good B" }], 400, "Town A"]);
+same("a party's report carries its beliefs, their stored labels and its time", [p1a.beliefs, p1a.time, p1a.marketName], [[{ category: "aa", dm: 3, own: null, label: "Good A" }, { category: "bb", dm: -2, own: null, label: "Good B" }], 400, "Town A"]);
 same("objectsOf finds nothing for a character with no report", objects.objectsOf("Actor.nobody"), []);
 same("the party reads its belief back through the pure rule", beliefsFor(objects.objectsAt(townA.uuid).map(objects.plainReport), { partyId: "p1", marketUuid: townA.uuid }).map((b) => [b.category, b.dm]), [["aa", 3], ["bb", -2]]);
+
+/** @type {(item: unknown) => object[]} what a report was written with */
+const beliefsOf = (item) => objects.plainReport(/** @type {Parameters<typeof objects.plainReport>[0]} */ (item)).beliefs;
 
 /* ------------------------- give and discard on the house ------------------------- */
 
@@ -339,7 +343,7 @@ same("a partial report is written holding its picks", objects.plainReport(partia
 same("a stranger cannot choose on it", await objects.chooseGoods(partial, ["aa"], { requestUserId: "bob" }), { error: "notYours" });
 same("no card has been posted by the refusals", world.chat.length, 0);
 same("its owner chooses the goods", await objects.chooseGoods(partial, ["aa", "bb"], { requestUserId: "alice" }), { ok: true, chosen: 2, left: 1 });
-same("every chosen good waits for the Judge, the market's figure unread, and carries its catalogue label", objects.plainReport(partial).beliefs, [{ category: "aa", dm: null, label: "Good aa" }, { category: "bb", dm: null, label: "Good bb" }]);
+same("every chosen good waits for the Judge, the market's figure unread, and carries its catalogue label", beliefsOf(partial), [{ category: "aa", dm: null, own: null, label: "Good aa" }, { category: "bb", dm: null, own: null, label: "Good bb" }]);
 check("the relayed choice whispered one card to the Judges alone", world.chat.length === 1 && world.chat[0].whisper.join() === "gm");
 check("the card links the report and lists each chosen good", world.chat[0].content.includes(partial.uuid) && world.chat[0].content.split("<li>").length === 3);
 same("a good already chosen cannot be chosen again", await objects.chooseGoods(partial, ["aa"], { requestUserId: "alice" }), { error: "noneChosen" });
@@ -358,21 +362,21 @@ same("a player seat cannot answer from the market", await objects.answerFromMark
 game.user = gm;
 same("an item that is not on the house cannot be answered", await objects.answerFromMarket(elsewhere), { error: "notFound" });
 same("the Judge's answer fills every awaiting good from the market", await objects.answerFromMarket(partial), { ok: true, answered: 3 });
-same("the figures are the market's modifiers now", objects.plainReport(partial).beliefs, [{ category: "aa", dm: 2, label: "Good aa" }, { category: "bb", dm: -1, label: "Good bb" }, { category: "cc", dm: 0, label: "Good cc" }]);
+same("the figures are the market's modifiers now", beliefsOf(partial), [{ category: "aa", dm: 2, own: null, label: "Good aa" }, { category: "bb", dm: -1, own: null, label: "Good bb" }, { category: "cc", dm: 0, own: null, label: "Good cc" }]);
 same("a report with nothing awaiting refuses a second answer", await objects.answerFromMarket(partial), { error: "nonePending" });
 
 const lie = (await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: market.uuid, marketName: market.name, assessorUuid: hero.uuid, partyId: "p1", time: 6, outcome: "false", beliefs: [], picks: 1 })).item;
 const twin = (await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: market.uuid, marketName: market.name, assessorUuid: hero.uuid, partyId: "p1", time: 6, outcome: "partial", beliefs: [], picks: 1 })).item;
 const cardsBefore = world.chat.length;
 same("a false report's choice is accepted", await objects.chooseGoods(lie, ["aa"], { requestUserId: "alice" }), { ok: true, chosen: 1, left: 0 });
-same("and writes the good awaiting, rolling nothing", objects.plainReport(lie).beliefs, [{ category: "aa", dm: null, label: "Good aa" }]);
+same("and writes the good awaiting, rolling nothing", beliefsOf(lie), [{ category: "aa", dm: null, own: null, label: "Good aa" }]);
 await objects.chooseGoods(twin, ["aa"], { requestUserId: "alice" });
 same("a chosen partial report and a chosen false one store the same beliefs", objects.plainReport(twin).beliefs, objects.plainReport(lie).beliefs);
 same("a false and a partial choice each posted one card", world.chat.length - cardsBefore, 2);
 same("the Judge cannot answer a false report from the market", await objects.answerFromMarket(lie), { error: "falseReport" });
-same("the false report still awaits", objects.plainReport(lie).beliefs, [{ category: "aa", dm: null, label: "Good aa" }]);
+same("the false report still awaits", beliefsOf(lie), [{ category: "aa", dm: null, own: null, label: "Good aa" }]);
 await lie.update({ "system.beliefs": [{ category: "aa", dm: 5 }] });
-same("a figure the Judge types is stored as typed", objects.plainReport(lie).beliefs, [{ category: "aa", dm: 5, label: "" }]);
+same("a figure the Judge types is stored as typed", beliefsOf(lie), [{ category: "aa", dm: 5, own: null, label: "" }]);
 const own = (await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: market.uuid, marketName: market.name, assessorUuid: hero.uuid, partyId: "p1", time: 8, outcome: "partial", beliefs: [], picks: 1 })).item;
 const cardsThen = world.chat.length;
 same("the Judge's own choice is accepted", await objects.chooseGoods(own, ["bb"]), { ok: true, chosen: 1, left: 0 });
@@ -381,17 +385,14 @@ const orphan = (await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: "A
 same("a report whose market is gone learns nothing", await objects.chooseGoods(orphan, ["aa"], { requestUserId: "alice" }), { error: "noMarket" });
 const orphanWaiting = (await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: "Actor.gone", marketName: "Gone", assessorUuid: hero.uuid, partyId: "p1", time: 9, outcome: "partial", beliefs: [{ category: "aa", dm: null }] })).item;
 same("nor can a gone market answer a waiting good", await objects.answerFromMarket(orphanWaiting), { error: "noMarket" });
-same("a waiting belief written through writeReport reads back null", objects.plainReport(orphanWaiting).beliefs, [{ category: "aa", dm: null, label: "" }]);
-same("a zero is a figure, not a waiting good", objects.plainReport((await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: market.uuid, marketName: "x", assessorUuid: "", partyId: "p1", time: 1, outcome: "success", beliefs: [{ category: "aa", dm: 0 }] })).item).beliefs, [{ category: "aa", dm: 0, label: "" }]);
+same("a waiting belief written through writeReport reads back null", beliefsOf(orphanWaiting), [{ category: "aa", dm: null, own: null, label: "" }]);
+same("a zero is a figure, not a waiting good", objects.plainReport((await objects.writeReport({ ownerUuid: hero.uuid, marketUuid: market.uuid, marketName: "x", assessorUuid: "", partyId: "p1", time: 1, outcome: "success", beliefs: [{ category: "aa", dm: 0 }] })).item).beliefs, [{ category: "aa", dm: 0, own: null, label: "" }]);
 
 /* ------------------------- isTrader on mocked actors ------------------------- */
 
-globalThis.foundry.applications = {
-  api: { HandlebarsApplicationMixin: (Base) => class extends Base {} },
-  sheets: { ItemSheetV2: class {} },
-  ux: { TextEditor: { implementation: {} } },
-};
-globalThis.foundry.documents = { collections: { Items: { registerSheet() {} } } };
+const { abstract, applications, data, documents } = partyFoundry();
+const held = /** @type {Record<string, object>} */ (/** @type {unknown} */ (globalThis.foundry));
+Object.assign(held, { abstract: { ...abstract, ...held["abstract"] }, applications, documents, data: { ...data, ...held["data"], regionBehaviors: data.regionBehaviors } });
 const { isTrader } = await import("../scripts/markets/apps/trader-tab.mjs");
 const person = (items, extra = {}) => ({ uuid: "Actor.zz", items, effects: [], getFlag: () => undefined, ...extra });
 const ability = (name) => ({ id: rid(), type: "ability", name, effects: [] });

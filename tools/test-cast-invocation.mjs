@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { sevens } from "./foundry-mock.mjs";
+import { castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key } };
@@ -231,7 +231,7 @@ t("a Player is blocked by either verdict and a Judge warned, through the plan's 
 
 function runDeps({ answer, cap = null, isGM = false, declared = null, level = { matched: false } } = {}) {
   const calls = { notices: [], posts: [], spends: 0, records: [], applied: [], asked: null, declares: [] };
-  const deps = {
+  const deps = castDeps(calls, {
     lookups: NO_TWIN,
     read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level, cap, ...declared }),
     ask: async (ctx) => {
@@ -239,16 +239,10 @@ function runDeps({ answer, cap = null, isGM = false, declared = null, level = { 
       return answer;
     },
     notify: (lvl, key) => calls.notices.push([lvl, key]),
-    adjustPool: async () => {},
-    castId: () => "castX",
-    roll: () => 1,
-    post: async (c) => (calls.posts.push(c), { id: "m1", flags: { "acks-extras": { castCard: c } } }),
     apply: async (...args) => calls.applied.push(args),
     record: async (c, data) => calls.records.push(data),
-    throwRow: async () => null,
-    now: () => 10,
     isGM: () => isGM,
-  };
+  });
   return { calls, deps };
 }
 

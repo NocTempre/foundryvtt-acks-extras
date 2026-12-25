@@ -60,7 +60,7 @@ export async function stopHoldingGoods(place) {
 export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-location-storage-manager",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-manager", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-location-manager", "acks-extras-win--board", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.manager.title`, resizable: true, icon: "fas fa-warehouse" },
     actions: {
       selectPlace: StorageManager.#onSelectPlace,

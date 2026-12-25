@@ -26,7 +26,7 @@ live(import.meta.url);
 const D = (key, data) => label(`ACKS-DOMAINS.${key}`, data);
 const MONTHS = 6;
 /** Coin enough for any hex the rules price, in gp. */
-const PURSE = 200_000;
+const PURSE = 4_000_000;
 /** Days no stronghold of one hex outlasts. */
 const DAYS = "9999";
 /** A morale low enough that families turn bandit. */
@@ -67,6 +67,7 @@ test("one character takes a hex, builds on it and rules it for six months @corpu
     });
 
     await test.step("the ruler is picked and coin goes into the treasury", async () => {
+      await tab(sheet, "overview");
       await fillSocket(sheet.locator('[data-bucket="ruler"]'), marcus.uuid);
       await stored(judge, uuid, "system.rulerUuid").toBe(marcus.uuid);
       const purse = await coin(judge, marcus.uuid);

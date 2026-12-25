@@ -1,7 +1,7 @@
 // @ts-check
 /** The scene search guide walked as written: a place searched by its room, things keyed at a place, set up, taken off, and one made by hand. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, indexRows, live, openSheet, rig, sidebarTab, stored, walkGuide } from "../fixtures.mjs";
+import { test, expect, indexRows, live, openSheet, rig, sidebarTab, stored, tab, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -17,6 +17,7 @@ test("Search a place", { annotation: { type: "replaces", description: "guide:sce
   await ledger.create("Token", { name: "Gatehouse company", actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
   await ledger.create("Token", { name: "Old gatehouse", actorId: place.id, x: 600, y: 600 }, { parent: scene.uuid });
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   await sidebarTab(judge, "actors");
   await judge.locator(`#sidebar [data-entry-id="${mara.id}"]`).dragTo(sheet);
   await expect(sheet.getByText(mara.name).first()).toBeVisible();

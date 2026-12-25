@@ -61,7 +61,7 @@ import { RESEARCH_PAGES } from "../../magic/research-tab-parts.mjs";
 import { prepareLibraryTab, bindLibraryTab, roomCount, LIBRARY_PAGES, LIBRARY_TAB_ACTIONS } from "../../magic/library-tab.mjs";
 import { CAROUSING_ACTIONS, bindCarousing, carousingView } from "./carousing-tab.mjs";
 import { GAMES_ACTIONS, gamesView } from "./games-window.mjs";
-import { SCHOOL_ACTIONS, schoolView } from "./school-window.mjs";
+import { SCHOOLS_HERE_ACTIONS, bindSchoolsHere, schoolsHere } from "./schools-here.mjs";
 import { UNREST_ACTIONS, unrestView } from "./unrest-window.mjs";
 import { POOL_ACTIONS, bindPool, poolView } from "./pool-tab.mjs";
 import { onCatchUp, onStopHoldingGoods } from "./place-actions.mjs";
@@ -88,8 +88,8 @@ const loc = makeLoc(LANG_PREFIX);
 /** The tabs that exist only where there is a market. */
 const MARKET_TABS = ["recruitment", "offered", "special", "henchmen", "mercenaries", "specialists", "trade", "ventures", "buildings", "gmMarket", "gmPeoples", "gmSlander"];
 
-/** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the carousing presses (each asks a Judge's seat, which checks the carouser), the games and school windows, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the candidate lists' filters and sorting. */
-const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="carouse"], [data-action="openGames"], [data-action="openSchool"], [data-action="sortCandidates"]';
+/** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research and Libraries tabs' own and the X of a bucket row they draw (each authorizes per researcher and relays to a GM), the carousing presses (each asks a Judge's seat, which checks the carouser), the games window, whose presses do the same, the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the candidate lists' filters and sorting. */
+const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], :is([data-tab="research"], [data-tab="library"]) [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"], [data-action="carouse"], [data-action="openGames"], [data-action="sortCandidates"]';
 
 /** Whether a drawn input or select no longer holds the value it was drawn with. */
 function fieldTouched(el) {
@@ -180,7 +180,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
       ...SITE_ACTIONS,
       ...CAROUSING_ACTIONS,
       ...GAMES_ACTIONS,
-      ...SCHOOL_ACTIONS,
+      ...SCHOOLS_HERE_ACTIONS,
       ...UNREST_ACTIONS,
       ...POOL_ACTIONS,
       // --- the market gate ---
@@ -302,7 +302,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     if (sys.hasMarket) await prepareTradeTab(this, context);
 
     const pool = await poolView(actor);
-    Object.assign(context, { carousing: carousingView(actor), games: gamesView(actor), school: schoolView(actor), unrest: unrestView(actor), pool });
+    Object.assign(context, { carousing: carousingView(actor), games: gamesView(actor), schools: schoolsHere(actor), unrest: unrestView(actor), pool });
 
     // Tabs: labels carry live counts. The market tabs exist only where there is
     // a market, Settings only for a seat that can edit the place, and Things,
@@ -318,9 +318,10 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     if (sys.hasMarket) {
       await prepareTown(this, context);
       await prepareBuildings(this, context);
-      await prepareBattles(this, context);
-      await prepareSieges(this, context);
     }
+    // Any place may be fought at or stand a siege, a market or not.
+    await prepareBattles(this, context);
+    await prepareSieges(this, context);
 
     const tabCounts = {
       contents: context.contentRows.length,
@@ -362,7 +363,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
     if (!context.canSeeStorage) delete tabs.storage;
     if (!context.pool) delete tabs.draws;
     if (!context.carousing) delete tabs.carousing;
-    if (!context.games && !context.school) delete tabs.games;
+    if (!context.games && !context.schools) delete tabs.games;
     if (!context.domainHere && !context.groundSocket && !context.factionsHere?.length) delete tabs.factions;
     // Settings and the market's pages write the place, so they follow ownership of it (a locked pack's
     // place still shows them, their fields disabled by core); Things, Forays,
@@ -767,7 +768,7 @@ export class LocationSheet extends TabGroupsMixin(WatchMixin(PicksMixin(RulesMix
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
-    for (const bind of [bindTradeTab, bindResearchTab, bindLibraryTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindCarousing, bindPool, bindKeyingTab, bindOccupantLines, bindOffered, bindRaritySocket, bindGroundSocket, bindSlander]) bind(this);
+    for (const bind of [bindTradeTab, bindResearchTab, bindLibraryTab, bindForayTab, bindBuildings, bindBattles, bindSieges, bindTown, bindSites, bindCarousing, bindPool, bindKeyingTab, bindOccupantLines, bindOffered, bindRaritySocket, bindGroundSocket, bindSlander, bindSchoolsHere]) bind(this);
 
     // One core filter per candidate tab, scoped to its own tables. It holds the typed text and applies it again after a draw.
     for (const tab of element.querySelectorAll(".tab:has([data-candidate-filter])")) {

@@ -773,7 +773,7 @@ The owner: "Avoid putting art into places about specifics unless it is of that s
 
 **Rejected.** The article's own bet limit and cut as defaults, since AX3 prints neither.
 
-## 2026-12-25 — A gladiator school stands on a place and is run from its keeper's purse
+## 2026-12-25 — A gladiator school stands on a place and is run from its keeper's purse — SUPERSEDED IN PART 2026-12-25
 
 The owner: "I need a working gladiator school".
 
@@ -794,3 +794,15 @@ The owner, asked whether to build both: "Follow RAW options".
 **Rejected.** Moving a sponsor's cost through the treasury: the sponsor may be anybody. Refusing a contest that breaks the custom: it is marked.
 
 **Not built.** The article's uprisings, mortal wounds before the verdict, morale in the ring, and the traditional pairings of fighting styles.
+
+## 2026-12-25 — A gladiator school is a faction seated at a place
+
+**New evidence.** The owner, after the entry of the same day that put it on the place: "The school is type of faction, no, so it should share design style", and of its drawing "should borrow and share back more between the two".
+
+**Built.** A faction of the kind `school` holds `system.school`; its leader is the keeper and its seat the place, which only lists it. Its log, staff wages and months paid are the faction's own. What the entry before says of rents, throws, records and the keeper's purse stands.
+
+**The move.** At load a Judge's seat makes the faction, reads it back, repoints bookings and sponsors' plans, and only then empties the place. Broken off anywhere, the next load finishes it. A place's school that an import can match goes into the book's own organisation.
+
+**The session's choices.** Fighters and staff stay the school's own rows, never copied into the members. A wounded fighter may still be rented, one ordered to bed waits until a Judge says otherwise. Whoever runs the school sees who is wounded, though they may not open that sheet. The keeper's player is made an observer of the faction.
+
+**Rejected.** Keeping both homes and reading either: two lists that drift apart.

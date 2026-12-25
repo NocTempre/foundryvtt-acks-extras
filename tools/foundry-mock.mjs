@@ -4,6 +4,7 @@
  * globals the module reads while it loads, and documents, dice and windows that
  * do no more than a suite asks of them.
  */
+import assert from "node:assert/strict";
 import { CountedApplication } from "./app-mock.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
 
@@ -42,12 +43,17 @@ export function clone(/** @type {unknown} */ value) {
   return copy;
 }
 
-/** The `Roll` of a suite that asks for no real dice: every formula totals 7, shown as `result`. */
-export const sevens = (result = "7") => function Seven(/** @type {string} */ formula) {
+/**
+ * The `Roll` of a suite that asks for no real dice: every formula totals `total`, shown as `result`.
+ * @param {string} [result]
+ * @param {{total?: number, made?: string[]}} [options]  `made` is given each formula built
+ */
+export const sevens = (result = "7", { total = 7, made } = {}) => function Seven(/** @type {string} */ formula) {
+  made?.push(formula);
   return {
     formula,
     evaluate() {
-      return Promise.resolve(Object.assign(this, { total: 7, result }));
+      return Promise.resolve(Object.assign(this, { total, result }));
     },
   };
 };
@@ -175,4 +181,583 @@ export function ceremonyDoc(flag, extra = {}) {
     .../** @type {Bag} */ (extra),
   };
   return doc;
+}
+
+/**
+ * The globals a throw's modules read as they load: a Judge's seat, silent hooks and notices, and `i18n`, which answers the key unless given.
+ * @param {object} [i18n]
+ */
+export function throwWorld(i18n = { localize: (/** @type {string} */ k) => k, format: (/** @type {string} */ k) => k, has: () => false }) {
+  const silent = () => undefined;
+  Object.assign(globalThis, {
+    game: { user: { id: "u1", isGM: true }, i18n, settings: { get: () => ({}) }, actors: new Map(), items: [] },
+    ui: { notifications: { info: silent, warn: silent, error: silent } },
+    Hooks: { on: silent, once: silent, off: silent, call: silent, callAll: silent },
+    foundry: {
+      abstract: { DataModel: Blank, TypeDataModel: Blank },
+      data: { regionBehaviors: { RegionBehaviorType: Blank }, fields: {} },
+      utils: { escapeHTML: String, deepClone: clone },
+      applications: { api: { ApplicationV2: Blank, HandlebarsApplicationMixin: (/** @type {unknown} */ Base) => Base, DialogV2: Blank }, handlebars: { renderTemplate: () => Promise.resolve("") } },
+    },
+  });
+}
+
+/**
+ * What a cast asks of the world, at its plainest: no target, no gate, the posted cards kept in `calls.posts`.
+ * @template {object} O
+ * @param {{posts: object[]}} calls
+ * @param {O} [over]  the parts a suite answers itself
+ */
+export const castDeps = (calls, over = /** @type {O} */ ({})) => ({
+  lookups: { byCookbookId: () => null, fromUuidSync: () => null },
+  read: () => Promise.resolve({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false } }),
+  ask: () => Promise.resolve({ mode: "normal", picks: {} }),
+  notify: () => undefined,
+  adjustPool: () => Promise.resolve(),
+  castId: () => "castX",
+  roll: () => 1,
+  post: (/** @type {object} */ card) => {
+    calls.posts.push(card);
+    return Promise.resolve({ id: "m1", flags: { "acks-extras": { castCard: card } } });
+  },
+  apply: () => Promise.resolve({ ok: true }),
+  record: () => Promise.resolve(),
+  throwRow: () => Promise.resolve(null),
+  now: () => 10,
+  isGM: () => false,
+  ...over,
+});
+
+/** A node that keeps the attributes set on it. */
+const attributed = () => {
+  /** @type {Map<string, string>} */
+  const held = new Map();
+  const setAttribute = (/** @type {string} */ name, /** @type {string} */ value) => held.set(name, value);
+  return { nodeType: 1, setAttribute, get attrs() {
+    return Object.fromEntries(held);
+  } };
+};
+
+/** @typedef {{content: string, buttons: {callback: (event: null, button: object) => unknown}[], submit: (answer: unknown, dialog: object) => unknown}} DieConfig */
+
+/**
+ * A `DialogV2` that asks for a die: the config it was built with, the nodes the code queries, and its listeners. `press` does what a press of Attack
+ * does: the button's callback reads the form, then the dialog's own submit runs.
+ * @param {string} error  the selector of the line that says what is wrong
+ * @param {object[]} shown  each one built is added here
+ */
+export const dieDialog = (error, shown) => function DieDialog(/** @type {DieConfig} */ config) {
+  /** @type {Map<string, (() => void)[]>} */
+  const listeners = new Map();
+  const tell = (/** @type {string} */ type) => {
+    for (const fn of listeners.get(type) ?? []) fn();
+  };
+  const face = { textContent: "" };
+  const listen = (/** @type {string} */ _type, /** @type {() => void} */ fn) => Object.assign(dialog, { changed: fn });
+  const keep = config.content.includes('name="keep"') ? { nodeType: 1, matches: () => true, checked: false, addEventListener: listen } : null;
+  const dialog = {
+    config, keep, face,
+    closed: false,
+    button: Object.assign(attributed(), { querySelector: () => face }),
+    error: { nodeType: 1, hidden: true, textContent: "" },
+    field: Object.assign(attributed(), { focus: () => undefined }),
+    changed: () => undefined,
+    element: { querySelector: (/** @type {string} */ selector) => nodes.get(selector) ?? null },
+    addEventListener: (/** @type {string} */ type, /** @type {() => void} */ fn) => listeners.set(type, [...listeners.get(type) ?? [], fn]),
+    render: () => {
+      tell("render");
+      return dialog;
+    },
+    close: () => {
+      if (!dialog.closed) {
+        dialog.closed = true;
+        tell("close");
+      }
+      return Promise.resolve();
+    },
+    press: async (/** @type {string} */ formula, /** @type {{keep?: boolean}} */ ticks = {}) => {
+      if (keep && ticks.keep !== undefined) {
+        keep.checked = ticks.keep;
+        dialog.changed();
+      }
+      const elements = { formula: { value: formula }, keep: keep ? { checked: keep.checked } : undefined };
+      const answer = await config.buttons[0]?.callback(null, { form: { elements } });
+      await config.submit(answer, dialog);
+    },
+  };
+  /** @type {Map<string, unknown>} */
+  const nodes = new Map(Object.entries({ 'button[data-action="attack"]': dialog.button, [error]: dialog.error, 'input[name="formula"]': dialog.field, 'input[name="keep"]': keep }));
+  shown.push(dialog);
+  return dialog;
+};
+
+/**
+ * An item built in memory, its source changed by dotted paths.
+ * @param {object} data
+ * @param {{parent?: unknown}} [options]
+ */
+export function LooseItem(data, { parent = null } = {}) {
+  /** @type {Bag} */
+  const item = { ...data, parent, updateSource: (/** @type {Bag} */ patch) => {
+    for (const [path, value] of Object.entries(patch)) setProperty(item, path, value);
+  } };
+  return item;
+}
+
+/** An actor's items as an array that answers `get` and `size` as a collection does. */
+export function heldItems(/** @type {unknown} */ items) {
+  const held = /** @type {{id?: string}[]} */ (items);
+  return Object.assign(held.slice(), {
+    filter: (/** @type {(i: object) => boolean} */ fn) => held.filter(fn),
+    find: (/** @type {(i: object) => boolean} */ fn) => held.find(fn),
+    get: (/** @type {string} */ id) => held.find((i) => i.id === id),
+    size: held.length,
+  });
+}
+
+/**
+ * An item that keeps its flags in `_flags` and tells `wrote` of each write, the way the sheet's own writers see one.
+ * @param {{name: string, type: string, system: Bag, id?: string}} fields
+ * @param {Bag} flags
+ * @param {() => void} wrote
+ */
+export function writtenDoc(fields, flags, wrote) {
+  const system = new Set(["ac.value", "weight6", "cost", "bonus.attack", "bonus.damage"].map((path) => `system.${path}`));
+  const doc = {
+    ...fields, id: fields.id ?? fields.name, _flags: flags, effects: [],
+    getFlag: (/** @type {string} */ _scope, /** @type {string} */ key) => doc._flags[key],
+    setFlag(/** @type {string} */ _scope, /** @type {string} */ key, /** @type {unknown} */ value) {
+      wrote();
+      doc._flags[key] = value;
+      return Promise.resolve();
+    },
+    unsetFlag(/** @type {string} */ _scope, /** @type {string} */ key) {
+      wrote();
+      Reflect.deleteProperty(doc._flags, key);
+      return Promise.resolve();
+    },
+    update(/** @type {Bag} */ patch) {
+      wrote();
+      for (const [path, value] of Object.entries(patch)) {
+        if (path.startsWith("flags.acks-extras.")) doc._flags[path.slice("flags.acks-extras.".length)] = value;
+        else if (system.has(path)) setProperty(doc, path, value);
+      }
+      return Promise.resolve();
+    },
+  };
+  return doc;
+}
+
+/**
+ * The globals an equipment overlay loads and runs on: the switches it reads, echoed words and no other module.
+ * @param {Bag} settings
+ * @param {unknown} DialogV2  the suite's own
+ */
+export function overlayWorld(settings, DialogV2) {
+  Object.assign(globalThis, {
+    game: {
+      settings: { get: (/** @type {string} */ _m, /** @type {string} */ k) => settings[k] },
+      i18n: echoWords,
+      modules: { get: () => ({ active: false }) },
+      users: { activeGM: null },
+    },
+    foundry: {
+      utils: { deepClone: clone, randomID: () => "rand0000", mergeObject: (/** @type {Bag} */ a, /** @type {Bag} */ b) => ({ ...a, ...b }) },
+      data: { operators: { ForcedDeletion: Blank } },
+      applications: {
+        api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (/** @type {unknown} */ Base) => Base, DialogV2 },
+        handlebars: { loadTemplates: () => undefined },
+        instances: new Map(),
+      },
+    },
+  });
+}
+
+/** @typedef {{uuid?: string, writes?: number, items: Map<unknown, {update: (changes: Bag) => unknown}>}} Carrier  an actor of `embedding`; `writes` is counted where it has one */
+
+/**
+ * An item a carrier holds, read off its source the way a document is.
+ * @param {unknown} data
+ * @param {unknown} parent  its `Carrier`
+ * @param {string} id  taken unless `data` carries its own
+ */
+export function embeddedItem(data, parent, id) {
+  const carrier = /** @type {Carrier} */ (parent);
+  const src = /** @type {{_id?: string, name?: string, type?: string, img?: string, system?: Bag, flags?: Record<string, Bag>}} */ (structuredClone(data));
+  src._id ??= id;
+  src.flags ??= {};
+  const wrote = () => {
+    if (carrier.writes !== undefined) carrier.writes++;
+  };
+  const doc = {
+    get id() { return src._id; },
+    get _id() { return src._id; },
+    get name() { return src.name; },
+    get type() { return src.type; },
+    get img() { return src.img; },
+    get system() { return src.system; },
+    get flags() { return src.flags; },
+    get uuid() { return `${carrier.uuid}.Item.${src._id}`; },
+    parent: carrier,
+    getFlag: (/** @type {string} */ scope, /** @type {string} */ key) => src.flags?.[scope]?.[key],
+    toObject: () => structuredClone(src),
+    update: (/** @type {Bag} */ changes) => {
+      wrote();
+      for (const [key, value] of Object.entries(changes)) setProperty(src, key, value);
+      return Promise.resolve(doc);
+    },
+    delete: () => {
+      wrote();
+      carrier.items.delete(src._id);
+      return Promise.resolve(doc);
+    },
+  };
+  return doc;
+}
+
+/**
+ * Gives an actor core's embedded item create, update and delete over its `items`, one write to a call where it counts them,
+ * and its `getFlag`. Answers the plain add.
+ * @param {Carrier & {flags: Record<string, Bag>} & Bag} actor
+ * @param {(data: unknown, actor: Carrier) => {id?: string, update: (changes: Bag) => unknown}} itemOf
+ */
+export function embedding(actor, itemOf) {
+  const add = (/** @type {unknown} */ data) => {
+    const doc = itemOf(data, actor);
+    actor.items.set(doc.id, doc);
+    return doc;
+  };
+  const wrote = () => {
+    if (actor.writes !== undefined) actor.writes++;
+  };
+  Object.assign(actor, {
+    createEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {Bag[]} */ datas) => {
+      wrote();
+      return Promise.resolve(datas.map(add));
+    },
+    updateEmbeddedDocuments: async (/** @type {string} */ _kind, /** @type {(Bag & {_id: string})[]} */ updates) => {
+      const before = actor.writes;
+      for (const { _id, ...changes } of updates) {
+        const item = actor.items.get(_id);
+        if (!item) throw new Error(`no item ${_id}`);
+        await item.update(changes);
+      }
+      if (before !== undefined) actor.writes = before + 1;
+      return updates;
+    },
+    deleteEmbeddedDocuments: (/** @type {string} */ _kind, /** @type {string[]} */ ids) => {
+      wrote();
+      for (const id of ids) actor.items.delete(id);
+      return Promise.resolve();
+    },
+    getFlag: (/** @type {string} */ scope, /** @type {string} */ key) => actor.flags[scope]?.[key],
+  });
+  return add;
+}
+
+/**
+ * The globals the influence roller loads and runs on: a Judge's seat whose targets are read off `targets`, words that answer
+ * their keys, and `renderTemplate` for its cards.
+ * @param {object} world
+ * @param {() => string} world.randomID
+ * @param {unknown} world.ApplicationV2  the suite's own
+ * @param {() => unknown} world.targets
+ * @param {unknown} world.actors
+ * @param {unknown} world.items
+ * @param {(path: string, data: unknown) => Promise<string>} [world.renderTemplate]
+ * @returns {{isGM: boolean, id: string, targets: unknown}}  the seat
+ */
+export function influenceWorld({ randomID, ApplicationV2, targets, actors, items, renderTemplate = () => Promise.resolve("") }) {
+  const user = {
+    isGM: true,
+    id: "gm",
+    get targets() {
+      return targets();
+    },
+  };
+  Object.assign(globalThis, {
+    CONST: { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }, CHAT_MESSAGE_STYLES: { OTHER: 0 } },
+    foundry: {
+      utils: {
+        Semaphore,
+        setProperty,
+        randomID,
+        deepClone: (/** @type {unknown} */ v) => structuredClone(v),
+        expandObject: (/** @type {Bag} */ o) => {
+          /** @type {Bag} */
+          const out = {};
+          for (const [key, value] of Object.entries(o)) setProperty(out, key, value);
+          return out;
+        },
+        mergeObject: (/** @type {Bag} */ a, /** @type {Bag} */ b) => ({ ...a, ...b }),
+      },
+      data: { regionBehaviors: { RegionBehaviorType: Blank }, fields: new Proxy({}, { get: () => Blank }) },
+      applications: {
+        api: { ApplicationV2, HandlebarsApplicationMixin: (/** @type {unknown} */ Base) => Base },
+        ux: {
+          DragDrop: {
+            implementation: function implementation() {
+              return {
+                bind() {
+                  return this;
+                },
+              };
+            },
+          },
+        },
+        handlebars: { renderTemplate },
+      },
+    },
+    game: {
+      items,
+      actors,
+      scenes: [],
+      packs: [],
+      user,
+      users: { get: () => null, filter: () => [], find: () => null, activeGM: null },
+      i18n: { localize: String, format: String },
+      settings: { get: () => true },
+    },
+  });
+  return user;
+}
+
+/**
+ * The globals a sheet's throws load and post on, and a `Roll` that lands where the suite says, its cards kept in `posted`.
+ * @param {object} world
+ * @param {(key: string) => string} world.textOf  what `game.i18n` reads a key as
+ * @param {object[]} world.posted
+ * @param {() => number} world.total
+ * @param {(data: object, options?: object) => void} world.create  what `ChatMessage.create` does
+ * @param {(scope: string, key: string) => unknown} world.setting
+ * @param {string[]} [world.formulas]  given each formula rolled
+ */
+export function sheetWorld({ textOf, posted, total, create, setting, formulas }) {
+  const silent = () => undefined;
+  const format = (/** @type {string} */ key, /** @type {Record<string, string | number>} */ data = {}) =>
+    textOf(key).replaceAll(/\{(?<name>\w+)\}/gu, (_, /** @type {string} */ name) => String(data[name] ?? ""));
+  function Roll(/** @type {string} */ formula) {
+    formulas?.push(formula);
+    const roll = {
+      formula,
+      total: 0,
+      evaluate() {
+        roll.total = total();
+        return Promise.resolve(roll);
+      },
+      render: () => Promise.resolve("dice"),
+      toMessage(/** @type {object} */ data, /** @type {object} */ options) {
+        posted.push({ roll, data, options });
+        return Promise.resolve();
+      },
+    };
+    return roll;
+  }
+  Roll.validate = () => true;
+  Object.assign(globalThis, {
+    game: { user: { id: "u1", isGM: true }, i18n: { localize: textOf, format, has: () => true }, settings: { get: setting }, actors: new Map(), items: [], packs: [] },
+    ui: { notifications: { info: silent, warn: silent, error: silent } },
+    Hooks: { on: silent, once: silent, off: silent, call: silent, callAll: silent },
+    Roll,
+    ChatMessage: {
+      getSpeaker: () => ({}),
+      create: (/** @type {object} */ data, /** @type {object} */ options) => {
+        create(data, options);
+        return Promise.resolve();
+      },
+    },
+    foundry: {
+      abstract: { DataModel: Blank, TypeDataModel: Blank },
+      data: { regionBehaviors: { RegionBehaviorType: Blank }, fields: {} },
+      utils: { escapeHTML: String, deepClone: clone, flattenObject: (/** @type {object} */ o) => o },
+      applications: {
+        api: { ApplicationV2: Blank, HandlebarsApplicationMixin: (/** @type {unknown} */ Base) => Base, DialogV2: Blank },
+        handlebars: { renderTemplate: (/** @type {string} */ _t, /** @type {{result: unknown}} */ data) => Promise.resolve(JSON.stringify(data.result)) },
+      },
+    },
+  });
+}
+
+/**
+ * An ability, its throws and a spell's record on it, numbered by `next`.
+ * @param {() => number} next
+ */
+export function spellRecords(next) {
+  return {
+    /** An ability: its name, cookbook id, what it provides and its throws. */
+    item(/** @type {string} */ name, { id = "", provides = /** @type {string[]} */ ([]), rolls = /** @type {object[]} */ ([]), cite = "" } = {}) {
+      const flags = /** @type {Record<string, Bag>} */ ({ "acks-extras": { extras: { rolls, effects: [], provides }, cookbook: id || cite ? { id, cite } : undefined } });
+      return { id: `i${next()}`, type: "ability", name, system: {}, flags, getFlag: (/** @type {string} */ scope, /** @type {string} */ key) => flags[scope]?.[key] };
+    },
+    /** A throw: the key, the type and a target. */
+    throwOf: (/** @type {string} */ key, /** @type {object} */ target, /** @type {Bag} */ over = {}) =>
+      ({ key, label: "", formula: "1d20", rollType: "above", scale: "level", condition: "", target, ...over }),
+    flat: (/** @type {number} */ n) => ({ kind: "flat", flat: n }),
+    /** A record's part. */
+    part: (/** @type {string} */ on, /** @type {unknown} */ value, /** @type {Bag} */ over = {}) =>
+      ({ key: `${on}${String(value)}${next()}`, on, value, provides: ["kw:spellrecord"], ...over }),
+    /** An Active Effect carrying one spell record. */
+    record: (/** @type {string} */ label, /** @type {object[]} */ parts, cite = "XX p.1") => ({
+      id: `fx${next()}`,
+      disabled: false,
+      statuses: [],
+      flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replaceAll(/\s+/gu, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
+    }),
+  };
+}
+
+/**
+ * A `libWrapper` that lays each registered wrapper over the method on its global path, noting the call in `registrations`.
+ * @param {unknown[]} registrations
+ */
+export const patchingLibWrapper = (registrations) => ({
+  register(/** @type {string} */ id, /** @type {string} */ target, /** @type {(this: unknown, ...args: unknown[]) => unknown} */ fn, /** @type {string} */ type) {
+    registrations.push({ id, target, type });
+    const path = target.split(".");
+    const name = path.pop() ?? "";
+    const owner = path.reduce((at, key) => /** @type {Bag} */ (at[key]), /** @type {Bag} */ (/** @type {unknown} */ (globalThis)));
+    const original = /** @type {(...args: unknown[]) => unknown} */ (owner[name]);
+    owner[name] = function wrapped(/** @type {unknown[]} */ ...args) {
+      return fn.call(this, (/** @type {unknown[]} */ ...a) => original.apply(this, a), ...args);
+    };
+  },
+});
+
+/**
+ * What core's embedded delete does to an actor's effects, each delete logged, for the records a fight's hooks end.
+ * @param {{name: string, effects: {id: string}[]}} actor
+ * @param {unknown[]} log
+ * @param {unknown} type
+ * @param {unknown} ids
+ */
+export function deleteLogged(actor, log, type, ids) {
+  assert.equal(type, "ActiveEffect");
+  for (const id of /** @type {string[]} */ (ids)) {
+    const at = actor.effects.findIndex((e) => e.id === id);
+    assert.ok(at !== -1, `${id} is on ${actor.name}`);
+    actor.effects.splice(at, 1);
+    log.push(`delete ${id}`);
+  }
+  return Promise.resolve();
+}
+
+/**
+ * The globals the condition records' hooks run on, the client being the active GM's. Answers the listeners by hook, and `fire`, which calls them.
+ * @param {object} world
+ * @param {unknown} world.Actor  the actor class
+ * @param {(message: string) => unknown} [world.info]
+ * @param {(key: string, data?: object) => string} [world.format]
+ */
+export function conditionWorld({ Actor, info = () => undefined, format = String }) {
+  /** @type {Record<string, ((...args: unknown[]) => unknown)[]>} */
+  const hooks = {};
+  const fire = (/** @type {string} */ name, /** @type {unknown[]} */ ...args) => {
+    for (const fn of hooks[name] ?? []) fn(...args);
+  };
+  Object.assign(globalThis, {
+    CONFIG: { Actor: { documentClass: Actor } },
+    Hooks: { once: () => null, on: (/** @type {string} */ name, /** @type {(...args: unknown[]) => unknown} */ fn) => {
+      hooks[name] ??= [];
+      hooks[name].push(fn);
+    }, callAll: fire },
+    ui: { notifications: { info, warn: () => undefined } },
+    game: { i18n: { localize: String, format }, user: { id: "me" }, users: { activeGM: { isSelf: true } }, combat: null },
+  });
+  return { hooks, fire };
+}
+
+/**
+ * The globals a party on the march runs on: a Judge's seat among `users`, the actors and scenes of the suite, its settings kept in
+ * `settings`, and a world time that does not move.
+ * @param {object} world
+ * @param {Bag} world.settings
+ * @param {Map<string, unknown>} world.actors
+ * @param {object[]} world.users
+ * @param {Map<string, unknown>} [world.scenes]
+ * @param {(message: string) => unknown} [world.info]
+ */
+export function marchWorld({ settings, actors, users, scenes = new Map(), info = () => undefined }) {
+  Object.assign(globalThis, {
+    CONST: { GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 }, DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 } },
+    ChatMessage: { create: (/** @type {unknown} */ data) => Promise.resolve(data) },
+    ui: { notifications: { info, warn: () => undefined, error: () => undefined } },
+    fromUuid: () => Promise.resolve(null),
+    fromUuidSync: () => null,
+    canvas: { scene: null, tokens: { controlled: [] } },
+    game: {
+      settings: {
+        get: (/** @type {string} */ _module, /** @type {string} */ key) => settings[key],
+        set: (/** @type {string} */ _module, /** @type {string} */ key, /** @type {unknown} */ value) => {
+          settings[key] = value;
+          return value;
+        },
+      },
+      i18n: { localize: String, format: (/** @type {string} */ key, /** @type {Bag} */ data = {}) => `${key} ${JSON.stringify(data)}`, has: () => false },
+      user: { id: "gm1", isGM: true },
+      users,
+      actors: { get: (/** @type {string} */ id) => actors.get(id) ?? null, get contents() { return [...actors.values()]; }, [Symbol.iterator]: () => actors.values() },
+      scenes: { get: (/** @type {string} */ id) => scenes.get(id) ?? null, [Symbol.iterator]: () => scenes.values() },
+      tables: { get: () => null, contents: [] },
+      time: { worldTime: 1000, advance: () => Promise.resolve() },
+    },
+  });
+}
+
+/**
+ * An actor of a party's, its flags under `acks-extras`, put in `actors`; `changed` is told of each flag written or dropped.
+ * @param {Map<unknown, unknown>} actors
+ * @param {{id: string, type: string, system: object}} fields
+ * @param {object} [options]
+ * @param {Bag} [options.flags]
+ * @param {(user: {id: string}) => boolean} [options.permits]
+ * @param {(doc: object, change: object) => void} [options.changed]
+ */
+export function marchActor(actors, fields, { flags = {}, permits = () => true, changed = () => undefined } = {}) {
+  const doc = {
+    ...fields,
+    uuid: `Actor.${fields.id}`,
+    name: fields.id,
+    documentName: "Actor",
+    isOwner: true,
+    items: [],
+    flags: /** @type {Record<string, Bag>} */ ({ "acks-extras": flags }),
+    testUserPermission: permits,
+    getFlag: (/** @type {string} */ scope, /** @type {string} */ key) => doc.flags[scope]?.[key],
+    setFlag(/** @type {string} */ scope, /** @type {string} */ key, /** @type {unknown} */ value) {
+      /** @type {Bag} */ (doc.flags[scope])[key] = value;
+      changed(doc, { flags: { [scope]: { [key]: value } } });
+      return Promise.resolve(doc);
+    },
+    unsetFlag(/** @type {string} */ scope, /** @type {string} */ key) {
+      delete doc.flags[scope]?.[key];
+      changed(doc, { flags: { [scope]: { [key]: null } } });
+      return Promise.resolve(doc);
+    },
+    update: () => Promise.resolve(doc),
+  };
+  actors.set(fields.id, doc);
+  return doc;
+}
+
+/**
+ * Stores a formation of these members on a journey under `id`, and answers it. A member is an actor or a row that names one.
+ * @param {{formations?: unknown}} settings
+ * @param {string} id
+ * @param {unknown} members
+ * @param {unknown} [travel]
+ */
+export function seatParty(settings, id, members, travel = {}) {
+  settings.formations = {
+    .../** @type {Bag} */ (settings.formations),
+    [id]: {
+      id,
+      name: id,
+      members: /** @type {{id?: string, actorId?: string}[]} */ (members).map((a) => (a.actorId ? a : { actorId: a.id, roles: [] })),
+      lights: [],
+      spells: [],
+      clock: {},
+      travel: { mode: "journey", .../** @type {Bag} */ (travel) },
+    },
+  };
+  return id;
 }

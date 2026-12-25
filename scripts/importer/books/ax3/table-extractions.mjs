@@ -35,7 +35,7 @@ export const cityPerils = {
         shape: "proseValues",
         optional: true,
         printedPage: 64,
-        locate: "sludge runs throughout",
+        locate: "Sludge runs throughout",
         column: { xMin: 30, xMax: 306 },
         values: [
           { key: "saveSpan", findRe: "poison\\s+every\\s+(turn|hour)", group: 1, take: "phrase", words: SPANS },

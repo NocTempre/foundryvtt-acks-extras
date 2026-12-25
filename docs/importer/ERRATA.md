@@ -167,6 +167,7 @@ A wrong letter, number, name or page reference whose meaning is plain. A line op
 - **ax1-p12-room-range:** AX1 p.12, the hospital: "11q-r" for the three hospitalists' rooms, meant "11q-s".
 - **ax1-p12-courtyard:** AX1 p.12, entry 11t: the courtyard is "(10a)", meant "(11a)".
 - **ax3-p33-trade-total:** AX3 p.33, the trade total: "1,375gp", meant 1,357gp. Imported as printed, with the total in the line's note.
+- **ax6-p15-helpers:** AX6 p.15, area A5: helpers come "from A9", which holds nobody, meant A6 (AX6 p.16 has the two posts call on each other). Imported as text.
 - **dtc-p4-template-proficiency:** DTC p.4, the starting-templates row for rolls 13–14: one letter of the first proficiency. Read by the `ref` in the class's extraction map (`docs/importer/DECISIONS.md`, 2026-11-30, "A touched reader moves…").
 - **jj-p278-restocking:** JJ p.278, the example's die for a small dungeon: "1d3-1", meant 1d3-2 as in the table on JJ p.277, which the module throws.
 - **mm-p46-polar-bear-young:** MM p.46, the polar bear's young: "Baby cave bears", meant polar bears; the figures are theirs. Imported as text.

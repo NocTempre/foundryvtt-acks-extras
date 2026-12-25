@@ -16,8 +16,62 @@
       "category": "spell"
     },
     "assists": {
-      "statBeside": "Range:"
-    }
+      "statBeside": "Range:",
+      "descAppend": [
+        {
+          "x0": 318,
+          "x1": 570,
+          "y0": 588,
+          "y1": 664
+        }
+      ]
+    },
+    "values": [
+      {
+        "target": {
+          "model": "special"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "key": "slowed",
+        "type": "capability",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "lasts": "instant",
+        "noteFrom": {
+          "pattern": "(The\\s*rate\\s*by\\s*which[^.]*)"
+        }
+      },
+      {
+        "key": "removed",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(If\\s*an\\s*affected\\s*object\\s*is\\s*removed[^.]*)"
+        }
+      },
+      {
+        "key": "wear",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(does\\s*not\\s*protect\\s*an\\s*object\\s*from[^.]*)"
+        }
+      },
+      {
+        "key": "unseen",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(does\\s*not\\s*radiate\\s*under[^.]*)"
+        }
+      }
+    ]
   },
   {
     "id": "def.spell.ax5Spell2",
@@ -51,6 +105,66 @@
           "y1": 560
         }
       ]
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "special"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "key": "hidden",
+        "type": "illusion",
+        "appliesTo": "area",
+        "lasts": "duration"
+      },
+      {
+        "key": "travel",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(Any\\s*at-?\\s*tempts\\s*to[^.]*)"
+        }
+      },
+      {
+        "key": "disbelief",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(A\\s*character\\s*can\\s*disbelieve[^.]*)"
+        }
+      },
+      {
+        "key": "exit",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(the\\s*spell\\s*is\\s*broken\\s*if[^.]*)"
+        }
+      },
+      {
+        "key": "statue",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(If\\s*the\\s*statue\\s*is\\s*damaged[^.]*)"
+        }
+      },
+      {
+        "key": "dispelling",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(cannot\\s*other-?\\s*wise\\s*be\\s*dispelled[^.]*)"
+        }
+      }
+    ]
   }
 ]

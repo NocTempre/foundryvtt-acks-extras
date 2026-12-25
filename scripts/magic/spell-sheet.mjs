@@ -19,7 +19,7 @@
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX } from "./constants.mjs";
 import SpellExtras from "./spell-extras.mjs";
 import { BUILD_ACTIONS, BUILD_PANE, BuildTabMixin } from "./spell-build.mjs";
-import { effectRowView } from "./describe.mjs";
+import { mechanicsPage, ownerLevel, wireMechanics } from "./mechanics-page.mjs";
 import { displayRange, displayDuration, coreFieldsFrom, retiredWith } from "./spell-logic.mjs";
 import { effectRowActions } from "../lib/apps/effect-row-editor.mjs";
 import { RungDrafts, isInvocationLadder, withKindChoice } from "../lib/rung-ladder.mjs";
@@ -282,7 +282,7 @@ export function createSpellSheet(Base) {
 
   return class AcksSpellSheet extends BuildTabMixin(Base) {
     static DEFAULT_OPTIONS = {
-      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-magic-spell-sheet"],
+      classes: ["acks-ui", "acks", "acks2", "item-v2", "acks-extras", "acks-extras-scroll", "acks-magic-spell-sheet", "acks-extras-win--board", "acks-extras-least--sheet"],
       actions: {
         ...ROW_ACTIONS,
         listAdd: AcksSpellSheet.#onListAdd,
@@ -300,6 +300,20 @@ export function createSpellSheet(Base) {
 
     /** The rungs of the Overview's ladders as drafts, keyed by their path in the flag; they outlive every redraw and the sheet's own submit, and closing the sheet drops them. */
     rungs = new RungDrafts({ read: (path) => spellFigureStore(this.item).read(path), editable: () => this.isEditable === true });
+
+    /** @type {number | null} The caster level the Mechanics tab's preview is worked out at: the owner's when the sheet first draws, then the one typed. It is never saved. */
+    previewLevel = null;
+
+    /**
+     * @override
+     * @param {string} partId
+     * @param {HTMLElement} element
+     * @param {object} options
+     */
+    _attachPartListeners(partId, element, options) {
+      super._attachPartListeners(partId, element, options);
+      if (partId === "mechanics") wireMechanics(this, element, this.isEditable ? spellEffectStore(this.item) : null);
+    }
 
     /** The page the spell is read from, for a rung's tooltip. */
     rungCite() {
@@ -444,7 +458,8 @@ export function createSpellSheet(Base) {
       const lookups = { fromUuidSync: (uuid) => fromUuidSync(uuid), byCookbookId: creatureByStamp((type, id, prefer) => cookbookRow(type, id, { redraw: this, prefer }), (id) => game.actors?.get(id) ?? null, opens) };
       const seat = { resolve: (ref) => resolveCreature(ref, lookups), user: game.user, packOf, neutral: game.i18n.localize("ACKS-LIB.summons.neutral") };
       const nameOf = (ref) => seatNameOf(ref, seat);
-      context.effectRows = (data.effects ?? []).map((e, i) => effectRowView(e, i, { nameOf, cite: data.cite ?? "", fieldLabel, say: loc }));
+      this.previewLevel ??= ownerLevel(this.item);
+      Object.assign(context, mechanicsPage(data, this.previewLevel, { say: loc, nameOf, fieldLabel, areaText: (area) => areaExtentView(area, "").text }));
       return context;
     }
 

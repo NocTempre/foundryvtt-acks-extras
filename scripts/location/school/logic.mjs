@@ -23,6 +23,21 @@ export const WAGES = Object.freeze({ trainer: "wageTrainer", master: "wageMaster
 export const kept = (fighters) => fighters.filter(({ state }) => state === "ready" || state === "training");
 
 /**
+ * A school's fighters and staff as roster rows of its faction, each person once. `school` marks them, since whoever does not run the school is shown none.
+ * @param {{school?: {fighters: Fighter[], staff: Staff[]}}} faction
+ * @param {Set<string>} listed the uuids the roster names already
+ * @param {(uuid: string) => {name: string, img?: string | null} | null} resolve one the world no longer holds is left out
+ */
+export function schoolPeople({ school: { fighters, staff } = { fighters: [], staff: [] } }, listed, resolve) {
+  const seen = new Set(["", ...listed]);
+  return [...kept(fighters).map(({ uuid }) => ({ uuid, count: 1 })), ...staff].flatMap(({ uuid, count }) => {
+    const actor = seen.has(uuid) ? null : resolve(uuid);
+    seen.add(uuid);
+    return actor ? [{ uuid, name: actor.name, img: actor.img ?? "", kind: "actor", quantity: count, ownerUuid: "", notes: "", hidden: false, derived: true, school: true }] : [];
+  });
+}
+
+/**
  * A sum to the nearest step, as it stands where there is none.
  * @param {number} gp
  * @param {number | null} step

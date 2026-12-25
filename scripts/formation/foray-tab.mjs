@@ -2,36 +2,31 @@
 /* global game, foundry */
 /**
  * The Forays tab of a place, which only the Judge is shown: a row for each level
- * of its dungeon and each group of monsters met about it, with the presses that
- * settle them (`foray.mjs`). A click runs a press on what the row shows; a right
+ * of its dungeon, with the presses that settle them (`foray.mjs`), and the fights
+ * had in the wilds about it, each a window of its own (`fight-sheet.mjs`). A click runs a press on what the row shows; a right
  * click on a foray opens its figures first. A field writes by its own listener
  * and stops the event there, so the sheet's own form never sees it.
  */
-import { askOne } from "../lib/ask.mjs";
-import { bindHeld, bindSockets, heldView, socketView } from "../lib/document-socket.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { signed } from "../lib/frame-model.mjs";
-import { creatureOrGroupChoices, isCreatureOrGroup } from "../lib/library-choices.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { ShownRows } from "../lib/shown-rows.mjs";
 import { askBoard, asksBoard, rollAction } from "../lib/throw-dialog.mjs";
 import { landTyped } from "../lib/typing-kept.mjs";
-import { escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
-import { dangerOf, homeWith, mostParts, totalOf } from "./foray-logic.mjs";
+import { docOf, escape as esc, makeLoc, numOrNull } from "../lib/util.mjs";
+import { homeWith, totalOf } from "./foray-logic.mjs";
 import { MASTERY_ACTIONS, bindMastery, masteryView } from "../magic/mastery.mjs";
 import { ROOM_ACTIONS, bindRooms, roomsView } from "./rooms-tab.mjs";
-import { FORAY_PREFIX, STARTS, basisText, companyOf, daysSince, foraySet, forayNow, goForay, partiesNow, partsText, restock, rollDungeon, splitForay, tablesNow, takeHome, titleOf, writeForay, writeRows } from "./foray.mjs";
-import { forayUnitsOf } from "./unit-source.mjs";
+import { fightsAt } from "./fight.mjs";
+import { openFightAt } from "./fight-open.mjs";
+import { FORAY_PREFIX, STARTS, basisText, companyOf, daysSince, foraySet, forayNow, goForay, partiesNow, partsText, restock, rollDungeon, tablesNow, takeHome, titleOf, writeForay, writeRows } from "./foray.mjs";
 
 /** @typedef {import("./foray-logic.mjs").Foray} Foray */
-/** @typedef {import("./foray-logic.mjs").Unit} Unit */
 /** @typedef {import("./foray.mjs").Place} Place */
 /** @typedef {import("./foray.mjs").Said} Said */
 /** @typedef {{actor: Place, element: HTMLElement, isEditable: boolean}} Sheet */
 
 const loc = makeLoc(FORAY_PREFIX);
-/** Names the sockets of a unit brought and of the next a foray is given. */
-const [UNIT_SOCKET, NEXT_SOCKET] = ["foray-unit-", "foray-next-"];
 
 /**
  * The lines of a picker, the first standing for none picked.
@@ -51,19 +46,11 @@ function dungeonPresses(row, ready) {
   const days = daysSince(row);
   const blank = !row.size || row.level === null || row.total === null;
   return {
-    ready, scouts: ready, days, splits: false,
+    ready, scouts: ready, days,
     fresh: !row.done && (blank || (row.from !== "" && row.travel === null)),
     owes: !row.done && days > 0 && (row.left ?? 0) < (row.total ?? 0),
   };
 }
-
-/**
- * Which of a wilderness encounter's presses have anything to do.
- * @param {Foray} row
- * @param {boolean} ready
- * @param {number | null} challenge
- */
-const wildPresses = (row, ready, challenge) => ({ ready, scouts: false, fresh: false, owes: false, splits: !row.done && row.split === null && mostParts(challenge, tablesNow().figures) > 1 });
 
 /**
  * @param {Place} place
@@ -73,26 +60,19 @@ function rowView(place, row) {
   const tables = tablesNow();
   const now = forayNow(place, row);
   const home = homeWith(tables, row);
-  const danger = dangerOf(tables, { ...row, level: null, challenge: null });
-  const wild = row.kind === "wilderness";
   const ready = !row.done && now.modifier !== null && (row.left ?? 0) > 0 && now.members.length > 0;
   return {
     ...row,
     title: titleOf(row),
-    kindName: loc(`kind.${row.kind}`),
-    wild,
-    units: row.units.map((unit) => ({ ...unit, held: heldView({ key: `${UNIT_SOCKET}${unit.id}`, legend: loc("unit"), uuid: unit.uuid ?? "", name: unit.name || loc("unit") }) })),
-    next: socketView({ key: `${NEXT_SOCKET}${row.id}`, legend: loc("nextUnit"), hint: loc("dropUnitHere"), listed: true }),
+    kindName: loc("kind"),
     parties: options(partiesNow(), row.partyId),
     sizes: options(tables.sizes, row.size),
     starts: options(Object.keys(STARTS).map((id) => ({ id, name: game.i18n.localize(`ACKS-DOMAINS.incursion.territory.${id}`) })), row.from),
-    company: companyOf(row).map((member) => ({ ...member, mayRear: wild && member.going, standsRear: member.rear && member.going })),
-    workedLevel: danger.level ?? "",
-    workedChallenge: dangerOf(tables, { ...row, challenge: null }).challenge ?? "",
-    basis: ready ? loc(wild ? "nextWild" : "next", { count: String(now.count), strength: String(now.strength), modifier: signed(now.modifier ?? 0), basis: basisText(now) }) : loc(row.done ? "doneHint" : missingOf(row, now)),
+    company: companyOf(row),
+    basis: ready ? loc("next", { count: String(now.count), strength: String(now.strength), modifier: signed(now.modifier ?? 0), basis: basisText(now) }) : loc(row.done ? "doneHint" : missingOf(row, now)),
     totals: loc("totals", { cleared: String(row.cleared), xp: String(row.xp), gp: gpText(row.gp) }),
     homeHint: loc(home.whole ? "homeWhole" : "homePart", { gp: gpText(home.gp) }),
-    ...(row.kind === "dungeon" ? dungeonPresses(row, ready) : wildPresses(row, ready, now.challenge)),
+    ...dungeonPresses(row, ready),
     ends: !row.done && row.cleared > 0,
   };
 }
@@ -104,8 +84,7 @@ function rowView(place, row) {
  */
 function missingOf(row, now) {
   if (now.members.length === 0) return "need.party";
-  if (row.kind === "dungeon" && row.total === null) return "need.dungeon";
-  if (now.level === null) return row.kind === "dungeon" ? "need.dungeon" : "need.monsters";
+  if (row.total === null || now.level === null) return "need.dungeon";
   return (row.left ?? 0) > 0 ? "need.tables" : "need.nothing";
 }
 
@@ -125,6 +104,7 @@ export async function prepareForayTab(sheet, context) {
   const shown = shownOn.get(sheet) ?? new ShownRows();
   shownOn.set(sheet, shown);
   const rows = shown.mark("forays", sheet.actor.system.forays.map((row, index) => ({ ...rowView(sheet.actor, row), index })), ({ title }) => title);
+  context["fights"] = fightsAt(sheet.actor.uuid).map(({ uuid, name, system }) => ({ uuid, name, state: loc(`fightState.${system.state}`) }));
   context["forays"] = { rows, many: rows.length > 1, blank: tablesNow().steps.length > 0 ? "" : loc("blank"), open: rows.filter(({ done }) => !done).length };
 }
 
@@ -155,7 +135,7 @@ function valueOf(box) {
 }
 
 /** The fields a blank stands for nothing in, rather than for not known. */
-const COUNTED = new Set(["weary", "situational", "bare", "cleared", "xp", "gp", "strength"]);
+const COUNTED = new Set(["situational", "bare", "cleared", "xp", "gp"]);
 
 /**
  * A field's change as the row keeps it, the field read now and the row when it is written.
@@ -163,9 +143,8 @@ const COUNTED = new Set(["weary", "situational", "bare", "cleared", "xp", "gp", 
  * @returns {(row: Foray) => Partial<Foray>}
  */
 function changeOf(box) {
-  const { forayField: field = "", forayUnit: unit } = box.dataset;
+  const { forayField: field = "" } = box.dataset;
   const value = valueOf(box) ?? (COUNTED.has(field) ? 0 : null);
-  if (unit) return (row) => ({ units: row.units.map((held) => (held.id === unit ? { ...held, [field]: value } : held)) });
   // A dungeon's encounters are all still there until someone goes in.
   if (field === "total") return ({ cleared }) => ({ total: /** @type {number | null} */ (value), ...(cleared === 0 ? { left: /** @type {number | null} */ (value) } : {}) });
   return () => ({ [field]: value });
@@ -179,14 +158,6 @@ export function bindForayTab(sheet) {
   if (!game.user.isGM) return;
   bindMastery(/** @type {{actor: import("../magic/mastery.mjs").Place, element: HTMLElement}} */ (/** @type {unknown} */ (sheet)));
   bindRooms(/** @type {{actor: import("./rooms.mjs").Place, element: HTMLElement}} */ (/** @type {unknown} */ (sheet)));
-  const { forays } = sheet.actor.system;
-  bindHeld(sheet.element, forays.flatMap(({ units }) => units.map(({ id }) => `${UNIT_SOCKET}${id}`)));
-  bindSockets(sheet.element, Object.fromEntries(forays.map((row) => [`${NEXT_SOCKET}${row.id}`, {
-    takes: isCreatureOrGroup, refusal: loc("dropUnitHere"), choices: creatureOrGroupChoices, write: async (/** @type {string} */ uuid) => {
-      const brought = await forayUnitsOf(uuid);
-      await writeForay(sheet.actor, row.id, ({ units }) => ({ units: [...units, ...brought] }));
-    },
-  }])));
   for (const box of /** @type {NodeListOf<HTMLInputElement | HTMLSelectElement>} */ (sheet.element.querySelectorAll("[data-foray-field]"))) {
     box.addEventListener("change", (event) => {
       event.stopPropagation();
@@ -225,7 +196,7 @@ async function askForay(place, row, scouting) {
   const rolled = loc("board.rolled");
   const outcomes = [`<option value="">${esc(rolled)}</option>`, ...tablesNow().outcomes.map(({ id, name }) => `<option value="${esc(id)}">${esc(name)}</option>`)].join("");
   const numbers = /** @type {const} */ (["strength", "steps", "modifier"]);
-  const attempts = row.kind === "dungeon" && !scouting;
+  const attempts = !scouting;
   return askBoard({
     title: loc("boardTitle", { name: titleOf(row) }),
     content: `<p class="hint">${esc(loc("board.hint"))}</p>
@@ -286,9 +257,6 @@ const pressRoll = foraySet.command(async (/** @type {Place} */ place, /** @type 
 const pressRestock = foraySet.command(async (/** @type {Place} */ place, /** @type {Foray} */ row) => {
   sayUnmade(await restock(place, row));
 });
-const pressSplit = foraySet.command(async (/** @type {Place} */ place, /** @type {Foray} */ row) => {
-  sayUnmade(await splitForay(place, row));
-});
 const pressHome = foraySet.command(async (/** @type {Place} */ place, /** @type {Foray} */ row) => {
   await takeHome(place, row);
 });
@@ -309,25 +277,12 @@ const onRow = (press) => async function pressed(event, target) {
   if (row) await press(this.actor, row, event, target);
 };
 
-/**
- * A press that turns a member's name on or off one of the row's lists.
- * @param {"out" | "rear"} list
- */
-const toggles = (list) => onRow((place, row, _event, target) => {
-  const uuid = target.dataset["uuid"] ?? "";
-  return writeForay(place, row.id, (now) => ({ [list]: now[list].includes(uuid) ? now[list].filter((held) => held !== uuid) : [...now[list], uuid] }));
-});
-
-/**
- * @param {Foray["kind"]} kind
- * @returns {(this: Sheet) => Promise<void>}
- */
-const adds = (kind) => async function added() {
+/** @type {(this: Sheet) => Promise<void>} */
+async function addDungeon() {
   if (!game.user.isGM) return;
   await settle(this);
-  const met = kind === "wilderness" ? { total: 1, left: 1 } : {};
-  await writeRows(this.actor, (rows) => [...rows, { id: foundry.utils.randomID(), kind, partyId: rows.at(-1)?.partyId ?? partiesNow()[0]?.id ?? "", ...met }]);
-};
+  await writeRows(this.actor, (rows) => [...rows, { id: foundry.utils.randomID(), partyId: rows.at(-1)?.partyId ?? partiesNow()[0]?.id ?? "" }]);
+}
 
 /** The tab's presses, by their `data-action`; AppV2 calls each with the sheet as `this`. */
 export const FORAY_TAB_ACTIONS = {
@@ -341,22 +296,27 @@ export const FORAY_TAB_ACTIONS = {
   showRow(_event, target) {
     shownOn.get(this)?.show(this.element, target);
   },
-  forayAddDungeon: adds("dungeon"),
-  forayAddWilds: adds("wilderness"),
+  forayAddDungeon: addDungeon,
+  /** @this {Sheet} */
+  async forayAddWilds() {
+    await settle(this);
+    await openFightAt(this.actor);
+  },
+  /**
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  forayOpenFight(_event, target) {
+    /** @type {{sheet?: {render: (options: object) => unknown}} | null} */ (docOf(target.dataset["uuid"] ?? ""))?.sheet?.render({ force: true });
+  },
   forayGo: rollAction(onRow(pressGo)),
   forayScout: rollAction(onRow(pressScout)),
   forayRoll: onRow(pressRoll),
   forayRestock: onRow(pressRestock),
-  foraySplit: onRow(pressSplit),
   forayHome: onRow(pressHome),
-  forayGoes: toggles("out"),
-  forayRear: toggles("rear"),
-  forayDelete: onRow((place, row) => writeRows(place, (rows) => rows.filter(({ id }) => id !== row.id))),
-  forayAddUnit: onRow((place, row) => writeForay(place, row.id, ({ units }) => ({ units: [...units, { id: foundry.utils.randomID(), name: "", br: null, level: null, strength: 100, save: null }] }))),
-  forayNameUnit: onRow(async (place, row, _event, target) => {
-    const id = target.dataset["unit"];
-    const said = await askOne({ title: loc("nameUnit"), label: loc("unitLabel"), value: row.units.find((unit) => unit.id === id)?.name ?? "", trim: true });
-    if (said !== null) await writeForay(place, row.id, ({ units }) => ({ units: units.map((unit) => (unit.id === id ? { ...unit, name: said } : unit)) }));
+  forayGoes: onRow((place, row, _event, target) => {
+    const uuid = target.dataset["uuid"] ?? "";
+    return writeForay(place, row.id, ({ out }) => ({ out: out.includes(uuid) ? out.filter((held) => held !== uuid) : [...out, uuid] }));
   }),
-  forayDropUnit: onRow((place, row, _event, target) => writeForay(place, row.id, ({ units }) => ({ units: units.filter(({ id }) => id !== target.dataset["unit"]) }))),
+  forayDelete: onRow((place, row) => writeRows(place, (rows) => rows.filter(({ id }) => id !== row.id))),
 };

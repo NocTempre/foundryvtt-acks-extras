@@ -99,8 +99,6 @@
       "EFFECT.StatusDead",
       "EFFECT.StatusInvisible",
       "PERMISSION.QueryUser",
-      "TABLE.ACTIONS.ChangeMode.Edit",
-      "TABLE.ACTIONS.ChangeMode.View",
       "TABLE.ACTIONS.CreateResult",
       "TABLE.ACTIONS.DeleteResult",
       "TABLE.ACTIONS.DrawSpecificResult",
@@ -113,7 +111,8 @@
       "TABLE_RESULT.FIELDS.img.label",
       "TABLE_RESULT.FIELDS.range.label",
       "TABLE_RESULT.FIELDS.weight.label",
-      "TOKEN.DISPOSITION."
+      "TOKEN.DISPOSITION.",
+      "TYPES.Item.spell"
     ]
   },
   "acks": {

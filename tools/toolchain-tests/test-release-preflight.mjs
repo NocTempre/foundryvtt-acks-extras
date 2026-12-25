@@ -32,31 +32,17 @@
  *         (defaults to tools/release-preflight.mjs; pass a modified
  *         copy to confirm a case fails when the behaviour it guards is broken)
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
 import { RESULT_PATH, recordAttempt, recordClassification, runtimeTree, walkBlob } from "../walk-results.mjs";
+import { closing, commitAll, git, GIT_ENV, initRepo, put, runCases, runProblems, said, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const PREFLIGHT = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "release-preflight.mjs"));
 // `compile` prepares the fixtures the changelog-compiled cases read.
 const LOGS = path.join(TEMPLATE_ROOT, "tools", "logs.mjs");
 // The preflight imports it from beside itself, so a copy under test brings its own.
 const WALK_RESULTS = path.join(path.dirname(PREFLIGHT), "walk-results.mjs");
-
-// A caller's own repository variables would turn every git call toward the
-// caller's repository, and a runner has no identity to commit as.
-for (const key of Object.keys(process.env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/iu.test(key)) delete process.env[key];
-const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
-const git = (root, args) => execFileSync("git", args, { cwd: root, env: GIT_ENV, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
-/** Commits the whole working tree and returns the new commit's sha. */
-const commitAll = (root, message) => {
-  git(root, ["add", "-A"]);
-  git(root, ["commit", "-q", "--no-verify", "-m", message]);
-  return git(root, ["rev-parse", "HEAD"]).trim();
-};
 
 // The run day and its neighbours, from the local getters the preflight reads,
 // so a case's expected version is the one the preflight computes.
@@ -517,81 +503,49 @@ const CASES = [
   }),
 ];
 
-/** Writes `content` at `rel` under `root`, creating its directories. */
-function put(root, rel, content) {
-  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-  fs.writeFileSync(path.join(root, rel), content);
-}
-
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-preflight-"));
-let failures = 0;
-try {
-  CASES.forEach((testCase, i) => {
-    const problems = [];
-    try {
-      const root = path.join(tmp, `case-${i}`);
-      fs.mkdirSync(path.join(root, "tools"), { recursive: true });
-      fs.copyFileSync(PREFLIGHT, path.join(root, "tools", "release-preflight.mjs"));
-      fs.copyFileSync(LOGS, path.join(root, "tools", "logs.mjs"));
-      fs.copyFileSync(WALK_RESULTS, path.join(root, "tools", "walk-results.mjs"));
-      const manifest = (version) => fs.writeFileSync(path.join(root, "module.json"), `${JSON.stringify({ id: "widget", version }, null, 2)}\n`);
-      manifest("11.14.5");
-      for (const [rel, content] of Object.entries(testCase.base ?? {})) put(root, rel, content);
-      git(root, ["init", "-q", "-b", "main"]);
-      git(root, ["config", "core.autocrlf", "false"]);
-      git(root, ["add", "-A"]);
-      git(root, ["commit", "-q", "--no-verify", "-m", "base"]);
-      git(root, ["tag", "v11.14.5"]);
-      for (const extra of testCase.tags ?? []) git(root, ["tag", extra]);
-      const version = testCase.version ?? TODAY;
-      manifest(version);
-      if (testCase.changelog !== undefined) fs.writeFileSync(path.join(root, "CHANGELOG.md"), testCase.changelog);
-      for (const [rel, content] of Object.entries(testCase.work ?? {})) put(root, rel, content);
-      for (const rel of testCase.stage ?? []) git(root, ["add", "--", rel]);
-      const ctx = {};
-      Object.assign(ctx, {
-        root,
-        sha: "",
-        read: (rel) => fs.readFileSync(path.join(root, rel), "utf8"),
-        write: (rel, content) => put(root, rel, content),
-        git: (...a) => git(root, a),
-        logs: (...a) => {
-          const l = spawnSync(process.execPath, [path.join("tools", "logs.mjs"), ...a], { cwd: root, env: GIT_ENV, encoding: "utf8" });
-          if (l.status !== 0) throw new Error(`logs ${a.join(" ")} exited ${l.status}: ${l.stderr}`);
-        },
-      });
-      testCase.setup?.(ctx);
-      // `commit` lands the prepared tree as the release commit, `@sha` in an
-      // argument names it, and `after` then edits the working tree alone.
-      if (testCase.commit) ctx.sha = commitAll(root, "release");
-      testCase.after?.(ctx);
-      // The case's own run first, then each `also` run against the same tree.
-      for (const [n, run] of [testCase, ...(testCase.also ?? [])].entries()) {
-        const r = spawnSync(process.execPath, [path.join("tools", "release-preflight.mjs"), ...run.args.map((a) => (a === "@sha" ? ctx.sha : a))], { cwd: root, env: GIT_ENV, encoding: "utf8" });
-        const own = [];
-        if (r.status !== run.status) own.push(`exited ${r.status}, expected ${run.status}`);
-        for (const [stream, text, expected, forbidden] of [
-          ["stdout", r.stdout, run.out ?? [], run.notOut ?? []],
-          ["stderr", r.stderr, run.err ?? [], run.notErr ?? []],
-        ]) {
-          for (const re of expected) if (!re.test(text)) own.push(`${stream} does not match ${re}`);
-          for (const re of forbidden) if (re.test(text)) own.push(`${stream} matches ${re}`);
-        }
-        if (own.length) own.push(`stdout: ${r.stdout.trim() || "(empty)"}`, `stderr: ${r.stderr.trim() || "(empty)"}`);
-        problems.push(...own.map((p) => (n ? `[${run.args.join(" ")}] ${p}` : p)));
-      }
-    } catch (error) {
-      // A case that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
-    }
-    if (problems.length) {
-      failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}`);
-    } else console.log(`ok   ${testCase.name}`);
+const tmp = scratchDir("acks-preflight-");
+const results = await runCases(CASES, (testCase, problems, i) => {
+  const root = path.join(tmp, `case-${i}`);
+  fs.mkdirSync(path.join(root, "tools"), { recursive: true });
+  fs.copyFileSync(PREFLIGHT, path.join(root, "tools", "release-preflight.mjs"));
+  fs.copyFileSync(LOGS, path.join(root, "tools", "logs.mjs"));
+  fs.copyFileSync(WALK_RESULTS, path.join(root, "tools", "walk-results.mjs"));
+  const manifest = (version) => fs.writeFileSync(path.join(root, "module.json"), `${JSON.stringify({ id: "widget", version }, null, 2)}\n`);
+  manifest("11.14.5");
+  for (const [rel, content] of Object.entries(testCase.base ?? {})) put(root, rel, content);
+  initRepo(root, { "core.autocrlf": "false" });
+  commitAll(root, "base");
+  git(root, ["tag", "v11.14.5"]);
+  for (const extra of testCase.tags ?? []) git(root, ["tag", extra]);
+  const version = testCase.version ?? TODAY;
+  manifest(version);
+  if (testCase.changelog !== undefined) fs.writeFileSync(path.join(root, "CHANGELOG.md"), testCase.changelog);
+  for (const [rel, content] of Object.entries(testCase.work ?? {})) put(root, rel, content);
+  for (const rel of testCase.stage ?? []) git(root, ["add", "--", rel]);
+  const ctx = {};
+  Object.assign(ctx, {
+    root,
+    sha: "",
+    read: (rel) => fs.readFileSync(path.join(root, rel), "utf8"),
+    write: (/** @type {string} */ rel, /** @type {string} */ content) => put(root, rel, content),
+    git: (...a) => git(root, a),
+    logs: (...a) => {
+      const l = spawnSync(process.execPath, [path.join("tools", "logs.mjs"), ...a], { cwd: root, env: GIT_ENV, encoding: "utf8" });
+      if (l.status !== 0) throw new Error(`logs ${a.join(" ")} exited ${l.status}: ${l.stderr}`);
+    },
   });
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
-const shown = path.relative(TEMPLATE_ROOT, PREFLIGHT);
-console.log(`test-release-preflight: ${CASES.length} cases against ${shown.startsWith("..") ? PREFLIGHT : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+  testCase.setup?.(ctx);
+  // `commit` lands the prepared tree as the release commit, `@sha` in an
+  // argument names it, and `after` then edits the working tree alone.
+  if (testCase.commit) ctx.sha = commitAll(root, "release");
+  testCase.after?.(ctx);
+  // The case's own run first, then each `also` run against the same tree.
+  for (const [n, run] of [testCase, ...(testCase.also ?? [])].entries()) {
+    const r = spawnSync(process.execPath, [path.join("tools", "release-preflight.mjs"), ...run.args.map((a) => (a === "@sha" ? ctx.sha : a))], { cwd: root, env: GIT_ENV, encoding: "utf8" });
+    const own = runProblems(r, run);
+    if (own.length) own.push(...said(r));
+    problems.push(...own.map((p) => (n ? `[${run.args.join(" ")}] ${p}` : p)));
+  }
+});
+fs.rmSync(tmp, { recursive: true, force: true });
+closing("test-release-preflight", results, PREFLIGHT);

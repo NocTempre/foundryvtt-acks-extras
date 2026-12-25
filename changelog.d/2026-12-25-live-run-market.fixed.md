@@ -1,0 +1,1 @@
+- **New market** (Actors sidebar tab) opens the place on **Market → Size and coin**, where its market class is set.

@@ -651,6 +651,13 @@ settled, and `moraleOf(actor)` answers what the vagaries of its fight add to a c
 
 `of(actor)` answers a hireling's loyalty with everything that counts toward it, null for nobody's hireling. `add(actor, delta,
 reason, note)` writes a lasting change to it, `reason` as the loyalty ledger says it (`other`).
+`press(actor, {reason})` opens that hireling's secret roll. `lordMods(lord)` is what a lord adds to the loyalty of a vassal who is
+no hireling, and `stranger(lord, {actor, name, img}, {loyalty, reason})` opens that vassal's roll.
+
+### Contract `trade-charters` v1
+
+`of(place, trader, good)` answers what the trader's charters of monopoly give in a good at a market, `{volume, steps, name}`, and
+null with none. Domains registers it, markets asks it.
 
 ### Contract `month-vagary` v1
 

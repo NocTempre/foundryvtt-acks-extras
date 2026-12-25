@@ -263,7 +263,14 @@ export function normalizeBond(raw, makeId = defaultId) {
     capGp: figure(r.capGp),
     paidGp: figure(r.paidGp) ?? 0,
     at: figure(r.at),
+    charter: normalizeCharter(r.charter),
   };
+}
+
+/** The monopoly a favor grants; the figures stay unset until a hand types one. */
+function normalizeCharter(raw) {
+  const r = isRecord(raw) ? raw : {};
+  return { on: Boolean(r.on), goods: rowsOf(r.goods).map(text).filter(Boolean), holderUuid: text(r.holderUuid), volume: figure(r.volume), steps: countOrNull(r.steps) };
 }
 
 /** One part of what a vassal sent, still on its way. */

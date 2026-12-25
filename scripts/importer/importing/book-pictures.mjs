@@ -6,7 +6,7 @@
  */
 import { ctx } from "./state.mjs";
 
-/** @typedef {{page: number, crop?: object | undefined, box?: object, size?: object}} StatedPicture */
+/** @typedef {{page: number, crop?: object | undefined, box?: object | undefined, size?: object | undefined}} StatedPicture */
 /** @typedef {{sessionDocs?: Map<string, {doc?: object}>, uploadBookPicture?: (doc: object, picture: object) => Promise<{path?: string}>}} Session */
 
 /**
@@ -25,10 +25,10 @@ export async function bookPicture(bookId, tool, { page, ...place }) {
   return path ?? "";
 }
 
-/** @typedef {{system: {market?: {goods?: {treasureTax?: {picture?: string}}} | null}, update: (data: object) => Promise<unknown>}} MarketPlace */
+/** @typedef {{system: {banner?: string, market?: {goods?: {treasureTax?: {picture?: string}}} | null}, update: (data: object) => Promise<unknown>}} MarketPlace */
 
 /**
- * Give a market that taxes treasure its city's picture, where it holds none.
+ * Give a market that taxes treasure its city's picture, on its tax and as the city's own scene, where it holds none.
  * @param {unknown} bookId
  * @param {unknown} held the market's place
  * @param {unknown} profile what its record states, a `treasureTax` picture among it
@@ -36,7 +36,11 @@ export async function bookPicture(bookId, tool, { page, ...place }) {
 export async function pictureMarket(bookId, held, profile) {
   const { treasureTax } = /** @type {{treasureTax?: StatedPicture | null}} */ (profile);
   const place = /** @type {MarketPlace} */ (held);
-  if (!treasureTax || place.system.market?.goods?.treasureTax?.picture) return;
+  if (!treasureTax || (place.system.banner && place.system.market?.goods?.treasureTax?.picture)) return;
   const picture = await bookPicture(String(bookId), "market", { page: treasureTax.page, crop: treasureTax.crop });
-  if (picture) await place.update({ "system.market.goods.treasureTax.picture": picture });
+  if (!picture) return;
+  await place.update({
+    ...(!place.system.banner && { "system.banner": picture }),
+    ...(!place.system.market?.goods?.treasureTax?.picture && { "system.market.goods.treasureTax.picture": picture }),
+  });
 }

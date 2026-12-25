@@ -38,6 +38,7 @@ import {
   victimsOf,
   walkTrapStack,
 } from "./trap-rules.mjs";
+import { holdButtons } from "./trap-hold.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { TRAP_ICON } from "../lib/icons.mjs";
 
@@ -906,6 +907,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
   });
 
   const rows = [];
+  const held = [];
   for (const victim of caught) {
     const actor = memberActorById(formation, victim.actorId);
     if (!actor) continue;
@@ -960,6 +962,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
       rows.push({ name, total: "—", outcome: loc("noThrow"), emphasis: "failure" });
     }
 
+    if (beat !== true) held.push(actor.id);
     if (plan.formula && plan.resolution !== RESOLUTIONS.none) {
       const dmg = await new Roll(plan.formula).evaluate();
       rolls.push(dmg);
@@ -979,6 +982,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
   // Spent, and no longer a secret.
   await placement.write({ state: STATES.discharged, known: true });
 
+  const buttons = holdButtons(trap, formation, held, 2);
   const notes = [loc("sprungNote", { name: sprungBy?.name ?? "" })];
   if (sprungBy?.kind === "pole") notes.push(loc("sprungByPole"));
   if (!caught.length) notes.push(loc("caughtNobody"));
@@ -991,6 +995,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
       note: notes.filter(Boolean).join(" "),
       sections: [...preface, ...(rows.length ? [{ title: loc("victimSection"), rows }] : [])],
       footnote: loc("damageIsReported"),
+      buttons,
     }),
     formation,
     rolls,

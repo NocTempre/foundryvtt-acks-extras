@@ -46,14 +46,28 @@ is still cut to the screen.
    tabs and footer stay in view. A list beside its details is two panes. A page
    shows whole, with no scroll bar, at the window's opening size and at its
    smallest. Only a list with no natural end scrolls, and then the list alone.
-4. **Title bar.** A window has one header. Its picture, or a glyph where it has none,
-   and its name stand in the title bar itself: the name is typed there and the
+4. **Framed or not.** A window has a frame when it shows something of the game to go
+   back to and edit: an object, or a holder of objects in play. The frame is a title
+   bar in its color with its name and controls, the switch that turns editing on, and
+   a corner to size it. Every other window has no frame, even when it asks about an
+   object: a question, a reference (a rules lookup, such as a book's table), a tool, a
+   setting. A status board, which shows how things stand in the world or in play, is
+   not a reference and not a window of its own: it is built into the page where it is
+   used. A frameless window's name is a header on the page. A close x shows on hover, on
+   keyboard focus and always on touch, and nothing else stands beside it. It moves by
+   any space that takes no press, and a double click selects its words. It opens whole,
+   since it can't be sized. The style manager says which kinds have a frame.
+5. **Reading and editing.** A reference opens to be read. Whoever may change it opens
+   it for editing with a right click on the control that only opens it. On an
+   automation a right click opens its board of values instead.
+6. **Title bar.** A window has one header. With a frame, its picture, or a glyph where
+   it has none, and its name stand in the title bar itself: the name is typed there and the
    picture changed there by whoever may edit. No second header stands under it, and
    the page never repeats the name. Beside the name the bar may hold only a short
    word for its rank or kind, the figures used in play where the window has no tabs,
    and the one edit switch; then come Foundry's menu and close. Everything else is in
    the menu or on the page. Close does what Cancel does and never loses work silently.
-5. **Scene bar.** A window about something with no single body that people belong to,
+7. **Scene bar.** A window about something with no single body that people belong to,
    live in or act as, such as a party, a place, a faction, a domain or a school, has
    a thicker title bar with a scene across it. The scene is a picture of that very
    thing and of nothing else, set from the window's menu or by an import. The window's
@@ -61,18 +75,19 @@ is still cut to the screen.
    color, the faction's where the window wears one; menu and close stand at its top
    right on the same color. The strip is solid, so the name reads the same over any
    scene. With no scene the bar is lower, still thicker than a plain one, and all in
-   that color. Every other window has the plain bar: a person, a creature, a counted
-   group of creatures, a vehicle, an item, a definition such as a class or a people, a
-   record such as a route or a venture, a tool such as a hiring board. A window for a
-   general activity, such as resting, buying, selling or a market's report, wears the
-   scene bar when it has a scene of that activity, and the plain bar when it has none.
-6. **Resize corner.** At the bottom right of every window, with one look.
-7. **Footer.** Pinned, main button at its right end. A window that saves as you
+   that color. Every other window with a frame has the plain bar: a person, a creature, a
+   counted group of creatures, a vehicle, an item, a definition such as a class or a
+   people, a record such as a route, a venture or a market's report, a holder such as a
+   hiring board. A window without a frame that is for a general activity, such as
+   resting, buying or selling, may have a scene of that activity across its header, with
+   the name on a strip of the page's own paper.
+8. **Resize corner.** At the bottom right of every window with a frame, with one look.
+9. **Footer.** Pinned, main button at its right end. A window that saves as you
    type has none.
-8. **When to split.** At its opening size no control is out of sight, at each
+10. **When to split.** At its opening size no control is out of sight, at each
    type size offered. If one is: regroup, then fold what is seldom used, then
    split into tabs.
-9. **Frame.** Title bar, corner, body space and footer are styled only by the
+11. **Frame.** Title bar, corner, body space and footer are styled only by the
    style manager.
 
 ## Tabs
@@ -162,7 +177,11 @@ is still cut to the screen.
 - One face for a button, in two sizes. A button that rolls dice looks like one.
 - A click runs the automation and posts a result card. A right click opens the
   board of every value, with roll once and save changes.
-- What cannot be pressed now is grey, and says why where the reader can see it.
+- A control that can't be changed or pressed now stays the same control in the same
+  place, greyed out, with its answer still marked and a short reason beside it. It
+  never turns into plain words. The GM can override it with a right click, and it is
+  then marked as changed by hand. On an automation that right click opens its board of
+  values.
 
 ## Automation shows its work
 

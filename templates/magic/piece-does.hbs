@@ -1,0 +1,21 @@
+{{!-- What a piece does at the cast: the piece, its numbers one by one and what it names. Its context is `behaviorView` (scripts/magic/piece-library.mjs) with `system`, `blankPiece`, `writes` and `editable`. --}}
+<div class="form-group">
+  <label for="{{@root.partId}}-piece">{{localize "ACKS-MAGIC.build.does"}}</label>
+  <div class="form-fields"><select id="{{@root.partId}}-piece" name="system.piece" {{#unless editable}}disabled{{/unless}}>{{selectOptions pieces selected=system.piece blank=blankPiece localize=true}}</select></div>
+  <p class="hint" data-piece-writes>{{localize "ACKS-MAGIC.piece.writes" what=writes}}</p>
+</div>
+{{#each numbers}}
+<div class="form-group">
+  <label for="{{@root.partId}}-number-{{@index}}">{{this.label}}</label>
+  <div class="form-fields"><input type="text" id="{{@root.partId}}-number-{{@index}}" name="numbers.{{@index}}" value="{{this.value}}" {{#unless @root.editable}}disabled{{/unless}}></div>
+</div>
+{{/each}}
+{{#if held}}{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}{{else if kindLabel}}
+<div class="form-group">
+  <label for="{{@root.partId}}-kind">{{kindLabel}}</label>
+  <div class="form-fields">
+    {{#if kinds}}<select id="{{@root.partId}}-kind" name="system.kind" {{#unless editable}}disabled{{/unless}}>{{selectOptions kinds selected=system.kind blank="ACKS-MAGIC.piece.leftOpen" localize=true}}</select>
+    {{else}}<input type="text" id="{{@root.partId}}-kind" name="system.kind" value="{{system.kind}}" {{#unless editable}}disabled{{/unless}}>{{/if}}
+  </div>
+</div>
+{{/if}}

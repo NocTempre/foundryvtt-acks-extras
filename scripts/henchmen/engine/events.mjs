@@ -72,6 +72,16 @@ export function employerLoyaltyMods(employer) {
 }
 
 /**
+ * What a lord adds to the loyalty of someone sworn to them who is no hireling.
+ * @param {Actor | null} lord
+ * @returns {number}
+ */
+export function lordLoyalty(lord) {
+  const { chaLoyalty, baseLoyaltyBonus } = employerLoyaltyMods(lord);
+  return chaLoyalty + baseLoyaltyBonus;
+}
+
+/**
  * Effective loyalty of a hireling actor (record + employer), or null where it
  * has none: the record holds no start and the sheet's Loyalty field holds no
  * number. The field is read only in place of a start.
@@ -400,6 +410,21 @@ export function openLoyaltyRoll(actor, opts = {}) {
     apparentLevelDiff,
     begrudging: begrudgesNow(record),
     context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
+  });
+}
+
+/**
+ * Open the secret loyalty roll for a vassal who serves nobody as a hireling (RR
+ * 347). Its outcome is told on the page alone: there is no service record to
+ * write it in. The Judge's seat alone.
+ * @param {Actor | null} lord
+ * @param {{actor: Actor | null, name: string, img: string}} vassal
+ * @param {{loyalty: number, reason?: string}} roll `loyalty` with all the lord adds
+ */
+export function openStrangerLoyalty(lord, { actor, name, img }, { loyalty, reason = "" }) {
+  if (!game.user.isGM) return;
+  globalThis.acksExtras.henchmen.integrations.influence.openLoyaltyViaInfluence({
+    employer: lord, hireling: actor, targetName: name, targetImg: img, effectiveLoyalty: loyalty, context: { reason },
   });
 }
 

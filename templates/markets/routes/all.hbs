@@ -1,0 +1,22 @@
+{{!-- Every route: those between markets, then each trader's own (`apps/routes-view.mjs` `allPage`). --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="all">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{else}}<div class="acks-extras-routes__none">{{#if scene}}<img src="{{scene}}" alt="">{{/if}}<p>{{localize "ACKS-MARKETS.routes.noScene"}}</p></div>{{/if}}
+  <div class="acks-extras-routes__side acks-extras-routes__list">
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.betweenMarkets"}}</h3><span class="acks-extras-frame__rule-note acks-nums">{{routes.length}}</span></div>
+    <ul class="acks-extras-routes__rows is-lined">
+      {{#each routes}}
+      <li class="{{#if on}}acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=mark say=way}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="acks-nums">{{miles}}</span><span>{{#if kept}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.routes.byHand"><i class="fa-solid fa-hands-holding" inert></i> {{warn}}</span>{{else if warn}}<span class="acks-extras-frame__chip is-warn">{{warn}}</span>{{/if}}</span></li>
+      {{else}}<li class="is-none">{{localize "ACKS-MARKETS.routes.noRoutes"}}</li>
+      {{/each}}
+    </ul>
+    <div class="acks-extras-frame__rule is-spaced"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.steadyRoutes"}}</h3><span class="acks-extras-frame__rule-note acks-nums">{{steadies.length}}</span></div>
+    <ul class="acks-extras-routes__rows">
+      {{#each steadies}}
+      <li class="is-steady{{#if on}} acks-extras-pick is-on{{/if}}">{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key="trader"}}<button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="is-quiet">{{names}}</span><span class="acks-extras-routes__people">{{#each people}}<button type="button" data-action="pickRoute" data-key="{{key}}" aria-label="{{name}}" data-tooltip=""><img src="{{img}}" alt=""></button>{{/each}}</span></li>
+      {{else}}<li class="is-none">{{localize "ACKS-MARKETS.routes.noSteady"}}</li>
+      {{/each}}
+    </ul>
+  </div>
+  {{/if}}
+</section>

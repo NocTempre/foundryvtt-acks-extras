@@ -259,8 +259,8 @@ export function roomsOf(places) {
 /** What each list of rooms is a list of, in a fault's words. */
 const HELD_IN = Object.freeze({ foes: "creatures", loot: "treasure", trapped: "a trap" });
 
-/** A room of a number the book gives to several, which the world holds as `<number>-r<n>`. */
-const ROOM_OF = /-r\d\w*$/u;
+/** A room of a number the book gives to several, which the world holds as `<number>-r` and more. */
+const ROOM_OF = /-r[a-z]*\d*$/u;
 
 /** @type {(book: Book, world: World) => string[]} What the book's file lists or counts and the world does not match. A place the world has beyond the list is no fault: a book gives several rooms one number, and what the number holds may be in any of them. */
 export function differences({ ids = [], foes = [], loot = [], trapped = [], deeds = [], tables = {}, met: _met, ...counts }, world) {
@@ -1186,7 +1186,9 @@ class Playthrough {
     const { page } = this;
     expect(place.words, "the place's words").not.toBe("");
     if (!spot) throw new Error("the party has nowhere to stand in it");
-    for (const lock of this.due("key", place.cid)) await this.part(`${place.cid}, a key to its ${lock.of ?? "door"}`, () => this.unlock(lock, spot, place));
+    const unlock = (/** @type {Deed[]} */ locks) => locks.reduce((done, lock) => done.then(() => this.part(`${place.cid}, a key to its ${lock.of ?? "door"}`, () => this.unlock(lock, spot, place))), Promise.resolve());
+    const { true: own = [], false: brought = [] } = Object.groupBy(this.due("key", place.cid), ({ from = [] }) => String(from.every((cid) => cid === place.cid)));
+    await unlock(brought);
     await this.stand(spot);
     if (place.draws > 0) await stored(page, place.uuid, "system.pool.entered").toBe(true);
     this.done["places"] = (this.done["places"] ?? 0) + 1;
@@ -1205,6 +1207,8 @@ class Playthrough {
     if (working.length > 0) await this.use(here, working);
     await this.search(here, since);
     await this.clear();
+    // A lock whose key is in the place itself is tried once the key is found.
+    await unlock(own);
     const acts = this.due("touch", place.cid).length;
     const answering = traps.filter((trap) => trap.params.handled === true).length + working.length;
     if (answering < acts) this.wrong.push(`${place.cid}: ${String(acts)} things act when they are touched, worked or drunk, and ${String(answering)} can be set off or used by hand`);
@@ -1224,10 +1228,11 @@ class Playthrough {
       });
     }
     if (peaceful) {
-      if (bodies.length === 0) return 0;
       this.tally("met", bodies.length);
-      await this.recall(here);
-      return 0;
+      if (bodies.length > 0) await this.recall(here);
+      // Its own people are no foes; those who come in are.
+      const callers = await this.arrivals(allies, spot);
+      return callers.length > 0 ? this.fight(spot.scene, callers) : 0;
     }
     const yields = this.due("surrender", here.cid).length > 0;
     if (bodies.length > 0) return this.fight(spot.scene, bodies, { yields, ...(allies.length > 0 ? { late: () => this.arrivals(allies, spot) } : {}) });

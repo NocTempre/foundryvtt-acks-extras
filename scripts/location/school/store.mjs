@@ -1,74 +1,110 @@
 // @ts-check
-/* global game, foundry, ChatMessage */
+/* global game, ChatMessage */
 /**
  * What a school's acts share: the school read and written in turn, its keeper's
- * purse, its money ledger, and a contest its fighter was sent to settled once
- * the games have decided it.
+ * purse, its faction's money rows, and a contest its fighter was sent to settled
+ * once the games have decided it.
  */
 import { LANG_PREFIX, LOCATION_TYPE } from "../constants.mjs";
+import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { moneyRow } from "../../factions/money.mjs";
 import { grantGold, spendGold } from "../../henchmen/acks-adapter.mjs";
+import { isDead } from "../../formation/formation-model.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
+import { isBeing } from "../../lib/actor-socket.mjs";
 import { automationOn } from "../../lib/automations.mjs";
+import { inBed } from "../../lib/bed-rest.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
-import { keyedLanes } from "../../lib/lanes.mjs";
-import { registerLedger, settleLedger } from "../../lib/ledger.mjs";
+import { inTurn } from "../../lib/record-delete.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { spendableGp } from "../../lib/money.mjs";
-import { actorOfUuid, makeLoc, numOrNull } from "../../lib/util.mjs";
-import { dateLabel } from "../../lib/world-time.mjs";
+import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { fighterAt, isFallen, markFallen } from "../games/record.mjs";
 import { membersOf, otherSide } from "../games/logic.mjs";
 
 /** @typedef {import("./fields.mjs").School} School */
-/** @typedef {import("./fields.mjs").SchoolPlace} SchoolPlace */
+/** @typedef {import("./fields.mjs").SchoolHouse} SchoolHouse */
 /** @typedef {import("./fields.mjs").Fighter} Fighter */
 /** @typedef {import("./fields.mjs").Booking} Booking */
 /** @typedef {import("./logic.mjs").Fate} Fate */
+/** @typedef {import("../games/fields.mjs").GamesPlace} GamesPlace */
 /** @typedef {import("../games/fields.mjs").Bout} Bout */
 /** @typedef {{what: string, who: string, gp: number}} Money one money row; `gp` is below zero where the school pays */
 
-/** The kind of ledger a school keeps. */
-export const SCHOOL_LEDGER = "school";
 const SCHOOL_PREFIX = `${LANG_PREFIX}.school`;
 const loc = makeLoc(SCHOOL_PREFIX);
-const inTurn = keyedLanes();
+
+/** @param {{type: unknown, system: unknown}} actor a faction that is a school: by its kind, or for the fighters and staff it still holds */
+export function isSchool({ type, system }) {
+  if (String(type) !== FACTION_TYPE) return false;
+  const { kind, school } = /** @type {SchoolHouse["system"]} */ (system);
+  return kind === "school" || school.fighters.length + school.staff.length > 0;
+}
+
+/** Every school of the world. */
+export const allSchools = () => /** @type {SchoolHouse[]} */ (/** @type {unknown} */ (game.actors.filter((one) => isSchool(one))));
+
+/**
+ * The world's school of a uuid, or null.
+ * @param {string} uuid
+ */
+export const schoolAt = (uuid) => {
+  const house = /** @type {SchoolHouse | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
+  return house && isSchool(house) ? house : null;
+};
 
 /**
  * The world's place of a uuid, or null.
  * @param {string} uuid
  */
-export const schoolAt = (uuid) => {
-  const place = /** @type {SchoolPlace | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
+export const placeAt = (uuid) => {
+  const place = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (actorOfUuid(uuid)));
   return String(place?.type) === LOCATION_TYPE ? place : null;
 };
 
 /**
- * The school of a place as plain data, a copy.
- * @param {SchoolPlace} place
+ * A school as plain data, a copy.
+ * @param {{toObject: () => object}} house
+ * @returns {School}
  */
-export const storedSchool = (place) => /** @type {{system: {school: School}}} */ (/** @type {unknown} */ (place.toObject())).system.school;
+export function storedSchool(house) {
+  const { school, leaderUuid, banner, paidTo, log } = /** @type {{system: {school: import("./fields.mjs").SchoolWork, leaderUuid: string, banner: string, paidTo: number | null, log: School["log"]}}} */ (house.toObject()).system;
+  return { ...school, keeper: leaderUuid, art: banner, paidTo, log };
+}
+
+/** The fields of a school its faction keeps outside `system.school`. */
+const HOUSE_FIELDS = /** @type {Readonly<Record<string, string>>} */ (Object.freeze({ keeper: "leaderUuid", art: "banner", paidTo: "paidTo", log: "log" }));
 
 /**
- * Write some of a place's school.
- * @param {SchoolPlace} place
+ * What an update of a faction writes for some of its school.
  * @param {Partial<School>} patch
+ * @returns {Record<string, unknown>}
  */
-export async function writeSchool(place, patch) {
-  await place.update(/** @type {Actor.UpdateData} */ (/** @type {unknown} */ ({ system: { school: patch } })));
+export function schoolPatch(patch) {
+  const said = /** @type {[string, unknown][]} */ (Object.entries(patch));
+  const own = Object.fromEntries(said.filter(([key]) => !Object.hasOwn(HOUSE_FIELDS, key)));
+  /** @type {[string, unknown][]} */
+  const house = said.flatMap(([key, value]) => (Object.hasOwn(HOUSE_FIELDS, key) ? [/** @type {[string, unknown]} */ ([HOUSE_FIELDS[key], value])] : []));
+  return { ...(Object.keys(own).length > 0 ? { school: own } : {}), ...Object.fromEntries(house) };
 }
 
 /**
- * One act on a school, after those before it; its money rows then go to the ledger.
+ * Write some of a school.
+ * @param {SchoolHouse} house
+ * @param {Partial<School>} patch
+ */
+export async function writeSchool(house, patch) {
+  await house.update(/** @type {Actor.UpdateData} */ (/** @type {unknown} */ ({ system: schoolPatch(patch) })));
+}
+
+/**
+ * One act on a school, after every other write of its faction.
  * @template T
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {(school: School) => Promise<T>} work
  * @returns {Promise<T>}
  */
-export async function act(place, work) {
-  const answer = await /** @type {Promise<T>} */ (inTurn(place.uuid, () => work(storedSchool(place))));
-  await settleLedger(SCHOOL_LEDGER, place.uuid);
-  return answer;
-}
+export const act = (house, work) => inTurn(house, () => work(storedSchool(house)));
 
 /** The world time now, in whole seconds. */
 export const nowTime = () => Math.floor(game.time.worldTime);
@@ -78,7 +114,7 @@ export const nowTime = () => Math.floor(game.time.worldTime);
  * @param {School} school
  * @param {Money[]} money
  */
-export const logged = ({ log }, money) => [...log, ...money.filter(({ gp }) => gp !== 0).map((row) => ({ ...row, id: foundry.utils.randomID(), time: nowTime() }))];
+export const logged = ({ log }, money) => [...log, ...money.filter(({ gp }) => gp !== 0).map((row) => moneyRow(row))];
 
 /** Whether the school's presses move coin. */
 export const movesCoin = () => automationOn("automateSchool");
@@ -107,6 +143,24 @@ export function holdsCoin({ keeper }, gp) {
   const purse = fighterAt(keeper);
   return !movesCoin() || !purse || spendableGp(/** @type {never} */ (purse)) >= gp;
 }
+
+/**
+ * What a fighter's own sheet says against a contest: dead, ordered to bed, or nothing.
+ * @param {string} uuid
+ * @returns {"dead" | "bed" | ""}
+ */
+export function bodyOf(uuid) {
+  const actor = fighterAt(uuid);
+  if (!actor || !isBeing(actor)) return "";
+  if (isDead(actor)) return "dead";
+  return inBed(actor) ? "bed" : "";
+}
+
+/**
+ * The fighters who are not dead by their own sheets, for whom no upkeep is owed.
+ * @param {Fighter[]} fighters
+ */
+export const living = (fighters) => fighters.filter(({ uuid }) => bodyOf(uuid) !== "dead");
 
 /**
  * One fighter changed among the rest.
@@ -157,17 +211,17 @@ export async function markSlain(actor, active) {
 /**
  * A contest's end for the school: the rent taken, a win's prize paid, the contest
  * counted to the year, and one who was slain marked so.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {School} school
  * @param {Fighter} fighter
  * @param {{fate: Fate, rent: number, prize: number}} end
  */
-export async function settle(place, school, fighter, { fate, rent, prize }) {
+export async function settle(house, school, fighter, { fate, rent, prize }) {
   const actor = fighterAt(fighter.uuid);
   const who = actor?.name ?? "";
   const owed = fate === "won" ? prize : 0;
   // Written before any coin moves, so a second press finds it settled.
-  await writeSchool(place, {
+  await writeSchool(house, {
     fighters: withFighter(school, fighter.id, { booked: unbooked(), last: { bout: fighter.booked.bout, rent }, fights: [...fighter.fights, nowTime()], ...(fate === "slain" ? { state: "dead" } : {}) }),
     log: logged(school, [{ what: "rent", who, gp: rent }, { what: "prize", who, gp: -owed }]),
   });
@@ -184,18 +238,16 @@ export async function settle(place, school, fighter, { fate, rent, prize }) {
  */
 export async function boutOver(at, bout, { prizePaid }) {
   const sent = (/** @type {Fighter} */ { booked }) => booked.place === at && booked.bout === bout.id;
-  const places = game.actors.filter((one) => String(one.type) === LOCATION_TYPE && storedFighters(one).some(sent));
-  for (const one of places) {
-    const place = /** @type {SchoolPlace} */ (/** @type {unknown} */ (one));
-    await act(place, async (school) => {
+  for (const house of allSchools().filter((one) => storedSchool(one).fighters.some(sent))) {
+    await act(house, async (school) => {
       for (const fighter of school.fighters.filter(sent)) {
         const won = membersOf(bout[/** @type {"a" | "b"} */ (bout.winner)]).includes(fighter.uuid);
         const beaten = fighter.booked.death || isFallen(fighter.uuid) ? "slain" : "lost";
         const fate = won ? "won" : beaten;
-        const paid = await settle(place, storedSchool(place), fighter, { fate, rent: fighter.booked.rent, prize: prizePaid ? 0 : fighter.booked.prize });
+        const paid = await settle(house, storedSchool(house), fighter, { fate, rent: fighter.booked.rent, prize: prizePaid ? 0 : fighter.booked.prize });
         await ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({
-          speaker: { alias: place.name },
-          content: renderRollCard({ title: place.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate === "lost" && bout.ends === "crowd" ? "judged" : fate}`), lines: coinLines(school, paid) }),
+          speaker: { alias: house.name },
+          content: renderRollCard({ title: house.name, subtitle: bout[/** @type {"a" | "b"} */ (won ? bout.winner : otherSide(bout.winner))].name, flavor: loc(`fate.${fate === "lost" && bout.ends === "crowd" ? "judged" : fate}`), lines: coinLines(school, paid) }),
         }));
       }
     });
@@ -211,39 +263,14 @@ export async function boutOver(at, bout, { prizePaid }) {
  */
 export async function condemned(boutId, uuid, { back }) {
   const sent = (/** @type {Fighter} */ one) => one.uuid === uuid && one.last.bout === boutId && one.state !== "dead";
-  const place = /** @type {SchoolPlace | undefined} */ (/** @type {unknown} */ (game.actors.find((one) => String(one.type) === LOCATION_TYPE && storedFighters(one).some(sent))));
-  return place ? act(place, async (school) => {
+  const house = allSchools().find((one) => storedSchool(one).fighters.some(sent));
+  return house ? act(house, async (school) => {
     const fighter = school.fighters.find(sent);
     if (!fighter) return null;
     const rent = back ? fighter.last.rent : 0;
     const who = fighterAt(uuid)?.name ?? "";
     const moved = await move(school, -rent, loc("refundNote", { name: who }));
-    await writeSchool(place, { fighters: withFighter(school, fighter.id, { state: "dead" }), log: logged(school, [{ what: "refund", who, gp: -rent }]) });
-    return { school: place.name, rent, moved: moved && movesCoin() && Boolean(fighterAt(school.keeper)) };
+    await writeSchool(house, { fighters: withFighter(school, fighter.id, { state: "dead" }), log: logged(school, [{ what: "refund", who, gp: -rent }]) });
+    return { school: house.name, rent, moved: moved && movesCoin() && Boolean(fighterAt(school.keeper)) };
   }) : null;
 }
-
-/**
- * The fighters a place's school holds, none where it has no school.
- * @param {Actor.Stored} actor
- */
-const storedFighters = (actor) => /** @type {{school?: School}} */ (/** @type {unknown} */ (actor.system)).school?.fighters ?? [];
-
-registerLedger(SCHOOL_LEDGER, {
-  title: (uuid) => (schoolAt(uuid) ? loc("ledgerTitle", { place: schoolAt(uuid)?.name }) : ""),
-  owners: () => game.actors.filter((one) => String(one.type) === LOCATION_TYPE).map(({ uuid }) => uuid),
-  waiting: (uuid) => {
-    const place = schoolAt(uuid);
-    return place ? storedSchool(place).log : [];
-  },
-  rewrite: async (uuid, change) => {
-    const place = schoolAt(uuid);
-    if (place) await inTurn(uuid, () => writeSchool(place, { log: /** @type {School["log"]} */ (change(storedSchool(place).log)) }));
-  },
-  columns: [
-    { key: "time", label: `${SCHOOL_PREFIX}.col.when`, value: ({ time }) => dateLabel(time) },
-    { key: "what", label: `${SCHOOL_PREFIX}.col.what`, value: ({ what }) => loc(`money.${String(what)}`) },
-    { key: "who", label: `${SCHOOL_PREFIX}.col.who`, edit: "text", value: ({ who }) => (typeof who === "string" ? who : "") },
-    { key: "gp", label: `${SCHOOL_PREFIX}.col.gp`, edit: "number", value: ({ gp }) => numOrNull(gp) ?? 0 },
-  ],
-});

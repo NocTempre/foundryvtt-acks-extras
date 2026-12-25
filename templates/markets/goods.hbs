@@ -9,7 +9,7 @@
 {{#with picked}}
 <div class="acks-extras-markets-desk acks-extras-pick is-on" data-good="{{key}}" data-buy-cp="{{buyCp}}" data-sell-cp="{{sellCp}}" data-outside="{{outside}}">
   <div class="acks-extras-markets-desk-head">
-    <div>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{route}}</span>{{/if}} <span class="acks-extras-frame__row-line" data-tooltip-text="{{priceTip}}">{{line}}</span></div>
+    <div>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{route}}</span>{{/if}}{{#if charter}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.charter.tip">{{localize "ACKS-MARKETS.ventures.charter.chip"}}</span>{{/if}} <span class="acks-extras-frame__row-line" data-tooltip-text="{{priceTip}}">{{line}}</span></div>
     <button type="button" class="acks-extras-ctl" data-good-pick="" data-tooltip="ACKS-MARKETS.goods.putDown" aria-label="{{localize 'ACKS-MARKETS.goods.putDown'}}"><i class="fas fa-xmark" inert></i></button>
   </div>
   <div class="acks-extras-markets-offer-controls">
@@ -47,7 +47,7 @@
   <tbody>
     {{#each rows}}
     <tr class="{{#if picked}}acks-extras-pick is-on{{/if}}" data-good-row="{{key}}" data-label="{{label}}" data-active="{{active}}">
-      <td>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{localize "ACKS-MARKETS.goods.route"}}</span>{{/if}}{{#if about}}<br><span class="acks-extras-frame__row-line" data-tooltip-text="{{baseTip}}">{{about}}</span>{{/if}}</td>
+      <td>{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} <strong>{{label}}</strong>{{#if route}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.route.tip">{{localize "ACKS-MARKETS.goods.route"}}</span>{{/if}}{{#if charter}} <span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-MARKETS.ventures.charter.tip">{{localize "ACKS-MARKETS.ventures.charter.chip"}}</span>{{/if}}{{#if about}}<br><span class="acks-extras-frame__row-line" data-tooltip-text="{{baseTip}}">{{about}}</span>{{/if}}</td>
       <td class="acks-nums" data-tooltip-text="{{demandTip}}">{{demand}}</td>
       <td class="acks-nums" data-tooltip-text="{{priceTip}}">{{price}}</td>
       <td class="acks-nums" data-tooltip="ACKS-MARKETS.ventures.desk.openTip">{{open}}</td>

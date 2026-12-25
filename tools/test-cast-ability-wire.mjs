@@ -11,6 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { passed, test as t, testAsync as ta } from "./suite.mjs";
+import { castDeps } from "./foundry-mock.mjs";
 
 /** A stand-in Roll: the formula's extremes by arithmetic, the throw landing on the high end. */
 const extreme = (formula, high) => {
@@ -148,7 +149,7 @@ function runDeps({ answer, caster, tokens = [], gaps = {}, level = { matched: tr
   return {
     calls,
     capacity,
-    deps: {
+    deps: castDeps(calls, {
       lookups: NO_TWIN,
       read: async () => ({ actor: caster, tokens, casterToken: null, gaps, statuses: [], capacity, level }),
       ask: async (ctx) => {
@@ -157,18 +158,8 @@ function runDeps({ answer, caster, tokens = [], gaps = {}, level = { matched: tr
       },
       notify: (lvl, key) => calls.notices.push([lvl, key]),
       adjustPool: async (...args) => calls.pools.push(args.slice(1)),
-      castId: () => "castX",
-      roll: () => 1,
-      post: async (c) => {
-        calls.posts.push(c);
-        return { id: "m1", flags: { "acks-extras": { castCard: c } } };
-      },
-      apply: async () => ({ ok: true }),
-      record: async () => {},
-      throwRow: async () => null,
-      now: () => 10,
       isGM: () => isGM,
-    },
+    }),
   };
 }
 

@@ -39,6 +39,17 @@ export function scarceDemand() {
  */
 export const steadyRouteWorth = () => figures("steadyRouteProse", ["levelShare", "overCap"]);
 
+const ROUTE_LEVELS = /** @type {const} */ (["level1", "level2", "level3"]);
+
+/**
+ * The class levels a venturer wins each steady trade route at (RR pp. 41-43), or null while unread.
+ * @returns {number[] | null}
+ */
+export function steadyRouteLevels() {
+  const read = figures("steadyRouteLevels", ROUTE_LEVELS);
+  return read && ROUTE_LEVELS.map((key) => read[key]);
+}
+
 /**
  * The price steps a steady trade route moves in its holder's favour (RR p. 375).
  * @returns {number | null}

@@ -6,18 +6,21 @@
  * opens no book, matches no word and links nothing by name. A place whose prose
  * counts its creatures states each in `occupantsInText`: the creature's id, or the
  * entry whose stat line it is (`of`, by the line's `index`), and the span of its
- * count, none where the prose names just one, and its `note`. `occupantNotes`, as that `note`, states the span of the prose
+ * count, none where the prose names just one, and its `note`. Somebody no stat
+ * line stands for states the span of the name (`named`) and an `index` past the place's printed lines; with `of`, the same
+ * somebody another place of the book names at that `index`; with `ref`, the entry that stands for them where the world holds it.
+ * `occupantNotes`, as that `note`, states the span of the prose
  * that says when a creature is there: its chance, or what wakes it.
  */
-import { amountOf, descriptionText, diceExpression, spanText } from "../text-spans.mjs";
+import { amountOf, countRoll, descriptionText, spanText } from "../text-spans.mjs";
 
 /** @typedef {{hp?: number, hpList?: number[], text?: string, proficiencies?: string[]}} Stats */
 /** @typedef {{index: number, name: {text: string}, count: number|string|null, stats: Stats|null, ref: string|null, quantity: number|null, printed: string, formula: string, hp: number[], note: string}} Occupant */
 /** @typedef {[number, number]} Span */
 /** @typedef {{occupantRefs?: Record<string, string|null>, occupantCounts?: Record<string, Span|{text: Span}|{one: true}>, occupantNames?: Record<string, Span>, occupantNotes?: Record<string, Span>}} Stated */
 /** @typedef {{fields?: {occupants?: Record<string, unknown>, description?: {text?: string}[]}}} PlaceNode */
-/** @typedef {{ref?: string, of?: string, index?: number, count?: Span, note?: Span}} TextOccupantRow */
-/** @typedef {{ref: string, of: string, index: number, quantity: number|null, formula: string, note: string}} TextOccupant */
+/** @typedef {{ref?: string, of?: string, named?: Span, index?: number, count?: Span, note?: Span}} TextOccupantRow */
+/** @typedef {{ref: string, of: string, index: number, name: string, quantity: number|null, formula: string, note: string}} TextOccupant */
 
 /** @type {(id: string) => {place: string, index: string}|null} The place and printed index in the id a creature made from a room's own stat line is claimed under (`statLineCreature`). */
 export function lineCreatureOf(id) {
@@ -71,6 +74,12 @@ const STATED_PLACES = new Set([
   "ax6.areaB10", "ax6.areaB11", "ax6.areaB12", "ax6.areaB13", "ax6.areaB14", "ax6.areaB15", "ax6.areaB16", "ax6.areaB17", "ax6.areaC1", "ax6.areaC2",
   "ax6.areaC3", "ax6.areaC4", "ax6.areaC5", "ax6.areaC6", "ax6.areaC7", "ax6.areaC8", "ax6.areaC9", "ax6.areaC10", "ax6.areaC11", "ax6.areaC12",
   "ax6.areaC13", "ax6.areaC14", "ax6.areaC15", "ax6.areaC16", "ax6.areaC17", "ax6.areaC18", "ax6.areaC19", "ax6.areaC20",
+  "ax2.locC11", "ax2.locD4", "ax2.locD5", "ax2.locD6a", "ax2.locD7", "ax2.locF4", "ax2.locF5", "ax2.locG2b",
+  "ax2.locG12", "ax2.locG16", "ax2.locG25", "ax2.locH3d", "ax2.locH6", "ax2.locH12", "ax2.locH14",
+  "ax2.locH21", "ax2.locH22", "ax2.locI7", "ax2.locD6c", "ax2.locF11", "ax2.locJ1", "ax2.locJ4", "ax2.locJ5",
+  "ax2.locJ8", "ax2.locJ10", "ax2.locJ15", "ax2.locL14", "ax2.locL15", "ax2.locL16", "ax2.locL20", "ax2.locN5",
+  "ax2.locN9", "ax2.locO2", "ax2.locP8b", "ax2.locP11", "ax2.locQ1", "ax2.locQ5", "ax2.locR3", "ax2.locS1",
+  "ax2.locS2", "ax2.locS4", "ax2.locT2",
 ]);
 
 /**
@@ -91,7 +100,7 @@ export function occupantRefProblems(id, { occupantRefs = {} }, fields) {
 }
 
 /**
- * The count an occupant's row states: dice alone as `formula`, else its figure. A `{text: span}` is read in the
+ * The count an occupant's row states: dice alone as `formula`, sums and products of them too, else its figure. A `{text: span}` is read in the
  * prose, a bare span in the printed count, and `{one: true}` is one creature whose line lists several hit point figures.
  * @param {string} printed the count its line prints
  * @param {Span|{text: Span}|{one: true}|undefined} stands
@@ -103,9 +112,9 @@ function countAt(printed, stands, node) {
   const prose = stands && !Array.isArray(stands) ? stands.text : null;
   const from = prose ? descriptionText(node.fields?.description ?? []) : printed;
   const at = prose ?? /** @type {Span|undefined} */ (stands);
-  // A count printed as dice alone needs no span: the whole of it is the roll.
+  // A count printed as a roll needs no span: the whole of it is the roll.
   const [start, end] = prose ?? [0, printed.length];
-  const formula = /** @type {string|null} */ (end ? diceExpression(from, start, end) : null) ?? "";
+  const formula = (end ? countRoll(from, start, end) : null) ?? "";
   if (formula || !at) return { formula, figure: null };
   return { formula, figure: /** @type {number|null} */ (amountOf(from, at)) };
 }
@@ -117,7 +126,7 @@ const wordsAt = (node, span) => (span && spanText(descriptionText(node.fields?.d
  * A listed place's occupants in printed order, or null for a place not listed.
  * The quantity is the whole count printed, else how many hit point figures the
  * line lists; a count printed any other way is `printed`, its figure read where the row states
- * the span of one (`occupantCounts`, `{text: span}` where the prose prints it), and `formula` where it is dice alone.
+ * the span of one (`occupantCounts`, `{text: span}` where the prose prints it), and `formula` where it is a roll.
  * `occupantNames` states the span of the name within a label that prints more.
  * @param {string} id
  * @param {unknown} entry the cookbook entry
@@ -173,13 +182,14 @@ export function textOccupants(rows, text) {
   const occupants = [];
   /** @type {string[]} */
   const problems = [];
-  for (const [i, { ref = "", of = "", index = 0, count, note }] of (rows ?? []).entries()) {
-    const formula = /** @type {string|null} */ (count ? diceExpression(text, count[0], count[1]) : null) ?? "";
+  for (const [i, { ref = "", of = "", named, index = 0, count, note }] of (rows ?? []).entries()) {
+    const formula = (count ? countRoll(text, count[0], count[1]) : null) ?? "";
     const one = count ? /** @type {number|null} */ (amountOf(text, count)) : 1;
     const n = formula ? null : one;
-    const said = (note && spanText(text, note)?.trim()) ?? "";
+    const [said = "", name = ""] = [note, named].map((span) => (span ? (spanText(text, span)?.trim() ?? "") : ""));
     if (note && !said) problems.push(`occupant ${i} holds no words in its note`);
-    if (formula || Number.isInteger(n)) occupants.push({ ref, of, index, quantity: n, formula, note: said });
+    if (named && !name) problems.push(`occupant ${i} holds no words in its name`);
+    if (formula || Number.isInteger(n)) occupants.push({ ref, of, index, name, quantity: n, formula, note: said });
     else problems.push(`occupant ${i} holds no count`);
   }
   return { occupants, problems };

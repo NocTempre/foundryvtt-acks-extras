@@ -82,6 +82,11 @@ const ROW_ICON = Object.freeze({
   modifies: "fa-solid fa-sliders",
   grants: "fa-solid fa-hand-sparkles",
   immunity: "fa-solid fa-shield-halved",
+  summon: "fa-solid fa-paw",
+  transform: "fa-solid fa-frog",
+  illusion: "fa-solid fa-masks-theater",
+  wall: "fa-solid fa-trowel-bricks",
+  limitation: "fa-solid fa-comment",
 });
 
 /**
@@ -132,12 +137,13 @@ export function effectRow(row, statusImg = () => null) {
  * @property {{locations?: Array<{uuid: string}>, level?: number}} [ritual]
  * @property {{creatures?: Creature[], open?: {amount?: unknown} | null, at?: (pick: object, at: object) => object | null, where?: (inv: number | null, picks: Picks) => {open: {amount: number} | null} | null, party?: {name?: string} | null} | null} [summon]
  * @property {string[]} [modes]
+ * @property {{key: string, label: string, source: {key: string, icon: string}, selected: boolean}[]} [payLists]  the lists the spell is held for
  * @property {object[]} [rows]
  * @property {Record<string, PickGroup[]>} [groups]
  * @property {(mode: string, invocation: number | null) => PickGroup[]} [groupsAt]
  * @property {LevelRead} [level]
  * @property {boolean} [levelNeeded]
- * @property {(typed: string | number) => LevelRead} [levelAt]
+ * @property {(typed: string | number, mode?: string) => LevelRead} [levelAt]
  * @property {Record<string, LevelRead>} [invocation]
  * @property {(mode: string, typed: string | number | null) => LevelRead} [invocationAt]
  * @property {WeaponHolder[]} [holders]
@@ -440,7 +446,7 @@ export function answerOf(ctx, state) {
  */
 export function procedureOf(ctx, state, mode, inv = null) {
   if (!ctx.procedure) return null;
-  const level = ctx.levelAt ? ctx.levelAt(state.casterLevel) : ctx.level;
+  const level = ctx.levelAt ? ctx.levelAt(state.casterLevel, mode) : ctx.level;
   return ctx.procedure.at(mode, state.procedure, level?.value ?? null, inv);
 }
 
@@ -704,7 +710,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
   const inv = read.value ?? null;
   const picks = picksOf(ctx, st, mode, inv);
   const kept = rowsForMode(ctx.rows ?? [], mode, picks, { invocationLevel: inv });
-  const level = ctx.levelAt ? ctx.levelAt(st.casterLevel) : (ctx.level ?? {});
+  const level = ctx.levelAt ? ctx.levelAt(st.casterLevel, mode) : (ctx.level ?? {});
   const resolved = level?.value ?? null;
   const cite = ctx.cite ?? "";
 
@@ -746,7 +752,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
   const parts = [
     ...(String(st.situational).trim() !== "" && Number.isFinite(situationalNumber) && situationalNumber !== 0 ? [{ label: loc("dialog.situational"), value: signed(situationalNumber) }] : []),
     ...(applied ? [{ label: ctx.spell?.name ?? "", value: signed(modifier) }] : []),
-    ...(ctx.saveParts ?? []).map((p) => ({ label: p.label, value: signed(p.value) })),
+    ...(ctx.saveParts?.[mode] ?? []).map((p) => ({ label: p.label, value: signed(p.value) })),
   ];
 
   // The bucket: one row per token, with what the seat answers for it folded in.
@@ -805,6 +811,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       },
       hasModes: (ctx.modes?.length ?? 0) > 1,
       modes: (ctx.modes ?? []).map((key) => ({ key, label: modeLabel(key), selected: key === mode })),
+      payLists: (ctx.payLists?.length ?? 0) > 1 ? ctx.payLists : null,
     },
     spell: {
       show: groups.length > 0 || kind.options.length > 0 || ctx.board === true || Boolean(ctx.levelNeeded && !stand.value),
@@ -853,7 +860,7 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       capacity: (() => {
         const cap = ctx.capacity;
         return cap && cap.verdict !== "unknown" && cap.max != null
-          ? { line: loc("dialog.capacity", { used: cap.used, max: cap.max, level: cap.spellLevel ?? "" }), tip: loc("tip.capacity", { source: loc(`tip.capacitySource.${cap.source}`) }) }
+          ? { line: loc(cap.source === "pool" ? "dialog.capacityPoints" : "dialog.capacity", { cost: cap.cost ?? "", used: cap.used, max: cap.max, level: cap.spellLevel ?? "" }), tip: loc("tip.capacity", { source: loc(`tip.capacitySource.${cap.source}`) }) }
           : {};
       })(),
       verdicts: [

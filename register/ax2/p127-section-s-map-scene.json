@@ -6,16 +6,16 @@
     "name": "Section S Map",
     "pages": [127],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed. Regions are the drawn floor.",
       "crop": { "x": 89.02, "y": 299.29, "w": 174.5, "h": 425.31 },
       "place": "ax2.loc",
       "part": 18,
       "travel": "delve",
       "places": [
-        { "id": "ax2.locS1", "at": [173.8, 499.8] },
-        { "id": "ax2.locS2", "at": [125.2, 538.7] },
-        { "id": "ax2.locS3", "at": [229.8, 574.6] },
-        { "id": "ax2.locS4", "at": [184.9, 665.7] }
+        { "id": "ax2.locS1", "at": [173.8, 499.8], "outline": [[150, 410.9, 159.6, 526.8, 155.5, 528.6, 156.1, 549.4, 161.4, 550, 164, 608.9, 173.4, 613, 175.7, 634.8, 193.1, 630.5, 191, 617.7, 197.7, 612.4, 195.1, 569.6, 201.2, 568.8, 201.2, 553.6, 200.6, 548.6, 194.2, 548.5, 193.4, 545.7, 187.2, 453.2, 180.1, 436.8, 180.5, 412.5]] },
+        { "id": "ax2.locS2", "at": [125.2, 538.7], "outline": [[141.2, 502.3, 106.3, 505, 105, 526.3, 111.4, 574.3, 146.1, 572.8, 146.5, 549.8, 153.8, 548.5, 153.2, 529.6, 144.7, 527.7]] },
+        { "id": "ax2.locS3", "at": [229.8, 574.6], "outline": [[245.5, 536.6, 212.9, 537.5, 211.2, 547.6, 203, 548, 203.5, 569, 210.6, 569.6, 212.3, 600.4, 247.8, 598.1, 249.3, 578.4]] },
+        { "id": "ax2.locS4", "at": [184.9, 665.7], "outline": [[195.1, 630.5, 173.9, 636.1, 154.1, 636.1, 159.9, 707.4, 217.6, 701.7, 209.1, 633.5]] }
       ],
       "grid": { "family": "square", "box": { "w": 34.2631, "h": 34.3233 }, "centre": [203.904, 566.303], "distance": 10, "units": "ft", "pixels": 140 },
       "doors": [

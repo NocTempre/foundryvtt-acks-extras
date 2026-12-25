@@ -19,8 +19,11 @@ const queued = [];
 /** @type {(detail: unknown) => string} */
 const told = (detail) => (typeof detail === "string" ? detail : JSON.stringify(detail));
 
-/** @param {string} name */
-function count(name) {
+/**
+ * Counts a case that already held, and names it.
+ * @param {string} name
+ */
+export function tally(name) {
   passed++;
   console.log(`ok   ${name}`);
 }
@@ -31,13 +34,21 @@ function count(name) {
  * @param {() => unknown} run
  */
 export function test(name, run) {
+  runCase(name, run);
+}
+
+/**
+ * @param {string} name
+ * @param {() => unknown} run
+ */
+function runCase(name, run) {
   try {
     if (run() instanceof Promise) throw new TypeError("this case is async: run it with `await testAsync`");
   } catch (error) {
     console.error(`FAIL ${name}`);
     throw error;
   }
-  count(name);
+  tally(name);
 }
 
 /**
@@ -52,7 +63,7 @@ export async function testAsync(name, run) {
     console.error(`FAIL ${name}`);
     throw error;
   }
-  count(name);
+  tally(name);
 }
 
 /**
@@ -135,6 +146,28 @@ export function softSame(label, got, want) {
 }
 
 /**
+ * `test`, its name last.
+ * @param {() => unknown} run
+ * @param {string} name
+ */
+export function testThat(run, name) {
+  runCase(name, run);
+}
+
+/**
+ * `test` for a suite that sets its world back round every case.
+ * @param {() => unknown} before
+ * @param {() => unknown} [after]
+ */
+export const testAround = (before, after) => (/** @type {string} */ name, /** @type {() => unknown} */ run) => {
+  runCase(name, () => {
+    before();
+    run();
+    after?.();
+  });
+};
+
+/**
  * Holds a case for `runQueued`.
  * @param {string} name
  * @param {() => unknown} run
@@ -152,7 +185,7 @@ export async function runQueued(suite) {
   for (const [name, run] of queued) {
     try {
       await run();
-      count(name);
+      tally(name);
     } catch (error) {
       bad++;
       console.error(`FAIL ${name}\n      ${error instanceof Error ? error.stack : String(error)}`);
@@ -165,6 +198,15 @@ export async function runQueued(suite) {
 /** @typedef {(check: (what: string, ok: unknown, detail?: unknown) => void) => void} CollectedCase */
 
 /**
+ * The `check` of a case that goes on past a failure: what did not hold is added to `problems`.
+ * @param {string[]} problems
+ * @returns {Parameters<CollectedCase>[0]}
+ */
+export const faultsInto = (problems) => (what, ok, detail = "") => {
+  if (!ok) problems.push(`${what}${detail ? `\n      ${told(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
+};
+
+/**
  * A runner whose cases go on past a check that fails and say every one that did; whether each held is added to `results`.
  * @param {boolean[]} results
  * @returns {(name: string, body: CollectedCase) => void}
@@ -173,9 +215,7 @@ export const collecting = (results) => (name, body) => {
   /** @type {string[]} */
   const problems = [];
   try {
-    body((what, ok, detail = "") => {
-      if (!ok) problems.push(`${what}${detail ? `\n      ${told(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-    });
+    body(faultsInto(problems));
   } catch (error) {
     problems.push(`threw: ${error instanceof Error ? error.stack ?? error.message : told(error)}`);
   }

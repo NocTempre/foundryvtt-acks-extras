@@ -1,0 +1,1 @@
+- **A spell book's formulas are an inventory** in place of a text box (Items sidebar tab, or a character's gear → the spell book → **Contents** tab). In edit mode a spell or a scroll dropped there is written in, its X takes the page out, its pages can be changed, and one press writes in the bearer's studied spells the book lacks.

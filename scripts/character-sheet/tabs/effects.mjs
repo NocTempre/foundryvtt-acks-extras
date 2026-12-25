@@ -2,18 +2,15 @@
 /**
  * The Effects tab's data: what is burning and what is blessing you (timers,
  * each with its bar in the tone of what it is), what is riding on a save,
- * the wounds and scars recorded on the character, what the module manages and a hand cannot delete, the counts a player
- * checks between fights (resources), the modifiers in force, and what the
- * actor's items bring.
+ * the wounds and scars recorded on the character, what the module manages and a hand cannot delete, the modifiers in
+ * force, and what the actor's items bring.
  */
 import { LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
 import { countKey, docOf, makeLoc, toNum as num } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
-import { stackCountOf } from "../../lib/item-model.mjs";
 import { bearerLights, LIGHT_SOURCES, lightTableFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
 import { suppressedByWear, wearIsAsked, isMarkedCarried } from "../../lib/patches/worn-effects.mjs";
 import { effectsConcealed } from "../../equipment/item-sheet/snapshot.mjs";
-import { poolState } from "../../classes/casting.mjs";
 import { trainingEffects } from "../../classes/training.mjs";
 import { isAgeEffect } from "../age-effect.mjs";
 import { isScarringEffect, scarringEffectLine, scarringEffectTip } from "../scarring-effect.mjs";
@@ -199,26 +196,5 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
     .filter((e) => !isTimer(e) && !isManagedEffect(e) && !(isWoundEffect(e) && (e.disabled || !changesLine(e))))
     .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: Boolean(e.disabled), statuses: [...(e.statuses ?? [])], wound: isWoundEffect(e) }));
 
-  const stacks = (pattern, exclude = null) =>
-    actor.items
-      .filter((i) => i.type === ITEM_TYPE.item && pattern.test(i.name) && !(exclude && exclude.test(i.name)))
-      .reduce((n, i) => n + num(stackCountOf(i)), 0);
-  const resources = [
-    { key: "rations", name: loc("effects.res.rations"), icon: "fa-solid fa-bread-slice", count: stacks(/ration/i), line: loc("effects.res.rationsLine") },
-    { key: "oil", name: loc("effects.res.oil"), icon: "fa-solid fa-flask", count: stacks(/\boil\b/i, /military/i), line: loc("effects.res.oilLine") },
-    { key: "torches", name: loc("effects.res.torches"), icon: "fa-solid fa-fire-flame-curved", count: stacks(/torch/i), line: loc("effects.res.torchesLine") },
-    ...(heroicFateOn()
-      ? [{ key: "fate", name: game.i18n.localize("ACKS.details.fate"), icon: "fa-solid fa-star", count: num(actor.system?.details?.fatepoints), line: loc("effects.res.fateLine"), adjustable: true }]
-      : []),
-  ].map((r) => ({ ...r, pinned: pins.has(`res:${r.key}`), id: `res:${r.key}` }));
-  const pools = poolState(actor);
-  if (pools.length) {
-    for (const t of pools) {
-      const line = t.slots ? t.slots.map((s) => `${s.n}: ${s.max - s.used}/${s.max}`).join(" · ") : t.pool ? `${t.pool.max - t.pool.used}/${t.pool.max}` : t.capacity ?? "";
-      const left = t.slots ? t.slots.reduce((n, s) => n + (s.max - s.used), 0) : t.pool ? t.pool.max - t.pool.used : null;
-      resources.push({ key: `pool-${t.key}`, id: `res:pool-${t.key}`, name: t.label, icon: "fa-solid fa-wand-magic-sparkles", count: left, line, pinned: pins.has(`res:pool-${t.key}`) });
-    }
-  }
-
-  return { timers, riders, wounds: buildWoundsSection(actor, { openBuckets }), managed, resources, modifiers, fromItems: itemEffectRows(actor), editable: actor.isOwner, count: timers.length };
+  return { timers, riders, wounds: buildWoundsSection(actor, { openBuckets }), managed, modifiers, fromItems: itemEffectRows(actor), editable: actor.isOwner, count: timers.length };
 }

@@ -13,7 +13,8 @@
     "meta": {
       "group": "Lake District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [502, 504], "note": [554, 670]}]
   },
   {
     "id": "ax3.poi71",
@@ -43,7 +44,8 @@
     ],
     "meta": {
       "group": "Lake District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc44", "note": [1183, 1452]}, {"named": [693, 716], "index": 0, "note": [1315, 1452]}, {"named": [730, 750], "index": 1}, {"ref": "ax3.npc5", "note": [1454, 1521]}, {"ref": "ax3.npc70", "note": [1315, 1452]}, {"named": [916, 930], "of": "ax3.poi51", "index": 1, "note": [1315, 1452]}, {"named": [1050, 1054], "index": 2}, {"named": [1058, 1067], "index": 3, "count": [1056, 1057]}, {"named": [1071, 1083], "index": 4, "count": [1069, 1070]}, {"named": [1092, 1108], "index": 5, "count": [1089, 1091], "note": [1523, 1653]}, {"named": [1164, 1181], "index": 6, "note": [1580, 1653]}]
   },
   {
     "id": "ax3.poi73",
@@ -59,7 +61,8 @@
     ],
     "meta": {
       "group": "Lake District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc43", "note": [1140, 1394]}, {"named": [706, 726], "of": "ax3.poi51", "index": 2, "note": [1270, 1394]}, {"named": [748, 767], "index": 0, "note": [1270, 1394]}, {"ref": "ax3.npc26", "note": [1396, 1460]}, {"ref": "ax3.npc45", "note": [1270, 1394]}, {"named": [1021, 1025], "of": "ax3.poi72", "index": 2}, {"named": [1029, 1038], "of": "ax3.poi72", "index": 3, "count": [1027, 1028]}, {"named": [1042, 1054], "of": "ax3.poi72", "index": 4, "count": [1040, 1041]}, {"named": [1062, 1078], "index": 1, "count": [1060, 1061], "note": [1462, 1592]}, {"named": [1122, 1138], "index": 2, "note": [1519, 1592]}]
   },
   {
     "id": "ax3.poi74",
@@ -74,7 +77,8 @@
     ],
     "meta": {
       "group": "Lake District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special11-1", "index": 3, "count": [742, 745], "note": [973, 1083]}, {"named": [782, 789], "of": "ax3.poi12", "index": 0, "count": [776, 781], "note": [973, 1083]}, {"of": "ax3.special11-1", "index": 2, "count": [796, 799], "note": [973, 1083]}]
   },
   {
     "id": "ax3.poi75U",

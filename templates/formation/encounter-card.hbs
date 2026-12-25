@@ -122,7 +122,8 @@
   <p data-tooltip-text="{{tips.evasion}}">{{localize "ACKS-FORMATION.travel.enc.evasionLine" target=evasion size=partySize}}</p>
   {{/if}}
   {{#if evade}}
-  <p><button type="button" class="acks-btn--roll" data-action="acks-extras-encounter-evade" data-tooltip="ACKS-FORMATION.evasion.evadeTip"><i class="fa-solid fa-person-running" aria-hidden="true"></i> {{localize "ACKS-FORMATION.evasion.evade"}}</button></p>
+  <p><button type="button" class="acks-btn--roll" data-action="acks-extras-encounter-evade" data-tooltip="ACKS-FORMATION.evasion.evadeTip"><i class="fa-solid fa-person-running" aria-hidden="true"></i> {{localize "ACKS-FORMATION.evasion.evade"}}</button>
+    <button type="button" data-action="acks-extras-fight-open" data-tooltip="ACKS-FORMATION.fight.openTip"><i class="fa-solid fa-swords" inert></i> {{localize "ACKS-FORMATION.fight.open"}}</button></p>
   {{/if}}
 
   {{#if met}}

@@ -5,7 +5,7 @@
  * paragraph; no word is matched.
  */
 import { bookOf, cookbookEntry } from "../importing/state.mjs";
-import { bareName, countOf, figureOf, wordsAt } from "./games-records.mjs";
+import { bareName, countOf, figureOf, numberOf, wordsAt } from "./games-records.mjs";
 
 /** @typedef {[para: number, word: number]} At where a figure is printed */
 /** @typedef {[para: number, ...words: number[]]} Words where a name is printed */
@@ -23,14 +23,18 @@ const BOOKS = /** @type {Record<string, boolean>} */ ({ ax6: true });
  */
 export const serves = (id) => BOOKS[String(bookOf(cookbookEntry(id)))] === true;
 
-const capital = (/** @type {string} */ words) => words.slice(0, 1).toUpperCase() + words.slice(1);
+/** Words with their first letter a capital. */
+export const capital = (/** @type {string} */ words) => words.slice(0, 1).toUpperCase() + words.slice(1);
 
 /**
  * The words of a paragraph at their places, without the marks around them, the first with a capital.
  * @param {string[]} paras
  * @param {Words | undefined} at
  */
-export const nameAt = (paras, at) => (at ? capital(bareName(wordsAt(paras[at[0]] ?? "", at.slice(1)))) : "");
+export function nameAt(paras, at) {
+  const name = at ? capital(bareName(wordsAt(paras[at[0]] ?? "", at.slice(1)))) : "";
+  return name.lastIndexOf("(") > name.lastIndexOf(")") ? `${name})` : name;
+}
 
 /**
  * A run of a paragraph's words, without the marks around it.
@@ -61,3 +65,10 @@ export function signedAt(paras, at) {
  * @param {At | undefined} at
  */
 export const timeAt = (paras, at) => (at ? countOf(wordsAt(paras[at[0]] ?? "", [at[1]])) : "");
+
+/**
+ * A count, in figures or as a number word; null where the word is neither.
+ * @param {string[]} paras
+ * @param {At} at
+ */
+export const numberAt = (paras, [para, word]) => numberOf(wordsAt(paras[para] ?? "", [word]));

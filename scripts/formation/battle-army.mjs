@@ -108,11 +108,11 @@ export const owesLosses = (/** @type {Battle} */ { stage }, /** @type {Unit} */ 
 /**
  * Take a unit's losses off its company: the dead fall, those who fled or were taken leave, and the lightly wounded rest for the imported time, or until a hand calls them back (RR 470).
  * @param {Army} service
- * @param {Unit} unit
- * @param {import("./battle-logic.mjs").Toll} toll
+ * @param {Pick<Unit, "groupUuid" | "stackKey" | "troops" | "left">} unit
+ * @param {Pick<import("./battle-logic.mjs").Toll, "back" | "deserted" | "prisoners" | "left">} toll
  * @param {{note: string, weeks: number | undefined}} told `weeks` is how long the wounded rest
  */
-async function writeUnit(service, unit, toll, { note, weeks }) {
+export async function writeUnit(service, unit, toll, { note, weeks }) {
   const group = /** @type {Group | null} */ (docOf(unit.groupUuid));
   const here = group?.system.stackOf(unit.stackKey)?.size.current ?? 0;
   if (!group || here === 0) return null;

@@ -1,0 +1,42 @@
+{{!-- A new route: its two markets, the ways between them with each market's range, and what it does to demand. --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="new">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side">
+    <div class="acks-extras-routes__sockets">{{#each sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}</div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.ways"}}</h3>{{#if cite}}<span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span>{{/if}}</div>
+    {{#if ready}}
+    {{#if drawn}}
+    {{#each choices}}
+    <button type="button" class="acks-extras-routes__way acks-extras-pick{{#if on}} is-on{{/if}}" data-action="pickWay" data-key="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">
+      {{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=mark}}<strong>{{title}}</strong><strong class="acks-nums">{{miles}}</strong>
+      <span class="acks-extras-routes__ranges">{{#if ranges}}<span class="is-quiet">{{localize "ACKS-MARKETS.routes.range"}}</span>{{#each ranges}}<span class="{{#if far}}is-far{{/if}}">{{name}} <b>{{range}}</b></span>{{/each}}{{/if}}{{#if parts}}<span class="is-quiet">{{count}}</span>{{#each parts}}<span class="{{#if far}}is-far{{/if}}">{{text}}</span>{{/each}}{{/if}}{{#if far}}<span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.routes.outOfRange"}}</span>{{/if}}</span>
+    </button>
+    {{/each}}
+    {{else}}
+    <div class="acks-extras-routes__toggle" role="group" aria-label="{{localize 'ACKS-MARKETS.routes.way'}}">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setWater" data-water="0" aria-pressed="{{#if water}}false{{else}}true{{/if}}"><i class="fa-solid fa-road" inert></i> {{localize "ACKS-MARKETS.routes.byRoad"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="setWater" data-water="1" aria-pressed="{{#if water}}true{{else}}false{{/if}}"><i class="fa-solid fa-water" inert></i> {{localize "ACKS-MARKETS.routes.byWater"}}</button>
+    </div>
+    <p class="acks-extras-frame__hint">{{localize (ifThen noMap "ACKS-MARKETS.routes.noSharedMap" "ACKS-MARKETS.routes.noWayDrawn")}}</p>
+    {{#each choices}}<div class="acks-extras-routes__ranges"><span class="is-quiet">{{localize "ACKS-MARKETS.routes.range"}}</span>{{#each ranges}}<span class="{{#if far}}is-far{{/if}}">{{name}} <b>{{range}}</b></span>{{/each}}{{#if far}}<span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.routes.outOfRange"}}</span>{{/if}}</div>{{/each}}
+    {{/if}}
+    {{#if miles}}<div class="acks-extras-routes__line"><label>{{localize "ACKS-MARKETS.routes.milesLabel"}} <input type="number" min="0" step="1" value="{{miles.value}}" data-figure="draftMiles"></label>{{#if (and miles.byHand drawn)}}<span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.routes.byHand"}}</span><button type="button" class="acks-extras-ctl" data-action="ownMiles" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-rotate-left" inert></i></button>{{/if}}</div>{{/if}}
+    {{#if unread}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.routes.unread"}}</p>{{/if}}
+    {{#if after}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.after"}}</h3>{{#if after.more}}<span class="acks-extras-frame__rule-note">{{after.more}}</span>{{/if}}</div>
+    {{#if after.count}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.goods"}}</th>{{#each after.places}}<th scope="col" class="acks-nums">{{name}}</th>{{/each}}</tr></thead>
+      <tbody>{{#each after.rows}}<tr><th scope="row">{{label}}</th>{{#each cells}}<td class="acks-nums">{{#if will}}{{localize "ACKS-MARKETS.routes.becomes" was=was will=will}}{{else}}{{was}}{{/if}}</td>{{/each}}</tr>{{/each}}</tbody>
+    </table>
+    {{else}}<p class="acks-extras-frame__hint">{{localize (ifThen after.unset "ACKS-MARKETS.routes.needsDemand" "ACKS-MARKETS.routes.movesNone")}}</p>{{/if}}
+    {{/if}}
+    {{else}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.routes.pickTwo"}}</p>{{/if}}
+  </div>
+  <footer class="form-footer">
+    {{#if held}}<span class="acks-extras-frame__chip is-warn">{{localize "ACKS-MARKETS.routes.alreadyThere"}}</span><button type="button" class="acks-btn acks-btn--secondary" data-action="pickRoute" data-key="{{held.id}}"><i class="fa-solid fa-pen" inert></i> {{localize "ACKS-MARKETS.routes.openIt"}}</button>{{/if}}
+    <button type="button" class="acks-btn" data-action="ok" {{#unless can}}disabled{{/unless}}><i class="fa-solid fa-plus" inert></i> {{add}}</button>
+  </footer>
+  {{/if}}
+</section>

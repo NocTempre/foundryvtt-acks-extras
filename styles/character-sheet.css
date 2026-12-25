@@ -379,3 +379,69 @@
   flex: 1 1 auto;
   width: auto;
 }
+
+/* --- A spell list's tab ------------------------------------------------------
+   The levels with their slots stand beside the open level's spells, and those spells alone scroll. */
+.acks-extras-character-sheet .acks-extras-frame__panel.active:has(> .acks-extras-magic) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-5);
+  overflow: hidden;
+}
+
+.acks-extras-magic {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--acks-sp-4);
+  min-height: 0;
+  container: acks-extras-magic / inline-size;
+}
+
+.acks-extras-magic__bar,
+.acks-extras-magic__study,
+.acks-extras-magic__waived {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-4);
+}
+
+.acks-extras-magic__bar > *,
+.acks-extras-magic__study > * {
+  flex: none;
+  white-space: nowrap;
+}
+
+.acks-extras-magic__bar > .acks-extras-magic__study { flex: 0 1 auto; }
+
+.acks-extras-magic__add { margin-inline-start: auto; }
+
+.acks-extras-magic__level {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  gap: var(--acks-sp-4);
+  align-content: start;
+  max-height: 100%;
+  overflow: hidden auto;
+}
+
+/* Which inventory the rows are of stays in view as they scroll. */
+.acks-extras-magic__level .acks-extras-bucket__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--acks-paper);
+}
+
+/* Too narrow for one line: the day's study takes the next, and a spell's row is as low as its controls. */
+@container acks-extras-magic (inline-size < 34em) {
+  .acks-extras-magic__level .acks-extras-bucket__row.is-spell { padding-block: 0; }
+
+  .acks-extras-magic__bar > .acks-extras-magic__study {
+    flex-basis: 100%;
+    order: 1;
+    column-gap: var(--acks-sp-3);
+  }
+}

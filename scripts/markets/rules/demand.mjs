@@ -4,8 +4,8 @@
  *
  * A market keeps its demand in layers per merchandise category: the `base`
  * (`goods.demand`, what the generator or a book wrote), the `derived` layer
- * (`goods.demandDerived`, that base evened out along trade routes), and the
- * Judge's `override` pins (`goods.demandOverrides`). `trueDemand` is the ONE
+ * (`goods.demandShifts`, what each trade route adds to that base, a row for
+ * each route), and the Judge's `override` pins (`goods.demandOverrides`). `trueDemand` is the ONE
  * function that reads them; nothing else reaches into a layer to price
  * anything.
  *
@@ -23,7 +23,7 @@ export const RANDOM_GOOD_DIE = 100;
 /** The demand layers a market keeps, each with the goods field that holds it. */
 export const DEMAND_LAYER = Object.freeze({
   base: "demand",
-  derived: "demandDerived",
+  derived: "demandShifts",
   override: "demandOverrides",
 });
 
@@ -85,9 +85,26 @@ export function parseHalfPoint(raw) {
 
 const rowsOf = (goods, field) => (Array.isArray(goods?.[field]) ? goods[field] : []);
 
+/** @type {(goods: object, layer: string, category: string) => {modifier?: unknown} | null} */
 const layerRow = (goods, layer, category) => rowsOf(goods, DEMAND_LAYER[layer]).find((row) => row?.category === category) ?? null;
 
+/** @type {(row: {modifier?: unknown} | null) => number} */
 const asModifier = (row) => Number(row?.modifier ?? 0) || 0;
+
+/** @type {(row: {off?: boolean, byHand?: number | null, modifier: number}) => number} what one route's row moves: the Judge's figure where one was typed, else the one worked out */
+const shiftOf = ({ off, byHand, modifier }) => (off ? 0 : byHand ?? modifier);
+
+/** @type {(goods: object, category: string) => {category: string, off?: boolean, byHand?: number | null, modifier: number}[]} */
+const shiftRows = (goods, category) => /** @type {{category: string, modifier: number}[]} */ (rowsOf(goods, DEMAND_LAYER.derived)).filter((row) => row.category === category);
+
+/** @type {(goods: object, category: string) => number} what every route together moves a category by */
+export const demandShift = (goods, category) => shiftRows(goods, category).reduce((sum, row) => sum + shiftOf(row), 0);
+
+/** @type {(goods: object, category: string) => number | null} the market's own figure for a category, before any route or pin; null where none is on record */
+export const ownDemand = (goods, category) => {
+  const row = layerRow(goods, "base", category);
+  return row ? asModifier(row) : null;
+};
 
 /**
  * Which layer answers for a category: `"override"` when the Judge pinned it,
@@ -97,8 +114,9 @@ const asModifier = (row) => Number(row?.modifier ?? 0) || 0;
  * @returns {"override"|"derived"|"base"|null}
  */
 export function demandSource(goods, category) {
-  for (const layer of ["override", "derived", "base"]) if (layerRow(goods, layer, category)) return layer;
-  return null;
+  if (layerRow(goods, "override", category)) return "override";
+  if (shiftRows(goods, category).some(({ off }) => !off)) return "derived";
+  return layerRow(goods, "base", category) ? "base" : null;
 }
 
 /**
@@ -117,7 +135,7 @@ export function demandCategory(goods, category, sharesOf = null) {
 
 /**
  * The market's true demand modifier for a category, in price steps: the pinned
- * override if present, else the derived value, else the base, else 0. A good
+ * override if present, else the base with every route's shift added, else 0. A good
  * with no rows of its own reads those of the good it shares demand with
  * (`demandCategory`). The one reader; every price, roll and display goes
  * through it.
@@ -129,8 +147,8 @@ export function demandCategory(goods, category, sharesOf = null) {
 export function trueDemand(goods, category, sharesOf = null) {
   const read = demandCategory(goods, category, sharesOf);
   if (!read) return 0;
-  const source = demandSource(goods, read);
-  return source ? asModifier(layerRow(goods, source, read)) : 0;
+  const pin = layerRow(goods, "override", read);
+  return pin ? asModifier(pin) : (ownDemand(goods, read) ?? 0) + demandShift(goods, read);
 }
 
 /**

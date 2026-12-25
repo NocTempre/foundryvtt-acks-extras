@@ -148,7 +148,7 @@ export function roomRowProblems({ id, name, meta: { room, parent = "" } = {} }, 
 /** @typedef {{x: number, y: number, w: number, h: number}} Crop */
 /** @typedef {{id: string, outline?: number[][], holes?: number[][], storey?: number, over?: string}} Room  a map row's place, `over` the place it is drawn on top of */
 /** @typedef {{crop: Crop, grid?: {box?: {w: number, h: number}, centre?: [number, number]}, places?: Room[]}} RoomMap */
-/** @typedef {{id: string, scene?: RoomMap, meta?: {room?: string, parent?: string, roster?: string[]}, occupantsInText?: {ref: string}[]}} Holder */
+/** @typedef {{id: string, kind?: string, book?: string, pages?: number[], anchor?: {hash?: string}, scene?: RoomMap, meta?: {room?: string, parent?: string, roster?: string[]}, occupantsInText?: {ref: string}[]}} Holder */
 
 /**
  * The centres of a grid's cells along one axis, from `from` to `to`.
@@ -191,7 +191,23 @@ function sharedSquares({ crop, grid, places = [] }) {
 }
 
 /**
- * What stands twice. On a map, a square inside two rooms' outlines on one storey, unless one
+ * The people two rows of a book import from one printed label of a page.
+ * @param {Map<string, Holder>} rows
+ * @returns {string[]} one line per problem
+ */
+function peopleTwice(rows) {
+  /** @type {Map<string, string[]>} */
+  const printed = new Map();
+  for (const { id, kind, book, pages, anchor } of rows.values()) {
+    if (kind !== "kind.npc" || !anchor?.hash) continue;
+    const label = `${book} ${anchor.hash} ${pages?.join() ?? ""}`;
+    printed.set(label, [...(printed.get(label) ?? []), id]);
+  }
+  return [...printed.values()].filter((ids) => ids.length > 1).map((ids) => `${ids.join(", ")}: one printed person in ${ids.length} rows`);
+}
+
+/**
+ * What stands twice. A person in two rows. On a map, a square inside two rooms' outlines on one storey, unless one
  * row says it is `over` the other (a loft drawn on the room it covers). Among the rooms of one entry
  * (`meta.room`), a creature two of them name in `meta.roster` with no count of it in the text.
  *
@@ -200,7 +216,7 @@ function sharedSquares({ crop, grid, places = [] }) {
  */
 export function assignmentProblems(rows) {
   /** @type {string[]} */
-  const out = [];
+  const out = peopleTwice(rows);
   /** @type {Map<string, string>} */
   const named = new Map();
   for (const { id, scene, meta, occupantsInText = [] } of rows.values()) {
@@ -227,7 +243,7 @@ const LABELLED_KINDS = new Set([
 const LABEL_WORDS = new Set(`about accompaniments acks adjusting adult adventure adventurers adventures after amateur amphitheater and animal appetizers area arena artisan assignments
   awakening background banquet beastman before behind being benefits blame blamed book borderlands bout bouts breaking bridge building buildings business
   carousing cause causes caves characteristics characters cigars city class clearance cleric cliff cloak column compromising construction content contract
-  conversion cot councilors counting course creatures cult cultures curse daily death demand demon depots design dessert details district districts dom domain
+  conversion cot council councilors counting course creatures cult cultures curse daily death demand demon depots design dessert details district districts dom domain
   door drinks dungeon duties dynamic ecclesiastic effects encounters entering entertainer entertainment environments epic equipment essays event events
   exploration exploring extra festival fight fighter fights files fire floor food for forces forest forgotten fort forts further gain gambling game games garrisons
   generated generic geography gift gladiator gladiatorial gladiators goblins grave great grid ground hall history horn hosteller house how huge identity

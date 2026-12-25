@@ -216,7 +216,7 @@ const inventorySheet = async (system) => {
       },
     },
   };
-  const lists = inOrder(await classLists(system, { ladders: () => [], needs: () => [], rowOf: () => null }), sheet);
+  const lists = inOrder(await classLists(system, { ladders: () => [], needs: () => [], lists: () => [], rowOf: () => null }), sheet);
   const sockets = listSockets(lists, sheet);
   /** @type {(key: string, doc: Dropped, row?: number) => Promise<unknown>} */
   const drop = (key, doc, row = -1) => Promise.resolve(sockets[key]?.write(doc.uuid, doc, row));
@@ -230,6 +230,7 @@ await test("a list takes its own kind once, and refuses another", async () => {
   const { at, drop, sockets } = await inventorySheet({ inventory: { ...EMPTY } });
   assert.ok(sockets.powers?.takes(dropped("a")));
   assert.ok(!sockets.powers?.takes(dropped("a", { type: "weapon" })));
+  assert.deepEqual(["ability", "spell", "weapon"].map((type) => sockets.awards?.takes(dropped("a", { type }))), [true, true, false]);
   await drop("powers", dropped("a"));
   await drop("powers", dropped("a"));
   assert.deepEqual(at("inventory.powers"), ["uuid:Item.a"]);

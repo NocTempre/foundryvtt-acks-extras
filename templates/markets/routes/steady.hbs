@@ -1,0 +1,29 @@
+{{!-- A trader's steady route: the trader, the two markets, a good for each, and what it is worked at. --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="steady">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side">
+    <div class="acks-extras-routes__sockets">{{> "modules/acks-extras/templates/lib/bucket.hbs" who}}{{#each sockets}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}</div>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.goodsByMarket"}}</h3>{{#if cite}}<span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span>{{/if}}</div>
+    <div class="acks-extras-routes__sockets">{{#each goods}}{{> "modules/acks-extras/templates/lib/bucket.hbs" this}}{{/each}}</div>
+    <div class="acks-extras-routes__line">
+      <label>{{localize "ACKS-MARKETS.routes.impact"}} {{#if judge}}<input type="number" step="1" value="{{impact.value}}" data-figure="impact">{{else}}<strong class="acks-nums">{{#if impact.value}}{{impact.value}}{{else}}0{{/if}}</strong>{{/if}}</label>{{#if (and judge impact.byHand)}}<button type="button" class="acks-extras-ctl acks-extras-routes__hand" data-action="ownFigure" data-name="impact" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-hands-holding" inert></i></button>{{/if}}
+      <label>{{localize "ACKS-MARKETS.routes.priceSteps"}} {{#if judge}}<input type="number" step="1" value="{{steps.value}}" data-figure="priceSteps">{{else}}<strong class="acks-nums">{{#if steps.value}}{{steps.value}}{{else}}0{{/if}}</strong>{{/if}}</label>{{#if (and judge steps.byHand)}}<button type="button" class="acks-extras-ctl acks-extras-routes__hand" data-action="ownFigure" data-name="priceSteps" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-hands-holding" inert></i></button>{{/if}}
+      {{#if (and judge limit.shown)}}<label>{{localize "ACKS-MARKETS.routes.limit"}} <input type="number" min="0" step="1" value="{{limit.value}}" data-figure="limit"></label>{{#if limit.byHand}}<button type="button" class="acks-extras-ctl acks-extras-routes__hand" data-action="ownFigure" data-name="limit" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-hands-holding" inert></i></button>{{/if}}{{/if}}
+    </div>
+    {{#if noMap}}<p class="acks-extras-frame__hint">{{localize "ACKS-MARKETS.routes.noSharedMap"}}</p>{{/if}}
+    {{#each visits}}<div><span class="acks-extras-frame__chip is-warn">{{this}}</span></div>{{/each}}
+    {{#if full}}<div><span class="acks-extras-frame__chip is-warn">{{full}}</span></div>{{/if}}
+    {{#if barred}}<div><span class="acks-extras-frame__chip is-warn">{{barred}}</span></div>{{/if}}
+    {{#if shares.length}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.sharesRoad"}}</h3></div>
+    <ul class="acks-extras-routes__rows">{{#each shares}}<li class="is-share"><span class="acks-extras-routes__people"><img src="{{img}}" alt=""></span><button type="button" class="acks-extras-bucket__open" data-action="pickRoute" data-key="{{key}}">{{name}}</button><span class="is-quiet">{{text}}</span></li>{{/each}}</ul>
+    {{/if}}
+  </div>
+  <footer class="form-footer">
+    {{#if saved}}<button type="button" class="acks-extras-harm-btn" data-action="dropSteady"><i class="fa-solid fa-trash" inert></i> {{localize "ACKS-MARKETS.routes.drop"}}</button><button type="button" class="acks-btn acks-btn--secondary" data-action="newSteady">{{localize "ACKS-MARKETS.routes.another"}}</button>{{/if}}
+    {{#if twin}}<span class="acks-extras-frame__chip is-warn">{{twin.text}}</span><button type="button" class="acks-btn acks-btn--secondary" data-action="pickRoute" data-key="{{twin.key}}"><i class="fa-solid fa-pen" inert></i> {{localize "ACKS-MARKETS.routes.openIt"}}</button>{{/if}}
+    <button type="button" class="acks-btn" data-action="ok" {{#unless can}}disabled{{/unless}}><i class="fa-solid {{#if saved}}fa-check{{else}}fa-plus{{/if}}" inert></i> {{set}}</button>
+  </footer>
+  {{/if}}
+</section>

@@ -28,7 +28,10 @@ export const TRAINING_VIEW_FLAG = "trainingView";
 export const BAND_CLASS_FLAG = "bandClass";
 
 /** The tab keys, in the one order they ever appear. */
-export const TAB_ORDER = Object.freeze(["rolls", "abilities", "equipment", "stats", "class", "magic", "trade", "service", "followers", "notes", "effects"]);
+export const TAB_ORDER = Object.freeze(["rolls", "abilities", "equipment", "stats", "class", "magic", "magic2", "magic3", "casting", "spellbook", "trade", "service", "followers", "notes", "effects"]);
+
+/** The tabs that show one of a caster's lists each, in the class's order; the last also shows any list past it. */
+export const LIST_TABS = Object.freeze(["magic", "magic2", "magic3"]);
 
 /** The mark each duration unit wears on a clock, keyed as Foundry names the unit. */
 export const CLOCK_MARKS = Object.freeze({ rounds: "r", turns: "t", seconds: "s", minutes: "m", hours: "h", days: "d", months: "mo", years: "y" });
@@ -82,12 +85,12 @@ export const LIGHT_ICONS = Object.freeze({
   beholding: "fa-solid fa-shield-halved",
 });
 
-/** The far-right rail: tools that act on the sheet, never on the character. */
+/** The sheet's own rows of the title bar's menu. `set` marks one shown in edit mode alone, `view` one any seat may press. */
 export const TOOL_CELLS = Object.freeze([
-  { key: "changeArt", icon: "fa-solid fa-image" },
-  { key: "editTags", icon: "fa-solid fa-tags" },
+  { key: "changeArt", icon: "fa-solid fa-image", set: true },
+  { key: "editTags", icon: "fa-solid fa-tags", set: true },
   { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },
-  { key: "source", icon: "fa-solid fa-book-open" },
+  { key: "source", icon: "fa-solid fa-book-open", view: true },
 ]);
 
 /** The flag under `flags["acks-extras"]` that marks a wound effect and holds its record. */

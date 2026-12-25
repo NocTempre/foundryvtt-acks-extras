@@ -1,0 +1,1 @@
+- Class powers that raise the caster level for one type of spell now count in magic research too, on the character's sheet (Actors sidebar tab → the character → **Magic** tab), and an item's power that casts a spell's reversed form no longer opens on the normal one.

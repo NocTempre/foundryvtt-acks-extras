@@ -40,7 +40,7 @@ export const FRAME_LANG_PREFIX = `${LANG_PREFIX}.frame`;
 
 /** The frame's partials, preloaded by the lib at init; `rails.hbs` includes `cell.hbs` by path. */
 export const FRAME_TEMPLATES = Object.freeze(
-  ["about", "band", "cell", "rails", "folded", "tabs"].map((n) => `modules/${MODULE_ID}/templates/lib/frame/${n}.hbs`),
+  ["about", "band", "cell", "rails", "folded", "set-value", "tabs"].map((n) => `modules/${MODULE_ID}/templates/lib/frame/${n}.hbs`),
 );
 
 /**
@@ -249,6 +249,21 @@ export function FrameMixin(Base) {
 
     /** The actions a read-only seat keeps; a consumer lists its own beside the frame's. */
     static VIEW_ACTIONS = new Set(FRAME_VIEW_ACTIONS);
+
+    /**
+     * The sheet's own rows of the title bar's menu, before Foundry's.
+     * @returns {foundry.applications.api.ApplicationV2.HeaderControlsEntry[]}
+     */
+    _sheetControls() {
+      return [];
+    }
+
+    /** @override */
+    _getHeaderControls() {
+      const own = this._sheetControls();
+      const named = new Set(own.map((control) => control.action));
+      return [...own, ...super._getHeaderControls().filter((control) => !named.has(control.action))];
+    }
 
     /**
      * Is this sheet folded for the viewing user?

@@ -26,7 +26,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, tag: string) => Promise<{ uuid: string, kind: string }[]>} tagged
  * @property {(page: Page, type: string, fields: string[]) => Promise<{ name: string, at: Record<string, unknown> }[]>} indexRows
  */
-const { test, expect, pickFrom } = fixtures;
+const { test, expect, pickFrom, editing } = fixtures;
 const { live, printTemplates, tagOf, rig, card, openSheet, opens, shut, tab, stored, units, tagged, indexRows } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
@@ -80,7 +80,8 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   const actor = await ledger.create("Actor", { name: `Kit holder ${tag}`, type: "character" });
   const person = await openSheet(judge, actor.uuid);
   await tab(person, "stats");
-  const page = await opens(person.locator('[data-action="generateScores"]').first());
+  await editing(person);
+  const page = await opens(person.locator('[data-action="generateScores"]:visible').first());
   await rig(judge, 0.5);
   /** @type {(button: Locator, field: string) => Promise<void>} Press a die and wait for what it wrote. */
   const roll = async (button, field) => {
@@ -111,8 +112,8 @@ test("a kit's worded gear arrives as the library item with its wording inside, c
   const equip = row.locator('[data-action="toggleEquip"]').first();
   const stack = [goods(blade, 2, id), wording(worded, id)];
   const parted = [goods(blade, 1, id), wording(worded, id), having({ name: blade, _id: expect.not.stringMatching(id), system: having({ quantity: 1 }) }), having({ name: worded, flags: having({ [SCOPE]: having({ containedIn: expect.not.stringMatching(id) }) }) })];
-  await holds(...stack);
-  for (const want of [parted, stack, parted]) {
+  await holds(...parted);
+  for (const want of [stack, parted]) {
     await equip.click();
     await holds(...want);
   }

@@ -27,7 +27,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  */
-const { expect, pickFrom } = fixtures;
+const { expect, editing, pickFrom } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, label, openSheet, tab, dialog, coin, stored, advanceMonths, shut, sidebarTab } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -64,6 +64,7 @@ test("payday bills the wage typed on the sheet", { annotation: [{ type: "replace
   // Type the wage on the character's Stats tab, "As a retainer".
   const handSheet = await openSheet(judge, hand.uuid);
   await tab(handSheet, "stats");
+  await editing(handSheet);
   await handSheet.locator('input[name="system.retainer.wage"]').fill(String(wageTyped));
   await handSheet.locator('input[name="system.retainer.wage"]').blur();
   await stored(judge, hand.uuid, "system.retainer.wage").toBe(String(wageTyped));

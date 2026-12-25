@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
-import { Coll, setProperty } from "./foundry-mock.mjs";
+import { Coll, setProperty, embeddedItem, embedding } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -50,46 +50,12 @@ globalThis.fromUuidSync = (uuid) => {
   return kind === "Actor" ? (worldActors.get(actorId)?.items.get(itemId) ?? null) : null;
 };
 
-function makeItem(data, parent) {
-  const src = structuredClone(data);
-  src._id ??= `i${++serial}`;
-  src.flags ??= {};
-  const doc = {
-    get id() { return src._id; },
-    get _id() { return src._id; },
-    get name() { return src.name; },
-    get type() { return src.type; },
-    get system() { return src.system; },
-    get flags() { return src.flags; },
-    get uuid() { return `${parent.uuid}.Item.${src._id}`; },
-    parent,
-    getFlag: (scope, key) => src.flags?.[scope]?.[key],
-    toObject: () => structuredClone(src),
-    update: async (changes) => {
-      for (const [key, value] of Object.entries(changes)) setProperty(src, key, value);
-      return doc;
-    },
-  };
-  return doc;
-}
+const makeItem = (data, parent) => embeddedItem(data, parent, `i${++serial}`);
 
 /** A world actor the seat in play owns unless a test says otherwise. */
 function makeActor({ id, name = id, type = "character", items = [] }) {
   const actor = { id, name, type, documentName: "Actor", uuid: `Actor.${id}`, isToken: false, isOwner: true, system: {}, flags: {}, items: new Coll() };
-  const add = (data) => {
-    const doc = makeItem(data, actor);
-    actor.items.set(doc.id, doc);
-    return doc;
-  };
-  actor.createEmbeddedDocuments = async (_kind, datas) => datas.map(add);
-  actor.updateEmbeddedDocuments = async (_kind, updates) => {
-    for (const { _id, ...changes } of updates) await actor.items.get(_id).update(changes);
-    return updates;
-  };
-  actor.deleteEmbeddedDocuments = async (_kind, ids) => {
-    for (const itemId of ids) actor.items.delete(itemId);
-  };
-  actor.getFlag = (scope, key) => actor.flags?.[scope]?.[key];
+  const add = embedding(actor, makeItem);
   actor.setFlag = async (scope, key, value) => {
     actor.flags = { ...actor.flags, [scope]: { ...actor.flags?.[scope], [key]: value } };
     fire("updateActor", actor, { flags: { [scope]: { [key]: value } } });

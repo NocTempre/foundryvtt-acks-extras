@@ -5,7 +5,7 @@ paths:
 ---
 # UI layout contract (canonical)
 
-Every window a module opens is **editable, resizable, and able to reflow and
+Every window a module opens is **editable, resizable where it has a frame, and able to reflow and
 scroll**, at the type size its user chose. A user whose display is smaller than
 the one it was built on must still be able to reach every control on it, and a
 user who raises the type size must have it reach every surface. Reaching a
@@ -53,6 +53,7 @@ that carries each, and what refuses a breach.
 | --- | --- | --- |
 | Opening size | A name from the style control board, `acks-extras-win--slim`, `prompt`, `form`, `board`, `sheet` or `wide`, with `low` or `tall` for a height. No window states its own px | ESLint, `lib/window-resize.mjs` |
 | Smallest size | The board's `win-least` tokens; `acks-extras-least--wide` for a window whose two columns need more | stylelint, walk |
+| Framed or not | The board's `--acks-extras-frame-*` lines, by kind: a document's sheet, a window that wears `acks-extras-holder`, any other (`lib/window-frame.mjs`) | ESLint (`own/window-class`), the smoke |
 | Frame | `lib-parts.css` and nowhere else | stylelint |
 | Title bar | Core's own, the head moved into it (`lib/window-head.hbs`, `lib/header-band.mjs`) | `acks/one-head`, walk |
 | Scene bar | `abstractHead` (`lib/scene-art.mjs`) | ESLint (`own/window-class`) |
@@ -77,7 +78,7 @@ scroller go into its report as `window` annotations, which a reviewer reads.
 Core gives a corner only to a window that asks for one, and `DialogV2.prompt`
 and `.confirm` do not. A module asks once, in a `preRenderApplicationV2` hook
 keyed on its own classes (acks-extras: `scripts/lib/window-resize.mjs`), so no
-window declares the corner and none can opt out of it. A window comes under the
+window declares the corner and none can opt out of it; the same hook gives a window without a frame none. A window comes under the
 hook by naming a module class, the same declaration that joins it to a scroll
 contract, which is why the gate holds a dialog to naming its classes.
 

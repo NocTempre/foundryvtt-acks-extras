@@ -314,6 +314,16 @@ export function strengthFromGrid(grid, colKeys, { revenue = "", note = "" } = {}
   return { strength: { columns, rows, note, hidden: false }, problems };
 }
 
+/** @typedef {{holdings?: string[], members?: string[], relations?: string[]}} Given the cookbook ids of the rows an import has once given a body, kept under its `cookbook.given` */
+
+/**
+ * What a later import may still give a body: a row it was given before and no longer holds was taken off by hand.
+ * @template {{id: string}} T
+ * @param {T[]} rows
+ * @param {string[]} [given]
+ */
+export const notYetGiven = (rows, given = []) => rows.filter(({ id }) => !given.includes(id));
+
 /**
  * The relation rows an organisation is still owed: one per planned relation
  * whose other end exists and which the sheet does not already carry. A row the

@@ -13,6 +13,7 @@ import { isLanguageSlots, freeSlots, filledLanguages, HOMELAND_FLAG } from "../.
 import { FLAG_ERODES } from "../../classes/zero-level.mjs";
 import { rollsOf, keyOf, throwText, throwProvenance, labelOf } from "../../abilities/ability-rolls.mjs";
 import { useChips } from "../../abilities/uses.mjs";
+import { slotChips } from "../../classes/slot-use.mjs";
 import { isProfileAbility } from "../../lib/proficiency-strip.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { answersTo } from "../../lib/capabilities.mjs";
@@ -76,7 +77,7 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
       ...(homeland.has(item.id) ? homelandLine(actor, homeland.get(item.id)) : { line: item.type === ITEM_TYPE.language ? "" : String(item.system?.requirements ?? "") }),
       throws: rolls.map((r, i) => ({ id: `abl:${item.id}:${keyOf(r, i)}`, label: rolls.length > 1 ? r.label || labelOf(r) || "" : "", value: throwText(r, actor, item), tip: throwProvenance(r, actor, item) })),
       senses: isSensing(item),
-      uses: useChips(actor, item),
+      uses: [...useChips(actor, item), ...slotChips(item)],
       favorite: Boolean(item.system?.favorite),
       profile: isProfileAbility(item),
       erodes: Boolean(item.getFlag(MODULE_ID, FLAG_ERODES)),

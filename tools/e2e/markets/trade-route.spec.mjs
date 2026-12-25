@@ -32,13 +32,13 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(page: Page, uuid: string, to: { x: number, y: number }) => Promise<void>} walkToken
  * @property {(page: Page, slug: string, anchor: string) => Promise<void>} walkGuide
  * @property {(judge: Page) => Promise<{ player: string }>} playerIds
- * @property {(page: Page, uuid: string, name: string) => Promise<string>} heldItem
+ * @property {(page: Page, key: string) => Promise<string>} goodRef
  */
 /** @typedef {{ judge: Page, player: Page, ford: string, harbor: string, trader: string, wagon: string, token: string }} Road */
 
-const { expect, pickFrom, drawnOut, headerMenu } = fixtures;
+const { expect, pickFrom, fillSocket, drawnOut, headerMenu } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, label, openSheet, opens, tab, shut, stored, coin, advanceDay, advanceMonths, rig, walkToken, walkGuide, playerIds, heldItem } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, label, openSheet, opens, tab, shut, stored, coin, advanceDay, advanceMonths, rig, walkToken, walkGuide, playerIds, goodRef } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -208,14 +208,12 @@ async function setRoute({ judge, ford, harbor, trader }) {
   await headerMenu(sheet, label("ACKS-MARKETS.trader.menuOff"));
   await tab(sheet, "trade");
   await sheet.locator('[data-action="traderView"][data-view="holdings"]').click();
-  const page = await opens(sheet.locator('[data-action="itemCreate"][data-type="acks-extras.tradeRoute"]'));
-  await page.locator('[name="name"]').fill("Old road");
-  await page.locator('[name="name"]').press("Tab");
-  const route = await heldItem(judge, trader, "Old road");
-  for (const [name, value, at] of /** @type {[string, string, string][]} */ ([["system.markets.0", ford, "markets.0"], ["system.markets.1", harbor, "markets.1"], ["system.goods.0", GOOD, "goods.0"]])) {
-    await pickFrom(page.locator(`[name="${name}"]`), value);
-    await stored(judge, route, `system.${at}`).toBe(value);
-  }
+  const page = await opens(sheet.locator('[data-action="traderRoutes"]'));
+  const good = await goodRef(judge, GOOD);
+  for (const [socket, value] of Object.entries({ from: ford, to: harbor })) await fillSocket(page.locator(`[data-tab="steady"] [data-bucket="${socket}"]`), value);
+  for (const at of [0, 1]) await fillSocket(page.locator(`[data-tab="steady"] [data-bucket="good-${at}"]`), good);
+  await page.locator('[data-tab="steady"] [data-action="ok"]').click();
+  await expect(page.locator('[data-tab="steady"] [data-action="dropSteady"]')).toBeVisible();
   await shut(page);
   await shut(sheet);
 }

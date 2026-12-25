@@ -1,6 +1,8 @@
 // @ts-check
 /** The rows of the board's key: what each look means, the colours it is made of, and the real part wearing it. */
 
+import { MAGIC_SOURCES } from "../../scripts/lib/magic-vocab.mjs";
+
 /** @typedef {[label: string, token: string, wrap?: string]} Swatch its word, the custom property it sets, and what a picked colour goes into where that is not a bare colour */
 /** @typedef {[label: string, token: string]} Size its word and the px it sets, one for both papers */
 /** @typedef {[ink: string, ...grounds: string[]]} Stand a colour drawn on others, and each ground it can stand on */
@@ -57,6 +59,12 @@ export const ROWS = [
     words: [["--acks-extras-pick-careful", "--acks-extras-pick-fill"]], marks: [["--acks-spot", "--acks-extras-pick-fill"]],
     apart: [{ words: "--acks-extras-pick-careful" }],
     part: '<div class="rows"><div class="row acks-extras-pick is-on"><span>Hand axe</span>in hand</div><div class="row acks-extras-pick"><span>Crossbow</span>in the pack</div></div>' },
+  { name: "A person on a board", says: "A portrait, or Foundry's outline on the window's color. Where it stands is its status, with the reason under the name.",
+    swatches: [["Ground", "--acks-extras-figure-fill"]],
+    marks: [["--acks-extras-main-ink", "--acks-extras-figure-fill"]],
+    part: '<button type="button" class="acks-extras-person" style="--acks-extras-figure-size: 52px; width: 7em"><span class="acks-extras-person__art"><img class="acks-extras-figure" src="icons/svg/mystery-man.svg" alt=""></span><strong>Marcus</strong><small>Lookout</small></button>' },
+  { name: "What somebody did", says: "One letter a deed, the oldest first, with a key beneath. Never a color, never a rank.",
+    part: '<span class="acks-extras-deeds"><span class="acks-extras-deeds__letter">V</span><span class="acks-extras-deeds__letter">M</span><span class="acks-extras-deeds__letter">C</span></span>' },
   { name: "An act on one row", says: "A bare icon: edit, take off the list, delete for good.",
     swatches: [["Icon", "--acks-extras-ctl-ink"]],
     marks: [["--acks-extras-ctl-ink", ...PAGE]],
@@ -101,6 +109,17 @@ export const ROWS = [
     words: [["--acks-extras-magic-ink", ...PAGE, "--acks-extras-magic-tint"]], marks: [["--acks-extras-magic", ...PAGE, "--acks-extras-magic-tint"]],
     apart: [{ words: "--acks-extras-magic-ink", lines: "--acks-extras-magic" }],
     part: `<span class="acks-extras-research"><span class="acks-tag is-pow">Seven days</span></span>` },
+  { name: "How a spell is known", says: "On its row, and opens it: a book and its pages, a deity, loose pages, blood. Gold and orange as above.",
+    part: `<button type="button" class="acks-extras-frame__chip">${icon("book")} Fen Folio 2 p.</button><button type="button" class="acks-extras-frame__chip">${icon("ankh")} The Tide</button><span class="acks-extras-frame__chip">${icon("scroll")} Loose pages</span><span class="acks-extras-frame__chip">${icon("dna")} Inherited</span>` },
+  ...Object.entries(MAGIC_SOURCES).map(([key, { icon: mark }]) => ({ name: `Magic's source: ${key}`, says: "An icon on its color: a spell list, its slots, its spells.",
+    swatches: [/** @type {Swatch} */ (["Color", `--acks-extras-source-${key}`])],
+    marks: [/** @type {Stand} */ ([`--acks-extras-source-${key}`, ...PAGE])],
+    apart: [{ lines: `--acks-extras-source-${key}` }],
+    part: `<span class="acks-extras-source" data-magic-source="${key}" role="img" aria-label="${key}">${icon(mark.slice("fa-".length))}</span>` })),
+  { name: "How much is left", says: "A cell filled from its foot, in the color of what runs down. Its words are plain ink.",
+    swatches: [["Fill", "--acks-extras-left"]],
+    words: [["--acks-ink", "--acks-extras-left"]],
+    part: '<div class="acks-extras-frame"><button type="button" class="acks-extras-frame__cell is-lit" style="--acks-extras-fill: 60%; width: 90px"><span class="acks-extras-frame__figure"><b>4</b><span>turns</span></span><span class="acks-extras-frame__cell-sub">Light</span></button></div>' },
   { name: "Careful", says: "Orange, with the word.",
     swatches: [["Words", "--acks-warning-ink"], ["Line", "--acks-warning"], ["Tint", "--acks-warning-tint"]],
     words: [["--acks-warning-ink", ...ROWS_UNPICKED], ["--acks-ink", "--acks-warning-tint"]], marks: [["--acks-warning", ...PAGE]],
@@ -114,6 +133,8 @@ export const ROWS = [
   { name: "A window's one header", says: "Picture, or glyph, and name stand in the title bar itself. The page under it repeats neither.",
     sizes: [["Height", "--acks-extras-head-plain"]],
     part: header("Livia Kael") },
+  { name: "No frame", says: "A question, a reference, a tool or a setting: its name on the paper over a line, its close seen when pointed at.",
+    part: '<div class="application acks-ui acks-extras acks-extras-loose themed theme-@THEME@ sample" style="@LEVERS@"><header class="window-header"><h1 class="window-title">Adjust hit points</h1><button type="button" class="header-control icon fa-solid fa-xmark" data-action="close" aria-label="Close"></button></header></div>' },
   { name: "Something abstract", says: "A party, a place, a faction, a domain or a school: a thick bar with its scene across it, the name at its foot on the bar's own color. With no scene, a lower one in its color, still thicker than a plain one. An activity such as resting may wear a scene too.",
     sizes: [["With a scene", "--acks-extras-head-scene"], ["Without", "--acks-extras-head-thick"]],
     part: `${header("Riverton", true, true)}${header("The Copper Company", true)}` },

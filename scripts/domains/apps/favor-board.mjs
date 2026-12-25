@@ -10,9 +10,9 @@ import { hexCountOf } from "../domain-logic.mjs";
 import { territoryOf } from "../domain-map.mjs";
 import { bondFrom, entriesOf, entryAt, latest, loyaltyRolls } from "../favors-logic.mjs";
 import { liegeOf } from "../domains.mjs";
+import { servesLord } from "../fealty.mjs";
 import { monthSet, realmFamilies, sacredOf, sendToLord } from "../month.mjs";
-import { senateGrantsDuty, sittingSenateOf } from "../../factions/senate-realm.mjs";
-import { inService } from "../../lib/actor-read.mjs";
+import { senateGrantsDuty } from "../../factions/senate-realm.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { postInChatMode } from "../../lib/roll-audience.mjs";
@@ -20,8 +20,10 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { askBoard, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { withSwap } from "../../lib/table-swaps.mjs";
-import { docOf, escape as esc, makeLoc, numOrNull, replaced } from "../../lib/util.mjs";
+import { escape as esc, makeLoc, numOrNull, replaced } from "../../lib/util.mjs";
 import { monthStart } from "../../lib/world-time.mjs";
+import { blankCharter } from "../charter-logic.mjs";
+import { loyaltyButtons, signed, strangerLines } from "./fealty-board.mjs";
 
 /** @typedef {import("../month.mjs").DomainActor} DomainActor */
 /** @typedef {import("../month.mjs").Edits} Edits */
@@ -98,19 +100,8 @@ async function throwFavor(domain, edits) {
     return { given: { natural, entry, bond: null, ended, second, treasury: coin + (ended?.pays === "loan" ? ended.gp ?? 0 : 0) }, dice };
   }
   const worked = bondFrom(entry, { families: realmFamilies(domain), hexes: hexCountOf(territoryOf(domain)).total });
-  const bond = { ...worked, gp: edits[KEYS.gp] ?? worked.gp, id: foundry.utils.randomID(), note: "", paidGp: 0, at: game.time.worldTime };
+  const bond = { ...worked, gp: edits[KEYS.gp] ?? worked.gp, id: foundry.utils.randomID(), note: "", paidGp: 0, at: game.time.worldTime, ...(entry.charter ? { charter: blankCharter() } : {}) };
   return { given: { natural, entry, bond, ended: null, second: null, treasury: coin - (bond.pays === "loan" ? bond.gp ?? 0 : 0) }, dice };
-}
-
-/**
- * Whether the domain's ruler serves the ruler of its lord as a henchman, which lets one duty be asked for nothing.
- * @param {Actor.Stored | null} ruler
- * @param {DomainActor} domain
- */
-function servesLord(ruler, domain) {
-  const lord = /** @type {DomainActor | null} */ (docOf(domain.system.parentUuid));
-  const over = lord ? docOf(lord.system.rulerUuid) : null;
-  return Boolean(ruler && over && inService(ruler) && /** @type {{system: {retainer?: {managerid?: string}}}} */ (/** @type {unknown} */ (ruler)).system.retainer?.managerid === over.id);
 }
 
 /**
@@ -128,41 +119,30 @@ function coinLines({ bond, ended, entry, second, treasury }) {
 }
 
 /**
- * The loyalty a vassal who is no henchman starts from (RR 347), a senate's own over the realm (RR 355); nothing where it is not imported.
+ * What a domain's duties ask of its ruler's loyalty: the rolls due, where the ruler starts from, and the button that throws one.
  * @param {DomainActor} domain
- * @returns {string[]}
+ * @param {string} reason what the roll is said to be for
  */
-function strangerLines(domain) {
-  const { vassalLoyalty } = /** @type {{vassalLoyalty?: number}} */ (sittingSenateOf(domain) ? optTable("senate", "figures") ?? {} : {});
-  if (vassalLoyalty !== undefined) return [loc("strangerSenate", { n: String(vassalLoyalty) })];
-  const { near, far } = /** @type {{near?: number, far?: number}} */ (optTable("domain", "strangerVassal") ?? {});
-  const minus = (/** @type {number} */ n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
-  return near === undefined || far === undefined ? [] : [loc("stranger", { near: minus(near), far: minus(far) })];
+export function loyaltyAsked(domain, reason) {
+  const lord = /** @type {DomainActor | null} */ (/** @type {unknown} */ (liegeOf(domain)));
+  const { favors, duties } = domain.system;
+  const henchman = servesLord(domain, lord);
+  const { allowed, rolls } = loyaltyRolls({ favors, duties, entries: entries(), henchman, granted: senateGrantsDuty(domain), each: dutyStep() });
+  const held = sacredOf(lord);
+  const lines = [loc(rolls.length > 0 ? "loyalty" : "noLoyalty", { asked: String(duties.length), allowed: String(allowed), rolls: rolls.map((n) => signed(n + held)).join(", ") })];
+  if (rolls.length === 0) return { lines, buttons: [] };
+  return { lines: henchman ? lines : [...lines, ...strangerLines(domain, lord)], buttons: loyaltyButtons(domain, lord, reason) };
 }
 
 /**
- * The card's lines and buttons: the coin, and the loyalty a new duty calls for.
+ * The card's lines and buttons: the coin, the goods a charter waits for, and the loyalty a new duty calls for.
  * @param {DomainActor} domain
  * @param {Given} given
  */
 function favorLines(domain, given) {
   const { bond, entry } = given;
-  const lines = coinLines(given);
-  const buttons = [];
-  if (bond && entry.side === "duty") {
-    const ruler = /** @type {Actor.Stored | null} */ (docOf(domain.system.rulerUuid));
-    const { favors, duties } = domain.system;
-    const { allowed, rolls } = loyaltyRolls({ favors, duties, entries: entries(), henchman: servesLord(ruler, domain), granted: senateGrantsDuty(domain), each: dutyStep() });
-    const held = sacredOf(/** @type {DomainActor | null} */ (/** @type {unknown} */ (liegeOf(domain))));
-    const signed = rolls.map((n) => (n + held < 0 ? `−${Math.abs(n + held)}` : `+${n + held}`)).join(", ");
-    lines.push(loc(rolls.length > 0 ? "loyalty" : "noLoyalty", { asked: String(duties.length), allowed: String(allowed), rolls: signed }));
-    if (rolls.length > 0 && !servesLord(ruler, domain)) lines.push(...strangerLines(domain));
-    if (ruler && inService(ruler) && rolls.length > 0) {
-      const payload = JSON.stringify({ actorUuid: ruler.uuid, reason: loc("reason", { label: bond.label }) });
-      buttons.push({ action: "rollLoyaltySecret", label: game.i18n.localize("ACKS-HENCHMEN.card.rollLoyalty"), icon: "fas fa-eye-slash acks-extras-gi--hooded-figure", data: { acksExtrasAction: "rollLoyaltySecret", payload } });
-    }
-  }
-  return { lines: [...lines, loc("cite")], buttons };
+  const asked = bond && entry.side === "duty" ? loyaltyAsked(domain, loc("reason", { label: bond.label })) : { lines: [], buttons: [] };
+  return { lines: [...coinLines(given), ...(entry.charter ? [loc("charter", { name: domain.name })] : []), ...asked.lines, loc("cite")], buttons: asked.buttons };
 }
 
 /**

@@ -58,12 +58,10 @@
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
     },
-    "occupantRefs": {"0": null}
+    "occupantRefs": {"0": null},
+    "things": [{"kind": "trap", "name": [925, 947], "hidden": true, "trap": {"text": [949, 1032], "save": "spell", "rider": [999, 1032], "trigger": [960, 974]}}]
   },
-  {"id": "ax3.special36u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 3", "anchor": {"hash": "54iazi", "as": "runin"}, "pages": [136], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [
-      {"kind": "trap", "name": [518, 534], "hidden": true, "trap": {"text": [658, 807], "save": "blast", "trigger": [658, 678]}},
-      {"kind": "trap", "name": [561, 573], "hidden": true, "trap": {"text": [536, 650], "save": "spell", "rider": [618, 649], "trigger": [536, 551]}}
-    ]},
+  {"id": "ax3.special36u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 3", "anchor": {"hash": "54iazi", "as": "runin"}, "pages": [136], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [{"kind": "trap", "name": [518, 534], "hidden": true, "trap": {"text": [658, 807], "save": "blast", "trigger": [658, 678]}}, {"kind": "trap", "name": [561, 573], "hidden": true, "trap": {"text": [536, 650], "save": "spell", "rider": [618, 649], "trigger": [536, 551]}}, {"kind": "fixture", "name": [30, 40], "copies": [19, 23], "holds": [{"good": [58, 83], "cost": {"gp": [110, 112]}, "weight": {"at": [116, 117], "unit": [118, 120]}}, {"good": [175, 207], "cost": {"gp": [278, 280]}, "weight": {"at": [284, 285], "unit": [286, 288]}}]}], "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [311, 315], "note": [296, 408]}]},
   {
     "id": "ax3.special36u-4",
     "kind": "kind.location",
@@ -79,7 +77,8 @@
     "meta": {
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [338, 342], "note": [309, 471]}]
   },
   {
     "id": "ax3.special36u-5",
@@ -96,7 +95,8 @@
     "meta": {
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [238, 242], "note": [233, 352]}]
   },
   {
     "id": "ax3.special36u-6",
@@ -114,15 +114,10 @@
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
     },
-    "occupantRefs": {"0": null}
+    "occupantRefs": {"0": null},
+    "things": [{"kind": "fixture", "name": [76, 93], "holds": [{"good": [211, 234], "item": "ax3.item7", "magic": true}, {"good": [239, 263], "item": "ax3.item6", "magic": true}]}, {"kind": "trap", "name": [370, 381], "hidden": true, "trap": {"text": [366, 480], "save": "spell", "rider": [449, 479]}}, {"kind": "trap", "name": [544, 553], "hidden": true, "trap": {"text": [502, 652], "save": "blast", "rider": [569, 606], "half": true}}, {"kind": "trap", "name": [1182, 1204], "hidden": true, "trap": {"text": [1180, 1276], "save": "blast"}}]
   },
-  {"id": "ax3.special36u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 7", "anchor": {"hash": "ttoabx", "as": "runin"}, "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [
-      {"kind": "floor", "holds": [{"good": [99, 129], "at": [94, 98], "cost": {"gp": [131, 133]}, "weight": {"at": [137, 138], "unit": [139, 141]}}]},
-      {"kind": "container", "name": [110, 129], "holds": [{"coin": "cp", "at": [174, 180]}]},
-      {"kind": "container", "name": [193, 211], "holds": [{"coin": "pp", "at": [245, 250]}, {"coin": "sp", "at": [257, 262]}]},
-      {"kind": "container", "name": [268, 281], "holds": [{"coin": "gp", "at": [315, 320]}]},
-      {"kind": "container", "name": [330, 346], "holds": [{"good": [446, 469], "cost": {"gp": [471, 476]}}, {"good": [483, 494], "cost": {"gp": [496, 501]}}, {"good": [509, 523], "cost": {"gp": [525, 528]}}, {"good": [536, 546], "cost": {"gp": [548, 551]}}, {"good": [562, 631], "cost": {"gp": [633, 639]}}]}
-    ]},
+  {"id": "ax3.special36u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 7", "scenery": [{"page": 195, "box": {"x": 0, "y": 0, "w": 613, "h": 623.5}, "size": {"w": 1227, "h": 1248}}], "anchor": {"hash": "ttoabx", "as": "runin"}, "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [{"kind": "floor", "holds": [{"good": [99, 129], "at": [94, 98], "cost": {"gp": [131, 133]}, "weight": {"at": [137, 138], "unit": [139, 141]}}]}, {"kind": "container", "name": [110, 129], "holds": [{"coin": "cp", "at": [174, 180]}]}, {"kind": "container", "name": [193, 211], "holds": [{"coin": "pp", "at": [245, 250]}, {"coin": "sp", "at": [257, 262]}]}, {"kind": "container", "name": [268, 281], "holds": [{"coin": "gp", "at": [315, 320]}]}, {"kind": "container", "name": [330, 346], "holds": [{"good": [446, 469], "cost": {"gp": [471, 476]}}, {"good": [483, 494], "cost": {"gp": [496, 501]}}, {"good": [509, 523], "cost": {"gp": [525, 528]}}, {"good": [536, 546], "cost": {"gp": [548, 551]}}, {"good": [562, 631], "cost": {"gp": [633, 639]}}]}, {"kind": "trap", "name": [398, 420], "hidden": true, "trap": {"text": [348, 431], "save": "blast"}}]},
   {
     "id": "ax3.special36u-8",
     "kind": "kind.location",
@@ -155,7 +150,8 @@
     "meta": {
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
-    }
+    },
+    "things": [{"kind": "trap", "name": [237, 246], "hidden": true, "trap": {"text": [373, 477], "save": "blast"}}, {"kind": "trap", "name": [285, 294], "hidden": true, "trap": {"text": [373, 477], "save": "blast"}}]
   },
   {
     "id": "ax3.special36u-10",
@@ -172,7 +168,8 @@
     "meta": {
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [208, 212], "note": [179, 272]}]
   },
   {
     "id": "ax3.special36u-11",
@@ -189,7 +186,8 @@
     "meta": {
       "space": "ax3.special36u",
       "parent": "ax3.special36u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [280, 284], "note": [251, 344]}]
   },
   {
     "id": "ax3.special36u-12",
@@ -208,8 +206,5 @@
       "parent": "ax3.special36u"
     }
   },
-  {"id": "ax3.special36u-13", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 13", "anchor": {"hash": "g8y74z", "as": "runin"}, "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [
-      {"kind": "fixture", "holds": [{"good": [207, 247], "at": [201, 206], "cost": {"gp": [249, 252]}, "weight": {"at": [256, 257], "unit": [258, 260]}}]},
-      {"kind": "fixture", "holds": [{"good": [322, 341], "cost": {"gp": [343, 346]}, "weight": {"at": [350, 351], "unit": [352, 354]}}, {"good": [383, 441], "cost": {"gp": [491, 494]}, "magic": true}, {"good": [502, 537], "cost": {"gp": [562, 565]}, "magic": true}, {"good": [572, 623], "cost": {"gp": [656, 661]}, "magic": true}, {"good": [668, 700], "cost": {"gp": [728, 732]}, "magic": true}, {"good": [743, 773], "cost": {"gp": [803, 806]}, "magic": true, "item": "jj.item84"}]}
-    ]}
+  {"id": "ax3.special36u-13", "kind": "kind.location", "book": "ax3", "name": "Special Location 36u 13", "anchor": {"hash": "g8y74z", "as": "runin"}, "pages": [137], "meta": {"space": "ax3.special36u", "parent": "ax3.special36u"}, "things": [{"kind": "fixture", "holds": [{"good": [207, 247], "at": [201, 206], "cost": {"gp": [249, 252]}, "weight": {"at": [256, 257], "unit": [258, 260]}}]}, {"kind": "fixture", "holds": [{"good": [322, 341], "cost": {"gp": [343, 346]}, "weight": {"at": [350, 351], "unit": [352, 354]}}, {"good": [383, 441], "cost": {"gp": [491, 494]}, "magic": true}, {"good": [502, 537], "cost": {"gp": [562, 565]}, "magic": true}, {"good": [572, 623], "cost": {"gp": [656, 661]}, "magic": true}, {"good": [668, 700], "cost": {"gp": [728, 732]}, "magic": true}, {"good": [743, 773], "cost": {"gp": [803, 806]}, "magic": true, "item": "jj.item84"}]}, {"kind": "trap", "name": [1350, 1372], "hidden": true, "trap": {"text": [1297, 1455], "save": "spell", "rider": [1424, 1454]}}, {"kind": "trap", "name": [1481, 1503], "hidden": true, "trap": {"text": [1463, 1602], "save": "blast", "rider": [1519, 1556], "half": true}}], "occupantsInText": [{"of": "ax3.special36u-2", "index": 0, "count": [1609, 1613], "note": [1604, 1770]}]}
 ]

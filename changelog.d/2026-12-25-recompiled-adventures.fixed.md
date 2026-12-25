@@ -1,0 +1,1 @@
+- AX6's note on the doors goes on after the doors its page prints in the middle, and no longer repeats their text; AX1 and AX3 lose a few words run together. Repair the books to correct them (Settings tab → Game Settings → ACKS II — Extras → Manage imports → **Adventures** tab).

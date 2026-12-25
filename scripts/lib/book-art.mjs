@@ -152,6 +152,18 @@ function index() {
 }
 
 /**
+ * The imported textures whose kind opens with `prefix`, one for each kind.
+ * @param {string} prefix
+ * @returns {{kind: string, src: string}[]} in order of kind
+ */
+export function texturesUnder(prefix) {
+  /** @type {Map<string, string>} */
+  const found = new Map();
+  for (const { kind, row } of index().get("texture") ?? []) if (kind?.startsWith(prefix) && !found.has(kind)) found.set(kind, row.src);
+  return [...found].map(([kind, src]) => ({ kind, src })).toSorted((a, b) => a.kind.localeCompare(b.kind));
+}
+
+/**
  * An entry's answer: `{src, cite}`, plus `licence` when the row carries one.
  * @param {ArtEntry} entry
  * @returns {{src: string, cite: string | null, licence?: string}}

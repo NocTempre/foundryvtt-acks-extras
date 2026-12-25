@@ -28,6 +28,7 @@ export const LINE = "line";
 
 /** The creatures of a book's cast whose own rows state their line: each is refused without it. */
 const STATED = new Set(["oys.npc1", "oys.npc3", "oys.npc5", "oys.npc9", "oys.npc10", "oys.npc13", "oys.npc21",
+  "ax3.npc111", "ax3.npc112", "ax3.npc113", "ax3.npc114",
   "ax4.npc8", "ax4.npc9", "ax4.npc10", "ax4.npc11", "ax4.npc12", "ax4.npc13", "ax4.npc14",
   "ax5.npc11", "ax5.npc12", "ax5.npc13", "ax5.npc14", "ax5.npc15", "ax5.npc16", "ax5.npc17", "ax5.npc18", "ax5.npc19", "ax5.npc20",
   "ax5.npc21", "ax5.npc22", "ax5.npc23", "ax5.npc24", "ax5.npc25", "ax5.npc26", "ax5.npc27", "ax5.npc28", "ax5.npc29", "ax5.npc30"]);

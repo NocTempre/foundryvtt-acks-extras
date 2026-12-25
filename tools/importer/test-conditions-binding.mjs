@@ -12,9 +12,10 @@
  * contract `CONDITION_SLOTS` declares.
  */
 import {
-  assembleConditionTables, parseFigure, parseFactor, parseDie, parseEdge, rawKey, PRODUCES, CONDITIONS_DOC_ID,
+  assembleConditionTables, parseFigure, parseFactor, parseDie, parseEdge, rawKey, CONDITIONS_DOC_ID,
   SHARED_HEADING, FACTOR_SLOTS, DIE_SLOTS, EDGE_SLOTS,
 } from "../../scripts/importer/conditions-binding.mjs";
+import { PRODUCES, assembleConditions } from "../../scripts/importer/transforms/missed-days.mjs";
 import { CONDITION_SLOTS, CONDITIONS_DOC, CONDITIONS_TABLE } from "../../scripts/lib/conditions.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { holds as check, passed as pass, same as eq } from "../suite.mjs";
@@ -79,6 +80,12 @@ const failing = rows({
 eq("a disfavored caster's die and band assemble apart from the signed figures", failing.disfavored, { failDie: 9, failEdge: 4 });
 eq("a window whose die is not one die leaves that slot absent, not zero", failing.forgetful, { failEdge: 5 });
 eq("the two slot sets are disjoint from the factors", [...DIE_SLOTS, ...EDGE_SLOTS].filter((s) => FACTOR_SLOTS.has(s)), []);
+
+eq(
+  "the days that may be missed join the row their condition has",
+  assembleConditions({ forgetfulProse: { [rawKey("forgetful", "failDie")]: "roll 1d9 for it" }, studyMissedProse: { [rawKey("forgetful", "missedDays")]: 2, [rawKey("forgetful", "missedWithin")]: 9 } }).modifiers?.forgetful,
+  { failDie: 9, missedDays: 2, missedWithin: 9 },
+);
 
 /* ------------------------------- assembly -------------------------------- */
 
@@ -203,9 +210,10 @@ eq(
 for (const [id, table] of Object.entries(extraction.tables).filter(([id]) => !READ_AS_STORED.has(id))) {
   check(`${id}: a prose-values table on a cited page`, table.shape === "proseValues" && table.printedPage > 0 && Boolean(table.locate));
   for (const v of table.values) {
-    check(`${id}.${v.key}: takes a window`, v.take === "window");
-    check(`${id}.${v.key}: anchor is a short label`, v.find.length > 0 && v.find.length < 60);
-    check(`${id}.${v.key}: anchor carries no figure`, !/\d/.test(v.find));
+    const anchor = String(v.find ?? v.findRe);
+    check(`${id}.${v.key}: takes a window, or a word of its own table`, v.take === "window" || Boolean(v.words));
+    check(`${id}.${v.key}: anchor is a short label`, anchor.length > 0 && anchor.length < 60);
+    check(`${id}.${v.key}: anchor carries no figure`, !/\d/.test(anchor));
   }
 }
 

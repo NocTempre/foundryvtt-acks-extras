@@ -26,6 +26,7 @@
  * Check values on, are `table-validate.mjs`'s and are not posted here.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { editSwitch } from "../../lib/edit-mode.mjs";
 import { stampOf } from "../../lib/source-stamp.mjs";
 import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, tableDocId, unfitRows, COLUMN_TYPES } from "../../lib/table-codecs.mjs";
 import { rulesPack } from "../../lib/library.mjs";
@@ -327,7 +328,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     context.rolled = s.rolled;
     Object.assign(context, {
       headed: this.isEditMode ? null : { name: this.document.name, img: this.document.img },
-      switch: this.isEditable ? { action: "changeMode", ...(this.isEditMode ? { icon: "fa-solid fa-eye", label: "TABLE.ACTIONS.ChangeMode.View" } : { icon: "fa-solid fa-pen", label: "TABLE.ACTIONS.ChangeMode.Edit" }) } : null,
+      switch: this.isEditable ? editSwitch(this.isEditMode, "changeMode") : null,
     });
     context.validate = s.validate;
     context.stampLine = s.stampLine;

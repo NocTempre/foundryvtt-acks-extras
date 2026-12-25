@@ -2,25 +2,24 @@
 /**
  * What stirs in a place, on invented figures: how far a sound goes round walls
  * and through doors, who it wakes, which row a newcomer takes, the chance at
- * dawn, and what the party's reasons are worth.
+ * dawn, what the party's reasons are worth, who falls when a room is cleared,
+ * what is due to those who clear, and what pleases a pool.
  */
 import assert from "node:assert/strict";
-import { LAIR } from "../scripts/location/unrest/fields.mjs";
+import { ALTAR, BEATS, LAIR } from "../scripts/location/unrest/fields.mjs";
+import * as altars from "../scripts/location/unrest/altar-logic.mjs";
+import * as clearing from "../scripts/location/unrest/clearing-logic.mjs";
 import * as logic from "../scripts/location/unrest/logic.mjs";
+import { roundDice } from "../scripts/formation/trap-hold.mjs";
 import { doorsBetween, soundTo } from "../scripts/location/unrest/sound.mjs";
-import { nameAt, signedAt, spanAt } from "../scripts/importer/transforms/unrest-records.mjs";
+import { nameAt, numberAt, signedAt, spanAt } from "../scripts/importer/transforms/unrest-records.mjs";
+import { statedThings, thingsProblems } from "../scripts/importer/transforms/place-things.mjs";
+import { passed, test } from "./suite.mjs";
 
 /** @typedef {import("../scripts/location/unrest/fields.mjs").Lair} Lair */
 /** @typedef {import("../scripts/location/unrest/fields.mjs").Level} Level */
 /** @typedef {import("../scripts/location/unrest/logic.mjs").Row} Row */
 
-let passed = 0;
-/** @type {(label: string, fn: () => void) => void} */
-const test = (label, fn) => {
-  fn();
-  passed += 1;
-  console.log(`  ok  ${label}`);
-};
 /** @type {(id: string, more?: Partial<Lair>) => Lair} */
 const lair = (id, more = {}) => /** @type {Lair} */ (/** @type {unknown} */ ({ id, name: id, state: LAIR.asleep, feet: null, needs: null, needsFor: "", ...more }));
 const soft = /** @type {Level} */ (/** @type {unknown} */ ({ id: "soft", name: "Soft", steps: [{ feet: 70, needs: 13 }, { feet: 30, needs: 7 }, { feet: null, needs: null }] }));
@@ -92,6 +91,65 @@ test("an import reads words at their places and a figure with its sign", () => {
   assert.equal(nameAt(paras, [0, 3]), "Vexed");
   assert.equal(signedAt(paras, [0, 5]), -4);
   assert.equal(signedAt(paras, undefined), null);
+  assert.deepEqual([numberAt(["Four reeds, 12 rushes"], [0, 0]), numberAt(["Four reeds, 12 rushes"], [0, 2]), numberAt(["Four reeds"], [0, 1])], [4, 12, null]);
+  assert.equal(nameAt(["a Lore (hidden) of"], [0, 1, 2]), "Lore (hidden)");
+});
+
+const bodies = [{ name: "Moss folk", n: 7, thinks: false }, { name: "Reed elder", n: 2, thinks: true }];
+/** @type {(more?: Partial<import("../scripts/location/unrest/fields.mjs").Band>) => import("../scripts/location/unrest/fields.mjs").Band} */
+const band = (more = {}) => ({ id: "b", name: "Reeve", uuid: "", here: 20, lost: 0, stops: 6, stopped: false, come: 3, every: 2, most: 8, came: 0, ...more });
+
+test("half of a room is half of the mindless it first held, and those who can think fall with the last of them", () => {
+  assert.equal(clearing.textOf(clearing.leftOf(bodies, BEATS.half, null)), "Moss folk (3), Reed elder (2)");
+  assert.equal(clearing.textOf(clearing.leftOf([{ name: "Moss folk", n: 3, thinks: false }, { name: "Reed elder", n: 2, thinks: true }], BEATS.half, 7)), "");
+  assert.equal(clearing.textOf(clearing.leftOf([{ name: "Reed elder", n: 2, thinks: true }], BEATS.half, 7)), "");
+  assert.deepEqual([clearing.leftOf(bodies, BEATS.none, null), clearing.textOf(clearing.leftOf(bodies, BEATS.all, null))], [bodies, ""]);
+  assert.deepEqual(clearing.kindsIn("Moss folk (3), Reed elder"), [{ name: "Moss folk", n: 3 }, { name: "Reed elder", n: 1 }]);
+});
+
+test("losses stop the work at their limit, and only newcomers who make them good start it again", () => {
+  const down = clearing.bandAfter(band(), 6);
+  assert.deepEqual([down.here, down.lost, down.stopped], [14, 6, true]);
+  const some = clearing.bandAfter(down, -4);
+  assert.deepEqual([some.lost, some.stopped], [2, true]);
+  assert.deepEqual([clearing.bandAfter(some, -3).lost, clearing.bandAfter(some, -3).stopped], [0, false]);
+  assert.equal(clearing.bandAfter(band({ stops: null }), 15).stopped, false);
+});
+
+test("newcomers are due by the week, less those who came, up to their most", () => {
+  assert.deepEqual([1, 2, 5, 40].map((weeks) => clearing.dueOf(band({ came: 3 }), weeks)), [0, 0, 3, 5]);
+  assert.equal(clearing.dueOf(band({ come: null }), 9), 0);
+});
+
+test("a tried room comes before the next in order, the risen past their number before both, and a day has one try", () => {
+  /** @type {(id: string, tries: number, done?: boolean) => import("../scripts/location/unrest/fields.mjs").Chamber} */
+  const room = (id, tries, done = false) => ({ id, uuid: "", name: id, who: "", was: null, tries, done, chance: null, tolls: [] });
+  const work = /** @type {import("../scripts/location/unrest/fields.mjs").Clearing} */ (/** @type {unknown} */ ({ first: 4, hold: false, triedOn: 0, rooms: [room("a", 1, true), room("b", 0), room("c", 1)], bands: [band()], risen: { past: 1 } }));
+  const risen = [row(1, ["Moss folk", 0]), row(2, ["Moss folk", 0])].flatMap(({ groups }) => groups);
+  assert.equal(clearing.nextIn(work, risen.slice(1)).room?.id, "c");
+  assert.deepEqual([clearing.nextIn(work, risen).room, clearing.nextIn(work, risen).group], [null, risen[0]]);
+  assert.deepEqual([3, 4].map((day) => clearing.worksOn(work, day)), [false, true]);
+  assert.deepEqual([{ hold: true }, { triedOn: 4 }, { bands: [band({ stopped: true })] }].map((more) => clearing.worksOn({ ...work, ...more }, 4)), [false, false, false]);
+  assert.deepEqual([clearing.movedTo(work.rooms, "c", "a"), clearing.movedTo(work.rooms, "a", "")].map((rooms) => rooms.map(({ id }) => id).join("")), ["cab", "bca"]);
+});
+
+test("an altar weakened still stands, a smashed one wants its rubble cleansed, and a pool is no altar", () => {
+  /** @type {(state: string, i: number, pool?: boolean) => import("../scripts/location/unrest/fields.mjs").Altar} */
+  const slab = (state, i, pool = false) => ({ id: String(i), pool, uuid: "", name: "", state, until: null, stilled: [] });
+  assert.equal(altars.standing([slab(ALTAR.dark, 0), slab(ALTAR.weakened, 1), slab(ALTAR.smashed, 2), slab(ALTAR.gone, 3), slab(ALTAR.dark, 4, true)]), 2);
+  assert.deepEqual([altars.mayDo(ALTAR.dark, "cleanse"), altars.mayDo(ALTAR.smashed, "cleanse"), altars.mayDo(ALTAR.gone, "smash")], [false, true, false]);
+  assert.equal(altars.pleasure([{ id: "a", name: "", bonus: 2, chaotic: false }, { id: "b", name: "", bonus: 5, chaotic: false }], new Set(["a"])), 2);
+  assert.deepEqual([altars.isQuiet({ until: 10 }, 9), altars.isQuiet({ until: 10 }, 10), altars.isQuiet({ until: null }, 1)], [true, false, false]);
+});
+
+test("a held victim's harm grows by its dice each round", () => {
+  assert.deepEqual([1, 2, 4].map((round) => roundDice("2d6", "1d6", round)), ["2d6", "3d6", "5d6"]);
+  assert.deepEqual([roundDice("1d6", "", 3), roundDice("1d6", "1d4", 3), roundDice("", "1d4", 2)], ["1d6", "1d6 + 2d4", "1d4"]);
+  const text = "Mire Grip holds for 1d6 then 3d6 or 2d4";
+  /** @type {(next: [number, number]) => import("../scripts/importer/transforms/place-things.mjs").ThingRow} */
+  const grip = (next) => ({ kind: "trap", name: [0, 9], trap: { text: [0, 15], damage: [20, 23], next } });
+  assert.equal(statedThings({ things: [grip([29, 32])] }, text, "x")[0]?.trap?.growth, "2d6");
+  assert.equal(thingsProblems([grip([36, 39])], text).length, 1);
 });
 
 console.log(`test-location-unrest: ${passed} passed`);

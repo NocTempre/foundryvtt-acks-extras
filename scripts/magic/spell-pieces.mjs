@@ -13,15 +13,17 @@ import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
 /** @typedef {import("./spell-cost.mjs").BuildRow} BuildRow */
 /** @typedef {Record<string, unknown>} EffectRow one row of the spell's effects (`effectField`) */
 /** @typedef {string | number | null} PieceNumber dice as they are written, or a figure */
-/** @typedef {{model?: string, count?: object | null, area?: Record<string, unknown> | null, filters?: string[], beholding?: boolean, delivery?: boolean, rare?: boolean, hdPool?: object, hdBelow?: object, near?: PieceNumber, unwilling?: boolean}} Aim */
+/** @typedef {{model?: string, count?: object | null, area?: Record<string, unknown> | null, filters?: string[], beholding?: boolean, delivery?: boolean, rare?: boolean, hdPool?: object, hdBelow?: object, near?: PieceNumber, unwilling?: boolean, size?: string, weapon?: boolean, ground?: boolean}} Aim */
 /** @typedef {{field: Record<string, unknown>, own?: {value: PieceNumber, unit: string, perLevel: boolean}, repeats?: boolean, untilSave?: boolean}} Lasting */
+
+/** @typedef {{id: string, key?: string | string[]}} Like an imported spell, and the row its numbers are read from, or one row for each number; with no key its kinds are those of every row */
 
 /**
  * @typedef {object} Piece
  * @property {BuildPart} part
  * @property {string[]} numbers what each of its numbers is, in the order the chart's words print them
- * @property {"damage" | "condition" | "element" | "creature" | "filter" | "creatureType" | "save" | "spell" | "spellType"} [kind] what its kind names
- * @property {{id: string, key?: string}} [like] the imported spell whose row its numbers and kind are prefilled from, where the chart's words print none; with no key its kinds are those of every row
+ * @property {"damage" | "condition" | "element" | "creature" | "filter" | "creatureType" | "save" | "spell" | "spellType" | "ability"} [kind] what its kind names
+ * @property {Like} [like] the imported spell its numbers and kind are prefilled from, where the chart's words print none
  * @property {"dice" | "figure"} [reads] which of the numbers printed are its own, where the row offers it beside another piece
  * @property {() => EffectRow} [instead] a second row, which the caster may choose at the cast in place of the first
  * @property {boolean} [living] whether it is for the living alone
@@ -30,7 +32,11 @@ import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
  * @property {boolean} [guards] whether it protects whom it is laid on, who throws no save against it
  * @property {boolean} [contested] whether a guard may be thrown against, since it takes something away
  * @property {boolean} [picks] whether the caster takes one of its rows at the cast
- * @property {(rows: EffectRow[], numbers: PieceNumber[], kind: string[]) => EffectRow[]} [narrows] what it leaves of the rows of a guard it works on
+ * @property {(rows: EffectRow[], numbers: PieceNumber[], kind: string[]) => EffectRow[]} [narrows] what it leaves of the rows of a guard, or of a bonus, it works on
+ * @property {(numbers: PieceNumber[], kind: string[]) => EffectRow} [caught] what a wall does at the cast to those it is raised over
+ * @property {boolean} [admits] whether a save, or the want of one, lets in a creature that is unwilling
+ * @property {boolean} [unliving] whether it lets a spell for the living reach what does not live
+ * @property {boolean} [touch] whether a near reach is a touch whatever the spell does
  * @property {boolean} [stands] whether the caster may not move while concentrating
  * @property {boolean} [sustains] whether the time it works on lasts only while the caster concentrates
  * @property {boolean} [boon] whether it is laid on a creature by touch, with no throw
@@ -40,6 +46,7 @@ import { spellLevelCap, spellTypeCap } from "../lib/vocab.mjs";
  * @property {(numbers: PieceNumber[], kind: string[]) => EffectRow} [row] an effect row of its own
  * @property {(row: EffectRow, numbers: PieceNumber[]) => void} [change] what it changes on each damage row it works on
  * @property {(aim: Aim, numbers: PieceNumber[], kind: string[]) => void} [aim]
+ * @property {boolean} [pools] whether its Hit Dice count creatures that a summoning can hold to
  * @property {(numbers: PieceNumber[]) => Lasting} [lasting]
  * @property {boolean} [either] whether dice its words print one after another are each a choice
  * @property {string} [save] the save effect it gives
@@ -190,6 +197,42 @@ const onSaves = (/** @type {EffectRow[]} */ rows, /** @type {PieceNumber[]} */ _
     if (row["target"] !== "save") return [row];
     return saves.length === 0 ? [{ ...row, value: flat(null) }] : saves.map((save, i) => ({ ...row, forWhat: save, key: i ? `${String(row["key"])}Save${i + 1}` : row["key"] }));
   });
+/** A change of form: a record that names the spell and keeps its clock, whose words say what is changed. */
+const changed = () => ({ type: "transform", lasts: "duration" });
+/** A bonus to a throw a creature makes already, or a throw of its own to one that has none (RR pp. 205, 246). */
+const adept = (/** @type {string} */ skill, /** @type {PieceNumber | undefined} */ by = null, /** @type {PieceNumber | undefined} */ own = null) => [
+  { type: "modifies", target: "proficiencyThrow", mode: "add", refs: [`kw:${skill}`], ifHas: [`kw:${skill}`], value: flat(by), lasts: "duration" },
+  { type: "grants", mode: "set", ref: `def.skill.${skill}`, value: flat(own), lasts: "duration" },
+];
+const bashing = (/** @type {PieceNumber | undefined} */ by = null) => ({ type: "modifies", target: "proficiencyThrow", mode: "add", refs: ["def.prof.adventuring"], appliesToRoll: "dungeonbashing", value: flat(by), lasts: "duration" });
+/** A bonus to blows alone. */
+const stronger = (/** @type {string} */ target, /** @type {PieceNumber | undefined} */ by = null) => ({ type: "modifier", target, mode: "add", value: flat(by), attackKinds: [...HAND], lasts: "duration" });
+const resized = (/** @type {string} */ to) => ({ type: "conditionGrant", conditions: [to], lasts: "duration" });
+/** An ability from the library is granted; one that is not known is the table's to give. */
+const taught = (/** @type {string} */ ref) => (isImported(ref) ? { type: "grants", ref, lasts: "duration" } : enabled());
+/** Weapons, which their bearer is picked for. */
+const weapons = (/** @type {(numbers: PieceNumber[]) => object} */ count) => (/** @type {Aim} */ aim, /** @type {PieceNumber[]} */ numbers) => {
+  Object.assign(aim, { model: "object", weapon: true, count: count(numbers) });
+};
+/** Holds a bonus to the one weapon the cast names on its bearer, magical or not (RR p. 198). */
+const onWeapon = (/** @type {EffectRow[]} */ rows) => rows.flatMap((row) => [{ ...row, gate: { kind: "weaponMundane" } }, { ...row, key: `${String(row["key"])}Magic`, gate: { kind: "weaponMagical" } }]);
+/** Holds a spell to the size its targets may have at most, a word of the monsters' own list. */
+const sized = (/** @type {string} */ size) => (/** @type {Aim} */ aim) => {
+  aim.size = size;
+};
+/** Holds a bonus to the kinds of foe named, one of which the caster picks; with none named it has no figure, rather than holding against them all. */
+const onFoes = (/** @type {EffectRow[]} */ rows, /** @type {PieceNumber[]} */ _numbers, /** @type {string[]} */ kinds) =>
+  rows.map((row) => (kinds.length > 0 ? { ...row, vsKinds: kinds, pickKind: kinds.length > 1 } : { ...row, value: flat(null) }));
+/** Ground, on which no creature is picked. */
+const onGround = (/** @type {Aim} */ aim) => {
+  Object.assign(aim, { model: "special", ground: true });
+};
+/** A wall, whose shape and place are the table's to draw. */
+const walled = () => ({ type: "wall", lasts: "duration" });
+/** The ground a wall stands on; its square feet say no length. */
+const wallGround = (/** @type {Aim} */ aim) => {
+  Object.assign(aim, { model: "area", area: { shape: "wall" } });
+};
 const slain = () => ({ type: "slay", lasts: "instant" });
 const onlyKind = (/** @type {Aim} */ aim, /** @type {PieceNumber[]} */ _numbers, /** @type {string[]} */ kind) => {
   aim.filters = [...new Set([...(aim.filters ?? []), ...kind])];
@@ -299,6 +342,43 @@ export const PIECES = Object.freeze({
   savesOnly: { part: "effect", numbers: ["saves"], kind: "save", narrows: onSaves },
   onlyEvil: { part: "effect", numbers: [], narrows: (rows) => rows.map((row) => (row["type"] === "modifier" ? { ...row, anyOf: EVIL.map((branch) => ({ ...branch })) } : row)) },
 
+  turnsToThing: { part: "effect", numbers: [], line: true, willing: true, row: changed },
+  takesForm: { part: "effect", numbers: [], line: true, boon: true, willing: true, row: changed },
+  // What comes with a new form is the table's to read from the creature's own sheet.
+  formGains: { part: "effect", numbers: [], line: true, boon: true },
+  formAsked: { part: "effect", numbers: [], asked: true },
+  changesBody: { part: "effect", numbers: [], line: true, boon: true, willing: true, row: changed },
+  gainsPower: { part: "effect", numbers: [], line: true, boon: true, willing: true, row: enabled },
+  gainsAbility: { part: "effect", numbers: [], kind: "ability", line: true, boon: true, willing: true, row: (_numbers, [ref = ""]) => taught(ref) },
+  seesUnlit: { part: "effect", numbers: ["feet"], like: { id: "def.spell.lightlessVision", key: "sight" }, boon: true, willing: true, row: ([feet = null]) => ({ type: "sense", vision: "lightless", range: feet, lasts: "duration" }) },
+  blendsIn: { part: "effect", numbers: ["bonus", "throw"], like: { id: "def.spell.chameleon", key: ["bonus", "grant"] }, boon: true, willing: true, row: ([by]) => adept("hiding", by)[0] ?? {}, beside: ([, own]) => adept("hiding", null, own).slice(1) },
+  goesQuiet: { part: "effect", numbers: ["bonus", "throw"], like: { id: "def.spell.silentStep", key: ["bonus", "grant"] }, boon: true, willing: true, row: ([by]) => adept("sneaking", by)[0] ?? {}, beside: ([, own]) => adept("sneaking", null, own).slice(1) },
+  leaps: { part: "effect", numbers: ["bonus"], like: { id: "def.spell.leaping", key: "bonus" }, line: true, boon: true, willing: true, row: ([by = null]) => ({ type: "modifies", target: "proficiencyThrow", mode: "add", refs: ["kw:acrobatics"], value: flat(by), lasts: "duration" }) },
+  grows: { part: "effect", numbers: ["bashing"], like: { id: "def.spell.growth", key: "bashing" }, line: true, boon: true, willing: true, row: () => resized("enlarged"), beside: ([by]) => [bashing(by)] },
+  shrinks: { part: "effect", numbers: ["bashing", "bonus", "throw"], like: { id: "def.spell.growth", key: ["bashingReversed", "hiding", "hidingGrant"] }, line: true, boon: true, willing: true, row: () => resized("shrunk"), beside: ([by, stealth, own]) => [bashing(by), ...adept("hiding", stealth, own), ...adept("sneaking", stealth, own)] },
+  strengthens: { part: "effect", numbers: ["bonus"], like: { id: "def.spell.ogreStrength", key: "attack" }, line: true, boon: true, willing: true, row: ([by]) => stronger("attackThrow", by), beside: ([by]) => [stronger("damage", by), bashing(by)] },
+  strengthensMore: { part: "effect", numbers: ["bonus", "bashing"], like: { id: "def.spell.giantStrength", key: ["attack", "bashing"] }, line: true, boon: true, willing: true, row: ([by]) => stronger("attackThrow", by), beside: ([, by]) => [bashing(by)] },
+  strikesHarder: { part: "effect", numbers: ["dice"], line: true, boon: true, willing: true, row: enabled },
+  temporaryHpRolled: { part: "effect", numbers: ["dice"], boon: true, willing: true, row: ([dice = ""]) => ({ type: "heal", healKind: "temporary", roll: String(dice ?? ""), lasts: "duration" }) },
+  betters: { part: "effect", numbers: ["bonus"], boon: true, willing: true, row: ([by = null]) => ({ type: "modifier", target: "attackThrow", mode: "add", value: flat(by), lasts: "duration" }), beside: ([by = null]) => [{ type: "modifier", target: "damage", mode: "add", value: flat(by), lasts: "duration" }] },
+  returnsThrown: { part: "effect", numbers: [], line: true, boon: true, willing: true, row: enabled },
+  fliesWinged: { part: "effect", numbers: ["speed", "explores"], line: true, boon: true, willing: true, row: ([feet = null]) => carried("fly", feet) },
+  regenerates: { part: "effect", numbers: ["hitPoints"], like: { id: "def.spell.trollblood", key: "regenerate" }, line: true, boon: true, willing: true, row: ([each = ""]) => ({ type: "heal", healKind: "hitPoints", roll: String(each ?? ""), lasts: "duration", recur: "laterRounds", recurAt: "bearerStart" }) },
+
+  // What a wall does to those near it or passing through is thrown when they do.
+  wallHarms: { part: "effect", numbers: [], line: true, row: walled },
+  wallKills: { part: "effect", numbers: [], line: true, row: walled },
+  wallDamages: { part: "effect", numbers: ["dice"], kind: "damage", line: true, row: walled, caught: ([dice = ""], kind) => ({ type: "damage", roll: String(dice ?? ""), damage: kind, lasts: "instant" }) },
+  wallRepels: { part: "effect", numbers: [], line: true, row: walled },
+  wallTrips: { part: "effect", numbers: [], kind: "condition", line: true, row: walled, caught: condition("instant") },
+  wallAppals: { part: "effect", numbers: [], kind: "condition", line: true, row: condition("duration") },
+  wallStops: { part: "effect", numbers: [], line: true, row: walled },
+  wallMatter: { part: "effect", numbers: [], asked: true },
+  wallShaped: { part: "effect", numbers: [], asked: true },
+  wallBonded: { part: "effect", numbers: [], asked: true },
+  wallForm: { part: "effect", numbers: [], asked: true },
+  wallMoves: { part: "effect", numbers: [], asked: true },
+
   calls: { part: "effect", numbers: [], calls: true, row: () => called({ amount: 1 }) },
   callsSome: { part: "effect", numbers: ["count"], calls: true, row: ([n = null]) => called({ amount: n }) },
   callsRolled: { part: "effect", numbers: ["dice"], calls: true, row: ([dice = ""]) => called({ roll: String(dice ?? "") }) },
@@ -328,10 +408,10 @@ export const PIECES = Object.freeze({
   // Its first number is the fewest, so it caps nothing.
   anyWithin: { part: "target", numbers: ["fewest", "radius"], aim: (aim, [, radius = null]) => { within(aim, [null, radius]); }, asked: true },
   creaturesNear: { part: "target", numbers: ["each", "diameter"], aim: gathered, asked: true },
-  hdLevel: { part: "target", numbers: ["hdLevel"], aim: pool },
+  hdLevel: { part: "target", numbers: ["hdLevel"], pools: true, aim: pool },
   hdLevelNear: { part: "target", numbers: ["hdLevel", "diameter"], aim: pool, asked: true },
   // A pool thrown for is the table's to throw, so its figure stays blank.
-  hdTotal: { part: "target", numbers: ["hd"], aim: (aim, [n = null]) => { Object.assign(aim, { model: "hdPool", hdPool: flat(n) }); } },
+  hdTotal: { part: "target", numbers: ["hd"], pools: true, aim: (aim, [n = null]) => { Object.assign(aim, { model: "hdPool", hdPool: flat(n) }); } },
   creaturesRolled: { part: "target", numbers: ["dice"], either: true, aim: some, asked: true },
   hdRolled: { part: "target", numbers: ["dice"], either: true, aim: (aim) => { aim.model = "hdPool"; }, asked: true },
   creaturesStep: { part: "target", numbers: ["count", "more", "every"], aim: creatures(stepped) },
@@ -348,7 +428,7 @@ export const PIECES = Object.freeze({
   onlyKindAsked: { part: "target", numbers: [], kind: "filter", aim: onlyKind, asked: true },
   onlyTypeAsked: { part: "target", numbers: [], asked: true },
   onlyMoral: { part: "target", numbers: [], asked: true },
-  alsoUndead: { part: "target", numbers: [], asked: true },
+  alsoUndead: { part: "target", numbers: [], unliving: true, asked: true },
   fewestFirst: { part: "target", numbers: [], asked: true },
   objects: { part: "target", numbers: [], aim: objects },
   objectsAsked: { part: "target", numbers: [], aim: objects, asked: true },
@@ -368,6 +448,21 @@ export const PIECES = Object.freeze({
   unwilling: { part: "target", numbers: [], aim: (aim) => { aim.unwilling = true; } },
   creaturesAlone: { part: "target", numbers: [], asked: true },
   weightMost: { part: "target", numbers: [], asked: true },
+  weapons: { part: "target", numbers: ["count"], aim: weapons(([n = null]) => flat(n)), narrows: onWeapon },
+  weaponsStep: { part: "target", numbers: ["count", "more", "every"], aim: weapons(stepped) },
+  onlyAgainst: { part: "target", numbers: [], kind: "creatureType", narrows: onFoes },
+  weaponAsked: { part: "target", numbers: [], asked: true },
+  groundAsked: { part: "target", numbers: [], aim: onGround, asked: true },
+  undeadToo: { part: "target", numbers: [], unliving: true, asked: true },
+  deadToo: { part: "target", numbers: [], unliving: true, asked: true },
+  sizeLarge: { part: "target", numbers: [], aim: sized("large") },
+  sizeHuge: { part: "target", numbers: [], aim: sized("huge") },
+  sizeGigantic: { part: "target", numbers: [], aim: sized("gigantic") },
+  sizeAny: { part: "target", numbers: [], aim: sized("") },
+  wallArea: { part: "target", numbers: ["squareFeet"], aim: wallGround, asked: true },
+  wallThick: { part: "target", numbers: [], asked: true },
+  wallClear: { part: "target", numbers: [], asked: true },
+  wallOver: { part: "target", numbers: [], asked: true },
   // A willing target is not thrown for, so the table makes the throw where one is not.
   attackUnwilling: { part: "target", numbers: [], line: true },
 
@@ -382,6 +477,7 @@ export const PIECES = Object.freeze({
   hours: { part: "duration", numbers: ["hours"], lasting: lastingFor("hours") },
   hoursLevel: { part: "duration", numbers: ["hours"], lasting: lastingFor("hours", { perLevel: true }) },
   days: { part: "duration", numbers: ["days"], lasting: lastingFor("days") },
+  daysRolled: { part: "duration", numbers: ["dice"], lasting: ([dice = null]) => ({ field: { shape: "dice", dice: String(dice ?? ""), unit: "days" }, repeats: true }) },
   weeks: { part: "duration", numbers: ["weeks"], lasting: lastingFor("weeks") },
   months: { part: "duration", numbers: ["months"], lasting: lastingFor("months") },
   untilTask: { part: "duration", numbers: ["months"], lasting: lastingFor("months"), asked: true },
@@ -408,6 +504,7 @@ export const PIECES = Object.freeze({
 
   self: { part: "range", numbers: [], reach: "self" },
   near: { part: "range", numbers: ["feet"], reach: "near" },
+  touch: { part: "range", numbers: [], reach: "near", touch: true },
   feet: { part: "range", numbers: ["feet"], reach: "far" },
   feetLevel: { part: "range", numbers: ["feet"], reach: "far", eachLevel: true },
   miles: { part: "range", numbers: ["miles"], reach: "far", unit: "miles" },
@@ -419,6 +516,8 @@ export const PIECES = Object.freeze({
   saveBoon: { part: "save", numbers: [], save: "none" },
   saveUnwilling: { part: "save", numbers: [], save: "negates" },
   saveNoneUnwilling: { part: "save", numbers: [], save: "none", asked: true },
+  saveNoneAny: { part: "save", numbers: [], save: "none", admits: true },
+  saveResists: { part: "save", numbers: [], save: "negates", admits: true },
   saveHalf: { part: "save", numbers: [], save: "half" },
   saveNegates: { part: "save", numbers: [], save: "negates" },
   saveNegatesAsked: { part: "save", numbers: [], save: "negates", asked: true },
@@ -436,6 +535,7 @@ export const PIECES = Object.freeze({
   sourceArcane: { part: "source", numbers: [] },
   sourceDivine: { part: "source", numbers: [] },
   sourceEldritch: { part: "source", numbers: [] },
+  sourceSees: { part: "source", numbers: [] },
   sourceFlyers: { part: "source", numbers: [] },
   unformedArcane: { part: "source", numbers: [] },
   unformedDivine: { part: "source", numbers: [] },
@@ -449,7 +549,19 @@ const SAVE_OF = Object.freeze({ blast: "blast", death: "death", illusion: "spell
 /** The conditions of an enchantment that its targets throw Paralysis against, where any other is thrown against as a spell (RR pp. 199-248). */
 const PARALYZING = Object.freeze(["frightened", "mesmerized", "paralyzed", "slumbering"]);
 
-const pieceOf = (/** @type {BuildRow} */ row) => (Object.hasOwn(PIECES, row.piece) ? /** @type {Piece} */ (PIECES[row.piece]) : null);
+export const pieceOf = (/** @type {BuildRow} */ row) => (Object.hasOwn(PIECES, row.piece) ? /** @type {Piece} */ (PIECES[row.piece]) : null);
+
+/** Whether a piece deals damage, which alone a cap or a multiplier of damage can change. */
+export const dealsDamage = (/** @type {BuildRow} */ row) => pieceOf(row)?.kind === "damage" && !pieceOf(row)?.caught;
+
+/** What a row settles by itself, so that a second one like it on the same effect is priced for nothing; blank for one that only modifies. */
+export function settles(/** @type {BuildRow} */ row) {
+  const piece = pieceOf(row);
+  if (!piece) return "";
+  // An aura stands about the creature another row aims at, so only two of one kind of aim meet.
+  if (row.part === "target") return aimOf([row]).model ?? "";
+  return piece.reach || piece.lasting || (piece.save && !piece.exempts) ? row.part : "";
+}
 
 /**
  * The numbers a row carries, as they are typed: one between each two commas, a figure as a number and dice as they stand.
@@ -488,19 +600,19 @@ export function variantsOf({ piece = "", numbers = "", kind = "" }) {
  * @param {ReadonlySet<string>} effects
  * @param {string} key
  */
-const workingOn = (rows, effects, key) => rows.filter(({ to }) => to === key || !effects.has(to));
+export const workingOn = (rows, effects, key) => rows.filter(({ to }) => to === key || !effects.has(to));
 
 /** Stands in for a part the build has no row of. */
-const NO_ROW = Object.freeze({ key: "", part: "", label: "", figure: null, times: false, to: "", piece: "", numbers: "", kind: "" });
+export const NO_ROW = Object.freeze({ key: "", part: "", label: "", figure: null, times: false, to: "", piece: "", numbers: "", kind: "" });
 
-const reachOf = (/** @type {BuildRow[]} */ rows) => rows.find((row) => pieceOf(row)?.reach);
+export const reachOf = (/** @type {BuildRow[]} */ rows) => rows.find((row) => pieceOf(row)?.reach);
 
 /**
  * What a set of target rows aims at.
  * @param {BuildRow[]} rows
  * @returns {Aim}
  */
-function aimOf(rows) {
+export function aimOf(rows) {
   /** @type {Aim} */
   const aim = {};
   const aimed = rows.filter((row) => row.part === "target");
@@ -521,12 +633,12 @@ function aimOf(rows) {
 function willingModel({ filters, unwilling }, rows) {
   if (pieceOf(reachOf(rows) ?? NO_ROW)?.reach === "self") return "self";
   if (filters?.includes("object")) return "object";
-  return unwilling ? "creature" : "recipient";
+  return unwilling || admits(rows) ? "creature" : "recipient";
 }
 
 /** The kinds a spell is held to that is for the living, as an enchantment is unless its build names what does not live (JJ p. 348). */
 function livingOnly(/** @type {string[]} */ filters, /** @type {BuildRow[]} */ rows) {
-  const unliving = rows.some(({ piece }) => piece === "alsoUndead") || filters.some((kind) => ["dead", "undead", "enchanted", "object", "structure"].includes(kind));
+  const unliving = rows.some((row) => pieceOf(row)?.unliving) || filters.some((kind) => ["dead", "undead", "enchanted", "object", "structure"].includes(kind));
   return unliving ? filters : [...new Set([...filters, "living"])];
 }
 
@@ -550,7 +662,7 @@ function lastingRow(rows) {
  * @param {BuildRow[]} rows
  * @returns {Lasting | null} how long they last
  */
-function lastingOf(rows) {
+export function lastingOf(rows) {
   const row = lastingRow(rows);
   const lasting = (row && pieceOf(row)?.lasting?.(numbersOf(row.numbers))) ?? null;
   const held = lasting?.own && rows.some((of) => pieceOf(of)?.sustains) ? sustained(lasting.own) : lasting;
@@ -566,9 +678,9 @@ const concentrates = (lasting) => String(lasting?.field["shape"]).startsWith("co
 /** A time that is the most the caster's concentration holds. */
 const sustained = (/** @type {NonNullable<Lasting["own"]>} */ { value, unit, perLevel: each }) => ({ field: { shape: "concentrationMax", concentration: "mobile", value, unit, maxPerLevel: each }, repeats: true });
 
-const UNWILLING_SAVES = Object.freeze(["saveUnwilling", "saveNoneUnwilling"]);
+export const UNWILLING_SAVES = Object.freeze(["saveUnwilling", "saveNoneUnwilling"]);
 /** The save a build gives; one for the unwilling is none where all must be willing. */
-function saveOf(/** @type {BuildRow[]} */ rows) {
+export function saveOf(/** @type {BuildRow[]} */ rows) {
   const letIn = rows.some(({ piece }) => piece === "unwilling");
   return rows.map((row) => (letIn || !UNWILLING_SAVES.includes(row.piece) ? pieceOf(row)?.save : "none")).find(Boolean) ?? "";
 }
@@ -651,7 +763,7 @@ function summonFormatOf(works) {
 /** The choices of a summoning of which the page allows one. */
 const ONE_OF = Object.freeze([["hdMost"], ["abilitiesMost"], ["anyKind", "onlyType", "onlyMonster"], ["cooperates", "resents", "attacks"], ["commandsMind", "commandsSpeech", "controlsHeld"], ["limitDay", "limitElement", "limitLonger"], ["appears", "arrives"]]);
 /** The rows past the first of each such choice, which the first one governs; a monster more at no more cost is a list of them. */
-const secondChoices = (/** @type {BuildRow[]} */ works) => ONE_OF.flatMap((pieces) => named(works, ...pieces).slice(1)).filter(({ piece, figure }) => piece !== "onlyMonster" || figure !== 1);
+export const secondChoices = (/** @type {BuildRow[]} */ works) => ONE_OF.flatMap((pieces) => named(works, ...pieces).slice(1)).filter(({ piece, figure }) => piece !== "onlyMonster" || figure !== 1);
 
 /**
  * The row of a summoning, as what works on it leaves it. A creature held by concentration alone goes its own way when that ends.
@@ -687,7 +799,7 @@ const kindsOf = (/** @type {BuildRow} */ chosen, /** @type {Aim} */ aim) => [...
  */
 function calledBy({ count, hdPool }) {
   const one = Number(Reflect.get(count ?? {}, "flat") ?? 0);
-  return { max: count ?? hdPool ?? null, ...(one > 0 ? { amount: one } : {}) };
+  return { max: count ?? hdPool ?? null, ...(!count && hdPool ? { maxHd: true } : {}), ...(one > 0 ? { amount: one } : {}) };
 }
 
 /**
@@ -700,6 +812,22 @@ const landsOnAll = (chosen, aim, { wide, filters }) => aim.rare === true || (wid
 
 /** The row of an effect that brings creatures: called to the caster, or raised from the dead its aim counts. */
 const broughtBy = (/** @type {BuildRow} */ chosen, /** @type {BuildRow[]} */ works, /** @type {Aim} */ aim) => (calls(chosen) ? summoned(chosen, works) : { ...pieceOf(chosen)?.row?.([], splitList(chosen.kind)), key: keyOf(chosen), ...calledBy(aim) });
+
+/**
+ * How an effect meets its target: what its damage is, whom it reaches, the save, and a throw to hit.
+ * @param {EffectRow} effect
+ * @param {BuildRow} chosen
+ * @param {{works: BuildRow[], aim: Aim}} by
+ */
+function landOn(effect, chosen, { works, aim }) {
+  const made = pieceOf(chosen);
+  const damages = made?.kind === "damage" && !made.caught;
+  if (damages) dealt(effect, chosen, works);
+  Object.assign(effect, made?.line ? { note: chosen.label } : {}, aim.hdBelow ? { hdBelow: aim.hdBelow } : {}, resistedBy(effect, saveOf(works)));
+  if (!aim.delivery || aim.model === "area" || aim.model === "hdPool" || mends(effect)) return;
+  effect["delivery"] = throwOf(works);
+  if (damages) throwDamage(effect, aim);
+}
 
 /**
  * The effect row one effect of the build comes to.
@@ -715,36 +843,34 @@ function effectOf(chosen, works, spell) {
   if (animates(chosen)) return broughtBy(chosen, works, aim);
   const wide = aim.model === "area";
   // Its words are told instead.
-  if (landsOnAll(chosen, aim, spell)) return { type: "limitation", key: keyOf(chosen), appliesTo: "target", saveEffect: "none", note: chosen.label };
+  if (aim.ground || landsOnAll(chosen, aim, spell)) return { type: "limitation", key: keyOf(chosen), appliesTo: "target", saveEffect: "none", note: chosen.label };
   /** @type {EffectRow} */
   const effect = { appliesTo: "target", ...made.row(numbersOf(chosen.numbers), splitList(chosen.kind)), key: keyOf(chosen), ...(wide ? { appliesTo: "area" } : {}) };
   if (made.guards) return guardedBy(effect, chosen, { aim, save: saveOf(works), lasting: lastingOf(works), works });
-  if (made.kind === "damage") dealt(effect, chosen, works);
-  if (made.willing) return carriedBy(effect, chosen, { aim, save: saveOf(works), lasting: lastingOf(works) });
-  Object.assign(effect, made.line ? { note: chosen.label } : {}, aim.hdBelow ? { hdBelow: aim.hdBelow } : {}, resistedBy(effect, saveOf(works)));
-  if (aim.delivery && !wide && aim.model !== "hdPool" && !mends(effect)) {
-    effect["delivery"] = throwOf(works);
-    if (made.kind === "damage") throwDamage(effect, aim);
-  }
+  if (made.willing) return carriedBy(effect, chosen, { aim, save: saveOf(works), lasting: lastingOf(works), admitted: admits(works) });
+  landOn(effect, chosen, { works, aim });
   if (endsEarly(effect)) holdUnder(effect, { spreads: wide && aim.near === undefined ? made.spreads : [], ends: endingOf(works) });
   const lasting = lastingOf(works);
   lastUnder(effect, lasting, { own: !sameLasting(lasting, spell.lasting), area: wide && !aim.count });
   return effect;
 }
 
+/** Whether a build lets in the unwilling by its save, or by allowing none, rather than by a row of its own. */
+export const admits = (/** @type {BuildRow[]} */ rows) => rows.some((row) => pieceOf(row)?.admits);
+
 /**
- * What moves a creature, or helps it move: on the caster, on one that is willing, or on one that saves against it. A moving that is over at once leaves no record.
+ * What moves or changes a creature, or helps it: on the caster, on one that is willing, or on one that saves against it. A moving that is over at once leaves no record.
  * @param {EffectRow} effect
  * @param {BuildRow} chosen
- * @param {{aim: Aim, save: string, lasting: Lasting | null}} by
+ * @param {{aim: Aim, save: string, lasting: Lasting | null, admitted: boolean}} by
  * @returns {EffectRow}
  */
-function carriedBy(effect, chosen, { aim, save, lasting }) {
+function carriedBy(effect, chosen, { aim, save, lasting, admitted }) {
   const resisted = aim.model === "creature" && save === "negates";
-  const others = resisted ? "target" : "recipient";
+  const others = resisted || (admitted && aim.model === "creature") ? "target" : "recipient";
   const appliesTo = aim.model === "self" ? "self" : others;
   const over = effect["type"] === "movement" && lasting?.field["shape"] === "instantaneous";
-  return { ...effect, note: chosen.label, appliesTo, saveEffect: resisted ? save : "none", ...(over ? { lasts: "instant" } : {}) };
+  return { ...effect, ...(pieceOf(chosen)?.line ? { note: chosen.label } : {}), appliesTo, saveEffect: resisted ? save : "none", ...(over ? { lasts: "instant" } : {}) };
 }
 
 /** Whether a dispelling waits on what enters or is cast, rather than ending what stands at once (JJ p. 357). */
@@ -784,8 +910,8 @@ function rowsGuarding({ row, works, effect }) {
   return works.reduce((left, work) => pieceOf(work)?.narrows?.(left, numbersOf(work.numbers), splitList(work.kind)) ?? left, offered);
 }
 
-/** The save effect a row takes from its build; an illusion takes none, since it is doubted later. */
-const resistedBy = (/** @type {EffectRow} */ effect, /** @type {string} */ save) => (save && effect["type"] !== "illusion" ? { saveEffect: save } : {});
+/** The save effect a row takes from its build; an illusion or a wall takes none, since it is met later. */
+const resistedBy = (/** @type {EffectRow} */ effect, /** @type {string} */ save) => (save && !["illusion", "wall"].includes(String(effect["type"])) ? { saveEffect: save } : {});
 
 /** What ends an effect early, by the rows that work on it. */
 const endingOf = (/** @type {BuildRow[]} */ works) => [...new Set(works.flatMap((row) => pieceOf(row)?.ends ?? []))];
@@ -804,7 +930,7 @@ function holdUnder(row, { spreads = [], ends }) {
 
 /** The effect rows a cure comes to, which are never thrown for. */
 const MENDING = Object.freeze(["heal", "conditionRemove", "dispel", "purify"]);
-const mends = (/** @type {EffectRow | null} */ effect) => MENDING.includes(String(effect?.["type"]));
+export const mends = (/** @type {EffectRow | null} */ effect) => MENDING.includes(String(effect?.["type"]));
 const curesOnly = (/** @type {EffectRow[]} */ made) => made.length > 0 && made.every(mends);
 /** Whether a spell only mends or favours the creature it is laid on, which a touch does with no throw. */
 const touches = (/** @type {EffectRow[]} */ made, /** @type {BuildRow[]} */ effects, /** @type {boolean} */ wide) => curesOnly(made) || (!wide && effects.length > 0 && effects.every((row) => pieceOf(row)?.boon));
@@ -812,8 +938,10 @@ const touches = (/** @type {EffectRow[]} */ made, /** @type {BuildRow[]} */ effe
 const guardsAround = (/** @type {BuildRow[]} */ effects, /** @type {BuildRow[]} */ rows) => rows.some(({ piece }) => piece === "around") && effects.every((row) => pieceOf(row)?.guards);
 /** What a reversed cure does to the living alone (RR pp. 213, 243). */
 const REVERSED_ON_LIVING = Object.freeze(["conditionNow", "slays"]);
-/** Whether a spell is for the living: an enchantment, and one each of whose effects is. */
-const forLiving = (/** @type {string} */ school, /** @type {BuildRow[]} */ effects) => school === "enchantment" || (effects.length > 0 && effects.every((row) => pieceOf(row)?.living === true || (school === "healing" && REVERSED_ON_LIVING.includes(row.piece))));
+/** The types whose spells are for the living unless a row says more (JJ pp. 348, 361). */
+const LIVING_SCHOOLS = Object.freeze(["enchantment", "transmogrification"]);
+/** Whether a spell is for the living: by its type, or since each of its effects is. */
+const forLiving = (/** @type {string} */ school, /** @type {BuildRow[]} */ effects) => LIVING_SCHOOLS.includes(school) || (effects.length > 0 && effects.every((row) => pieceOf(row)?.living === true || (school === "healing" && REVERSED_ON_LIVING.includes(row.piece))));
 
 /**
  * An effect's rows: its own, and the one the caster may choose in its place. An effect that comes again each round has no such choice, for what was not chosen never comes.
@@ -824,24 +952,41 @@ function rowsMade({ row, works, effect }) {
   if (!effect) return [];
   if (calls(row)) return rowsCalling({ row, works, effect });
   if (pieceOf(row)?.guards && effect["type"] !== "limitation") return rowsGuarding({ row, works, effect });
-  if (pieceOf(row)?.willing && effect["type"] !== "limitation") return rowsCarried(row, effect);
+  if (pieceOf(row)?.willing && effect["type"] !== "limitation") return rowsCarried({ row, works, effect });
+  const { caught } = pieceOf(row) ?? {};
+  if (caught && overCreatures(works)) return [effect, { ...caught(numbersOf(row.numbers), splitList(row.kind)), appliesTo: "area", saveEffect: saveOf(works) || "none", key: `${keyOf(row)}And1` }];
   const other = effect["type"] === "limitation" || effect["recur"] ? undefined : pieceOf(row)?.instead?.();
   return other ? [{ ...effect, pick: keyOf(row) }, { ...other, appliesTo: effect["appliesTo"], saveEffect: "none", key: `${keyOf(row)}Or`, pick: keyOf(row) }] : [effect];
 }
 
 /**
- * The rows of an effect for the willing: where some may be unwilling, the caster says at the cast which the targets are, and only the unwilling save.
- * @param {BuildRow} row
- * @param {EffectRow} effect
+ * The rows of an effect for the willing: where a row lets in the unwilling, the caster says at the cast which the targets are, and only the unwilling save.
+ * @param {MadeEffect & {effect: EffectRow}} made
  * @returns {EffectRow[]}
  */
-function rowsCarried(row, effect) {
-  const { appliesTo } = effect;
+function rowsCarried({ row, works, effect }) {
+  const { appliesTo, saveEffect } = effect;
   const key = keyOf(row);
-  const helped = [effect, ...(pieceOf(row)?.beside?.([], []) ?? []).map((more, i) => ({ ...more, appliesTo, saveEffect: "none", key: `${key}And${i + 1}` }))];
-  if (appliesTo !== "target") return helped;
+  const all = [effect, ...(pieceOf(row)?.beside?.(numbersOf(row.numbers), splitList(row.kind)) ?? []).map((more, i) => ({ ...more, appliesTo, saveEffect, key: `${key}And${i + 1}` }))];
+  const helped = works.reduce((left, work) => (row.piece === "betters" ? pieceOf(work)?.narrows?.(left, numbersOf(work.numbers), splitList(work.kind)) : null) ?? left, all);
+  if (appliesTo !== "target" || admits(works)) return helped;
   // One choice stands for every effect of the spell.
   return [{ ...effect, pick: "will", pickOption: "unwilling" }, ...helped.map((of) => ({ ...of, appliesTo: "recipient", saveEffect: "none", key: of === effect ? `${key}Or` : of.key, pick: "will", pickOption: "willing" }))];
+}
+
+/** The size a transmogrification reaches unless its build says more (JJ p. 360). */
+const MAN_SIZED = "man";
+/**
+ * Holds what changes a creature to those of the size its build allows; one on a weapon or on the ground is held to none.
+ * @param {MadeEffect} made
+ * @param {string} school
+ * @returns {EffectRow[]}
+ */
+function withinSize(made, school) {
+  const rows = rowsMade(made);
+  const { weapon, size = MAN_SIZED } = aimOf(made.works);
+  if (school !== "transmogrification" || weapon || !size) return rows;
+  return rows.map((row) => (row["type"] === "limitation" ? row : { ...row, exemptSizeOver: size }));
 }
 
 const sameLasting = (/** @type {Lasting | null} */ one, /** @type {Lasting | null} */ other) => JSON.stringify(one?.field) === JSON.stringify(other?.field);
@@ -870,11 +1015,20 @@ const enchantingSave = (/** @type {EffectRow[]} */ made) => (PARALYZING.includes
 
 /** The save a reversed cure asks: against a curse or a disease as against a spell, else as a death spell does (RR pp. 213-243, JJ p. 339). */
 const reversedSave = (/** @type {EffectRow[]} */ made) => (made.some(({ type, conditions }) => type === "curse" || String(conditions) === "diseased") ? "spell" : "death");
+/** The save a change of form asks: against being turned to stone as RR's own spell of it has it, else against a spell. */
+const changingSave = (/** @type {EffectRow[]} */ made) => (made.some(({ conditions }) => String(conditions) === "petrified") ? "paralysis" : "spell");
+/**
+ * The save each harm of a wall asks where it is not against a blast: faltering or being forced back as RR pp. 206 and 259 have it, and poison or death.
+ * @type {Readonly<Record<string, string>>}
+ */
+const WALL_SAVES = Object.freeze({ wallAppals: "paralysis", wallRepels: "paralysis", wallKills: "death" });
+/** The save a wall asks, by the first of its harms. */
+const wallSave = (/** @type {EffectRow[]} */ _made, /** @type {BuildRow[]} */ rows) => WALL_SAVES[rows.find(({ piece }) => WALL_SAVED.includes(piece))?.piece ?? ""] ?? "blast";
 /**
  * The types of spell whose save follows from what they do.
- * @type {Readonly<Record<string, (made: EffectRow[]) => string>>}
+ * @type {Readonly<Record<string, (made: EffectRow[], rows: BuildRow[]) => string>>}
  */
-const SAVED_AS = Object.freeze({ enchantment: enchantingSave, healing: reversedSave });
+const SAVED_AS = Object.freeze({ enchantment: enchantingSave, healing: reversedSave, transmogrification: changingSave, wall: wallSave });
 
 /**
  * The spell's own save: what its effects ask, or none.
@@ -888,12 +1042,19 @@ function savedBy(asks, { school, rows, written }) {
   const worse = rows.filter((row) => pieceOf(row)?.worsens);
   const [penalty = null] = worse.length === 1 ? numbersOf(worse[0]?.numbers ?? "") : [];
   const saving = SAVED_AS[school];
-  const category = saving ? saving(written.flatMap(({ effect }) => (effect ? [effect] : []))) : (/** @type {Record<string, string>} */ (SAVE_OF)[school] ?? "");
-  // An illusion is doubted when a creature has cause to, not as it is cast, and a creature called throws its own once it is known.
+  const category = saving ? saving(written.flatMap(({ effect }) => (effect ? [effect] : [])), rows) : (/** @type {Record<string, string>} */ (SAVE_OF)[school] ?? "");
+  // An illusion is doubted when a creature has cause to and a wall met when one passes, not as they are cast, and a creature called throws its own once it is known.
   const asking = written.filter(({ works }) => !["", "none"].includes(saveOf(works)));
-  const doubted = asking.length > 0 && asking.every(({ row, effect }) => effect?.["type"] === "illusion" || calls(row));
+  const doubted = asking.length > 0 && asking.every(({ row, works, effect }) => effect?.["type"] === "illusion" || calls(row) || metLater({ row, works, effect }));
   return { effect: doubted ? "special" : asks, kind: "save", perTarget: true, category, exemptBelowHd, ...(typeof penalty === "number" ? { modifier: flat(-Math.abs(penalty)) } : {}) };
 }
+
+/** The effects of a wall a save may lessen; what it lets through is never saved against (JJ p. 363). */
+export const WALL_SAVED = Object.freeze(["wallHarms", "wallKills", "wallDamages", "wallRepels", "wallTrips", "wallAppals"]);
+/** Whether a wall is raised over creatures, which meet it at once. */
+const overCreatures = (/** @type {BuildRow[]} */ works) => named(works, "wallOver").length > 0;
+/** Whether a wall does its harm only once a creature passes through or nears it. */
+const metLater = (/** @type {MadeEffect} */ { row, works, effect }) => effect?.["type"] === "wall" && !(pieceOf(row)?.caught && overCreatures(works));
 
 /** Whether a row works on every effect of the build. */
 const forAll = (/** @type {BuildRow} */ row, /** @type {MadeEffect[]} */ written) => written.every(({ works }) => works.includes(row));
@@ -907,6 +1068,20 @@ function wordsOf(row, effects) {
   const on = effects.length > 1 ? effects.find(({ key }) => key === row.to) : undefined;
   return on ? `${on.label}: ${row.label}` : row.label;
 }
+
+/** Whether a row holds effect rows of its own, which stand where no piece says what it does. */
+const holdsOwn = (/** @type {BuildRow} */ row) => !pieceOf(row) && (row.effects?.length ?? 0) > 0;
+
+/**
+ * The effect rows a build's row holds of its own, as they were written: an area takes one meant for a target, and one that names no save takes the build's.
+ * @param {MadeEffect} made
+ * @returns {EffectRow[]}
+ */
+const rowsHeld = ({ row, works }) => (holdsOwn(row) ? (row.effects ?? []) : []).map((effect, i) => ({
+  ...effect, key: i ? `${keyOf(row)}And${i}` : keyOf(row), origin: "",
+  ...(aimOf(works).model === "area" && (effect["appliesTo"] ?? "target") === "target" ? { appliesTo: "area" } : {}),
+  ...(effect["saveEffect"] ? {} : resistedBy(effect, saveOf(works))),
+}));
 
 /**
  * A build as what the spell does. A part the build has no row for is null, and is left as the spell has it.
@@ -930,16 +1105,16 @@ export function composeSpell({ school, rows }) {
   const filters = first.filter((kind) => others.every((kinds) => kinds.includes(kind)));
   const written = effects.map((row, i) => ({ row, works: works[i] ?? [], effect: effectOf(row, works[i] ?? [], { lasting, wide, filters }) }));
   oneSave(written);
-  const made = written.flatMap(rowsMade);
+  const made = written.flatMap((one) => [...withinSize(one, school), ...rowsHeld(one)]);
   // What the cast cannot do stands on its card in the row's own words, and so does a row with no piece.
   const words = new Set(written.filter(onlyTold).map(({ row }) => row));
-  const loose = (/** @type {BuildRow} */ row) => words.has(row) || !pieceOf(row) || pieceOf(row)?.line === true || unmet(row, written, { filters, lasting, aim, reach });
+  const loose = (/** @type {BuildRow} */ row) => words.has(row) || (!pieceOf(row) && !holdsOwn(row)) || pieceOf(row)?.line === true || unmet(row, written, { filters, lasting, aim, reach });
   const said = rows.filter((row) => (loose(row) || pieceOf(row)?.asked) && !pieceOf(row)?.row && row.label);
   // A reminder chosen once for each effect is told once.
   const told = [...new Map(said.toReversed().map((row) => [wordsOf(row, effects), row])).values()].toReversed();
   return {
     effects: [...made, ...told.map((row) => ({ type: "limitation", key: keyOf(row), appliesTo: wide ? "area" : "target", saveEffect: "none", note: wordsOf(row, effects) }))],
-    target: aim.model ? { model: throwing(aim.model, made), count: wide && aim.near === undefined ? flat(null) : (aim.count ?? flat(null)), countStep: { per: flat(null), every: null }, hdPool: aim.hdPool ?? flat(null), area: aim.area ?? {}, filters: forLiving(school, effects) ? livingOnly(filters, rows) : filters, beholding: aim.beholding === true } : null,
+    target: aim.model ? { model: throwing(aim.model, made), count: wide && aim.near === undefined ? flat(null) : (aim.count ?? flat(null)), countStep: { per: flat(null), every: null }, hdPool: aim.hdPool ?? flat(null), area: aim.area ?? {}, filters: heldTo(filters, { school, effects, rows, aim }), beholding: beholds(aim, effects) } : null,
     range: reach ? rangeOf(reach, each.filter((of) => of.includes(reach)).map(aimOf), touches(made, effects, wide && !guardsAround(effects, rows))) : null,
     duration: lasting?.field ?? null,
     save: saves.length === 0 ? null : savedBy(asks, { school, rows, written }),
@@ -949,6 +1124,16 @@ export function composeSpell({ school, rows }) {
     blank: rows.filter(lacks).map(({ label }) => label),
   };
 }
+
+/** Whether a spell reaches those who see it, as a wall that appals does. */
+const beholds = (/** @type {Aim} */ aim, /** @type {BuildRow[]} */ effects) => aim.beholding === true || named(effects, "wallAppals").length > 0;
+
+/**
+ * The kinds a spell is held to; one for the living leaves out what does not live, but a thing or a place is asked no such question.
+ * @param {string[]} filters
+ * @param {{school: string, effects: BuildRow[], rows: BuildRow[], aim: Aim}} of
+ */
+const heldTo = (filters, { school, effects, rows, aim }) => (!["object", "special"].includes(String(aim.model)) && forLiving(school, effects) ? livingOnly(filters, rows) : filters);
 
 /** What a spell aims at, by the aims of the effects that land on something; one that only calls creatures aims at nothing. */
 const aimedAt = (/** @type {Aim[]} */ aims, /** @type {BuildRow[]} */ effects) => (aims.length > 0 ? widest(aims) : { model: effects.every(calls) ? "special" : "object" });
@@ -969,224 +1154,13 @@ function oneSave(written) {
   for (const { effect, on } of asks) if (effect?.["type"] === "damage" && held.has(on)) Object.assign(effect, { recurAt: "bearerStart", recurSave: "" });
 }
 
-/** @typedef {{chosen: BuildRow, works: BuildRow[], aim: Aim, save: string}} Chosen an effect, the rows that work on it, what they aim at and the save they give */
-
-/** An effect its page holds to a saving throw, which the build gives none. */
-const unsaved = (/** @type {Chosen} */ { chosen, save }) => pieceOf(chosen)?.harms === true && save === "none";
-const named = (/** @type {BuildRow[]} */ rows, /** @type {string[]} */ ...pieces) => rows.filter(({ piece }) => pieces.includes(piece));
-
-/** @type {(of: Chosen) => BuildRow[]} */
-function deathLimits(of) {
-  const { chosen, works, aim: { model, hdBelow }, save } = of;
-  return [
-    ...(unsaved(of) && model !== "hdPool" && !hdBelow ? [chosen] : []),
-    ...(model === "area" ? named(works, "hdUnder") : []),
-    ...(save && save !== "negates" ? named(works, "concentrationSave") : []),
-  ];
-}
-
-/** @type {(of: Chosen) => BuildRow[]} */
-function enchantmentLimits(of) {
-  const { chosen, works, aim: { model, count, hdBelow, filters = [] } } = of;
-  const most = Number(Reflect.get(hdBelow ?? {}, "flat") ?? Infinity);
-  const alone = model === "creature" && Reflect.get(count ?? {}, "flat") === 1;
-  const typed = named(works, "onlyTypeAsked").length > 0 || filters.some((kind) => kind !== "living");
-  return [
-    ...(unsaved(of) && model !== "hdPool" ? [chosen] : []),
-    ...(model === "hdPool" || (model === "area" && typed) ? named(works, "hdUnder") : []),
-    ...(named(works, "onlyMoral").length > 0 ? [] : named(works, "alsoUndead")),
-    ...(alone || named(works, "hdUnder").length > 0 ? named(works, "fewestFirst") : []),
-    ...(alone || model === "area" ? named(works, "saveWorseAlone") : []),
-    // A save that none of those it reaches may throw is none.
-    ...named(works, "saveNegatesFrom").filter(({ numbers }) => model !== "hdPool" && Number(numbersOf(numbers)[0] ?? 0) >= most),
-  ];
-}
-
-/**
- * A save, and a throw, are for the reversed spell alone; its damage is thrown for from afar unless a row says not.
- * @type {(of: Chosen) => BuildRow[]}
- */
-function healingLimits({ chosen, works }) {
-  const made = pieceOf(chosen)?.row?.([], []) ?? null;
-  const dearer = ["repairs", "restoresLife"].includes(chosen.piece) ? [] : named(works, "sourceSome");
-  if (mends(made)) return [...named(works, "saveHalf", "saveNegates", "attack", "attackNone"), ...dearer];
-  const throws = named(works, "attack", "attackNone");
-  const unsaid = throws.length === 0 && made?.["type"] === "damage" && pieceOf(reachOf(works) ?? NO_ROW)?.reach === "far";
-  return [...(unsaid ? [chosen] : []), ...(throws.length > 1 ? throws : []), ...named(works, "saveBoon"), ...dearer];
-}
-
-/**
- * A favour is one done to the creature it is laid on, and the dearer source is for hiding one from sight or hearing.
- * @type {(of: Chosen) => BuildRow[]}
- */
-const illusionLimits = ({ chosen, works, aim }) => [
-  ...(chosen.piece === "haunts" || (chosen.piece === "feigns" && aim.model === "area") ? named(works, "saveBoon") : []),
-  ...(["conceals", "silences"].includes(chosen.piece) ? [] : named(works, "sourceSome")),
-];
-
-/** What moves the target by the caster's will, which a weight limits. */
-const MOVING = Object.freeze(["lifts", "moves"]);
-const TELEPORTING = Object.freeze(["teleports", "teleportsFar"]);
-/** What only a creature can do, so a spell of it takes nothing off for sparing objects. */
-const CREATURELY = Object.freeze(["rests", "hastens", "climbs", "treadsWater", "strikesAgain"]);
-/**
- * The effect each dearer source is for.
- * @type {Readonly<Record<string, readonly string[]>>}
- */
-const SOURCED = Object.freeze({ sourceFlies: ["flies", "fliesLaden"], sourceTreads: ["treadsWater"], sourceMoves: MOVING, sourceTeleports: TELEPORTING });
-
-/**
- * Whom a movement spell may be cast on: a row for the unwilling needs them let in, and one sparing objects must spare something.
- * @type {(of: Chosen) => BuildRow[]}
- */
-function carriedLimits({ chosen, works, aim: { model, count }, save }) {
-  const alone = CREATURELY.includes(chosen.piece);
-  const letIn = named(works, "unwilling");
-  return [
-    ...(alone || model === "self" || model === "object" ? named(works, "creaturesAlone") : []),
-    ...(model === "self" && Reflect.get(count ?? {}, "flat") !== 1 ? named(works, "willingStep", "willingLevel") : []),
-    ...(model === "self" || model === "object" || save === "" ? letIn : []),
-    ...(alone || model === "self" ? named(works, "objects") : []),
-    ...(model === "self" && letIn.length > 0 ? named(works, ...UNWILLING_SAVES) : []),
-    ...(letIn.length > 0 ? named(works, "saveBoon") : named(works, "attackUnwilling", "hampersUnwilling", ...UNWILLING_SAVES)),
-  ];
-}
-
-/** @type {(of: Chosen) => BuildRow[]} */
-function movementLimits(of) {
-  const { chosen, works } = of;
-  const moving = MOVING.includes(chosen.piece);
-  const teleporting = TELEPORTING.includes(chosen.piece);
-  const weights = named(works, "weightMost");
-  const over = named(works, "instant");
-  return [
-    ...carriedLimits(of),
-    ...(moving && weights.length === 0 ? [chosen] : []),
-    ...(moving && weights.length === 1 ? [] : weights),
-    ...(teleporting ? [] : named(works, "teleportErrs", "teleportBound")),
-    ...(moving || teleporting ? [] : over),
-    ...(over.length > 0 ? named(works, "sustained") : []),
-    ...works.filter(({ piece }) => SOURCED[piece] && !SOURCED[piece].includes(chosen.piece)),
-  ];
-}
-
 /** The guards that better a figure, so a row may hold them to some saves or some foes. */
 const IMPROVING = Object.freeze(["armor", "armorMissile", "armorMelee", "bonusAc", "bonusSave"]);
-/** What needs time to run. */
-const RUNNING = Object.freeze(["sustained", "still", "endsDropped", "untilTriggered"]);
-
-/**
- * A save is for what takes something away or keeps a creature off, and only a dispelling is over at once.
- * @type {(of: Chosen) => BuildRow[]}
- */
-function protectionLimits({ chosen, works, aim: { model, count, filters = [] }, save }) {
-  const alone = Reflect.get(count ?? {}, "flat") === 1;
-  const held = named(works, "savesOnly");
-  const over = named(works, "instant");
-  const grounds = named(works, "sphere", "cube");
-  return [
-    ...(pieceOf(chosen)?.contested ? [] : named(works, "saveNone", "saveNegates")),
-    ...(save !== "negates" || alone || model !== "recipient" ? named(works, "saveWorseAlone") : []),
-    ...(chosen.piece === "bonusSave" && held.length === 1 ? [] : held),
-    ...(chosen.piece === "dispels" ? [] : over),
-    ...(over.length > 0 ? named(works, ...RUNNING) : []),
-    ...(model === "self" && !alone ? named(works, "willingStep", "willingLevel", "willingNear") : []),
-    ...(filters.includes("object") ? [] : named(works, "endsDropped")),
-    ...(grounds.length > 0 || filters.includes("object") ? named(works, "around") : []),
-  ];
-}
-
-/**
- * How long a summoning lasts beside a day, as its formats are told apart by.
- * @param {Lasting | null} lasting
- */
-function againstDay(lasting) {
-  const { shape, unit, value } = lasting?.field ?? {};
-  if (shape === "perpetual" || unit === "weeks" || unit === "months" || (unit === "days" && Number(value) > 1)) return "longer";
-  if (unit === "days") return "day";
-  return lasting ? "shorter" : "";
-}
-
-/**
- * The format a summoning keeps every rule of, blank where it keeps none (JJ p. 358). A conjuration's least range and time are figures, left to the reader.
- * @param {BuildRow[]} works
- * @param {string} save
- */
-function formatKept(works, save) {
-  const all = (/** @type {string[]} */ ...pieces) => pieces.every((piece) => named(works, piece).length > 0);
-  const lasts = againstDay(lastingOf(works));
-  const commanded = named(works, "commandsMind", "commandsSpeech").length > 0;
-  if (all("arrives", "onlyMonster", "castTurns", "commandsSpeech", "cooperates") && ["day", "longer"].includes(lasts) && save !== "negates") return "calling";
-  if (all("appears", "attacks", "controlsHeld") && ["shorter", "day"].includes(lasts)) return "conjuration";
-  const often = lasts === "day" ? ["limitDay", "limitLonger"] : ["limitLonger"];
-  return all("appears", "resents") && commanded && ["day", "longer"].includes(lasts) && named(works, ...often).length > 0 ? "summoning" : "";
-}
-
-/** The row that prices a source's spell outside the three formats. */
-const UNFORMED = Object.freeze({ sourceArcane: "unformedArcane", sourceDivine: "unformedDivine", sourceEldritch: "unformedEldritch" });
-const FORMED = Object.freeze(["divineCall", "divineSummons", ...Object.values(UNFORMED)]);
-
-/**
- * The source rows that do not fit the format a summoning keeps, or the source itself where the row for that is missing.
- * @param {BuildRow[]} works
- * @param {string} format
- */
-function sourceLimits(works, format) {
-  const [source] = named(works, ...Object.keys(UNFORMED));
-  if (!source) return [];
-  const formed = format === "calling" ? "divineCall" : "divineSummons";
-  const forFormat = source.piece === "sourceDivine" ? formed : "";
-  const wants = format ? forFormat : /** @type {Record<string, string>} */ (UNFORMED)[source.piece] ?? "";
-  return [
-    ...(wants && named(works, wants).length === 0 ? [source] : []),
-    ...named(works, ...FORMED).filter(({ piece }) => piece !== wants),
-    ...(source.piece === "sourceEldritch" && format === "calling" ? [] : named(works, "sourceFlyers")),
-  ];
-}
-
-/**
- * A summoning says the most Hit Dice of what it calls, takes one of each choice, and is priced by the format it keeps.
- * @type {(of: Chosen) => BuildRow[]}
- */
-function summoningLimits({ chosen, works, save }) {
-  const format = formatKept(works, save);
-  const held = named(works, "controlsHeld").length > 0;
-  return [
-    ...(named(works, "hdMost").length === 0 ? [chosen] : []),
-    ...secondChoices(works),
-    ...(held ? named(works, "arrives") : named(works, "attacks")),
-    ...(format === "calling" ? named(works, "limitDay", "limitElement") : []),
-    ...sourceLimits(works, format),
-  ];
-}
-
-/**
- * What a type's page does not let stand together, and the page.
- * @type {Readonly<Record<string, {page: string, of: (of: Chosen) => BuildRow[]}>>}
- */
-const LIMITS = Object.freeze({ death: { page: "JJ 344", of: deathLimits }, enchantment: { page: "JJ 348-349", of: enchantmentLimits }, healing: { page: "JJ 350", of: healingLimits }, illusion: { page: "JJ 353", of: illusionLimits }, movement: { page: "JJ 354-355", of: movementLimits }, protection: { page: "JJ 356-357", of: protectionLimits }, summoning: { page: "JJ 358-359", of: summoningLimits } });
-
-/** The page that limits what a type of spell may be built of, blank where none is read. */
-export const limitsPage = (/** @type {string} */ school) => LIMITS[school]?.page ?? "";
-
-/**
- * The rows a spell's page does not let stand as they are (JJ pp. 344, 348-357): the Judge is told, and nothing is refused.
- * @param {import("./spell-cost.mjs").SpellBuild} build
- * @returns {string[]} the words of each
- */
-export function offLimits({ school, rows }) {
-  const page = LIMITS[school];
-  if (!page) return [];
-  const effects = rows.filter((row) => row.part === "effect" && !row.times);
-  const keys = new Set(effects.map(({ key }) => key));
-  return [...new Set(effects.flatMap((chosen) => {
-    const works = workingOn(rows, keys, chosen.key);
-    return page.of({ chosen, works, aim: aimOf(works), save: saveOf(works) }).map(({ label }) => label);
-  }))];
-}
+/** The rows of a build that are one of some pieces. */
+export const named = (/** @type {BuildRow[]} */ rows, /** @type {string[]} */ ...pieces) => rows.filter(({ piece }) => pieces.includes(piece));
 
 /** The effects that stand by the spell's own clock; any other lasts by its own or is over at once. */
-const CLOCKED = Object.freeze(["modifier", "immunity", "resistance", "ward", "summon", "heal", "curse", "detect", "transform", "illusion", "movement", "capability"]);
+const CLOCKED = Object.freeze(["modifier", "immunity", "resistance", "ward", "summon", "heal", "curse", "detect", "transform", "illusion", "movement", "capability", "wall", "sense", "grants", "modifies"]);
 const needsClock = (/** @type {BuildRow} */ row) => CLOCKED.includes(String(pieceOf(row)?.row?.([], [])["type"]));
 
 /**
@@ -1225,10 +1199,10 @@ function unmet(row, written, { filters, lasting, aim, reach }) {
   if (piece.narrows) return on.some((one) => !narrowed(piece, one));
   if (piece.ends) return on.some(({ effect }) => !endsEarly(effect));
   if (piece.save) return on.some((one) => unthrown(piece, one)) || (piece.exempts === true && !forAll(row, written));
-  if (on.some((one) => aimsApart(row, one, aim))) return true;
+  if (on.some((one) => aimsApart(row, one, aim) || sizedInVain(piece, one))) return true;
   // A throw is made for a damage row's one target; any other is the table's.
   if (piece.aim === thrown) return on.every(({ effect }) => effect?.["type"] !== "damage" || !effect["delivery"]);
-  return HOLDS.has(piece) && (on.some(({ row: chosen, effect }) => animates(chosen) || effect?.["type"] === "limitation") || unheld(piece, row, filters));
+  return HOLDS.has(piece) && (on.some(({ row: chosen, effect }) => (animates(chosen) && !piece.pools) || effect?.["type"] === "limitation") || unheld(piece, row, filters));
 }
 
 /** What holds the creatures a summoning calls. */
@@ -1248,11 +1222,15 @@ const unheld = (/** @type {Piece} */ piece, /** @type {BuildRow} */ row, /** @ty
 const holdsOn = (/** @type {Piece} */ piece, /** @type {Lasting | null} */ lasting) => (piece.sustains ? lasting?.field["shape"] === "concentrationMax" : concentrates(lasting));
 
 /** Whether an effect is one that a row holding a bonus to some saves, or to some foes, can narrow. */
-const narrowed = (/** @type {Piece} */ piece, /** @type {MadeEffect} */ { row }) => (piece.narrows === onSaves ? row.piece === "bonusSave" : IMPROVING.includes(row.piece));
+const narrowed = (/** @type {Piece} */ piece, /** @type {MadeEffect} */ { row }) => {
+  if (piece.narrows === onWeapon) return true;
+  if (piece.narrows === onFoes) return row.piece === "betters";
+  return piece.narrows === onSaves ? row.piece === "bonusSave" : IMPROVING.includes(row.piece);
+};
 
-/** Whether a save changes nothing of an effect: a creature is brought, a thing found and an illusion cast whatever a target throws, and a guard has no save to throw. */
-const unthrown = (/** @type {Piece} */ piece, /** @type {MadeEffect} */ { row, effect }) =>
-  piece.save !== "none" && (animates(row) || ["detect", "illusion"].includes(String(effect?.["type"])) || (piece.save === "negates" && pieceOf(row)?.guards === true && effect?.["saveEffect"] !== "negates"));
+/** Whether a save changes nothing of an effect: a creature is brought, a thing found, an illusion cast and a wall raised whatever a target throws, and a guard has no save to throw. */
+const unthrown = (/** @type {Piece} */ piece, /** @type {MadeEffect} */ { row, works, effect }) =>
+  piece.save !== "none" && (animates(row) || ["detect", "illusion"].includes(String(effect?.["type"])) || (WALL_SAVED.includes(row.piece) && metLater({ row, works, effect })) || (piece.save === "negates" && pieceOf(row)?.guards === true && effect?.["saveEffect"] !== "negates"));
 
 /** The durations no clock ends. */
 const UNENDING = Object.freeze(["instantaneous", "indefinite", "perpetual"]);
@@ -1267,6 +1245,10 @@ function untimely(effect, own, spell) {
   if (effect["type"] === "conditionGrant" && own.field["shape"] === "instantaneous") return true;
   return spell !== null && !(own.untilSave && UNENDING.includes(String(spell.field["shape"])));
 }
+
+/** Whether a row allows a size to an effect on a weapon, whose size is the table's to read. */
+const sizedInVain = (/** @type {Piece} */ piece, /** @type {MadeEffect} */ { works, effect }) => SIZES.has(piece) && (aimOf(works).weapon === true || effect === null || effect["type"] === "limitation");
+const SIZES = new Set([PIECES["sizeLarge"], PIECES["sizeHuge"], PIECES["sizeGigantic"], PIECES["sizeAny"]]);
 
 /** Whom an aim reaches, apart from what they must be. */
 const reached = (/** @type {Aim} */ { model, count, area: ground, hdPool }) => JSON.stringify([model, count ?? null, ground ?? null, hdPool ?? null]);
@@ -1300,7 +1282,7 @@ function rangeOf(row, aims, laid) {
   const near = pieceOf(row)?.reach === "near";
   if (near && aims.some(({ delivery }) => delivery)) return { shape: "touch", value: null, unit: "feet" };
   if (near && aims.some(({ model, near: across }) => model === "area" && across !== undefined)) return { shape: "self", value: null, unit: "feet" };
-  if (near && laid) return { shape: "touch", value: null, unit: "feet" };
+  if (near && (laid || pieceOf(row)?.touch)) return { shape: "touch", value: null, unit: "feet" };
   const { reach, unit = "feet", eachLevel: grows } = pieceOf(row) ?? {};
   if (reach === "sight") return { shape: "special", value: null, unit };
   if (reach === "self") return { shape: "self", value: null, unit };
@@ -1345,4 +1327,24 @@ export function applyBuild(spell, composed, { parts, clear = false, school = "" 
   for (const part of /** @type {const} */ (["duration", "range", "castingTime"])) if (parts.includes(part) && composed[part]) change[part] = composed[part];
   if (parts.includes("save") && composed.save) change.save = { ...spell.save, ...composed.save, category: composed.save.category === "" ? (spell.save?.category ?? "") : composed.save.category };
   return { change, wrote, kept };
+}
+
+/** @typedef {{key?: string, roll?: string, rollBonus?: {per?: number | null}, range?: number | null, value?: {flat?: number | null}, damage?: Iterable<string>}} ReadRow a row of an imported spell, as far as a piece reads one */
+
+/** The numbers a row of an imported spell holds: its dice and their bonus a level, else its figure or its reach. */
+const figuresOf = (/** @type {ReadRow | undefined} */ row) => (row?.roll ? [row.roll, row.rollBonus?.per ?? ""].join(", ") : String(row?.value?.flat ?? row?.range ?? ""));
+
+/**
+ * The numbers and the kinds a piece is prefilled with from an imported spell's rows.
+ * @param {Like} like
+ * @param {ReadRow[]} effects
+ * @returns {{numbers: string, kind: string}}
+ */
+export function likeNumbers({ key }, effects) {
+  const kinds = (/** @type {(ReadRow | undefined)[]} */ rows) => [...new Set(rows.flatMap((row) => [...(row?.damage ?? [])].map(String)))].join(", ");
+  if (!key) return { numbers: "", kind: kinds(effects) };
+  const rows = [key].flat().map((one) => effects.find((row) => row.key === one));
+  // A figure that is missing leaves them all to the hand, since they are told apart by their order.
+  const figures = rows.map(figuresOf);
+  return { numbers: rows.length > 1 && figures.includes("") ? "" : figures.join(", "), kind: kinds(rows) };
 }

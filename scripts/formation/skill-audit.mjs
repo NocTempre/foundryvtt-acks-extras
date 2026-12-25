@@ -84,7 +84,7 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     // scroll per part, so the body's `scrollable: [""]` below would stop
     // working on a window that re-renders on every ruling. The scroller
     // lives in styles/formation.css, at the top.
-    classes: ["acks-ui", "acks-extras", "skill-audit", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "skill-audit", "acks-extras-panes", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { title: "ACKS-FORMATION.audit.title" },
     actions: {
       /** Flip one ability's ruling: automatic → off → on → automatic. */

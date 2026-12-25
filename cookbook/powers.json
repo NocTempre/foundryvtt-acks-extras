@@ -10819,6 +10819,25 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "augury",
+              "spellRef": {
+                "cookbookId": "def.spell.augury"
+              },
+              "frequency": "printedFreq2",
+              "castingTime": "round",
+              "waitUnit": "hours",
+              "from": {
+                "into": "wait",
+                "pattern": "every\\s*(\\d+)\\s*hours"
+              }
+            }
+          ]
         }
       }
     },
@@ -11583,6 +11602,20 @@
           "op": "effects",
           "specs": [
             {
+              "type": "requires",
+              "noteFrom": {
+                "pattern": "must\\s*have\\s*([A-Z].*?)\\s*class\\s*power"
+              }
+            },
+            {
+              "type": "spellLike",
+              "spell": "speak with beasts",
+              "spellRef": {
+                "cookbookId": "def.spell.speakWithBeasts"
+              },
+              "frequency": "atWill"
+            },
+            {
               "type": "capability",
               "key": "reads.henchmen.recruitKinds",
               "note": "Read by recruiting."
@@ -11928,6 +11961,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "word of command",
+              "spellRef": {
+                "cookbookId": "def.spell.wordOfCommand"
+              },
+              "frequency": "perHour",
+              "castingTime": "round"
+            }
+          ]
         }
       }
     },
@@ -12221,6 +12268,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "soul eating",
+              "spellRef": {
+                "cookbookId": "def.spell.soulEating"
+              },
+              "frequency": "perMonth",
+              "castingTime": "turn"
+            }
+          ]
         }
       }
     },
@@ -12277,6 +12338,20 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "contact other sphere",
+              "spellRef": {
+                "cookbookId": "def.spell.contactOtherSphere"
+              },
+              "frequency": "perWeek",
+              "castingTime": "turn"
             }
           ]
         }
@@ -14286,6 +14361,14 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike"
+            }
+          ]
         }
       }
     },
@@ -14476,6 +14559,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "forest enchantment",
+              "spellRef": {
+                "cookbookId": "def.spell.forestEnchantment"
+              },
+              "frequency": "perWeek",
+              "castingTime": "turn"
+            }
+          ]
         }
       }
     },
@@ -14580,6 +14677,21 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "bestow curse",
+              "spellRef": {
+                "cookbookId": "def.spell.removeCurse"
+              },
+              "frequency": "perWeek",
+              "castingTime": "action",
+              "reversed": true
             }
           ]
         }
@@ -15075,6 +15187,20 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "fate",
+              "spellRef": {
+                "cookbookId": "def.spell.fate"
+              },
+              "frequency": "perWeek",
+              "castingTime": "turn"
             }
           ]
         }
@@ -16409,6 +16535,19 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "contact other sphere",
+              "spellRef": {
+                "cookbookId": "def.spell.contactOtherSphere"
+              },
+              "frequency": "perWeek"
             }
           ]
         }
@@ -20558,6 +20697,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "scry",
+              "spellRef": {
+                "cookbookId": "def.spell.scry"
+              },
+              "frequency": "perDay",
+              "castingTime": "turn"
+            }
+          ]
         }
       }
     },
@@ -22806,6 +22959,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "divination",
+              "spellRef": {
+                "cookbookId": "def.spell.divination"
+              },
+              "frequency": "perDay"
+            }
+          ]
         }
       }
     },
@@ -24619,6 +24785,17 @@
               }
             },
             {
+              "type": "progressionAs",
+              "as": "crusader",
+              "ifHas": [
+                "def.prof.proficiency15"
+              ],
+              "from": {
+                "into": "atLevel",
+                "pattern": "crusader\\s*of\\s*(two-thirds)\\s*his\\s*class\\s*level"
+              }
+            },
+            {
               "type": "modifier",
               "target": "research",
               "mode": "add",
@@ -24633,9 +24810,30 @@
               "schools": [
                 "necromancy"
               ],
+              "notStacksWith": [
+                "def.prof.proficiency15"
+              ],
               "onMiss": "blank",
               "from": {
                 "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class|caster)\\s*levels?\\s*higher"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "casterLevel",
+              "schools": [
+                "death",
+                "necromancy"
+              ],
+              "ifHas": [
+                "def.prof.proficiency15"
+              ],
+              "notStacksWith": [
+                "def.prof.proficiency15"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "(\\w+)\\s*\\(rather\\s*than\\s*two\\)\\s*(?:class|caster)\\s*levels?\\s*higher"
               }
             },
             {
@@ -25082,6 +25280,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "speak with beasts",
+              "spellRef": {
+                "cookbookId": "def.spell.speakWithBeasts"
+              },
+              "frequency": "atWill"
+            }
+          ]
         }
       }
     },
@@ -25134,6 +25345,19 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "speak with beasts",
+              "spellRef": {
+                "cookbookId": "def.spell.speakWithBeasts"
+              },
+              "frequency": "atWill"
             }
           ]
         }
@@ -26167,6 +26391,20 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "summon invisible stalker",
+              "spellRef": {
+                "cookbookId": "def.spell.summonInvisibleStalker"
+              },
+              "frequency": "perMonth",
+              "castingTime": "turn"
+            }
+          ]
         }
       }
     },
@@ -26802,6 +27040,20 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "dark whisper",
+              "spellRef": {
+                "cookbookId": "def.spell.darkWhisper"
+              },
+              "frequency": "perDay",
+              "castingTime": "round"
             }
           ]
         }
@@ -27622,6 +27874,19 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "commune",
+              "spellRef": {
+                "cookbookId": "def.spell.communion"
+              },
+              "frequency": "perWeek"
             }
           ]
         }
@@ -34265,6 +34530,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "conjure hellion",
+              "spellRef": {
+                "cookbookId": "def.spell.conjureHellion"
+              },
+              "frequency": "perDay"
+            }
+          ]
         }
       }
     },
@@ -34881,6 +35159,19 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "speak with dead",
+              "spellRef": {
+                "cookbookId": "def.spell.speakWithDead"
+              },
+              "frequency": "perDay"
+            }
+          ]
         }
       }
     },
@@ -34934,6 +35225,19 @@
                   2
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "spellLike",
+              "spell": "skinchange",
+              "spellRef": {
+                "cookbookId": "def.spell.skinchange"
+              },
+              "frequency": "perDay"
             }
           ]
         }

@@ -20,7 +20,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
-  isOrganisationRow, organisationPlan, organisationData, owedRelations, controlledRegions, isStrengthGridRow, strengthPlan,
+  isOrganisationRow, organisationPlan, organisationData, owedRelations, notYetGiven, controlledRegions, isStrengthGridRow, strengthPlan,
   strengthFromGrid, aimsData, dealingsData, cutText, memberTerms, relationNote, senateData, writtenRows,
 } from "../../scripts/importer/faction-binding.mjs";
 import { differsFromBook } from "../../scripts/importer/clear-unused-logic.mjs";
@@ -141,6 +141,7 @@ check("an organisation that was not built is owed nothing",
   owedRelations([], plan1.relations, new Map([["bk.org3", { uuid: "Actor.o3", name: "Carters" }]])).map((r) => r.uuid), ["Actor.o3"]);
 check("two planned rows to one organisation are one row",
   owedRelations([], [{ to: "bk.org2", stance: "allied", hidden: false }, { to: "bk.org2", stance: "rival", hidden: false }], factions).length, 1);
+check("a row given before and taken off by hand is not given again", notYetGiven([{ id: "a" }, { id: "b" }], ["a"]), [{ id: "b" }]);
 check("nothing planned, nothing owed", owedRelations(undefined, undefined, factions), []);
 
 // --- what a page says of a person, a tie and a seat, by position ----------------

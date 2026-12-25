@@ -22,7 +22,7 @@ import { COIN_NAME_KEY } from "../../treasure/constants.mjs";
 import { TRAP_ITEM_TYPE } from "../../formation/constants.mjs";
 import { ON_SUCCESS, RESOLUTIONS, emptyTier } from "../../formation/trap-rules.mjs";
 import { data, stampForEntry } from "./state.mjs";
-import { claimImport, createDoc, importedItem, isRewriting, keepsJudgeFigure, targetFolder } from "./target.mjs";
+import { claimImport, createDoc, importedItem, importedKey, isRewriting, keepsJudgeFigure, targetFolder } from "./target.mjs";
 
 /** What an item made for a place is a part of: no shop, deal or typed name reads it as the library's own. */
 const PLACE_GOOD = "placeGood";
@@ -119,7 +119,7 @@ const trapItem = (place, thing, trap) => ownItem(place, "Traps", { name: thing.n
     level: 1,
     levels: [{
       ...emptyTier(), text: trap.text, resolution: trap.save ? RESOLUTIONS.save : RESOLUTIONS.automatic, onSuccess: trap.half ? ON_SUCCESS.half : ON_SUCCESS.none,
-      saveKey: trap.save, damageFormula: trap.damage, rider: trap.rider,
+      saveKey: trap.save, damageFormula: trap.damage, rider: trap.rider, holds: trap.holds, growth: trap.growth,
     }],
   },
 }));
@@ -139,6 +139,17 @@ async function heldDoc(place, { coin, good }) {
 }
 
 /**
+ * The key a thing's lock names, as a list, empty where it names none or the world holds none.
+ * @param {string} id the place's cookbook id
+ * @param {ThingRead} thing
+ */
+async function lockKeys(id, { lock }) {
+  const key = await importedKey(lock?.key);
+  if (lock?.key && !key) noteBlank(id, `${lock.key} is no item this world holds, left off its lock`);
+  return key ? [key] : [];
+}
+
+/**
  * The list of things a place's row states, built the way the Judge's own controls build it.
  * @param {string} bookId
  * @param {string} id the place's cookbook id
@@ -153,7 +164,7 @@ async function placeThings(bookId, id, node) {
   let list = [];
   for (const thing of statedThings(entry, descriptionText(node.fields.description ?? []), id)) {
     const trap = thing.trap ? await trapItem(place, thing, thing.trap) : null;
-    let held = { id: "", params: /** @type {Record<string, unknown>} */ (thingParams(thing)) };
+    let held = { id: "", params: /** @type {Record<string, unknown>} */ (thingParams(thing, await lockKeys(id, thing))) };
     for (const hold of thing.holds) {
       const doc = await heldDoc(place, hold);
       const holds = doc ? withHold(held, { kind: HOLD.ITEM, layer: hold.layer, uuid: doc.uuid, count: hold.count, name: hold.good?.item && !hold.good.gear ? hold.good.name : doc.name }) : null;

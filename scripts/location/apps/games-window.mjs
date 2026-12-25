@@ -15,7 +15,7 @@ import { isOpen } from "../games/crowd-logic.mjs";
 import { judge, playerSponsor, sponsorSays } from "../games/crowd.mjs";
 import { learnersOf, worthOfBeating } from "../games/ring-xp.mjs";
 import { maySponsor } from "../games/sponsor.mjs";
-import { ENDS, FIGURES, SIDES, chanceOf, handedBack, openBets, otherSide, roomToBet, roundsToWin, unfought, workedOdds } from "../games/logic.mjs";
+import { ENDS, FIGURES, SIDES, billPictures, chanceOf, handedBack, openBets, otherSide, roomToBet, roundsToWin, unfought, workedOdds } from "../games/logic.mjs";
 import { pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { drawSocket, socketView } from "../../lib/document-socket.mjs";
@@ -78,7 +78,7 @@ const hasOdds = ({ oddsA, oddsB }) => oddsA + oddsB > 0;
 /**
  * What stands on each side of the bill. The place's pictures are scenery, drawn as a pair; once a fighter
  * brings a portrait each side is a fighter's own, and one with none is a figure.
- * @param {Games} games
+ * @param {ReturnType<typeof billPictures>} pictures
  * @param {Bout | null} next
  */
 function flanks({ left, right, leftAt, rightAt }, next) {
@@ -128,7 +128,7 @@ function boutView(games, bout) {
 class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-flush", "acks-extras-games", "acks-extras-win--sheet"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-flush", "acks-extras-games", "acks-extras-win--sheet"],
     window: { icon: "fa-solid fa-scroll", resizable: true, controls: [{ icon: "fa-solid fa-gear", label: `${GAMES_PREFIX}.setUp`, action: "setUpGames", visible: () => game.user.isGM }] },
     actions: {
       setUpGames: GamesWindow.#setUp,
@@ -195,6 +195,7 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const games = storedGames(this.#place);
     // A beaten fighter waiting on the crowd holds the bill until its fate is said.
     const next = games.card.find((bout) => bout.losers.some(({ verdict }) => isOpen(verdict))) ?? games.card.find((bout) => !bout.winner) ?? games.card.at(-1) ?? null;
+    const pictures = billPictures(games, next, games.card.findIndex((bout) => bout === next));
     const purse = game.user.character;
     const isJudge = game.user.isGM;
     return Object.assign(context, {
@@ -202,7 +203,9 @@ class GamesWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       games,
       heading: games.heading || this.#place.name,
       next: next && boutView(games, next),
-      ...flanks(games, next),
+      mark: pictures.mark,
+      onPaper: Boolean(games.paper || pictures.mark),
+      ...flanks(pictures, next),
       rest: games.card.filter((bout) => bout !== next).map((bout) => boutView(games, bout)),
       bets: readable(games.bets).filter((one) => !one.done).flatMap((one) => {
         const bout = games.card.find((row) => row.id === one.bout);

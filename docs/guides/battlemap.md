@@ -247,7 +247,9 @@ A drag across a window paints nothing behind it.
 
 The map shows one mode at a time over its terrain. **Terrain** is the map as
 everyone sees it, **Territory** draws a border in each territory's colour inside
-the painted hexes, and **Domains** does the same for painted domains. The **Map
+the painted hexes, and **Domains** does the same for painted domains. **Trade routes** draws every
+[trade route](markets.md#draw-a-trade-route) along its road or river, with its
+traders' pictures; a press on a line picks it. The **Map
 modes** tool in the scene controls opens the window, and so does the brush's
 Territory or Domain tab. In the Map Modes window:
 

@@ -14,23 +14,22 @@
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { checking, closing, cloneOfBare, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const flag = process.argv.indexOf("--branch");
 const BRANCH = path.resolve(flag !== -1 ? process.argv[flag + 1] : (process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : path.join(TEMPLATE_ROOT, ".claude/skills/acks-branch/branch.mjs")));
 const tool = await import(url.pathToFileURL(BRANCH).href);
 const { acquire } = await import(url.pathToFileURL(path.join(TEMPLATE_ROOT, ".claude/skills/acks-commit/lease.mjs")).href);
 
 const ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX|COMMON_DIR)$/i.test(k)));
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "branch-test-"));
+const scratch = scratchDir("branch-test-");
 const remote = path.join(scratch, "remote.git");
 const main = path.join(scratch, "family", "module");
 const sh = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], env: { ...ENV, GIT_EDITOR: "true" } }).trim();
 const wt = (slug) => `${main}.${slug}`;
-const commitIn = (dir, file, text, message = `edits ${file}`) => {
+const commitIn = (/** @type {string} */ dir, /** @type {string} */ file, /** @type {string} */ text, message = `edits ${file}`) => {
   fs.writeFileSync(path.join(dir, file), text);
   sh(dir, "add", file);
   sh(dir, "commit", "-q", "-m", message);
@@ -57,18 +56,12 @@ const leaseFree = async () => {
 };
 
 const results = [];
-const check = (name, ok, detail = "") => {
-  results.push(Boolean(ok));
-  console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` — ${detail}`}`);
-};
+const check = checking(results);
 const brief = (r) => JSON.stringify({ status: r.status, out: r.out.slice(-300), err: r.err.slice(-500) });
 
 // --- fixtures: a bare remote, a main checkout with the canon copied in and a real node_modules.
-fs.mkdirSync(path.dirname(main), { recursive: true });
-execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote], { env: ENV });
-execFileSync("git", ["clone", "-q", remote, main], { stdio: "ignore", env: ENV });
-sh(main, "checkout", "-q", "-B", "main");
-for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"], ["core.autocrlf", "false"]]) sh(main, "config", k, v);
+const SETTINGS = { "user.name": "t", "user.email": "t@example.invalid", "core.autocrlf": "false" };
+cloneOfBare(remote, main, SETTINGS, ENV);
 for (const skill of ["acks-commit", "acks-branch"]) fs.cpSync(path.join(TEMPLATE_ROOT, ".claude/skills", skill), path.join(main, ".claude/skills", skill), { recursive: true });
 fs.writeFileSync(path.join(main, ".gitignore"), "node_modules\n");
 for (const f of ["a.txt", "shared.txt", "peer.txt"]) fs.writeFileSync(path.join(main, f), "base\n");
@@ -576,12 +569,8 @@ const makeModule = (name, { tagged }) => {
   const base = path.join(scratch, name);
   const bare = path.join(base, "remote.git");
   const root = path.join(base, "family", "module");
-  fs.mkdirSync(path.dirname(root), { recursive: true });
-  execFileSync("git", ["init", "-q", "--bare", "-b", "main", bare], { env: ENV });
-  execFileSync("git", ["clone", "-q", bare, root], { stdio: "ignore", env: ENV });
+  cloneOfBare(bare, root, SETTINGS, ENV);
   const g = (...args) => sh(root, ...args);
-  g("checkout", "-q", "-B", "main");
-  for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"], ["core.autocrlf", "false"]]) g("config", k, v);
   for (const skill of ["acks-commit", "acks-branch"]) fs.cpSync(path.join(TEMPLATE_ROOT, ".claude/skills", skill), path.join(root, ".claude/skills", skill), { recursive: true });
   fs.mkdirSync(path.join(root, "tools"));
   fs.mkdirSync(path.join(root, "scripts"));
@@ -693,6 +682,5 @@ for (const name of fs.readdirSync(path.dirname(main))) {
 tool.unlinkTopLevel(lk);
 fs.rmSync(scratch, { recursive: true, force: true });
 
-const failures = results.filter((ok) => !ok).length;
-console.log(`test-branch: ${results.length} cases, ${failures} failed`);
-process.exit(failures ? 1 : 0);
+closing("test-branch", results);
+process.exit(0);

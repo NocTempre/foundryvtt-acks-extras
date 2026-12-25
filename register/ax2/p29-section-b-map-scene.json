@@ -6,17 +6,17 @@
     "name": "Section B Map",
     "pages": [29],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed. Regions are the drawn floor.",
       "crop": { "x": 51.47, "y": 78.48, "w": 267.12, "h": 390.23 },
       "place": "ax2.loc",
       "part": 4,
       "travel": "delve",
       "places": [
-        { "id": "ax2.locB1", "at": [209.1, 388.9] },
-        { "id": "ax2.locB2", "at": [157.4, 325.5] },
-        { "id": "ax2.locB3", "at": [187, 195] },
-        { "id": "ax2.locB4", "at": [102.7, 232.6] },
-        { "id": "ax2.locB5", "at": [255.1, 128.2] }
+        { "id": "ax2.locB1", "at": [209.1, 388.9], "outline": [[231.7, 347.5, 216.9, 347.6, 216.5, 353.6, 179.2, 355.8, 174.5, 355.8, 173.9, 353.5, 159.3, 354.2, 158.9, 360, 152.3, 360.6, 155.7, 445.9, 245.3, 444, 245, 383.2, 297.7, 384.1, 302.1, 379.1, 302.1, 355, 299.7, 348.6, 231.9, 350.3]] },
+        { "id": "ax2.locB2", "at": [157.4, 325.5], "outline": [[168, 295.3, 129.2, 301.3, 133.4, 350.7, 158.5, 349.7, 159.3, 352.6, 170.2, 352.1, 173.9, 351.5, 174.2, 347.2, 184.5, 345.9, 184.5, 325, 178.1, 295.6]] },
+        { "id": "ax2.locB3", "at": [187, 195], "outline": [[223.6, 124.6, 139.4, 131.7, 138.5, 147.6, 143.7, 213.8, 143.3, 216.7, 139.1, 217, 139.2, 223.1, 140.5, 231.6, 146.3, 231.6, 147, 254.1, 203.2, 278.3, 207, 340.7, 216, 340.7, 217.7, 345.9, 231.5, 345.4, 231.7, 340.2, 239.3, 339.4, 231.9, 160.9, 231.1, 155.9, 226.6, 149.2, 231.8, 148, 231.7, 136.3, 231.2, 132.8, 224.4, 132.6]] },
+        { "id": "ax2.locB4", "at": [102.7, 232.6], "outline": [[127.2, 203, 72, 208.1, 67.4, 211.4, 69.7, 259, 135.3, 254.5, 134.4, 232.6, 138.3, 232, 137.1, 218.1, 130.4, 217.1, 129.6, 204.3]] },
+        { "id": "ax2.locB5", "at": [255.1, 128.2], "outline": [[296.6, 93.5, 235.4, 93, 234.9, 94.9, 234.5, 121.8, 239.1, 132.4, 233.5, 132.6, 233.5, 143.9, 234, 147.6, 239.6, 148, 240.2, 168.5, 274, 168.6, 271.8, 129.9, 284.1, 114.5, 296.6, 109.8]] }
       ],
       "grid": { "family": "square", "box": { "w": 26.9471, "h": 26.9289 }, "centre": [198.951, 290.194], "distance": 10, "units": "ft", "pixels": 140 },
       "doors": [

@@ -230,7 +230,7 @@ A macro makes the same calls through `acksExtras.formation.marchingOrders`
 
 The party sheet's first tab, named for the mode and headed by the clock strip,
 serves every kind of travel: turns in a dungeon, miles and hours on a journey,
-blocks in a city. The mode is picked beside the party's name (yours alone). A
+blocks in a city. The mode is picked at the head of that tab. A
 map set up as wilderness or city picks it when the party token lands there, as
 does, unless you said otherwise, a map with cells a mile or more across (read as
 wilderness), including when its grid distance or units are set afterwards. A
@@ -240,7 +240,7 @@ line; the count is a line on its place sheet
 
 ### Take the party on a journey
 
-1. Pick **Journey** under **Mode**. Open the **Expedition → Wilderness** tab.
+1. Open the **Expedition** tab. Pick **Journey** under **Mode**. Open the **Expedition → Wilderness** tab.
 
    ![](../releases/v2026.11.14/formation-plate.png)
 
@@ -737,7 +737,7 @@ next incident is read from.
 
 ### Set the party in a city
 
-1. Pick **In the city** under **Mode**. Open the **Expedition → City** tab.
+1. Open the **Expedition** tab. Pick **In the city** under **Mode**. Open the **Expedition → City** tab.
 2. Open the **Expedition → Streets** tab. Pick **Meandering** under **Pace**. Pick **Alleys** under **Streets**.
 
    ![](../releases/v11.4.0/formation-tabs-by-mode.png)

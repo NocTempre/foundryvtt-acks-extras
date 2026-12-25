@@ -4,9 +4,9 @@
   <div class="acks-extras-games-fighter">
     {{#if left.img}}<img src="{{left.img}}" alt=""{{#if left.at}} data-at="{{left.at}}"{{/if}}>{{else}}<i class="fa-solid {{left.figure}}" inert></i>{{/if}}
   </div>
-  <div class="acks-extras-games-poster"{{#if games.paper}} data-acks-theme="light"{{/if}}>
+  <div class="acks-extras-games-poster"{{#if onPaper}} data-acks-theme="light"{{/if}}>
     {{#if games.paper}}<img class="acks-extras-games-paper" src="{{games.paper}}" alt="">{{/if}}
-    {{#if games.mark}}<img class="acks-extras-games-mark" src="{{games.mark}}" alt="">{{/if}}
+    {{#if mark}}<img class="acks-extras-games-mark" src="{{mark}}" alt="">{{/if}}
     {{#if games.line}}<p class="acks-extras-games-line">{{games.line}}</p>{{/if}}
     <h2>{{heading}}</h2>
     {{#if next}}

@@ -1339,13 +1339,15 @@ export function placeTokenAt(at, frame, { size = PLACE_TOKEN_SIZE, gridPixels = 
  * pattern each compiles to. The target has two: `targetAt` over a throw
  * printed "<n>+", `chanceAt` over one printed in words; a row gives one.
  * `targetNightAt` reads the target a page prints for the hours after dark,
- * beside a day figure. `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
+ * beside a day figure. `surelyAt` stands for a target too, over a phrase that rolls the list every
+ * turn with no throw: a target of 1, which every die makes. `everyAt` reads by `countWord`, or by `perUnit` where its box holds a unit
  * with no count before it (the compiler chooses). `travelAt` reads the
  * multiplier the page states for the day's miles inside the zone.
  */
 export const ZONE_FIGURES = Object.freeze([
   Object.freeze({ at: "targetAt", field: "target", pattern: "throw" }),
   Object.freeze({ at: "chanceAt", field: "target", pattern: "rollTarget" }),
+  Object.freeze({ at: "surelyAt", field: "target", pattern: "perUnit" }),
   Object.freeze({ at: "targetNightAt", field: "targetNight", pattern: "throw" }),
   Object.freeze({ at: "everyAt", field: "every", pattern: "countWord" }),
   Object.freeze({ at: "levelAt", field: "dungeonLevel", pattern: "int" }),
@@ -1370,7 +1372,7 @@ export function zoneProblems(zone, entries = {}) {
   const ring = zone?.outline;
   if (!Array.isArray(ring) || ring.length < 6 || ring.length % 2 || !ring.every(isNum)) out.push("outline needs at least three numeric points");
   if (zone?.cadence !== undefined && !ZONE_CADENCES.includes(zone.cadence)) out.push(`cadence must be one of ${ZONE_CADENCES.map((c) => JSON.stringify(c)).join(", ")}`);
-  if (zone?.targetAt !== undefined && zone?.chanceAt !== undefined) out.push("targetAt and chanceAt both read the target; give one");
+  if (["targetAt", "chanceAt", "surelyAt"].filter((at) => zone?.[at] !== undefined).length > 1) out.push("targetAt, chanceAt and surelyAt all read the target; give one");
   if (zone?.targetNightAt !== undefined && zone?.targetAt === undefined && zone?.chanceAt === undefined) out.push("targetNightAt needs the day figure beside it (targetAt or chanceAt)");
   for (const { at } of ZONE_FIGURES) {
     const b = zone?.[at];

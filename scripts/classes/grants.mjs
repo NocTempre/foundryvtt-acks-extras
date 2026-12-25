@@ -16,9 +16,10 @@ import { unattendedOperation } from "../lib/constants.mjs";
 import { choiceOptions } from "../lib/choice-spec.mjs";
 import { ITEM_TYPE, selectionVocabFor, nameWithSelections } from "../lib/vocab.mjs";
 import { libraryRows, libraryHeld, libraryDocsWhere, libraryPacks, packDocsWhere, cookbookId, openPacks } from "../lib/library.mjs";
-import { foldKey, spellTraditions, spellDedupeKey, listsSpell, listedLevel } from "../magic/spell-logic.mjs";
+import { extrasUnder, foldKey, spellTraditions, spellDedupeKey, listsSpell, listedLevel } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
-import { FLAG_SPELL } from "../magic/constants.mjs";
+import { FLAG_HELD_FOR, FLAG_SPELL } from "../magic/constants.mjs";
+import { heldForAll, heldForMore, heldWhere, learnedBy, pickedLists, spellListOptions } from "./learned-lists.mjs";
 import { slotRowAt } from "./casting.mjs";
 
 /** The ref a world item is addressed by (the importer's stamp, else uuid). */
@@ -51,11 +52,24 @@ export function ownsRef(actor, ref) {
  *  hands the document it loaded.
  */
 export function heldCount(actor, ref, source = refRow(ref)) {
-  if (!ref) return 0;
+  return heldCopies(actor, ref, source).length;
+}
+
+/** @type {(ref: unknown) => ReturnType<typeof refRow>} */
+const rowOf = (ref) => refRow(/** @type {string} */ (ref));
+
+/** The copies `heldCount` counts. */
+export function heldCopies(actor, ref, source = rowOf(ref)) {
+  if (!ref) return [];
   const key = source ? nameKey(source) : null;
-  return actor.items.filter(
-    (i) => refOf(i) === ref || grantedFrom(i) === ref || (Boolean(source) && i.type === source.type && nameKey(i) === key),
-  ).length;
+  return heldWhere(actor, (i) => refOf(i) === ref || grantedFrom(i) === ref || (Boolean(source) && i.type === source.type && nameKey(i) === key));
+}
+
+export { heldForMore, learnedBy, pickedLists, spellListOptions };
+
+/** Does the character hold this spell for every list a pick is made for? A pick that is no spell is held by its ref alone. */
+export function ownsPick(actor, ref, learned, source = rowOf(ref)) {
+  return heldForAll(heldCopies(actor, ref, source), learned);
 }
 
 /** The proficiency type each list a rung draws from grants its pick as. */
@@ -95,32 +109,60 @@ export function offeredProficiencyType(classItem, level, ref, lists = null) {
  * `again` grants one more copy whatever is held, for a pick that may be repeated.
  * `unattended` marks the create as made with no seat watching, so no
  * create hook opens a dialog for the new ability (`lib/constants.mjs`).
- * @param {{upTo?: number, again?: boolean, proficiencyType?: string|null, unattended?: boolean}} [options]
+ * `learned` names the lists a spell is learned for; one already held is learned for them too.
+ * `under` is the list a spell is held under and its level there.
+ * @param {{upTo?: number, again?: boolean, proficiencyType?: string|null, unattended?: boolean, learned?: import("./learned-lists.mjs").LearnedFor|null, under?: {list: string, level: number|null}|null}} [options]
  */
-export async function grantAbility(actor, ref, grants, { upTo = 1, again = false, proficiencyType = null, unattended = false } = {}) {
+export async function grantAbility(actor, ref, grants, { upTo = 1, again = false, proficiencyType = null, unattended = false, learned = null, under = null } = {}) {
   if (!ref) return;
   // The definition is read before the count: a copy held by its name alone is
   // only recognised against the source it was copied from.
   const source = await findByRefAsync(ref);
-  const owed = again ? 1 : upTo - heldCount(actor, ref, source);
+  const copies = heldCopies(actor, ref, source);
+  const more = copies.length ? heldForMore(copies[0], learned, { held: true }) : null;
+  if (more) {
+    await copies[0].update({ [`flags.${MODULE_ID}.${FLAG_HELD_FOR}`]: more });
+    grants.push({ ref, name: copies[0].name });
+    return;
+  }
+  const owed = again ? 1 : upTo - copies.length;
   if (owed <= 0) return;
   if (!source) {
     grants.push({ ref, name: ref, missing: true });
     return;
   }
   const copy = () => {
-    const data = source.toObject();
+    const data = /** @type {{_id?: string, type?: string, system?: object, flags?: Record<string, object>}} */ (source.toObject());
     delete data._id;
     // Stamped with where it came from, so the next apply recognises it without
     // falling back to its name.
-    data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], grantedFrom: ref } };
+    const heldFor = heldForMore(source, learned);
+    data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], grantedFrom: ref, ...(heldFor ? { [FLAG_HELD_FOR]: heldFor } : {}) } };
     if (proficiencyType && data.type === ITEM_TYPE.ability) data.system = { ...data.system, proficiencytype: proficiencyType };
+    Object.assign(data.flags[MODULE_ID], heldUnder(data, ref, under));
     return data;
   };
   // Every copy owed lands in one call: a ladder listing a later rung's count
   // before an earlier one's would otherwise land one copy and find the rest held.
   await actor.createEmbeddedDocuments("Item", Array.from({ length: owed }, copy), unattendedOperation(unattended));
   for (let i = 0; i < owed; i++) grants.push({ ref, name: source.name });
+}
+
+/**
+ * The flags of a spell held under one of the class's lists, whatever lists the spell itself names; none for an ability or with no list.
+ * @param {unknown} copy  the copy's data
+ * @param {unknown} reference
+ * @param {unknown} under  `{list, level}`: the list's key, and the spell's level on it (null = its own)
+ */
+function heldUnder(copy, reference, under) {
+  const { type, system, flags } = /** @type {{type?: string, system?: {lvl?: number|string}, flags: Record<string, Record<string, object>>}} */ (copy);
+  if (!under || type !== ITEM_TYPE.spell) return {};
+  const ref = String(reference);
+  const { list, level } = /** @type {{list: string, level: number|null}} */ (under);
+  const extras = flags[MODULE_ID]?.[FLAG_SPELL];
+  const at = level ?? levelUnder(extras, system?.lvl, new Set([foldKey(list)]));
+  const row = { key: list, spellList: [ref], spellLevels: at === null ? [] : [{ ref, level: at }] };
+  return { [FLAG_SPELL]: extrasUnder([row], extras, ref), [FLAG_HELD_FOR]: [list] };
 }
 
 /**
@@ -240,10 +282,11 @@ export async function grantAdventuring(actor, grants, { unattended = false } = {
  * list narrows the picker, and a level caps it". `spells` is the list a window
  * loaded (`choiceLists`, the library's first); left out, the spells the
  * library and the open compendia hold now.
- * @param {{level?: number|null, spells?: object[]|null}} [options]
+ * `casting` narrows the offer to those of the class's lists.
+ * @param {{level?: number|null, spells?: object[]|null, casting?: object[]}} [options]
  */
-export function choosableSpells(classItem, { level = null, spells = null } = {}) {
-  const lanes = spellLanes(classItem, { level });
+export function choosableSpells(classItem, { level = null, spells = null, casting } = {}) {
+  const lanes = spellLanes(classItem, { level, casting });
   if (!lanes.length) return [];
   const pool
     = spells
@@ -284,9 +327,9 @@ export function choosableSpells(classItem, { level = null, spells = null } = {})
  * reference into a document; the registry's lookup unless a test supplies
  * its own.
  */
-export function spellLanes(classItem, { level = null, resolve = findByRef } = {}) {
+export function spellLanes(classItem, { level = null, resolve = findByRef, casting } = {}) {
   const classKeys = new Set([foldKey(classItem?.system?.key), foldKey(classItem?.name)].filter(Boolean));
-  return (classItem?.system?.casting ?? []).map((t) => {
+  return (casting ?? classItem?.system?.casting ?? []).map((t) => {
     const keys = new Set([foldKey(t.key), foldKey(t.label)].filter(Boolean));
     let cap = null;
     if (level != null && (t.slots?.length ?? 0) > 0) {
@@ -364,7 +407,7 @@ export function optionsForChoice(choice, classItem, { level = null, lists = null
     inventory: classItem.system.inventory,
     generalRefs,
     classRefs: everyClassProficiency(lists).map(refOf),
-    spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level, spells: lists?.spells }).map(refOf) : [],
+    spellRefs: choice?.from === "spellList" ? choosableSpells(classItem, { level, spells: lists?.spells, casting: pickedLists(classItem, choice) }).map(refOf) : [],
   });
   return refs
     .map((ref) => ({ ref, name: refName(ref) ?? ref }))
@@ -385,7 +428,7 @@ export const awardKeyLevel = (key) => {
   return Number.isFinite(level) ? level : null;
 };
 
-/** @typedef {{atLevel?: number, kind?: string, ref: string, needs?: string, adds?: boolean, choice?: object, copies?: number, key?: string}} AwardRow  One rung of a class's award ladder. */
+/** @typedef {{atLevel?: number, kind?: string, ref: string, needs?: string, adds?: boolean, list?: string, spellLevel?: number|null, choice?: object, copies?: number, key?: string}} AwardRow  One rung of a class's award ladder. */
 
 /**
  * Every rung of the ladder, each carrying the key it is remembered by. The key
@@ -490,9 +533,9 @@ export async function grantFixed(actor, rungs, grants, { unattended = false } = 
   /** @type {string[]} */
   const added = [];
   const made = /** @type {{ref: string, name: string, missing?: boolean}[]} */ (grants);
-  for (const { ref, adds = false, copies = 1, key = "" } of /** @type {AwardRow[]} */ (rungs)) {
+  for (const { ref, adds = false, copies = 1, key = "", list = "", spellLevel = null } of /** @type {AwardRow[]} */ (rungs)) {
     const before = made.length;
-    await grantAbility(actor, ref, made, { upTo: copies, again: adds, unattended });
+    await grantAbility(actor, ref, made, { upTo: copies, under: list ? { list, level: spellLevel } : null, again: adds, unattended });
     if (adds && made.slice(before).every(({ missing }) => !missing)) added.push(key);
   }
   if (added.length) {

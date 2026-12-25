@@ -1,6 +1,6 @@
 {{!-- One rail cell. Context: {key, action, attrs, cls, fill, title, icon, big,
-      img, inside: {icon, n, dash}, hands: [], joined, sub, corner, count, disabled,
-      tipText, label}. `tipText` is a tooltip assembled at render, written as
+      img, inside: {icon, n, dash}, figure: {icon, n, of, unit}, hands: [], joined, sub, corner,
+      off, count, disabled, tipText, label}. `off` marks a cell whose press takes it away. `tipText` is a tooltip assembled at render, written as
       text; it takes the place of `title`. `label` is the cell's accessible name. --}}
 <button type="button" class="acks-extras-frame__cell{{#if cls}} {{cls}}{{/if}}"
         {{#if action}}data-action="{{action}}"{{/if}} {{{attrs}}}
@@ -12,6 +12,8 @@
     <span class="acks-extras-frame__in{{#if inside.dash}} is-dash{{/if}}">
       {{#if inside.icon}}<i class="{{inside.icon}}" inert></i>{{/if}}<b class="acks-nums">{{inside.n}}</b>
     </span>
+  {{else if figure}}
+    <span class="acks-extras-frame__figure acks-nums">{{#if figure.icon}}<i class="{{figure.icon}}" inert></i>{{/if}}<b>{{figure.n}}</b>{{#if figure.of}}<span>/ {{figure.of}}</span>{{/if}}{{#if figure.unit}}<span>{{figure.unit}}</span>{{/if}}</span>
   {{else if hands}}
     <span class="acks-extras-frame__hands{{#if joined}} is-joined{{/if}}">{{#each hands}}<i class="{{this}}" inert></i>{{/each}}</span>
   {{else if img}}
@@ -21,5 +23,6 @@
   {{/if}}
   {{#if sub}}<span class="acks-extras-frame__cell-sub acks-nums">{{sub}}</span>{{/if}}
   {{#if corner}}<i class="{{corner}} acks-extras-frame__cell-corner" inert></i>{{/if}}
+  {{#if off}}<i class="fa-solid fa-xmark acks-extras-frame__cell-off" inert></i>{{/if}}
   {{#if count}}<span class="acks-extras-frame__cell-count acks-nums">{{count}}</span>{{/if}}
 </button>

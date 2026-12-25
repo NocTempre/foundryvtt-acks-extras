@@ -1,4 +1,4 @@
-/* global Hooks, foundry, Item */
+/* global CONFIG, Hooks, foundry, Item */
 /**
  * ACKS II — Magic.
  *
@@ -11,7 +11,9 @@
  */
 import { expectTables } from "../lib/tables.mjs";
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
-import { MODULE_ID, FLAG_SPELL, SPELL_TYPE, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID, FLAG_SPELL, SPELL_PIECE_TYPE, SPELL_TYPE, LANG_PREFIX } from "./constants.mjs";
+import SpellPieceData from "./data/spell-piece-data.mjs";
+import SpellPieceSheet from "./apps/spell-piece-sheet.mjs";
 import SpellExtras from "./spell-extras.mjs";
 import { createSpellSheet, spellEffectStore, LEVEL_VALUE_PARTIAL } from "./spell-sheet.mjs";
 import { parseRangeLine, parseDurationLine, displayRange, displayDuration, coreFieldsFrom, spellTraditions, spellDedupeKey, castMagicKind } from "./spell-logic.mjs";
@@ -59,6 +61,7 @@ import { registerCastExpiry } from "./cast-expiry.mjs";
 import { registerCastHeld } from "./cast-held.mjs";
 import { registerCastDeclare } from "./cast-declare.mjs";
 import { registerSpellDiePrompt } from "./spell-die-prompt.mjs";
+import { registerSpellKnown } from "./spell-known-live.mjs";
 import { registerCastSeal } from "./cast-seal-live.mjs";
 import { registerItemPowers } from "./item-power-use.mjs";
 import { registerWornPowers } from "./item-power-worn.mjs";
@@ -73,6 +76,7 @@ let AcksSpellSheet = null;
 stateForm(SPELL_TYPE, FLAG_SPELL, SpellExtras.normalize);
 
 Hooks.once("init", () => {
+  registerSpellKnown();
   // What a spell heals in proportion to its patient (`proportional-heal.mjs`).
   expectTables("optionalRules", ["magicalHealing", "healingDays"]);
   const api = {
@@ -138,6 +142,10 @@ Hooks.once("init", () => {
   };
   acksExtras.magic = api;
 
+  // The pieces a custom spell is built from.
+  CONFIG.Item.dataModels[SPELL_PIECE_TYPE] = SpellPieceData;
+  foundry.documents.collections.Items.registerSheet(MODULE_ID, SpellPieceSheet, { types: [SPELL_PIECE_TYPE], makeDefault: true, label: `${LANG_PREFIX}.sheet.spellPiece` });
+
   // A generated creature that names a class to cast as reads that class and
   // the spells it draws from, so both are loaded before the draw.
   addGenerateReady(({ resolved }) => {
@@ -160,6 +168,9 @@ Hooks.once("init", () => {
       `modules/${MODULE_ID}/templates/magic/tab-overview.hbs`,
       `modules/${MODULE_ID}/templates/magic/tab-mechanics.hbs`,
       `modules/${MODULE_ID}/templates/magic/item-powers.hbs`,
+      `modules/${MODULE_ID}/templates/magic/icon-choice.hbs`,
+      `modules/${MODULE_ID}/templates/magic/piece-does.hbs`,
+      `modules/${MODULE_ID}/templates/magic/build-row.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog.hbs`,
       `modules/${MODULE_ID}/templates/magic/cast-dialog-footer.hbs`,
       GNOSIS_BAND_TEMPLATE,

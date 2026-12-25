@@ -47,6 +47,11 @@
         <label>{{localize "ACKS-CLASSES.magicType.kind"}}</label>
         <select name="system.kind">{{selectOptions options.kind selected=system.kind}}</select>
       </div>
+      <div class="form-group">
+        <label>{{localize "ACKS-CLASSES.sheet.casting.look"}}</label>
+        <select name="system.look">{{selectOptions options.look selected=system.look blank=(localize "ACKS-CLASSES.sheet.casting.lookAny")}}</select>
+        <p class="hint">{{localize "ACKS-CLASSES.sheet.casting.lookHint"}}</p>
+      </div>
       <label class="checkbox">
         <input type="checkbox" name="system.code" {{checked system.code}}>
         {{localize "ACKS-CLASSES.magicType.code"}}

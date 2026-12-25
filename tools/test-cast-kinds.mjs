@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { FakeItem, sevens } from "./foundry-mock.mjs";
+import { FakeItem, castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
@@ -282,27 +282,7 @@ await ta("a destroy entry names the weapon the seat picked for that holder, by t
 
 function runDeps() {
   const calls = { posts: [] };
-  return {
-    calls,
-    deps: {
-      lookups: { byCookbookId: () => null, fromUuidSync: () => null },
-      read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false } }),
-      ask: async () => ({ mode: "normal", picks: {} }),
-      notify: () => {},
-      adjustPool: async () => {},
-      castId: () => "castX",
-      roll: () => 1,
-      post: async (c) => {
-        calls.posts.push(c);
-        return { id: "m1", flags: { "acks-extras": { castCard: c } } };
-      },
-      apply: async () => ({ ok: true }),
-      record: async () => {},
-      throwRow: async () => null,
-      now: () => 10,
-      isGM: () => false,
-    },
-  };
+  return { calls, deps: castDeps(calls) };
 }
 const spellOf = (rows) => ({ type: "spell", name: "Testkind", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { effects: rows } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1" } });
 

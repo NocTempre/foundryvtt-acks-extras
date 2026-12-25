@@ -1,10 +1,11 @@
 // @ts-check
 /**
- * The windows that show one subject to a page: every tab a window lists has a page drawn for it and a name, no row of tabs is longer
+ * The windows that show one subject to a page: every tab a window lists has a page drawn for it, a name and an icon, no row of tabs is longer
  * than one row, and a list beside the one row it shows keeps the others in the form.
  */
 import fs from "node:fs";
 import path from "node:path";
+import { hasTabIcon } from "../scripts/lib/compact-tabs.mjs";
 import { ShownRows } from "../scripts/lib/shown-rows.mjs";
 import { langText } from "./lang-mock.mjs";
 import { holdsThat as ok, passed, sameAs as eq, test } from "./suite.mjs";
@@ -15,9 +16,12 @@ const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8");
 /** The most tabs one row holds (`.claude/rules/ui-style.md`). */
 const ROW = 7;
 
+/** The windows whose tabs name their icons themselves. */
+const OWN_ICON = new Set(["Place"]);
+
 /** @type {{window: string, templates: string, lang: [string, string], rows: string[][]}[]} Each window: where its pages are drawn, its tabs' names, and its rows of tabs. */
 const WINDOWS = [
-  { window: "Class", templates: "classes/class-", lang: ["ACKS-CLASSES", "sheet"], rows: [["overview", "combat", "description"], ["builder", "buildMagic", "buildSkills", "buildTrades", "buildPowers"], ["progression", "saves", "attack", "ladders", "awards", "paths"], ["casting", "spells"], ["inventory", "powers", "skills", "languages", "templates"]] },
+  { window: "Class", templates: "classes/class-", lang: ["ACKS-CLASSES", "sheet"], rows: [["overview", "combat", "description", "source"], ["builder", "buildMagic", "buildSkills", "buildTrades", "buildPowers"], ["progression", "saves", "attack", "ladders", "awards", "offers", "paths"], ["casting", "spells"], ["inventory", "powers", "skills", "languages", "templates"]] },
   { window: "Race", templates: "classes/race-", lang: ["ACKS-CLASSES", "race"], rows: [["basics", "values", "traits", "building", "description"]] },
   { window: "Magic type", templates: "classes/magic-type-", lang: ["ACKS-CLASSES", "magicType"], rows: [["factors", "casting", "values", "research", "spells", "description"]] },
   { window: "Trap", templates: "formation/trap-", lang: ["ACKS-FORMATION", "traps"], rows: [["trigger", "effect", "catches", "description"]] },
@@ -26,7 +30,7 @@ const WINDOWS = [
   { window: "Place", templates: "location/location-sheet", lang: ["ACKS-HENCHMEN", "location"], rows: [["gmSettings", "gmSlander", "gmView", "gmLedger"], ["gmMarket", "gmPeoples"], ["recruitment", "offered", "henchmen", "mercenaries", "specialists", "special"]] },
 ];
 
-test("every tab has its one page and a name, and a row of tabs is one row", () => {
+test("every tab has its one page, a name and an icon, and a row of tabs is one row", () => {
   for (const { window, templates, lang, rows } of WINDOWS) {
     const [folder = "", stem = ""] = templates.split("/", 2);
     const drawn = fs.readdirSync(path.join(ROOT, "templates", folder)).filter((file) => file.startsWith(stem)).map((file) => read(`templates/${folder}/${file}`)).join("\n");
@@ -34,6 +38,7 @@ test("every tab has its one page and a name, and a row of tabs is one row", () =
     for (const id of rows.flat()) {
       eq(drawn.split(`data-tab="${id}"`).length - 1, 1, `${window}: the pages of ${id}`);
       ok(Boolean(langText(`${lang.join(".")}.tab.${id}`)), `${window}: ${id} has a name`);
+      ok(hasTabIcon(id) || OWN_ICON.has(window), `${window}: ${id} has an icon`);
     }
   }
 });

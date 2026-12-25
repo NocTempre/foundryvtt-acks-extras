@@ -106,7 +106,8 @@ shows a **Credit** link to its post.
 ## Choose a class for a character
 
 Choosing binds a character to a class document and applies its printed numbers
-for the level. With a character of your own in place of Oswin, on the sheet:
+for the level. On a character that has a class, the buttons show once **Edit** in the title
+bar is on. With a new character of your own in place of Oswin, on the sheet:
 
 1. Open the **Class** tab. Press **Choose class**. You see **Class for Oswin**.
 
@@ -157,8 +158,8 @@ the class, the *Template die* and what is left to choose.
   package* for every player (RR 13); and hit points at 1st level (RR 16, JJ 388).
 - Closing by applying grants proficiencies, equipment (the library's item, with
   the page's wording as a variation), coin and Intellect bonus picks. **Reopen
-  scores**, the dice icon, offers the generator again, asks first and replaces
-  what the last run granted.
+  scores**, on the **Class** tab with **Edit** on, offers the generator again, asks first
+  and replaces what the last run granted.
 - A template hands over the actual abilities, gear and coin it holds, and what
   starts worn is put on. A template changed later reaches every later character.
 
@@ -220,14 +221,13 @@ refused to a Player and passes, with a warning, for a Judge. The icon's tooltip 
 by what and when it last rested, and a class with two traditions shows its arcane
 and divine pools side by side. A journey day closed
 with a restful night does the same ([formation](formation.md)). On this module's
-sheet the pips sit on the **Magic** tab beside each list's Slots figure.
+sheet the pips sit on each list's **Magic** tab, beside the level.
 
-1. Open the **Class → Magic** tab. You see **Reset slots**.
+1. Open the **Magic → Casting** tab. You see **Rest and powers**.
 
    ![](../releases/v2026.11.29/classes-casting-strip.png)
 
-   *A caster's Magic tab: the casting head, and under each level of the list its
-   slot pips.*
+   *The Casting tab, with the rest that restores what was cast.*
 
 ## Class modifiers — what the class trained them in
 
@@ -289,7 +289,7 @@ the 2nd-level XP cost without enforcing them.
 
 1. Open the **Items** sidebar tab. Press **Create Item**.
 2. Type `Reed Warden` under **Name**. Pick **Class** under **Type**.
-3. Press **Create Item**. Open the **Builder → Build values** tab.
+3. Press **Create Item**. Open the **Builder** tab.
 4. Tick **Advanced mode (Judges Journal class builder)**. You see **Build points spent**.
 5. Type `1` under **Hit Die value**. Type `2` under **Fighting value**.
 

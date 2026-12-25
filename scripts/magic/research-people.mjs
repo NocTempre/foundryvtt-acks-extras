@@ -9,11 +9,14 @@ import { abilityRank, holdsAbility } from "../lib/capabilities.mjs";
 import { magicKindOf } from "../lib/item-model.mjs";
 import { docOf } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { appliedSum } from "./cast-abilities.mjs";
+import { castAbilitiesOf } from "./cast-ability-use.mjs";
 import { casterLevel } from "./cast-level.mjs";
 import { FLAG_SPELL, MODULE_ID } from "./constants.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { HELD_AIDS, RANKED_AIDS, levelStoodFor, researchAids } from "./research-aids.mjs";
 import { readResearchFigures } from "./research-figures.mjs";
+import { listOfProject } from "./studied-list.mjs";
 
 /**
  * @typedef {{key: string, values: {atLevel: number, value: number}[]}} Ladder
@@ -96,7 +99,7 @@ const castsNothing = (/** @type {string} */ uuid) => /** @type {ClassItem} */ (/
  * @returns {number | null}
  */
 export function levelOf(uuid, work = null) {
-  const own = ownLevelOf(uuid);
+  const own = ownLevelOf(uuid, work);
   const stood = stoodFor(uuid, work);
   return stood === null ? own : Math.max(stood, castsNothing(uuid) ? 0 : (own ?? 0));
 }
@@ -110,20 +113,41 @@ export function levelOf(uuid, work = null) {
 export function eligibleLevelOf(work) {
   const { researcher = "", casterLevel: typed = null } = work;
   const level = typed ?? (castsNothing(researcher) ? (stoodFor(researcher, work) ?? 0) : levelOf(researcher, work));
-  return level === null ? null : aidsOf(work, researcher).reduce((sum, aid) => sum + (aid.level ?? 0), level);
+  if (level === null) return null;
+  const aids = aidsOf(work, researcher);
+  const added = aids.reduce((sum, aid) => sum + (aid.level ?? 0), 0);
+  return level + (added > 0 ? Math.max(added, bothHeld(work, researcher)) : 0);
+}
+
+/**
+ * What the abilities of a spell's school add to the caster level of one who holds the proficiency and its class power
+ * both, which is a figure of its own on the power's row (JJ pp. 311-324). The cast reads the same rows.
+ * @param {Work} work
+ * @param {string} uuid
+ * @returns {number}
+ */
+function bothHeld({ subject }, uuid) {
+  const spell = subject?.uuid ? /** @type {{type?: string} | null} */ (read(subject.uuid)) : null;
+  if (spell?.type !== ITEM_TYPE.spell) return 0;
+  const schools = Object.values(HELD_AIDS);
+  const parts = /** @type {{label: string, applies: boolean, value: number}[]} */ (castAbilitiesOf(read(uuid), spell).casterLevel);
+  return Number(appliedSum(parts.filter(({ label }) => schools.some((name) => name.test(label)))));
 }
 
 /**
  * The best caster level of a character's class's traditions, else the class level where
- * the class is not in hand or casts nothing (a project takes a typed one, `casterLevel`).
+ * the class is not in hand or casts nothing (a project takes a typed one, `casterLevel`). A project about a spell of one
+ * of several lists takes that list's.
  * @param {string} uuid
+ * @param {Work | null} [work]
  * @returns {number | null}
  */
-function ownLevelOf(uuid) {
+export function ownLevelOf(uuid, work = null) {
   const classLevel = classLevelOf(uuid);
   if (!classLevel) return classLevel;
   const { casting = [], ladders = [] } = /** @type {ClassItem} */ (/** @type {unknown} */ (classForActor(read(uuid))))?.system ?? {};
-  const levels = casting.map((tradition) => {
+  const about = work && listOfProject({ ...work, researcher: uuid });
+  const levels = (about ? [about.list] : casting).map((tradition) => {
     const ladder = tradition.casterLevel ? (ladders.find((l) => l.key === tradition.casterLevel) ?? null) : null;
     return casterLevel({ matched: true, classLevel, ladder }).value ?? 0;
   });
@@ -163,7 +187,7 @@ export function aidsOf(work, uuid) {
   const actor = automationOn("automateResearchAids") ? read(uuid) : null;
   if (!actor) return [];
   const typed = work.researcher === uuid ? (work.casterLevel ?? null) : null;
-  return researchAids(work.kind, subjectOf(work), ranksOf(actor), readResearchFigures(), typed ?? (castsNothing(uuid) ? 0 : ownLevelOf(uuid)));
+  return researchAids(work.kind, subjectOf(work), ranksOf(actor), readResearchFigures(), typed ?? (castsNothing(uuid) ? 0 : ownLevelOf(uuid, work)));
 }
 
 /**

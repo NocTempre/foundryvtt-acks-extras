@@ -49,7 +49,8 @@ const GLIMMERER = classDoc("Glimmerer");
 const POINTS = classDoc("Pointcaster", { key: "pts", kind: "points", slots: [] });
 const FLAT = classDoc("Latecomer", { slots: [row(4, 1, 0, 0)] });
 
-globalThis.game = { items: [GLIMMERER, POINTS, FLAT, ...SPELLS], packs: [], folders: [{ type: "Actor", name: "Generated", folder: null, id: "FOLDER" }] };
+const game = { items: [GLIMMERER, POINTS, FLAT, ...SPELLS], packs: [], folders: [{ type: "Actor", name: "Generated", folder: null, id: "FOLDER" }] };
+globalThis.game = game;
 const handlers = new Map();
 globalThis.Hooks = { callAll: (name, ...args) => (handlers.get(name) ?? []).forEach((h) => h(...args)) };
 const made = [];
@@ -88,6 +89,8 @@ const generateAt = async (template, rand, pins = { variant: "adept", role: "cast
   }
 };
 
+/** @typedef {{name: string, type: string, system: {lvl: number, class?: string}, flags: Record<string, object>, _id?: string, folder?: string, sort?: number, ownership?: object}} Drawn a spell as a payload embeds it */
+/** @type {(data: {items?: Drawn[]}) => Drawn[]} */
 const spellsOf = (data) => (data.items ?? []).filter((i) => i.type === "spell");
 const levelOf = (spell) => spell.system.lvl;
 
@@ -124,6 +127,22 @@ await ok("a caster with a class word and a level takes the class's slots at that
   assert.equal(spells.filter((s) => levelOf(s) === 2).length, 1);
   assert.ok(spells.every((s) => !/Test Spell 6|Test Spell 7/.test(s.name)), "a level the class does not cast yet, and another tradition's spell, are never drawn");
   assert.equal(new Set(spells.map((s) => s.name)).size, spells.length, "every spell drawn once");
+});
+
+await ok("a caster of two lists takes both lists' slots, and each list's own spells to them", () => {
+  const dual = classDoc("Twofold");
+  dual.system.casting = ["arcane", "divine"].map((key, i) => ({ key, label: key, kind: "vancian", slots: [row(1, 1 + i, 0, 0)], spellList: [] }));
+  const more = [spellDoc("Test Ward 1", 1, "arcane"), spellDoc("Test Ward 2", 1, "arcane"), spellDoc("Test Ward 3", 1, "arcane"), spellDoc("Test Psalm 1", 1, "divine"), spellDoc("Test Psalm 2", 1, "divine")];
+  const held = game.items;
+  game.items = [...held, dual, ...more];
+  try {
+    const p = payload({ class: "Twofold", level: 1 });
+    assert.equal(fillGeneratedRepertoire(p), 3);
+    assert.deepEqual(slotsOfSystem(p.system.spells), { 1: 3 });
+    assert.deepEqual(spellsOf(p).map((s) => s.name.split(" ", 2)[1]).sort((a = "", b = "") => a.localeCompare(b)), ["Psalm", "Psalm", "Ward"]);
+  } finally {
+    game.items = held;
+  }
 });
 
 await ok("what a draw embeds is the spell without the identity that belongs to its source", () => {
@@ -163,7 +182,7 @@ await ok("a payload whose slot block is already on keeps it and draws to it", ()
 await ok("a tradition word with no class document draws from every spell of that tradition, uncapped", () => {
   const p = payload({ class: "glim", level: null }, { spells: { enabled: true, 1: { max: 1 }, 3: { max: 1 } } });
   assert.equal(fillGeneratedRepertoire(p), 2);
-  assert.deepEqual(spellsOf(p).map(levelOf).sort(), [1, 3]);
+  assert.deepEqual(spellsOf(p).map(levelOf).sort((a, b) => a - b), [1, 3]);
 });
 
 await ok("nothing is drawn where nothing is stated: no class, no level, no slots, a spell already carried", () => {

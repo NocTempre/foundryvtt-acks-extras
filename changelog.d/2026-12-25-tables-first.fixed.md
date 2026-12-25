@@ -1,0 +1,1 @@
+- Importing spell pieces, structures or door types before the rules tables they are made from now says which book's rules tables to import first, instead of only counting nothing (Settings tab → Game Settings → ACKS II — Extras → Manage imports).

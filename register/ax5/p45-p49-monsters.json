@@ -7,7 +7,7 @@
     "anchor": { "display": "DEMON WOLF" },
     "pages": [45],
     "meta": { "group": "New Monsters" },
-    "assists": {
+    "assists": { "artName": "img_p44_1", "artPage": 45,
       "headingLines": { "minH": 10, "caps": true }, "columns": [40, 300],
       "skips": [
         { "page": 45, "box": { "x0": 30, "x1": 300, "y0": 78, "y1": 112 }, "reason": "chapter-title" }
@@ -140,7 +140,7 @@
     "anchor": { "display": "WALKING VENUS MANTRAP" },
     "pages": [49],
     "meta": { "group": "New Monsters" },
-    "assists": { "headingLines": { "minH": 10, "caps": true }, "columns": [40, 300] }
+    "assists": { "artName": "img_p48_1", "artPage": 49, "headingLines": { "minH": 10, "caps": true }, "columns": [40, 300] }
   },
   {
     "id": "ax5.shieldApe",

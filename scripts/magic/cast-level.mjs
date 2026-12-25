@@ -39,14 +39,18 @@ function rungAt(ladder, level) {
  * @param {number} [from.classLevel]
  * @param {{values: Array<{atLevel: number, value: number}>}|null} [from.ladder]  the tradition's caster-level ladder, null when it names none
  * @param {number|string} [from.monsterLevel]
- * @param {{lowest: number|null, bonus: number}|null} [from.item]  a magic item's power: the lowest level that casts its spell, and what the item adds; the user's own levels are not read
- * @returns {{value: number|null, source: "hand"|"item"|"ladder"|"class"|"monster"|null, parts: Array<{key: string, value: number}>}}
+ * @param {{lowest: number|null, bonus: number, own?: number}|null} [from.item]  a magic item's power: the lowest level that casts its spell, and what the item adds; the user's own levels are not read. An ability's names its holder's level, `own`, and is cast at the higher
+ * @returns {{value: number|null, source: "hand"|"item"|"ability"|"ladder"|"class"|"monster"|null, parts: Array<{key: string, value: number}>, own?: number, lowest?: number}} `own` and `lowest` of an ability's cast alone
  */
 export function casterLevel({ override, matched = false, classLevel, ladder = null, monsterLevel, item = null } = {}) {
   const typed = positive(override);
   if (typed) return { value: typed, source: "hand", parts: [{ key: "hand", value: typed }] };
   if (item) {
     const lowest = positive(item.lowest);
+    if (item.own !== undefined) {
+      const value = Math.max(lowest ?? 0, item.own) || null;
+      return value ? { value, source: "ability", parts: [{ key: "ability", value }], own: item.own, lowest: lowest ?? 0 } : { value: null, source: null, parts: [] };
+    }
     return lowest ? { value: lowest + item.bonus, source: "item", parts: [{ key: "lowest", value: lowest }, { key: "bonus", value: item.bonus }] } : { value: null, source: null, parts: [] };
   }
   const level = positive(classLevel);

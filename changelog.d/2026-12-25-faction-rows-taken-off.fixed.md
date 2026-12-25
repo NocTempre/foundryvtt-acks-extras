@@ -1,0 +1,1 @@
+- A holding, member or tie you take off a book's faction (Actors sidebar tab → the faction) stays off when its adventure is imported again (Settings tab → Game Settings → ACKS II — Extras → Manage imports).

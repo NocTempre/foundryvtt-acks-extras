@@ -11,13 +11,7 @@
  * Run: node tools/test-plate.mjs
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => {
-  fn();
-  passed++;
-  console.log(`ok   ${name}`);
-};
+import { passed, tally, test as ok } from "./suite.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -335,8 +329,7 @@ const spec = (sceneId) => ({ sceneId, center: mid, points: [] });
   const made = imagesMade;
   drawPlate(canvasOf(recorder()), spec(scene.id));
   assert.equal(imagesMade, made, "a second plate of the same background loads no second image");
-  passed++;
-  console.log("ok   the background is cropped to the plate's view and painted when it arrives, loaded once per client");
+  tally("the background is cropped to the plate's view and painted when it arrives, loaded once per client");
 
   const bad = sceneWith("S.fails", "QQ-fails.png");
   scenes.set(bad.id, bad);
@@ -347,8 +340,7 @@ const spec = (sceneId) => ({ sceneId, center: mid, points: [] });
   const before = imagesMade;
   drawPlate(canvasOf(bctx), spec(bad.id));
   assert.equal(imagesMade, before + 1, "and is asked for again by the next plate drawn");
-  passed++;
-  console.log("ok   a failed image is forgotten and asked for again");
+  tally("a failed image is forgotten and asked for again");
 
   for (let n = 0; n < 12; n++) {
     const s = sceneWith(`S.many.${n}`, `QQ-many-${n}.png`);
@@ -361,8 +353,7 @@ const spec = (sceneId) => ({ sceneId, center: mid, points: [] });
   assert.equal(imagesMade, held + 1, "the oldest image is dropped once twelve are held, and loads again when asked for");
   drawPlate(canvasOf(recorder()), spec("S.many.11"));
   assert.equal(imagesMade, held + 1, "the newest is still held");
-  passed++;
-  console.log("ok   the client keeps twelve images");
+  tally("the client keeps twelve images");
 }
 
 console.log(`\ntest-plate: all ${passed} checks passed`);

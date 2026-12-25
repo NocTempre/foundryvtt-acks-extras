@@ -1076,7 +1076,8 @@ folder).
 - **Repair This World (GM)** opens the repair window, which the settings open
   too.
 - **Restore the Compendium Library (GM)** puts every ACKS compendium back in the
-  folder its package's manifest names.
+  folder its package's manifest names, and a Judge's shelf that stands outside
+  **From your books → Judge** back in it.
 
 ### Repair this world
 

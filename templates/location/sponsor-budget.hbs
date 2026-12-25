@@ -4,8 +4,8 @@
     <div>
       {{> "modules/acks-extras/templates/lib/bucket.hbs" who}}
       {{#if purse}}<p class="hint">{{purse}}</p>{{/if}}
-      <div class="form-group"><label>{{localize "ACKS-LOCATION.sponsor.budget"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="budget" value="{{plan.budget}}"></div>{{#if least}}<p class="hint">{{#if belowLeast}}<i class="fa-solid fa-triangle-exclamation" inert></i> {{/if}}{{least}}</p>{{/if}}</div>
-      <div class="form-group"><label>{{localize "ACKS-LOCATION.games.ends"}}</label><div class="form-fields"><select name="ends">{{selectOptions endsChoices selected=plan.ends}}</select></div><p class="hint">{{localize "ACKS-LOCATION.sponsor.endsHint"}}</p></div>
+      <div class="form-group stacked"><label>{{localize "ACKS-LOCATION.sponsor.budget"}}</label><div class="form-fields"><input type="number" min="0" step="any" name="budget" value="{{plan.budget}}"></div>{{#if least}}<p class="hint">{{#if belowLeast}}<i class="fa-solid fa-triangle-exclamation" inert></i> {{/if}}{{least}}</p>{{/if}}</div>
+      <div class="form-group stacked"><label>{{localize "ACKS-LOCATION.games.ends"}}</label><div class="form-fields"><select name="ends">{{selectOptions endsChoices selected=plan.ends}}</select></div><p class="hint">{{localize "ACKS-LOCATION.sponsor.endsHint"}}</p></div>
     </div>
     <table class="acks-table acks-table--compact">
       <thead><tr>

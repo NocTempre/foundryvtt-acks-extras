@@ -32,7 +32,7 @@ import { ABILITY_CATEGORIES, ITEM_TYPE } from "../lib/vocab.mjs";
  * @property {string} path where it is stored, inside `system`
  * @property {string} legend
  * @property {string} icon
- * @property {string} type the item type it takes
+ * @property {string | string[]} type the item type it takes, or each of them
  * @property {string} what the word for what it takes (`sheet.what.<key>`)
  * @property {StoredRow[]} rows
  * @property {(ref: string, doc: Partial<Held>) => unknown} [fresh] the row a drop adds; the bare reference unless stated
@@ -136,7 +136,7 @@ function listSocket(list, sheet) {
   /** @type {(row: StoredRow | undefined) => boolean} */
   const open = (row) => row !== undefined && !heldBy(row, sheet);
   return {
-    takes: (doc) => /** @type {{type?: string}} */ (/** @type {unknown} */ (doc)).type === type,
+    takes: (doc) => [type].flat().includes(/** @type {{type?: string}} */ (/** @type {unknown} */ (doc)).type ?? ""),
     refusal: loc("takes", { what: loc(`what.${what}`) }),
     ...(choices ? { choices } : {}),
     write: async (uuid, doc, at) => {
@@ -204,6 +204,9 @@ const categoryWord = (row) => /** @type {Record<string, {label: string} | undefi
  */
 export const abilityChoices = (categories = [], captionOf = categoryWord) => () =>
   itemChoices((row) => row.type === ITEM_TYPE.ability && (!categories.length || categories.includes(categoryOf(row))), captionOf);
+
+/** Every ability and spell of the library, an ability under its category's word and a spell under its type's. */
+export const awardChoices = () => itemChoices((row) => row.type === ITEM_TYPE.ability || row.type === ITEM_TYPE.spell, (row) => (row.type === ITEM_TYPE.spell ? game.i18n.localize("TYPES.Item.spell") : categoryWord(row)));
 
 /** Every spell of the library, as a list offers them. */
 export const spellChoices = () => itemChoices((row) => row.type === ITEM_TYPE.spell);

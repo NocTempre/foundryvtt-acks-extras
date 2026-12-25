@@ -1,0 +1,3 @@
+- **The portrait row is half as tall**, so every tab has more room. A press on the portrait opens it large. Change the portrait, the tags, ownership and the source moved into the title bar's menu; the first two show while **Edit** is on. (Actors tab → a character → title bar → Toggle Controls)
+- **A spell list picks its level beside its heading**, and its slots stand on the resource board. (Actors tab → a character → Magic)
+- **The Effects tab's Resources list moved to the resource board.** What was starred stays on the folded card. (Actors tab → a character → beside the portrait)

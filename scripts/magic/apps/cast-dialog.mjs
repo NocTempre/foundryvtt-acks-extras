@@ -35,6 +35,7 @@ import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { endBusy } from "../../lib/busy-mark.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
+import { otherPayList } from "../held-lists.mjs";
 
 /** The `data-bucket` key of an open Summon band, which the tradition's buckets never use. */
 const SUMMON_BUCKET = "summon";
@@ -359,9 +360,19 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /*  Actions                                     */
   /* -------------------------------------------- */
 
-  /** A change in any control: keep the answer and draw it again. */
+  /**
+   * A change in any control: keep the answer and draw it again.
+   * @this {CastDialog}
+   */
   static #onForm() {
     this.#capture();
+    const picked = /** @type {HTMLInputElement | null} */ (this.element.querySelector('input[name="payList"]:checked'))?.value;
+    const paid = otherPayList(this.#ctx.payLists, picked);
+    if (paid) {
+      this.#settle({ payList: paid });
+      void this.close();
+      return;
+    }
     this.render();
   }
 

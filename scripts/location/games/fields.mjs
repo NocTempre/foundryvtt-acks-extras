@@ -22,7 +22,8 @@ import { CROWD_FIGURES, KINDS, SPONSOR_FIGURES } from "./logic.mjs";
 /** @typedef {{id: string, ends: string, a: Entrant[], b: Entrant[]}} Match a contest a sponsor plans */
 /** @typedef {{who: string, budget: number | null, ends: string, shares: Record<(typeof KINDS)[number], number | null>, matches: Match[]}} Plan */
 /** @typedef {{open: boolean, plan: Plan} & Record<(typeof SPONSOR_FIGURES)[number], number | null>} Sponsoring */
-/** @typedef {{heading: string, line: string, paper: string, mark: string, left: string, right: string, leftAt: number, rightAt: number, lists: GameList[], rows: GameRow[], count: string, budget: number | null, fix: number | null, fee: number | null, initStep: number | null, shiftUuid: string, visitRoll: string, visitAt: number | null, volunteers: boolean, card: Bout[], bets: Bet[], streaks: {who: string, count: number}[], xpBy: string, crowd: Crowd, sponsoring: Sponsoring, held: {time: number, gp: number}[]}} Games */
+/** @typedef {{id: string, list: string, left: string, right: string, leftAt: number, rightAt: number}} Pair two more pictures for the bill's sides, for the contests of one `list` or, blank, of any */
+/** @typedef {{heading: string, line: string, paper: string, mark: string, marks: string[], left: string, right: string, leftAt: number, rightAt: number, pairs: Pair[], levelUuid: string, levelAt: number | null, lists: GameList[], rows: GameRow[], count: string, budget: number | null, fix: number | null, fee: number | null, initStep: number | null, shiftUuid: string, visitRoll: string, visitAt: number | null, volunteers: boolean, card: Bout[], bets: Bet[], streaks: {who: string, count: number}[], xpBy: string, crowd: Crowd, sponsoring: Sponsoring, held: {time: number, gp: number}[]}} Games */
 /** @typedef {Actor.Stored & {system: {games: Games}}} GamesPlace */
 
 /**
@@ -49,6 +50,12 @@ export const gamesField = () => new foundry.data.fields.SchemaField({
   // Which part of a side's picture shows, from its left edge to its right, in percent.
   leftAt: int(HALF, { min: 0, max: WHOLE }),
   rightAt: int(HALF, { min: 0, max: WHOLE }),
+  // More marks and pairs of pictures, which the bill takes in turn.
+  marks: new foundry.data.fields.ArrayField(str()),
+  pairs: rows({ id: str(), list: str(), left: str(), right: str(), leftAt: int(HALF, { min: 0, max: WHOLE }), rightAt: int(HALF, { min: 0, max: WHOLE }) }),
+  // The table a drawn fighter's level is thrown on, and the first throw on the fighters' table that gives one a level.
+  levelUuid: str(),
+  levelAt: num({ integer: true }),
   lists: rows({ id: str(), name: str(), share: int(1, { min: 0 }), prize: num({ min: 0 }), tableUuid: str(), fighters: bool(), fresh: bool(), ends: str() }),
   rows: rows({
     id: str(), list: str(), at: int(1), a: members(), b: members(), oddsA: num({ min: 0 }), oddsB: num({ min: 0 }), value: num({ min: 0 }),

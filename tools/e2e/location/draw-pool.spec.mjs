@@ -109,8 +109,10 @@ test("the party's first entry draws three for a room, a second visit draws none,
   await expect((await contents(judge, at.far)).locator("[data-pool]")).toContainText(L("drawsFrom", { place: at.hold.name, n: 0 }));
   expect(await wholeOf(judge, at.table.uuid)).toBe(before);
 
-  // A player's sheet of the room has no pool, and names nobody drawn.
-  const theirs = await contents(player, at.near);
+  // A player's sheet of the room has no Draws tab and no pool, and names nobody drawn.
+  const theirs = await openSheet(player, at.near.uuid);
+  await expect(theirs.locator('[data-tab="contents"]').first()).toBeAttached();
+  await expect(theirs.locator('[data-tab="draws"]')).toHaveCount(0);
   await expect(theirs.locator("[data-pool]")).toHaveCount(0);
   await expect(theirs.locator("[data-occupant-uuid]")).toHaveCount(0);
 });

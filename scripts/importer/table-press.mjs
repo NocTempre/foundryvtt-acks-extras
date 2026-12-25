@@ -305,6 +305,42 @@ export const tableExtractionCount = (only = null) => {
   );
 };
 
+/**
+ * Whether a read failed because this seat has no file of the book.
+ * @param {unknown} error
+ */
+const hasNoFile = (error) => /** @type {{kind?: string} | null} */ (error)?.kind === "nopdf";
+
+/**
+ * A page reader that takes a book with no file on this seat out of `docs` at its first failed read.
+ * @param {Sessions} docs
+ * @returns {PageReader}
+ */
+function heldReader(docs) {
+  const pages = pageReader();
+  return (doc, pageNo) => pages(doc, pageNo).catch((/** @type {unknown} */ error) => {
+    if (hasNoFile(error)) for (const [book, session] of docs) if (session.doc === doc) docs.delete(book);
+    throw error;
+  });
+}
+
+/**
+ * What `press` answers, begun again without a book whose file turned out to be missing (`heldReader`).
+ * @template T
+ * @param {Sessions} docs
+ * @param {() => Promise<T>} press
+ * @returns {Promise<T>}
+ */
+async function withoutLost(docs, press) {
+  const books = docs.size;
+  try {
+    return await press();
+  } catch (error) {
+    if (!hasNoFile(error) || docs.size === books) throw error;
+    return withoutLost(docs, press);
+  }
+}
+
 /** @typedef {{source: string, entry: string, field: string, value: Table, in: {cite: string|null}}} TableRecord */
 
 /**
@@ -323,8 +359,8 @@ export const tableExtractionCount = (only = null) => {
  *   found or failed to read, `closed` each book an extraction needed that is not open.
  */
 export function tablePress({ citeOf = () => undefined, onProgress } = {}) {
-  const { sessionDocs: docs } = /** @type {{sessionDocs: Sessions}} */ (/** @type {unknown} */ (ctx));
-  const read = pageReader();
+  const docs = new Map(/** @type {{sessionDocs: Sessions} | null} */ (/** @type {unknown} */ (ctx))?.sessionDocs);
+  const read = heldReader(docs);
   /** @type {string[]} */
   let gaps = [];
   /** @type {{book: string, optional: boolean}[]} */
@@ -453,6 +489,7 @@ export function tablePress({ citeOf = () => undefined, onProgress } = {}) {
       if (missing) gaps.push(`${name} (${missing})`);
       return table ? { value: table, used } : null;
     } catch (error) {
+      if (hasNoFile(error)) throw error;
       gaps.push(`${name} (${error instanceof Error ? error.message : String(error)})`);
       return null;
     }
@@ -484,12 +521,12 @@ export function tablePress({ citeOf = () => undefined, onProgress } = {}) {
     for (const [tableId, extraction] of Object.entries(TABLE_EXTRACTIONS[docId]?.tables ?? {})) {
       // Every exit consumes one extraction's worth of the run, so progress reports from `finally`.
       try {
-        const got = await pressOne(docId, tableId, extraction);
+        const got = await withoutLost(docs, () => pressOne(docId, tableId, extraction));
         if (got) records.push({ source: got.used.book, entry: docId, field: tableId, value: got.value, in: { cite: extractionCite(got.used, got.blocks) } });
       } finally {
         onProgress?.(`${docId}.${tableId}`);
       }
     }
-    return { records, gaps, closed };
+    return { records, gaps: [...new Set(gaps)], closed };
   };
 }

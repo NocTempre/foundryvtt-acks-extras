@@ -3784,8 +3784,8 @@ function provenBouts(bouts, { rows }) {
 /**
  * Ship what a row states by position beside its fields, each part proven first.
  * @param {object} doc the open reference book
- * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, games?: object, unrest?: object, school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} entry the register row
- * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, games?: object, unrest?: object, school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} ship the compiled entry, written to
+ * @param {Parameters<typeof provenLines>[1] & Parameters<typeof provenThings>[1] & {assists?: Record<string, unknown>, carousing?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} entry the register row
+ * @param {{fields: Record<string, object|undefined>, pages: number[], lines?: object, things?: object, carousing?: object, games?: object, unrest?: object, portraits?: object, scenery?: object[], school?: object, rooms?: object[], terms?: object, bouts?: object[], pool?: object, luck?: number[], award?: number, judge?: Record<string, number>}} ship the compiled entry, written to
  */
 async function proveStated(doc, entry, ship) {
   if (entry.lines) ship.lines = await provenLines(doc, entry, ship.fields);
@@ -3793,6 +3793,8 @@ async function proveStated(doc, entry, ship) {
   if (entry.carousing) ship.carousing = entry.carousing;
   if (entry.games) ship.games = entry.games;
   if (entry.unrest) ship.unrest = entry.unrest;
+  if (entry.portraits) ship.portraits = entry.portraits;
+  if (entry.scenery) ship.scenery = entry.scenery;
   if (entry.school) ship.school = entry.school;
   if (entry.rooms) ship.rooms = entry.rooms;
   if (entry.terms) ship.terms = entry.terms;
@@ -3868,12 +3870,16 @@ async function compileRoom(doc, row, compiled) {
 }
 
 /**
- * Refuse a counted creature (`occupantsInText`) whose stat line, `of` an entry by its `index`, that entry does not print.
+ * Refuse a counted creature (`occupantsInText`) whose stat line, `of` an entry by its `index`, that entry does not print, and somebody `named` whom the place it says names them too does not name at that `index`.
  * @param {Record<string, {fields: Record<string, object|undefined>, occupantsInText?: import("../../scripts/importer/transforms/place-occupants.mjs").TextOccupantRow[]}>} entries the compiled entries
  */
 function proveCounted(entries) {
   for (const [id, { occupantsInText = [] }] of Object.entries(entries)) {
-    for (const { of, index } of occupantsInText) if (of && !entries[of]?.fields[`occupants.${index}.name`]) throw new Error(`${id}: ${of} prints no stat line ${index}`);
+    for (const { of, index, named } of occupantsInText) {
+      if (!of) continue;
+      if (named && !entries[of]?.occupantsInText?.some((row) => row.named && !row.of && row.index === index)) throw new Error(`${id}: ${of} names nobody at ${index}`);
+      if (!named && !entries[of]?.fields[`occupants.${index}.name`]) throw new Error(`${id}: ${of} prints no stat line ${index}`);
+    }
   }
 }
 
@@ -5292,7 +5298,8 @@ async function compileAdventureItem(doc, entry, kindRow, bookCtx) {
   const { paras } = axParas(segs, page, a.head ? { dropRuns: a.head } : {});
   if (!paras.length) throw new Error(`no body paragraphs under "${entry.name}" p.${page}`);
   const fields = { name, description: { op: "text", page, paras } };
-  if (entry.effects?.length) fields.effects = { op: "effects", specs: citeSpecs(entry.effects, citeFor(entry.book, page)) };
+  const specs = [...citeSpecs(entry.effects ?? [], citeFor(entry.book, page)), ...powerSpecs({ row: entry, rows: bookCtx?.rows, kindRow }).specs];
+  if (specs.length) fields.effects = { op: "effects", specs };
   const statedFigures = await provedStatedFigures(doc, entry, fields, {});
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
@@ -5502,14 +5509,14 @@ async function compileSceneZone(doc, entry, compiled) {
   const fields = {};
   for (const { at, field, pattern } of ZONE_FIGURES) {
     if (!zone[at]) continue;
-    const { page, x0, x1, y0, y1 } = zone[at];
+    const { page, x0, x1, y0, y1, nth } = zone[at];
     const box = { x0, x1, y0, y1 };
     const runs = runsIn(await pageItems(doc, page), { box });
     if (!runs.length) throw new Error(`${at} box on p.${page} holds no run`);
     // An interval box that holds a unit with no count before it is read by
     // `perUnit`; every other box keeps the figure's own pattern.
     const reads = at === "everyAt" && readPerUnit(joinRuns(runs)) ? "perUnit" : pattern;
-    fields[field] = { op: "value", page, box, pattern: reads };
+    fields[field] = { op: "value", page, box, pattern: reads, ...(nth ? { nth } : {}) };
   }
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages,

@@ -154,7 +154,7 @@
 .acks-extras-classes-grid--path { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--pathopt { grid-template-columns: minmax(0, 1fr) 10em minmax(0, 1.4fr) 1.6em; }
 .acks-extras-classes-grid--training { grid-template-columns: minmax(0, 2fr) minmax(0, 1.5fr) minmax(0, 1.5fr); }
-.acks-extras-classes-grid--tradition { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) 1.6em; }
+.acks-extras-classes-grid--tradition { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1.2fr) 1.6em; }
 .acks-extras-classes-grid--magicval { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.2fr) 4em 6em 1.6em; }
 .acks-extras-classes-grid--trade { grid-template-columns: minmax(0, 1fr) 1.6em; }
 .acks-extras-classes-grid--trade > label { grid-area: 2 / 1; }
@@ -260,6 +260,9 @@ a.acks-extras-classes-refname {
 }
 
 .acks-extras-classes-rowfields > :has(> input[type="text"]) { flex: 1 1 12em; }
+
+/* A spell's award holds a field more than an ability's: once a ladder holds one, every note takes a line of its own, so its rows stand alike. */
+.acks-extras-classes-tabpane:has([name$=".spellLevel"]) .is-wide > :has(> input[type="text"]) { flex-basis: 100%; }
 .acks-extras-classes-rowfields select { width: auto; max-width: 14em; }
 .acks-extras-classes-rowfields input[type="text"] { flex: 1 1 6em; min-width: 4em; }
 
@@ -1111,92 +1114,85 @@ a.acks-extras-classes-refname {
   overflow-wrap: anywhere;
 }
 
-/* The Magic tab's slot row under a list's heading: the hand pips beside the
-   "Slots used / max" figure, right-aligned and wrapping on a narrow sheet. */
-.acks-extras-classes-slotrow {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-3);
-  margin-inline-start: auto;
-  font-size: var(--acks-fs-label);
-}
-
-.acks-extras-classes-handpips {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--acks-sp-1);
-}
-
-.acks-extras-classes-handpip {
-  inline-size: 0.95em;
-  block-size: 0.95em;
-  min-inline-size: 0;
-  min-block-size: 0;
-  padding: 0;
-  margin: 0;
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  border-radius: 50%;
-  background: none;
-  line-height: 1;
-  display: inline-block;
-}
-
-button.acks-extras-classes-handpip {
-  cursor: pointer;
-}
-
-.acks-extras-classes-handpip.is-spent {
-  background: var(--acks-spot);
-  opacity: var(--acks-extras-off-mark);
-}
-
-button.acks-extras-classes-handpip:focus-visible,
-.acks-extras-classes-pointsbtn:focus-visible {
-  outline: var(--acks-rule) solid var(--acks-spot);
-  outline-offset: 2px;
-}
-
-.acks-extras-classes-pointsbtn {
-  min-inline-size: 0;
-  min-block-size: 0;
-  padding: 0 var(--acks-sp-2);
-  border: 0;
-  background: none;
-  color: var(--acks-spot);
-  font-size: inherit;
-  line-height: 1;
-  cursor: pointer;
-}
-
 /* A chosen repertoire holding more spells than its places reads in the warning ink; nothing refuses the excess. */
-.acks-extras-classes-slotrow > .is-warn,
 .acks-extras-classes-warn {
   color: var(--acks-warning-ink);
 }
 
+/* A spell is one line: its picture, its name and its figures, wrapping where the pane is narrow. */
+.acks-extras-bucket__rows > .acks-extras-bucket__row.is-spell { padding-block: var(--acks-sp-2); }
+
+:is(.acks-extras-bucket__row.is-spell, [data-bucket="spellbook"] .acks-extras-bucket__row) .acks-extras-bucket__text {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: var(--acks-sp-4);
+}
+
+/* How a spell is known, one width down the list; one with nothing to open wears no line. */
+.acks-ui .acks-extras-known.acks-extras-known {
+  /* Its full width where the row has the room, and less before the row would wrap. */
+  flex: 1000 0 calc(84px * var(--acks-extras-k));
+  justify-content: flex-start;
+  min-width: 0;
+  max-width: calc(176px * var(--acks-extras-k));
+}
+
+.acks-ui .acks-extras-known.acks-extras-known.is-bare { flex: none; }
+
+.acks-ui .acks-extras-known.acks-extras-known.is-quiet {
+  border-color: transparent;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-known__word {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.acks-extras-known__tail {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* The rows of a list are all one line or all two: a list too narrow for one puts every spell's figures under its name. */
+.acks-extras-magic__level { container: acks-extras-spells / inline-size; }
+
+@container acks-extras-spells (inline-size < 28em) {
+  .acks-extras-bucket__row.is-spell .acks-extras-bucket__text { flex-flow: column nowrap; }
+
+  .acks-extras-bucket__row.is-spell:has([data-action="spellSignature"]) .acks-extras-known :is(.acks-extras-known__word, .acks-extras-known__tail) { display: none; }
+
+  .acks-ui .acks-extras-bucket__row.is-spell:has([data-action="spellSignature"]) .acks-extras-known.acks-extras-known { flex: none; }
+}
+
+@container acks-extras-spells (inline-size < 38em) {
+  .acks-extras-bucket__row.is-spell:has([data-action="spellSignature"]) .acks-extras-bucket__text { flex-flow: column nowrap; }
+}
+
+.acks-extras-known__choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-known__fields:not([hidden]) {
+  display: grid;
+  gap: var(--acks-sp-4);
+}
+
 /* A spell kept in the spell book only reads softer than one in the repertoire. */
-.acks-extras-frame__row.is-spell.is-book .acks-extras-frame__row-name {
+.acks-extras-bucket__row.is-spell.is-book .acks-extras-bucket__name {
   color: var(--acks-ink-soft);
   font-style: italic;
 }
 
-/* A spell row wraps its name, count and controls under each other rather than forcing the sheet wider. */
-.acks-extras-frame__row.is-spell {
-  flex-wrap: wrap;
-}
-
-.acks-extras-frame__row.is-spell > .acks-extras-frame__row-text {
-  flex: 1 1 12em;
-}
-
 /* A spell's signature reads as speech: soft where it is the caster's, full ink where the spell has its own. */
-.acks-extras-frame__row-line.is-signature {
+.acks-extras-bucket__line.is-signature {
   font-style: italic;
 }
 
-.acks-extras-frame__row-line.is-signature.is-own {
+.acks-extras-bucket__line.is-signature.is-own {
   color: var(--acks-ink);
 }
 
@@ -1213,6 +1209,8 @@ button.acks-extras-classes-handpip:focus-visible,
   flex-direction: column;
 }
 
+.acks-extras-classes-signature-field > .acks-extras-frame__fact-label { flex: none; }
+
 .acks-extras-classes-signature-field:first-child {
   flex-grow: 2;
 }
@@ -1221,18 +1219,10 @@ button.acks-extras-classes-handpip:focus-visible,
   resize: vertical;
 }
 
-.acks-extras-frame__row.is-spell > .acks-extras-classes-signature-own:not([hidden]) {
+.acks-extras-bucket__row.is-spell > .acks-extras-classes-signature-own:not([hidden]) {
   display: flex;
   flex: 1 0 100%;
   flex-direction: column;
-}
-
-/* The reason a spell's Cast is stopped or warned stands on a line of its own under the row. */
-.acks-extras-frame__row.is-spell > .acks-extras-frame__gate {
-  flex: 1 0 100%;
-  color: var(--acks-danger-ink);
-  font-size: var(--acks-fs-label);
-  font-weight: var(--acks-weight-medium);
 }
 
 /* The starting templates: the class's own roll table, and one template's window. */

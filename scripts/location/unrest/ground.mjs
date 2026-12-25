@@ -49,7 +49,7 @@ export function noiseScene(place) {
 
 /**
  * The Region of a lair on a scene.
- * @param {Lair} lair
+ * @param {Pick<Lair, "uuid">} lair
  * @param {Scene} scene
  */
 export function lairRegion({ uuid }, scene) {
@@ -148,6 +148,36 @@ export function measureLairs(place, noise) {
   return out;
 }
 
+/**
+ * Leave a cleared room's doors open: those in plain view, or its hidden ones where it has no other.
+ * @param {Scene | null} scene
+ * @param {string} uuid the room
+ * @returns {Promise<number>} how many were opened
+ */
+export async function openRoom(scene, uuid) {
+  const region = scene ? lairRegion({ uuid }, scene) : null;
+  if (!scene || !region) return 0;
+  const doors = /** @type {(WallLike & {id: string})[]} */ (doorsOfRegion(scene, region));
+  const plain = doors.filter(({ door }) => door !== SECRET);
+  const shut = (plain.length ? plain : doors).filter(({ ds }) => ds !== OPEN);
+  if (shut.length) await scene.updateEmbeddedDocuments("Wall", /** @type {WallDocument.UpdateData[]} */ (/** @type {unknown} */ (shut.map(({ id }) => ({ _id: id, ds: OPEN, [`flags.${MODULE_ID}.${DOOR_FLAG}`]: { stuck: false, jammed: false, wedged: false } })))));
+  return shut.length;
+}
+
+/**
+ * The middle of a room on a scene, null where it has no Region there.
+ * @param {Scene} scene
+ * @param {string} uuid
+ * @returns {Point | null}
+ */
+export function middleOf(scene, uuid) {
+  const ring = regionRings(lairRegion({ uuid }, scene)).flat();
+  if (!ring.length) return null;
+  const [xs, ys] = [0, 1].map((side) => ring.filter((_, i) => i % 2 === side));
+  const between = (/** @type {number[]} */ at = []) => Math.round((Math.min(...at) + Math.max(...at)) / 2);
+  return { x: between(xs), y: between(ys) };
+}
+
 /** A door type as one name, however a wall writes it. */
 const whole = (/** @type {string} */ ref) => doorTypeOf(ref)?.ref ?? ref;
 
@@ -164,6 +194,7 @@ export function wayOf(lair, { ways }, scene) {
   const region = lairRegion(lair, scene);
   if (!region) return null;
   const doors = doorsOfRegion(scene, region).toSorted((a, b) => Number(b.door === SECRET) - Number(a.door === SECRET));
+  if (doors.some(({ ds }) => ds === OPEN)) return ways.find(({ time }) => !time) ?? null;
   const types = doors.map((wall) => /** @type {{type?: string} | undefined} */ (wall.getFlag(MODULE_ID, DOOR_FLAG))?.type ?? "");
   // One plain door lets them out at once, whatever else is shut.
   const found = types.flatMap((type) => ways.filter(({ door }) => door && whole(door) === whole(type)));

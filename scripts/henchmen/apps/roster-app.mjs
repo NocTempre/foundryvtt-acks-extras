@@ -85,7 +85,7 @@ export class RosterApp extends RulesMixin(HandlebarsApplicationMixin(Application
 
   static DEFAULT_OPTIONS = {
     id: "acks-henchmen-roster-{id}",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", FRAME_CLASS, "roster-app", "acks-extras-roster-app", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", FRAME_CLASS, "roster-app", "acks-extras-roster-app", "acks-extras-win--board"],
     position: { height: "auto" },
     window: { resizable: true },
     actions: {

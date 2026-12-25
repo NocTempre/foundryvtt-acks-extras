@@ -1,0 +1,1 @@
+- A caster who studies divine magic is forgetful, not disfavored, for missed study, and the failure throw then falls on the list whose days were missed (RR p. 181). Character sheet → Magic → the list's tab.

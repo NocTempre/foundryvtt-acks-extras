@@ -9,7 +9,7 @@ import { LANG } from "../constants.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
-import { hasCapability } from "../../lib/capabilities.mjs";
+import { abilitiesNamed } from "../../lib/capabilities.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { judgeDeclares } from "../../lib/sockets.mjs";
 import { makeLoc } from "../../lib/util.mjs";
@@ -32,11 +32,11 @@ const loc = makeLoc(GUILD_PREFIX);
 const esc = (/** @type {string} */ text) => foundry.utils.escapeHTML(text);
 
 /** The cookbook ids of the class powers that found a guildhouse and seize a monopoly from it. */
-const GUILD_POWER = "def.power.guildhouse";
-const MONOPOLY_POWER = "def.power.monopolyPower";
+const GUILD_POWER = "Guildhouse";
+const MONOPOLY_POWER = "Monopoly Power";
 
 /** @type {(actor: unknown, power: string) => boolean} */
-const has = (actor, power) => hasCapability(/** @type {Actor.Implementation} */ (actor), power);
+const has = (actor, power) => abilitiesNamed(/** @type {Actor.Implementation} */ (actor), power).length > 0;
 
 /**
  * Whether the character's class founds guildhouses.

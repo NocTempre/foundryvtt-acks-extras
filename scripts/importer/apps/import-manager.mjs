@@ -124,7 +124,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   static DEFAULT_OPTIONS = {
     id: "acks-extras-import-manager",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-importer-manager", "acks-extras-flush", "acks-extras-win--board", "acks-extras-win--low"],
-    window: { title: `${LANG_PREFIX}.manager.title`, icon: "fa-solid fa-hanging-sign", resizable: true },
+    window: { title: `${LANG_PREFIX}.manager.title`, icon: "fa-solid fa-sign-hanging", resizable: true },
     actions: {
       importAll: ImportManagerApp.#onImportAll,
       repairAll: ImportManagerApp.#onRepairAll,

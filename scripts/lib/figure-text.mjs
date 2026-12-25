@@ -62,3 +62,11 @@ export function gpLabel(cost) {
   if (!Number.isFinite(n)) return DASH;
   return `${gpText(n)} gp`;
 }
+
+const NUMERALS = ["", "I", "II", "III", "IV", "V", "VI"];
+
+/**
+ * A market's class as the books write it, "" for none.
+ * @param {number | null | undefined} cls
+ */
+export const classNumeral = (cls) => NUMERALS[cls ?? 0] ?? "";

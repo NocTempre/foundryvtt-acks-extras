@@ -1,0 +1,7 @@
+{{!-- One or more of a few, as lit icons with the lit ones' words after them. Its context: `label`, `action`, `editable`, `options` ({key, icon, label, on}) and `words`. --}}
+<div class="acks-magic-icons">
+  <div class="acks-extras-ctls" role="group" aria-label="{{label}}">
+    {{#each options}}<button type="button" class="acks-extras-ctl" data-action="{{../action}}" data-key="{{this.key}}" aria-pressed="{{this.on}}" aria-label="{{this.label}}" data-tooltip="" {{#unless ../editable}}disabled{{/unless}}><i class="fa-solid {{this.icon}}" inert></i></button>{{/each}}
+  </div>
+  <strong>{{words}}</strong>
+</div>

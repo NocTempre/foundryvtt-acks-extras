@@ -10,7 +10,7 @@
  * Run: node tools/test-conveyance.mjs
  */
 import assert from "node:assert/strict";
-import { partyFoundry } from "./foundry-mock.mjs";
+import { partyFoundry, marchActor, marchWorld, seatParty } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -30,7 +30,7 @@ class ForcedReplacement {
 
 const listeners = new Map();
 const fired = [];
-globalThis.Hooks = {
+const bus = {
   callAll: (name, ...args) => {
     fired.push(name);
     for (const fn of listeners.get(name) ?? []) fn(...args);
@@ -42,42 +42,18 @@ globalThis.Hooks = {
   once() {},
   off() {},
 };
+globalThis.Hooks = bus;
 
 globalThis.foundry = partyFoundry({ operators: { ForcedDeletion, ForcedReplacement } });
 globalThis.CONFIG = { Actor: { dataModels: {} }, Item: { dataModels: {} }, RegionBehavior: { dataModels: {}, typeIcons: {} } };
-globalThis.CONST = {
-  GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
-  DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 },
-};
 
 const toasts = [];
-globalThis.ChatMessage = { create: async (data) => data };
-globalThis.ui = { notifications: { info: (m) => toasts.push(m), warn() {}, error() {} } };
-globalThis.fromUuid = async () => null;
-globalThis.fromUuidSync = () => null;
-globalThis.canvas = { scene: null, tokens: { controlled: [] } };
-
 const settings = {
   formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18,
 };
 const actors = new Map();
-globalThis.game = {
-  settings: {
-    get: (_module, key) => settings[key],
-    set: (_module, key, value) => { settings[key] = value; return value; },
-  },
-  i18n: {
-    localize: (key) => key,
-    format: (key, data = {}) => `${key} ${JSON.stringify(data)}`,
-    has: () => false,
-  },
-  user: { id: "gm1", isGM: true },
-  users: [{ id: "gm1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }],
-  actors: { get: (id) => actors.get(id) ?? null, get contents() { return [...actors.values()]; }, [Symbol.iterator]: () => actors.values() },
-  scenes: { get: () => null, [Symbol.iterator]: () => [][Symbol.iterator]() },
-  tables: { get: () => null, contents: [] },
-  time: { worldTime: 1000, advance: async () => {} },
-};
+const users = [{ id: "gm1", isGM: true }, { id: "p1", isGM: false }, { id: "p2", isGM: false }];
+marchWorld({ settings, actors, users, info: (m) => toasts.push(m) });
 
 /* -------------------------------------------- */
 /*  The modules under test                      */
@@ -118,32 +94,12 @@ const SCOPE = "acks-extras";
 const carryStamp = () => ({ riderBody: riderBodyTableFigure() });
 
 function makeActor(id, type, system, { owners = [] } = {}) {
-  const doc = {
-    id,
-    uuid: `Actor.${id}`,
-    name: id,
-    type,
-    system,
-    documentName: "Actor",
-    isOwner: true,
-    items: [],
-    flags: { [SCOPE]: { carryRules: carryStamp() } },
-    testUserPermission: (user) => owners.includes(user.id),
-    getFlag: (scope, key) => doc.flags[scope]?.[key],
-    async setFlag(scope, key, value) {
-      doc.flags[scope][key] = value;
-      Hooks.callAll("updateActor", doc, { flags: { [scope]: { [key]: value } } });
-      return doc;
-    },
-    async unsetFlag(scope, key) {
-      delete doc.flags[scope][key];
-      Hooks.callAll("updateActor", doc, { flags: { [scope]: { [key]: null } } });
-      return doc;
-    },
-    async update() { return doc; },
-  };
-  actors.set(id, doc);
-  Hooks.callAll("createActor", doc);
+  const doc = marchActor(actors, { id, type, system }, {
+    flags: { carryRules: carryStamp() },
+    permits: (user) => owners.includes(user.id),
+    changed: (actor, change) => { bus.callAll("updateActor", actor, change); },
+  });
+  bus.callAll("createActor", doc);
   return doc;
 }
 
@@ -161,22 +117,7 @@ const wagon = (id, { owners = ["p1"], capacity = 600, speed = 150, kind = "land"
   }, { owners });
 
 let nextFormation = 0;
-function party(members, travel = {}) {
-  const id = `f${++nextFormation}`;
-  settings.formations = {
-    ...settings.formations,
-    [id]: {
-      id,
-      name: id,
-      members: members.map((a) => (a.actorId ? a : { actorId: a.id, roles: [] })),
-      lights: [],
-      spells: [],
-      clock: {},
-      travel: { mode: "journey", ...travel },
-    },
-  };
-  return id;
-}
+const party = (members, travel) => seatParty(settings, `f${++nextFormation}`, members, travel);
 
 const on = (actor) => attachmentOf(actor)?.uuid ?? null;
 

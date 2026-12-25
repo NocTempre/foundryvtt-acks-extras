@@ -20,7 +20,7 @@ import { PRODUCES as WEATHER } from "../../scripts/importer/weather-binding.mjs"
 import { PRODUCES as VOYAGES } from "../../scripts/importer/voyages-binding.mjs";
 import { PRODUCES as BUILDER } from "../../scripts/importer/builder-binding.mjs";
 import { PRODUCES as EXPERIENCE } from "../../scripts/importer/experience-binding.mjs";
-import { PRODUCES as CONDITIONS } from "../../scripts/importer/conditions-binding.mjs";
+import { PRODUCES as CONDITIONS } from "../../scripts/importer/transforms/missed-days.mjs";
 import { holds as check, passed as pass, same as eq } from "../suite.mjs";
 
 /* ------------------------------ joinCites ------------------------------ */

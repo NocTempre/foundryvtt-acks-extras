@@ -9,7 +9,7 @@
  */
 import { identity } from "./press-focus.mjs";
 import { writesLanded } from "./record-delete.mjs";
-import { elementOf } from "./util.mjs";
+import { elementOf, isElement } from "./util.mjs";
 import { isModuleWindow } from "./window-resize.mjs";
 
 /**
@@ -30,13 +30,6 @@ const blurHooks = new WeakMap();
 export const swallow = (ev) => {
   ev.stopPropagation();
 };
-
-/**
- * An element node, told by `nodeType` since a detached window builds its own.
- * @param {unknown} node
- * @returns {node is HTMLElement}
- */
-export const isElement = (node) => typeof node === "object" && node !== null && "nodeType" in node && node.nodeType === 1;
 
 /** The fields a redraw carries. A file box takes no value from a script. */
 const FIELDS = "input:not([type=file]), select, textarea, button[name]";

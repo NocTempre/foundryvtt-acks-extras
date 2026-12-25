@@ -89,6 +89,21 @@ export function spellFacts(spell, lookups) {
   };
 }
 
+/** The spell type a healing spell's reverse counts as beside its own (RR p. 184). */
+const REVERSED_HEALING = "death";
+
+/**
+ * The facts of the form a spell is cast in.
+ * @template {{type: string, schools: string[]}} Facts
+ * @param {Facts} facts
+ * @param {string} mode
+ * @returns {Facts}
+ */
+export function formFacts(facts, mode) {
+  const heals = [facts.type, ...facts.schools].some((word) => foldKey(word) === "healing");
+  return mode === "reversed" && heals ? { ...facts, schools: [...facts.schools, REVERSED_HEALING] } : facts;
+}
+
 /**
  * Whether a row's named spell is this one: by cookbook id where the row names
  * one and the spell has one, else by uuid on the same terms, else by folded name.
@@ -242,9 +257,9 @@ export const appliedSum = (parts) => (parts ?? []).filter((p) => p.applies && Nu
  * The caster level with the abilities' deltas on it. `level` is `casterLevel()`'s
  * output. A level nothing resolved stays null, and a level typed by hand takes
  * no delta; in both the matched parts are returned in `listed`, not added. The
- * result is never below one.
+ * result is never below one. An ability's cast is held to the lowest level that casts the spell (`lowest`), and the deltas are its holder's (`own`, JJ p. 307).
  *
- * @param {{value: number|null, source: string|null, parts: object[]}} level
+ * @param {{value: number|null, source: string|null, parts: object[], own?: number, lowest?: number}} level
  * @param {object[]} parts  the `casterLevel` bucket of `matchAbilities`
  * @returns {{value: number|null, source: string|null, base: number|null, parts: object[], listed: object[]}}
  */
@@ -254,8 +269,10 @@ export function castAbilityLevel(level, parts) {
   const all = Array.isArray(parts) ? parts : [];
   if (base === null || source === "hand") return { value: base, source, base, parts: [], listed: all };
   const applied = all.filter((p) => p.applies && Number.isFinite(p.value));
-  const value = Math.max(1, base + appliedSum(applied));
-  return { value, source, base, parts: applied, listed: all.filter((p) => !applied.includes(p)) };
+  const raised = (level.own ?? base) + appliedSum(applied);
+  if (level.lowest > raised) return { value: base, source, base, parts: [], listed: all };
+  const value = Math.max(1, raised);
+  return { value, source, base: level.own ?? base, parts: applied, listed: all.filter((p) => !applied.includes(p)) };
 }
 
 /**

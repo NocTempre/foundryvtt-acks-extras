@@ -161,7 +161,7 @@ const setService = (group, stackKey, change) => patchStack(group, stackKey, (/**
 });
 
 /** What makes two bodies of troops one: their label, their gear and their whole service, a rest that is over left out. */
-const likeness = (/** @type {Stack & {kit?: {name: string}[], baseMorale?: number | null}} */ { template, service: { rest, ...service }, kit = [], baseMorale, mounted }) => ({ label: template.label, service, kit: kit.map(({ name }) => name).toSorted((a, b) => a.localeCompare(b)), baseMorale, mounted, rest: isResting({ ...(rest ? { rest } : {}) }) ? rest : null });
+const likeness = (/** @type {Stack & {kit?: {ref?: string, name?: string, row?: string}, baseMorale?: number | null}} */ { template, service: { rest, ...service }, kit: { ref = "", name = "", row = "" } = {}, baseMorale, mounted }) => ({ label: template.label, service, kit: { ref, name, row }, baseMorale, mounted, rest: isResting({ ...(rest ? { rest } : {}) }) ? rest : null });
 
 /**
  * Stand bodies that are alike in every way as one, under the first one's key, so a levy that comes in parts makes whole units.

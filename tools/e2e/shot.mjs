@@ -67,11 +67,20 @@ export const windowMeasure = (locator) => locator.evaluate((el) => {
   const title = (bar?.getAttribute("value") ?? bar?.textContent ?? "").trim();
   for (const each of shown(".window-content :is(h1, h2, h3)")) if (title && each.textContent.trim() === title) found.faults.push(`the page repeats the title bar: ${title}`);
   const corner = shown(":scope > .window-resize-handle").at(0)?.getBoundingClientRect();
-  if (!corner || frame.right - corner.right > LEAST || frame.bottom - corner.bottom > LEAST) found.faults.push("no resize corner at the bottom right");
+  if (root.matches(".acks-extras-loose")) {
+    if (corner) found.faults.push("a window without a frame has a resize corner");
+  } else if (!corner || frame.right - corner.right > LEAST || frame.bottom - corner.bottom > LEAST) found.faults.push("no resize corner at the bottom right");
   for (const strip of shown("nav.tabs, .acks-tabs")) {
     const tabs = shown("[data-tab]", strip).map((tab) => tab.getBoundingClientRect());
     if (tabs.some(({ top }) => top > (tabs[0]?.bottom ?? top) - 1)) found.faults.push("tabs stand in more than one row");
     if (strip.scrollWidth > strip.clientWidth + 1) found.faults.push("tabs scroll sideways");
+  }
+  // Every tab, group and page has an icon, and every glyph named is one the font holds.
+  for (const tab of root.querySelectorAll('nav.tabs [data-action="tab"]')) if (!tab.querySelector(":scope > :is(i, .acks-extras-glyph)")) found.faults.push(`no icon: ${named(tab)}`);
+  for (const button of shown(".acks-extras-tabrail__group")) if (!shown(":scope > :is(i, .acks-extras-glyph)", button).length) found.faults.push(`no icon in the side column: ${named(button)}`);
+  for (const glyph of shown("i[class*='fa-']")) {
+    const { content } = getComputedStyle(glyph, "::before");
+    if (["", "none", "normal"].includes(content)) found.faults.push(`the font has no such icon: ${glyph.className}`);
   }
   const linesOf = (/** @type {Element} */ each) => {
     const words = document.createRange();

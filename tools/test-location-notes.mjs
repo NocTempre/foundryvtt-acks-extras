@@ -4,10 +4,8 @@
  * markup, so an editor saved empty does not count as a note.
  */
 import assert from "node:assert/strict";
+import { passed, testThat as ok } from "./suite.mjs";
 import { hasWrittenNotes } from "../scripts/location/notes.mjs";
-
-let passed = 0;
-const ok = (fn, label) => { fn(); passed++; console.log(`  ok  ${label}`); };
 
 ok(() => assert.equal(hasWrittenNotes({ notes: "<p>A cellar under the inn.</p>", gmNotes: "" }), true), "shared notes with text count");
 ok(() => assert.equal(hasWrittenNotes({ notes: "", gmNotes: "<p>The smugglers' drop.</p>" }), true), "the Judge's notes alone count");

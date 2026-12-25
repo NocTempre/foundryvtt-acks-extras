@@ -10,6 +10,7 @@ import {
   FLAG_FORMATION_ID,
   FORMATION_DOC,
   DOOR_ITEM_TYPE,
+  FIGHT_TYPE,
   HAZARD_ITEM_TYPE,
   MODULE_ID,
   PARTY_TOKEN_SHAPES,
@@ -125,6 +126,7 @@ import { PARTY_TYPE, PartyData, PartySheet } from "./party-actor.mjs";
 import { PARTY_CHECKS, rollPartyCheck } from "./party-rolls.mjs";
 import { installDoorControl, openDoorApp } from "./door-app.mjs";
 import { installDoorSwing } from "./door-evil.mjs";
+import { installTrapHold } from "./trap-hold.mjs";
 import { installCoreXpSuppression } from "./xp-app.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
 import { registerRequestSocket, requestBringIn, requestPartyAction } from "./player-requests.mjs";
@@ -148,6 +150,7 @@ import { primaryGMSettled } from "../lib/util.mjs";
 import { SETTLEMENT_DOC } from "./settlement.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS } from "./encounters.mjs";
 import { installMetActions } from "./encounter-lines-run.mjs";
+import { installStreetActions } from "./encounter-street.mjs";
 import { SETTING_TRAVEL_ENCOUNTERS, installEncounterCardActions, maybeHexThrow, postEncounterThrow, resolveCreature, rollDayEncounters } from "./encounter-card.mjs";
 import "./travel-ledger.mjs";
 import { settleAllOnDayChange } from "./travel.mjs";
@@ -189,6 +192,9 @@ import {
 } from "./hex-stock.mjs";
 import { installEvasionActions } from "./evasion-card.mjs";
 import { installForayActions } from "./foray.mjs";
+import FightData from "./data/fight-data.mjs";
+import { installFights } from "./fight-open.mjs";
+import { redrawFights, registerFightSheet } from "./fight-sheet.mjs";
 import { installBattleArmy } from "./battle-army.mjs";
 import { installDisease } from "./disease.mjs";
 import { installTerrainFinds } from "./terrain-finds.mjs";
@@ -255,6 +261,7 @@ Hooks.once("init", () => {
   // Judge already is when a stuck one stops the party.
   installDoorControl();
   installDoorSwing();
+  installTrapHold();
   installTrapControls();
   installDistrictControls();
   installDistrictInfluence();
@@ -266,8 +273,10 @@ Hooks.once("init", () => {
   installIncidentCardActions();
   installEncounterCardActions();
   installMetActions();
+  installStreetActions();
   installEvasionActions();
   installForayActions();
+  installFights();
   installBattleArmy();
   installTerrainFinds();
   installShiftedReaction();
@@ -650,6 +659,14 @@ Hooks.once("init", () => {
     console.error(`${MODULE_ID} | door type registration failed`, error);
   }
 
+  /* --- A fight in the wilds, an Item sub-type + window --- */
+  try {
+    CONFIG.Item.dataModels[FIGHT_TYPE] = FightData;
+    registerFightSheet();
+  } catch (error) {
+    console.error(`${MODULE_ID} | wilderness fight registration failed`, error);
+  }
+
   /* --- Party-roll flag editor on ability item sheets --- */
   registerSkillFlagEditor();
 
@@ -862,6 +879,11 @@ Hooks.once("init", () => {
         "formation-tab-camp",
         "formation-tab-judge",
         "foray-tab",
+        "fight-figure",
+        "fight-forces",
+        "fight-roll",
+        "fight-after",
+        "fight-foot",
         "rooms-part",
         "mastery-part",
         "buildings-tab",
@@ -1233,6 +1255,7 @@ for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEff
 function onFormationsChanged(setting) {
   if (setting.key !== `${MODULE_ID}.${SETTING_FORMATIONS}`) return;
   PartySheet.refreshAll();
+  redrawFights();
   // Any formation change may affect fog (mapper/lights) or the party light.
   if (isPrimaryGM()) {
     syncEnvironments().catch((error) => console.error(`${MODULE_ID} | environment sync failed`, error));

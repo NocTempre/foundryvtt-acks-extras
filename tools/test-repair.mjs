@@ -4,6 +4,7 @@
  * Foundry-free: every check here is a plain object over plain data.
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
 import {
   FAILURE,
   danglingRefCheck,
@@ -20,10 +21,6 @@ import { blockSums } from "../scripts/importer/prose.mjs";
 import { playStamp } from "../scripts/importer/held-edits.mjs";
 import { mended } from "../scripts/importer/marks-repair.mjs";
 import { LIB_ID, UNPACKED_FROM, planStackMerge, stackSignature } from "../scripts/lib/storage-logic.mjs";
-
-let n = 0;
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 /** A check over a mutable set of "broken" keys; the fix removes what it is handed. */
 function brokenSet(keys, { fix = (k) => ({ key: k, ok: true }) } = {}) {
@@ -305,9 +302,4 @@ t("putting bullets back moves the import's records of the text, and leaves an ed
   assert.deepEqual(mended(made(page.replace("First", "Second"), sums)).flags[LIB_ID].cookbook.sums, sums);
 });
 
-for (const [name, fn] of tests) {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-}
-console.log(`\n${n} tests passed`);
+await runQueued("repair");

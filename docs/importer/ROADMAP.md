@@ -538,8 +538,6 @@ organisation has a row. What has none, by shape:
 
 What each book still owes, in the order it is worth doing:
 
-- **AX2 whole.** Unread: each class's weapon and armour training in the class
-  appendix (pp. 164-175), the ACKS II conversions, and what its keyed places hold.
 - **AX2's five items that ACKS II holds under another name** are rows nobody
   builds (the 2026-10-17 pair rule), and no register holds an item pair yet.
   The page's hash and the ACKS II row it reads as: `1mzkfo` to `tt.item952`,
@@ -650,9 +648,8 @@ What each book still owes, in the order it is worth doing:
 
 ## What a room holds: what is not built
 
-AX1's, AX3's and AX4's rooms, the Judges Journal's scenarios and the lairs state their coin,
-goods, traps and hidden ways out (`things` on a row). AX2, AX5 and AX6 keep them as
-text. Left as text everywhere: dice amounts, what a creature carries, a stock
+The rooms of AX1 to AX6, the Judges Journal's scenarios and the lairs state their coin,
+goods, traps and hidden ways out (`things` on a row). Left as text everywhere: dice amounts, what a creature carries, a stock
 that depends on an event, a save's printed bonus, a scroll's spells beyond its
 name, and siege engines.
 

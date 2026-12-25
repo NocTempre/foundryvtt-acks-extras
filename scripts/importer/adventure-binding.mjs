@@ -96,12 +96,27 @@ function poolSlot(system) {
 
 /** @typedef {Record<string, unknown>} Slotted */
 
-/** @type {(system: unknown) => unknown[][]} The slots of what a place's unrest names: its lairs, its tables, its sleeper and those who rise with it. */
+/** @typedef {{lairs?: Slotted[], minds?: Slotted[], wakes?: Slotted[], doors?: Slotted[], risen?: Slotted, bands?: Slotted[], rooms?: Slotted[], camps?: Slotted[], list?: Slotted[], readers?: Slotted[], brings?: Slotted[]}} UnrestLists */
+
+/** The keys of an unrest's part that hold a uuid themselves. */
+const UNREST_KEYS = ["uuid", "hoard", "newcomers", "gains"];
+
+/** @type {(system: unknown) => unknown[][]} The slots of what a place's unrest names: its rooms, its tables, its people and what they bring. */
 function unrestSlots(system) {
-  const { unrest } = /** @type {{unrest?: {noise?: {lairs?: Slotted[]}, kept?: Slotted, waking?: Slotted & {minds?: Slotted[]}, sleeper?: Slotted & {wakes?: Slotted[], doors?: Slotted[]}}}} */ (system);
-  const { noise, kept, waking, sleeper } = unrest ?? {};
-  return [...(noise?.lairs ?? []), kept, waking, ...(waking?.minds ?? []), sleeper, ...(sleeper?.wakes ?? []), ...(sleeper?.doors ?? [])]
-    .flatMap((holder) => (holder?.["uuid"] ? [[holder, "uuid", "uuid", "unrest"]] : []));
+  const { unrest = {} } = /** @type {{unrest?: Record<string, (Slotted & UnrestLists) | undefined>}} */ (system);
+  return ["noise", "kept", "waking", "sleeper", "clearing", "altars"].flatMap((name) => {
+    const part = unrest[name] ?? {};
+    const { lairs = [], minds = [], wakes = [], doors = [], risen, bands = [], rooms = [], camps = [], list = [], readers = [], brings = [] } = part;
+    const named = [risen, ...[lairs, minds, wakes, doors, bands, rooms, camps, list, readers, brings].flat()];
+    return [...UNREST_KEYS.map((key) => ({ holder: part, key })), ...named.map((holder) => ({ holder, key: "uuid" }))]
+      .flatMap(({ holder, key }) => (holder?.[key] ? [[holder, key, "uuid", "unrest"]] : []));
+  });
+}
+
+/** @type {(system: unknown) => unknown[][]} The slots of a school's fighters and staff. */
+function schoolSlots(system) {
+  const { school } = /** @type {{school?: {fighters?: Slotted[], staff?: Slotted[]}}} */ (system);
+  return [...(school?.fighters ?? []), ...(school?.staff ?? [])].flatMap((holder) => (holder["uuid"] ? [[holder, "uuid", "uuid", "school"]] : []));
 }
 
 /** @type {(system: unknown, to: (uuid: string) => string) => void} Points what a place's notes embed of its parent at what `to` answers. */
@@ -134,7 +149,7 @@ function slotsOf(type, data) {
     if (str(data?.system?.description)) out.push([data.system, "description", "text", "description"]);
   } else if (type === "Actor") {
     const sys = data?.system ?? {};
-    out.push(...parentSlot(sys), ...poolSlot(sys), ...unrestSlots(sys));
+    out.push(...parentSlot(sys), ...poolSlot(sys), ...unrestSlots(sys), ...schoolSlots(sys));
     for (const key of ACTOR_UUIDS) if (str(sys[key])) out.push([sys, key, "uuid", key]);
     for (const [list, keys] of ACTOR_ROWS) {
       for (const row of Array.isArray(sys[list]) ? sys[list] : []) {

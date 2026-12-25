@@ -105,10 +105,12 @@ check("a printed name that is no title resolves by the key of its letters", [tit
 check("a title in the register resolves as it did", titles.resolve("chant of the reed"), "def.spell.reed");
 
 globalThis.game ??= {};
-const bound = (casting, lists) =>
+/** @type {(casting: object[], lists: object[], listsOf?: object) => {spellList: string[]}[] | null} */
+const bound = (casting, lists, listsOf = {}) =>
   bindClass({ kind: "kind.class", name: "Zephyr Piper", book: "cat", cite: "CAT p.1", meta: { key: "zephyrPiper" }, casting }, { fields: {} }, "def.class.zephyrPiper", {
     spellTitles: titles,
     printedRepertoire: lists,
+    listsOf,
   }).system.casting ?? null;
 const lists = [
   { tradition: "zeta", level: 1, names: ["Chant of the Reed", HIDDEN] },
@@ -116,6 +118,8 @@ const lists = [
 ];
 const one_row = bound([{ key: "zeta", label: "Zeta", kind: "gnosis" }], lists);
 check("a class with one casting row takes every list, each reference once", one_row?.map((row) => row.spellList), [["def.spell.reed", "def.spell.hidden", "def.spell.bell"]]);
+const lent = bound([{ key: "arcane", label: "Arcane" }, { key: "zeta", label: "Zeta", listOf: "def.class.lender" }], [], { "def.class.lender": lists });
+check("a tradition cast from another class's list takes that list", lent?.map((row) => row.spellList), [[], ["def.spell.reed", "def.spell.hidden", "def.spell.bell"]]);
 const two_rows = bound(
   [
     { key: "arcane", label: "Arcane", kind: "vancian" },

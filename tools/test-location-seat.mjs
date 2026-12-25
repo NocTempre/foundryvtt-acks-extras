@@ -16,19 +16,15 @@
  * Run: node tools/test-location-seat.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testAsync } from "./suite.mjs";
 import fs from "node:fs";
 import Handlebars from "handlebars";
 
-let passed = 0;
 // Cases run in order, an async one awaited before the next, and a failure
 // rejects the final `await chain` below.
 let chain = Promise.resolve();
-const ok = (label, fn) => {
-  chain = chain.then(async () => {
-    await fn();
-    passed++;
-    console.log(`  ok  ${label}`);
-  });
+const ok = (/** @type {string} */ label, /** @type {() => unknown} */ fn) => {
+  chain = chain.then(() => testAsync(label, fn));
 };
 
 const source = fs.readFileSync("scripts/location/apps/location-sheet.mjs", "utf8");

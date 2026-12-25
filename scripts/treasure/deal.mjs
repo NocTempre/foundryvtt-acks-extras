@@ -21,7 +21,7 @@ import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
 import { LANG_PREFIX as ITEM_LANG, MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
 import { contentHtml, contentRows } from "../magic-items/contents-words.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID } from "./constants.mjs";
+import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID, PHASE } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
 import { letterOf } from "./search-logic.mjs";
 import { dealHoard, goldTruths } from "./hoard.mjs";
@@ -78,14 +78,14 @@ export function newDealPot(groups = selectedMonsterGroups(), name = "") {
 }
 
 /**
- * A staged pot with one hoard of a letter listed to deal. The hoards and
+ * A staged pot with one hoard of a letter listed to deal, or with no letter the creature's own. The hoards and
  * further types a creature's own sheet states are listed where the letter is its own.
  * @param {{name: string, what: string, letter: string, creature?: unknown}} found
  * @returns {Promise<Cards.Stored|null>}
  */
 export function offerHoard({ name, what, letter, creature = null }) {
   const own = creature ? dealGroup(creature) : null;
-  const group = own?.letter === letterOf(letter) ? { ...own, actorId: game.actors.get(own.actorId)?.id ?? null } : { actorId: null, name: what, count: 1, letter };
+  const group = own && (letter === "" || own.letter === letterOf(letter)) ? { ...own, actorId: game.actors.get(own.actorId)?.id ?? null } : { actorId: null, name: what, count: 1, letter };
   return newDealPot([group], name);
 }
 
@@ -134,14 +134,16 @@ export async function postDealRecord(pile, dealt) {
 }
 
 /**
- * A new staged pot of what a company brought home: its gold, and `times` hoards
- * of a letter with nothing but their magic items kept. Judge-only.
- * @param {{name: string, gp: number, letter: string, times: number}} found
+ * A staged pot of what a company brought home: its gold, `times` hoards of a
+ * letter with nothing but their magic items kept, and items as they stand.
+ * `into` is a staged pot to add them to. Judge-only.
+ * @param {{name: string, gp: number, letter: string, times: number, items?: Item.Stored[], into?: string}} found
  * @returns {Promise<Cards.Stored|null>}
  */
-export async function stageFound({ name, gp, letter, times }) {
+export async function stageFound({ name, gp, letter, times, items = [], into = "" }) {
   if (!game.user.isGM) return null;
-  const pile = await newPot({ name });
+  const held = into ? /** @type {Cards.Stored | null} */ (await fromUuid(into)) : null;
+  const pile = held && potOf(held).phase === PHASE.staging ? held : await newPot({ name });
   if (!pile) return null;
   const pot = /** @type {{deal: {style: "classic"|"heroic"|"gritty", toggles: object}}} */ (potOf(pile));
   const { style, toggles } = pot.deal;
@@ -154,7 +156,7 @@ export async function stageFound({ name, gp, letter, times }) {
     const said = errors.length > 0 ? dealMessages({ ok: true, dealt: [{ letter, cards: magic.truths.length, errors }], staged: [] }) : [];
     for (const m of said) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
   }
-  await addTruths(pile, truths);
+  await addTruths(pile, [...truths, ...items.flatMap((item) => truthsFromItem(item))]);
   return pile;
 }
 

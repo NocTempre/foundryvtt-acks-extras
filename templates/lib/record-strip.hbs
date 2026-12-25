@@ -1,0 +1,6 @@
+{{!-- A strip of deeds (scripts/lib/record-strip.mjs `stripView`), or with `legend` the key to one. --}}
+{{#if legend}}
+<p class="acks-extras-deeds-key">{{#each legend}}<span><span class="acks-extras-deeds__letter">{{letter}}</span> {{word}}</span>{{/each}}</p>
+{{else}}
+<span class="acks-extras-deeds">{{#if earlier}}<span class="acks-extras-deeds__earlier" data-tooltip="ACKS-LIB.board.earlier">+{{earlier}}</span>{{/if}}{{#each letters}}<span class="acks-extras-deeds__letter" role="img" aria-label="{{tip}}" data-tooltip="">{{letter}}</span>{{/each}}</span>
+{{/if}}

@@ -9,7 +9,9 @@
  * A click spends the lowest slot left; a right click opens the board. The
  * damage goes on a card of its own with the Apply of a weapon's hit
  * (`lib/attack-apply.mjs`) and the first card's cleave, so a target it slays
- * leads on as the weapon's would. What a card was spent on is read from the
+ * leads on as the weapon's would. A row that spends a slot on anything else
+ * has its press on the ability's row of the sheet (`slotChips`), and its card says
+ * the slot's level and any dice. What a card was spent on is read from the
  * cards that name it (`USE_FLAG`); the first card is not written.
  */
 import { felledBy, CLEAVE_FLAG } from "../equipment/cleave-logic.mjs";
@@ -39,7 +41,25 @@ const BLOCK_CLASS = "acks-extras-slot-use";
 /** @typedef {{attacker?: string, targetName?: string, taken?: boolean, fields?: {attackType?: string}}} Chain */
 /** @typedef {ChatMessage.Stored | ChatMessage.Implementation} Card */
 /** @typedef {{item: AbilityItem, index: number, roll: string}} Power */
+/** @typedef {Use | "power"} Spent  What a slot went on: a hit, or a power of its own. */
 /** @typedef {{slot: FreeSlot, roll: string, cap: number | null}} Choice */
+
+/** The key of the press a power of its own has on its ability's row. */
+export const SLOT_PRESS = "spell-slot";
+
+const spendsSlot = (/** @type {SpendRow} */ row) => row.type === "resource" && row.resource === "spellSlot" && row.action === "spend";
+
+/**
+ * An ability's row that spends a slot on something other than a hit.
+ * @param {AbilityItem} item
+ * @returns {Power | null}
+ */
+function ownPower(item) {
+  if (item.type !== ITEM_TYPE.ability) return null;
+  const rows = effectsOf(item);
+  const index = rows.findIndex((row) => spendsSlot(row) && row.target !== "damage" && row.target !== "hp");
+  return index === -1 ? null : { item, index, roll: rows[index]?.roll ?? "" };
+}
 
 /**
  * The first ability that spends a slot this way, with its row's place and dice for each slot level.
@@ -51,7 +71,7 @@ function powerFor(actor, use) {
   for (const item of /** @type {Iterable<AbilityItem>} */ (/** @type {unknown} */ (actor.items))) {
     if (item.type !== ITEM_TYPE.ability) continue;
     const rows = effectsOf(item);
-    const index = rows.findIndex((row) => row.type === "resource" && row.resource === "spellSlot" && row.action === "spend" && row.target === use);
+    const index = rows.findIndex((row) => spendsSlot(row) && row.target === use);
     if (index !== -1) return { item, index, roll: rows[index]?.roll ?? "" };
   }
   return null;
@@ -145,7 +165,7 @@ const textOf = (value) => (typeof value === "string" || typeof value === "number
 /**
  * The board: which slot, the dice for each of its levels, and the most a healing gives.
  * @param {Power} power
- * @param {Use} use
+ * @param {Spent} use
  * @param {FreeSlot[]} slots
  * @param {number | null} cap
  * @returns {Promise<Choice | null>}
@@ -218,24 +238,68 @@ function mostOf(actor) {
   return typeof hp?.max === "number" && hp.max > 0 ? hp.max : null;
 }
 
+/**
+ * An ability's press for a slot spent on it, as its row on the sheet draws a use.
+ * @param {unknown} ability
+ * @returns {Array<{key: string, text: string, tip: string, press: string, out: boolean}>}
+ */
+export function slotChips(ability) {
+  const item = /** @type {AbilityItem} */ (ability);
+  if (!ownPower(item)) return [];
+  return [{ key: SLOT_PRESS, text: loc("chip"), tip: itemCite(/** @type {never} */ (item)), press: loc("press", { ability: item.name }), out: false }];
+}
+
+/**
+ * Spend a slot on a power of its own: a click takes the lowest slot left, a right click asks.
+ * @param {unknown} holder  the actor
+ * @param {string} itemId
+ * @param {Event | null} [event]
+ * @returns {Promise<boolean>} whether a slot was spent
+ */
+export async function spendOnPower(holder, itemId, event = null) {
+  const actor = /** @type {Actor.Implementation} */ (holder);
+  const item = /** @type {AbilityItem | undefined} */ (/** @type {unknown} */ (actor.items.get(itemId)));
+  const power = item && ownPower(item);
+  if (!actor.isOwner || !power) return false;
+  await classForActorAsync(actor);
+  const slots = freeSlots(actor);
+  const [lowest] = slots;
+  if (!lowest) {
+    notifyGuidance("warn", loc("noSlot", { name: actor.name }));
+    return false;
+  }
+  const said = asksBoard(event) ? await askUse(power, "power", slots, null) : { slot: lowest, roll: power.roll, cap: null };
+  if (!said) return false;
+  const formula = multiplyDice(said.roll, said.slot.level);
+  if (said.roll && (!formula || !Roll.validate(formula))) {
+    notifyGuidance("warn", loc("badDice", { ability: power.item.name }));
+    return false;
+  }
+  const roll = formula ? await new Roll(formula).evaluate() : null;
+  await adjustPool(actor, said.slot.key, `s${said.slot.level}`, 1);
+  await post({ message: null, use: "power", actor, power, said, roll, target: "" }, { total: String(roll?.total ?? loc("level", { level: String(said.slot.level) })) });
+  return true;
+}
+
 /** @typedef {{message: Card, use: Use, actor: Actor.Implementation, power: Power, said: Choice, roll: Roll, target: string}} Facts */
+/** @typedef {Omit<Facts, "message" | "use" | "roll"> & {message: Card | null, use: Spent, roll: Roll | null}} PostFacts  A power of its own answers no card and may roll nothing. */
 
 /**
  * Post a use's card, marked with the card it was spent on.
- * @param {Facts} facts
+ * @param {PostFacts} facts
  * @param {{total: string, lines?: string[], flags?: Record<string, unknown>}} card
  */
 async function post({ message, use, actor, power, said, roll, target }, { total, lines = [], flags = {} }) {
   const { postInChatMode } = await import("../lib/roll-audience.mjs");
   const { slot } = said;
-  const detail = [loc("spent", { list: slot.label, level: String(slot.level), left: String(slot.left - 1), max: String(slot.max) }), loc("rolled", { formula: roll.formula, total: String(roll.total) }), itemCite(/** @type {never} */ (power.item))];
+  const detail = [loc("spent", { list: slot.label, level: String(slot.level), left: String(slot.left - 1), max: String(slot.max) }), roll ? loc("rolled", { formula: roll.formula, total: String(roll.total) }) : "", itemCite(/** @type {never} */ (power.item))];
   const content = renderRollCard({
     title: power.item.name,
     subtitle: actor.name,
     sections: [{ rows: [{ name: use === "damage" ? target || loc("target") : actor.name, total, detail: detail.filter(Boolean).join(" · ") }] }],
     lines,
   });
-  const data = { content, rolls: [roll], speaker: ChatMessage.getSpeaker({ actor: /** @type {Actor.Stored} */ (actor) }), flags: { [MODULE_ID]: { [USE_FLAG]: { from: message.id, use }, ...flags } } };
+  const data = { content, rolls: roll ? [roll] : [], speaker: ChatMessage.getSpeaker({ actor: /** @type {Actor.Stored} */ (actor) }), flags: { [MODULE_ID]: { ...(message ? { [USE_FLAG]: { from: message.id, use } } : {}), ...flags } } };
   await postInChatMode(/** @type {ChatMessage.CreateData} */ (/** @type {unknown} */ (data)));
 }
 

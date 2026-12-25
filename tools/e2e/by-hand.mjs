@@ -156,9 +156,10 @@ export async function buildByHand(page, name, want) {
 
   await tab(sheet, "members");
   for (const [i, person] of want.members.entries()) {
-    const at = row("members", person.uuid);
-    await bring(person.uuid, sheet.locator('[data-tab="members"] summary').first());
+    await bring(person.uuid, sheet.locator('[data-tab="members"] [data-bucket-drop]'));
     await has(`members.${i}.uuid`, person.uuid);
+    await sheet.locator(`[data-tab="members"] [data-key="${person.uuid}"]`).click();
+    const at = sheet.locator(`[data-tab="members"] .faction-who[data-uuid="${person.uuid}"]`);
     await typeIn(at.locator('[data-row-field="members.title"]'), person.title);
     await has(`members.${i}.title`, person.title);
     if (person.quantity !== 1) await typeIn(at.locator('[data-row-field="members.quantity"]'), person.quantity);
@@ -166,6 +167,7 @@ export async function buildByHand(page, name, want) {
     if (person.hidden) await at.locator('[data-action="toggleMemberHidden"]').click();
     await has(`members.${i}.hidden`, person.hidden);
   }
+  await tab(sheet, "strength");
   const figure = (/** @type {string} */ at) => sheet.locator(`[data-strength="${at}"]`);
   for (const [i, { label }] of want.strength.columns.entries()) {
     await sheet.locator('[data-action="addStrengthColumn"]').click();

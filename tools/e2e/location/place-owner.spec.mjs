@@ -15,7 +15,7 @@ live(import.meta.url);
 const OBSERVER = 2;
 const LOCATION = "acks-extras.location";
 const PROVIDER = "flags.acks-extras.storage.provider";
-const NAV = (id) => `[data-action="tab"][data-tab="${id}"]`;
+const NAV = (id) => `a[data-action="tab"][data-tab="${id}"]`;
 const ROLE = 'select[name="system.role"]';
 const ROW = (uuid) => `section[data-tab="contents"] [data-place-uuid="${uuid}"]`;
 

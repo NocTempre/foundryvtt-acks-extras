@@ -10,7 +10,7 @@ import { DIALOG_CLASSES } from "../lib/ask.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fieldHtml } from "../lib/roll-dialog.mjs";
 import { escape as esc, isPrimaryGM, makeLoc } from "../lib/util.mjs";
-import { artOf, loadArt } from "../lib/scene-art.mjs";
+import { artOf, generalArt, loadArt } from "../lib/scene-art.mjs";
 import { artState, HEIGHTS, LANG, screenUp, setArtState } from "./state.mjs";
 
 const loc = makeLoc(LANG);
@@ -63,21 +63,63 @@ export function drawArt() {
   return tall;
 }
 
+/** What the picker holds for the adventure's cover, and for a file of the Judge's own; any other value is a picture's path. */
+const PICKS = Object.freeze({ cover: "", own: "own" });
+/** Wide enough for six pictures to a row. */
+const PICKER_WIDTH = 640;
+
+/**
+ * The pictures to pick from, one of them picked, with a field for a file of the Judge's own under them.
+ * @param {string} chosen the picture's path, "" for the adventure's cover
+ */
+function pickerHtml(chosen) {
+  const tiles = generalArt();
+  const picked = chosen === "" || tiles.some(({ src }) => src === chosen) ? chosen : PICKS.own;
+  const radio = (/** @type {string} */ value) => `<input type="radio" name="pick" value="${esc(value)}"${value === picked ? " checked" : ""}>`;
+  const tile = (/** @type {{src: string, key: string}} */ { src, key }) => `<label class="acks-extras-pick acks-extras-judge-screen-tile" data-tooltip="${esc(loc(`pictures.${key}`))}">${radio(src)}<img src="${esc(src)}" alt="${esc(loc(`pictures.${key}`))}" loading="lazy"></label>`;
+  return `<fieldset class="acks-extras-judge-screen-art-pick"><legend>${esc(loc("art"))}</legend>
+    <label>${radio(PICKS.cover)} ${esc(loc("ownCover"))}</label>
+    ${tiles.length > 0 ? `<div class="acks-extras-judge-screen-tiles">${tiles.map(tile).join("")}</div>` : ""}
+    <div class="form-group"><label>${radio(PICKS.own)} ${esc(loc("ownFile"))}</label><div class="form-fields"><file-picker name="chosen" type="image" value="${esc(picked === PICKS.own ? chosen : "")}"></file-picker></div></div></fieldset>`;
+}
+
+/**
+ * Mark the picked tile as the picker is pressed; a file named in the field picks the field.
+ * @param {HTMLElement} root
+ */
+function followPick(root) {
+  const radios = /** @type {HTMLInputElement[]} */ ([...root.querySelectorAll('input[name="pick"]')]);
+  const mark = () => {
+    for (const radio of radios) radio.closest(".acks-extras-pick")?.classList.toggle("is-on", radio.checked);
+  };
+  root.addEventListener("change", ({ target }) => {
+    const own = /** @type {HTMLElement} */ (target).matches("file-picker, file-picker *") ? radios.find(({ value }) => value === PICKS.own) : null;
+    if (own) own.checked = true;
+    mark();
+  });
+  mark();
+}
+
 /** Ask the Judge what the players see and how high it stands. */
 export async function openPlayersSide() {
+  await loadArt();
   const { chosen, height } = artState();
   const heights = fieldHtml({ name: "height", kind: "select", label: loc("height"), value: height, options: HEIGHTS.map((value) => ({ value, label: loc(`heights.${value}`) })) });
-  const picture = `<div class="form-group"><label>${esc(loc("art"))}</label><div class="form-fields"><file-picker name="chosen" type="image" value="${esc(chosen)}"></file-picker></div><p class="hint">${esc(loc("artHint"))}</p></div>`;
   const said = /** @type {{chosen: string, height: string} | null} */ (/** @type {unknown} */ (await foundry.applications.api.DialogV2.prompt({
     classes: /** @type {string[]} */ (/** @type {unknown} */ (DIALOG_CLASSES)),
     window: { title: loc("players"), icon: "fa-solid fa-image", resizable: true },
-    content: `${picture}${heights}`,
+    position: { width: PICKER_WIDTH },
+    content: `${pickerHtml(chosen)}${heights}`,
+    render: (/** @type {Event} */ _event, /** @type {{element: HTMLElement}} */ { element }) => {
+      followPick(element);
+    },
     rejectClose: false,
     ok: {
       label: loc("keep"),
       callback: (/** @type {Event} */ _event, /** @type {HTMLButtonElement} */ button) => {
         const value = (/** @type {string} */ name) => /** @type {{value?: string} | null} */ (/** @type {unknown} */ (button.form?.elements.namedItem(name)))?.value ?? "";
-        return { chosen: value("chosen").trim(), height: value("height") };
+        const pick = value("pick");
+        return { chosen: pick === PICKS.own ? value("chosen").trim() : pick, height: value("height") };
       },
     },
   })));

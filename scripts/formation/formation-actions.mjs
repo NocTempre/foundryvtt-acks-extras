@@ -19,6 +19,7 @@ import {
   updateFormation,
 } from "./formation-model.mjs";
 import { askJourneyEncounter, postEncounterThrow } from "./encounter-card.mjs";
+import { pressStreet } from "./encounter-street.mjs";
 import { pickPoiTarget } from "./poi.mjs";
 import {
   anchorMap,
@@ -1628,10 +1629,11 @@ export const SHARED_ACTIONS = {
     this.render?.();
   },
 
-  /** The delve's encounter check. A right click opens its board: the table in use, its rows, and whether anything is thrown. */
+  /** The encounter check of a delve, or of a city's street. A right click opens its board: the table in use, its rows, and whether anything is thrown. */
   encounterNow: rollAction(async function encounterNow(event) {
     const formation = gmFormation(this);
     if (!formation) return;
+    if (await pressStreet(formation, event)) return;
     const over = asksBoard(event) ? await askEncounterCheck(formation) : null;
     if (asksBoard(event) && !over) return;
     await encounterCheck(formation, { manual: true, over });

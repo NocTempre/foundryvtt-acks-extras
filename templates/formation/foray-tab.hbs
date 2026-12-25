@@ -1,21 +1,27 @@
 {{!-- The Forays tab of a place (scripts/formation/foray-tab.mjs `prepareForayTab`),
-      drawn for a Judge alone: a row for each dungeon level and each group of
-      monsters met in the wilds, with who goes, what the roll stands on and the
-      presses that settle it. A field writes by its own listener
-      (`data-foray-field`), so the sheet's submit-on-change never sees it. --}}
+      drawn for a Judge alone: a row for each dungeon level, with who goes, what
+      the roll stands on and the presses that settle it, and the fights had in
+      the wilds about the place, each opening its own window. A field writes by
+      its own listener (`data-foray-field`), so the sheet's submit-on-change
+      never sees it. --}}
 <div class="acks-extras-foray">
   <header class="acks-extras-foray__head">
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="forayAddDungeon" data-tooltip="ACKS-FORMATION.foray.addDungeonTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.foray.addDungeon"}}</button>
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="forayAddWilds" data-tooltip="ACKS-FORMATION.foray.addWildsTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.foray.addWilds"}}</button>
   </header>
+  {{#if fights.length}}
+  <section class="acks-extras-foray__fights" aria-label="{{localize 'ACKS-FORMATION.foray.wilds'}}">
+    {{#each fights}}<button type="button" class="acks-extras-frame__chip" data-action="forayOpenFight" data-uuid="{{uuid}}" data-tooltip="ACKS-FORMATION.foray.wildsTip">{{name}} <small>{{state}}</small></button>{{/each}}
+  </section>
+  {{/if}}
   {{#if forays.blank}}<p class="hint">{{forays.blank}}</p>{{/if}}
-  {{#unless forays.rows.length}}<p class="hint">{{localize "ACKS-FORMATION.foray.empty"}}</p>{{/unless}}
+  {{#unless forays.rows.length}}{{#unless fights.length}}<p class="hint">{{localize "ACKS-FORMATION.foray.empty"}}</p>{{/unless}}{{/unless}}
 
   {{#if forays.many}}<div class="acks-extras-master--across">{{> "modules/acks-extras/templates/lib/row-list.hbs" array="forays" rows=forays.rows}}</div>{{/if}}
   {{#each forays.rows}}
   <article class="acks-extras-foray__row" data-foray-id="{{id}}" aria-label="{{title}}" data-row-page="forays" data-index="{{index}}"{{#unless shown}} hidden{{/unless}}>
     <header>
-      <i class="fa-solid {{#if wild}}fa-tree{{else}}fa-dungeon{{/if}}" inert></i>
+      <i class="fa-solid fa-dungeon" inert></i>
       <input type="text" class="acks-input" data-foray-field="name" value="{{name}}" placeholder="{{kindName}}" aria-label="{{localize 'ACKS-FORMATION.foray.field.name'}}">
       {{#if done}}<span class="acks-tag">{{localize "ACKS-FORMATION.foray.done"}}</span>{{/if}}
       <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="forayDelete" data-tooltip="ACKS-FORMATION.foray.delete" aria-label="{{localize 'ACKS-FORMATION.foray.delete'}}"><i class="fa-solid fa-trash" inert></i></button>
@@ -28,20 +34,11 @@
       {{#each company}}
       <span class="acks-extras-foray__member">
         <button type="button" class="acks-extras-frame__chip" data-action="forayGoes" data-uuid="{{uuid}}" aria-pressed="{{#if going}}true{{else}}false{{/if}}" data-tooltip="ACKS-FORMATION.foray.goesTip">{{name}} {{level}}</button>
-        {{#if mayRear}}<button type="button" class="acks-extras-ctl{{#if standsRear}} is-on{{/if}}" data-action="forayRear" data-uuid="{{uuid}}" aria-pressed="{{#if standsRear}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-FORMATION.foray.rear' name=name}}" data-tooltip="ACKS-FORMATION.foray.rearTip"><i class="fa-solid fa-person-walking-arrow-loop-left" inert></i></button>{{/if}}
       </span>
       {{/each}}
     </div>
 
     <div class="acks-extras-foray__fields">
-      {{#if wild}}
-      <label data-tooltip="ACKS-FORMATION.foray.field.xpEachTip">{{localize "ACKS-FORMATION.foray.field.xpEach"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="xpEach" value="{{xpEach}}" placeholder="—"></label>
-      <label data-tooltip="ACKS-FORMATION.foray.field.xpTotalTip">{{localize "ACKS-FORMATION.foray.field.xpTotal"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="xpTotal" value="{{xpTotal}}" placeholder="—"></label>
-      <label data-tooltip="ACKS-FORMATION.foray.field.challengeTip">{{localize "ACKS-FORMATION.foray.field.challenge"}}<input type="number" class="acks-input" step="1" data-foray-field="challenge" value="{{challenge}}" placeholder="{{workedChallenge}}"></label>
-      <label data-tooltip="ACKS-FORMATION.foray.field.wildLevelTip">{{localize "ACKS-FORMATION.foray.field.level"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="level" value="{{level}}" placeholder="{{workedLevel}}"></label>
-      <label data-tooltip="ACKS-FORMATION.foray.field.splitTip">{{localize "ACKS-FORMATION.foray.field.split"}}<input type="number" class="acks-input" min="1" step="1" data-foray-field="split" value="{{split}}" placeholder="—"></label>
-      <label data-tooltip="ACKS-FORMATION.foray.field.wearyTip">{{localize "ACKS-FORMATION.foray.field.weary"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="weary" value="{{weary}}"></label>
-      {{else}}
       <label>{{localize "ACKS-FORMATION.foray.field.size"}}<select class="acks-input" data-foray-field="size">{{#each sizes}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label>{{localize "ACKS-FORMATION.foray.field.level"}}<input type="number" class="acks-input" min="1" step="1" data-foray-field="level" value="{{level}}" placeholder="—"></label>
       <label>{{localize "ACKS-FORMATION.foray.field.total"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="total" value="{{total}}" placeholder="—"></label>
@@ -50,51 +47,15 @@
       <label data-tooltip="ACKS-FORMATION.foray.field.attemptTip">{{localize "ACKS-FORMATION.foray.field.attempt"}}<input type="number" class="acks-input" min="1" step="1" data-foray-field="attempt" value="{{attempt}}" placeholder="{{left}}"></label>
       <label data-tooltip="ACKS-FORMATION.foray.field.fromTip">{{localize "ACKS-FORMATION.foray.field.from"}}<select class="acks-input" data-foray-field="from">{{#each starts}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
       <label>{{localize "ACKS-FORMATION.foray.field.travel"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="travel" value="{{travel}}" placeholder="—"></label>
-      {{/if}}
       <label data-tooltip="ACKS-FORMATION.foray.field.situationalTip">{{localize "ACKS-FORMATION.foray.field.situational"}}<input type="number" class="acks-input" step="1" data-foray-field="situational" value="{{situational}}"></label>
       <label>{{localize "ACKS-FORMATION.foray.field.xp"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="xp" value="{{xp}}"></label>
       <label>{{localize "ACKS-FORMATION.foray.field.gp"}}<input type="number" class="acks-input" min="0" step="1" data-foray-field="gp" value="{{gp}}"></label>
     </div>
 
     <div class="acks-extras-foray__marks">
-      {{#if wild}}<label data-tooltip="ACKS-FORMATION.foray.field.lairTip"><input type="checkbox" data-foray-field="lair"{{#if lair}} checked{{/if}}> {{localize "ACKS-FORMATION.foray.field.lair"}}</label>{{/if}}
-      {{#unless wild}}<label data-tooltip="ACKS-FORMATION.foray.field.unknownTip"><input type="checkbox" data-foray-field="unknown"{{#if unknown}} checked{{/if}}> {{localize "ACKS-FORMATION.foray.field.unknown"}}</label>{{/unless}}
+      <label data-tooltip="ACKS-FORMATION.foray.field.unknownTip"><input type="checkbox" data-foray-field="unknown"{{#if unknown}} checked{{/if}}> {{localize "ACKS-FORMATION.foray.field.unknown"}}</label>
       <label data-tooltip="ACKS-FORMATION.foray.field.hiredTip"><input type="checkbox" data-foray-field="hired"{{#if hired}} checked{{/if}}> {{localize "ACKS-FORMATION.foray.field.hired"}}</label>
     </div>
-
-    {{#if wild}}
-    <div class="acks-extras-foray__units">
-      {{#if units.length}}
-      <table class="acks-table acks-table--compact">
-        <thead><tr>
-          <th scope="col">{{localize "ACKS-FORMATION.foray.unit"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.foray.unitField.br"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.foray.unitField.level"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.foray.unitField.strength"}}</th>
-          <th scope="col">{{localize "ACKS-FORMATION.foray.unitField.save"}}</th>
-          <th scope="col"></th>
-        </tr></thead>
-        <tbody>
-          {{#each units}}
-          <tr>
-            <td class="acks-extras-foray__unit"><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" held}}</div></td>
-            <td><input type="number" class="acks-input" min="0" step="any" data-foray-unit="{{id}}" data-foray-field="br" value="{{br}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.foray.unitField.br'}}"></td>
-            <td><input type="number" class="acks-input" min="0" step="1" data-foray-unit="{{id}}" data-foray-field="level" value="{{level}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.foray.unitField.level'}}"></td>
-            <td><input type="number" class="acks-input" min="0" max="100" step="1" data-foray-unit="{{id}}" data-foray-field="strength" value="{{strength}}" aria-label="{{localize 'ACKS-FORMATION.foray.unitField.strength'}}"></td>
-            <td><input type="number" class="acks-input" step="1" data-foray-unit="{{id}}" data-foray-field="save" value="{{save}}" placeholder="—" aria-label="{{localize 'ACKS-FORMATION.foray.unitField.save'}}"></td>
-            <td><span class="acks-extras-ctls">
-              <button type="button" class="acks-extras-ctl" data-action="forayNameUnit" data-unit="{{id}}" aria-label="{{localize 'ACKS-FORMATION.foray.nameUnit'}}" data-tooltip="ACKS-FORMATION.foray.nameUnit"><i class="fa-solid fa-pen" inert></i></button>
-              <button type="button" class="acks-extras-ctl" data-action="forayDropUnit" data-unit="{{id}}" aria-label="{{localize 'ACKS-FORMATION.foray.dropUnit'}}" data-tooltip="ACKS-FORMATION.foray.dropUnit"><i class="fa-solid fa-xmark" inert></i></button>
-            </span></td>
-          </tr>
-          {{/each}}
-        </tbody>
-      </table>
-      {{/if}}
-      <div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" next}}</div>
-      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="forayAddUnit" data-tooltip="ACKS-FORMATION.foray.addUnitTip"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FORMATION.foray.addUnit"}}</button>
-    </div>
-    {{/if}}
 
     {{#if cleared}}<p class="acks-extras-foray__basis">{{totals}} {{homeHint}}</p>{{/if}}
 
@@ -107,7 +68,6 @@
       {{#if scouts}}
       <button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="forayScout" data-tooltip="ACKS-FORMATION.foray.scoutTip">{{localize "ACKS-FORMATION.foray.scout"}}</button>
       {{/if}}
-      {{#if splits}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="foraySplit" data-tooltip="ACKS-FORMATION.foray.splitActTip">{{localize "ACKS-FORMATION.foray.splitAct"}}</button>{{/if}}
       {{#if owes}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll acks-btn--sm" data-action="forayRestock" data-tooltip="ACKS-FORMATION.foray.restockTip">{{localize "ACKS-FORMATION.foray.restock" days=days}}</button>{{/if}}
       {{#if ends}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="forayHome" data-tooltip="ACKS-FORMATION.foray.homeTip">{{localize "ACKS-FORMATION.foray.home"}}</button>{{/if}}
     </footer>

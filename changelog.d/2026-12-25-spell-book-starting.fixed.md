@@ -1,0 +1,1 @@
+- **A new caster's spell book holds their starting spells** (Actors sidebar tab → the character's sheet → **Gear** → the spell book → **Contents** tab). It was empty, although the spells stood on the character (RR p. 182).

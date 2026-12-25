@@ -13,13 +13,11 @@
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
+import { closing, put, runCases, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
 /** Half of the fixture's language root: the whole key written out reads to validate as one of this module's. */
 const FIXTURE = "FIXTURE";
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const VALIDATOR = path.join(TEMPLATE_ROOT, "tools", "validate.mjs");
 
 const candidates = process.argv[2]
@@ -906,18 +904,16 @@ export const next = (copy) => copy.quantity.max;
   })),
 ];
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-validate-"));
+const tmp = scratchDir("acks-validate-");
 const link = path.join(tmp, "node_modules");
-let failures = 0;
+/** @type {boolean[]} */
+let results;
 try {
   fs.symlinkSync(nodeModules, link, "junction");
-  CASES.forEach((testCase, n) => {
+  results = await runCases(CASES, (testCase, problems, n) => {
     // The directory is named for the module id, as validate.mjs expects.
     const root = path.join(tmp, String(n), "acks-fixture");
-    for (const [rel, text] of Object.entries({ ...BASE, ...testCase.files })) {
-      fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-      fs.writeFileSync(path.join(root, rel), text);
-    }
+    for (const [rel, text] of Object.entries({ ...BASE, ...testCase.files })) put(root, rel, text);
     fs.mkdirSync(path.join(root, "tools"), { recursive: true });
     fs.copyFileSync(VALIDATOR, path.join(root, "tools", "validate.mjs"));
     fs.copyFileSync(path.join(path.dirname(VALIDATOR), "validate-lang.mjs"), path.join(root, "tools", "validate-lang.mjs"));
@@ -932,7 +928,6 @@ try {
     });
     const output = `${run.stdout}${run.stderr}`;
     const failLines = output.split(/\r?\n/).filter((line) => line.startsWith("FAIL "));
-    const problems = [];
     if (run.status !== testCase.exit) problems.push(`exit ${run.status}, expected ${testCase.exit}`);
     for (const re of testCase.fails ?? []) if (failLines.every((line) => !re.test(line))) problems.push(`no FAIL line matches ${re}`);
     for (const line of failLines) if ((testCase.fails ?? []).every((re) => !re.test(line))) problems.push(`unexpected ${line}`);
@@ -941,10 +936,7 @@ try {
     for (const rel of testCase.noFiles ?? []) if (fs.existsSync(path.join(root, rel))) problems.push(`${rel} exists`);
     for (const rel of testCase.hasFiles ?? []) if (!fs.existsSync(path.join(root, rel))) problems.push(`${rel} is missing`);
 
-    if (problems.length) {
-      failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}\n  --- validator output ---\n${output.replaceAll(/^/gm, "  | ")}`);
-    } else console.log(`ok   ${testCase.name}`);
+    if (problems.length) problems.push(`--- validator output ---\n${output.replaceAll(/^/gm, "  | ")}`);
   });
 } finally {
   try {
@@ -958,5 +950,4 @@ if (!fs.existsSync(path.join(nodeModules, "handlebars", "package.json"))) {
   console.error(`test-validate: ${nodeModules} lost its handlebars install during cleanup — the link was followed`);
   process.exit(1);
 }
-console.log(`test-validate: ${CASES.length} case${CASES.length === 1 ? "" : "s"}, ${failures} failed`);
-if (failures) process.exit(1);
+closing("test-validate", results);

@@ -13,7 +13,8 @@
     "meta": {
       "group": "Temple District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [1236, 1238], "note": [1288, 1404]}]
   },
   {
     "id": "ax3.poi54",
@@ -28,7 +29,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [265, 266], "note": [303, 416]}]
   },
   {
     "id": "ax3.poi55",
@@ -43,7 +45,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [328, 329], "note": [379, 495]}]
   },
   {
     "id": "ax3.poi56",
@@ -58,7 +61,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [246, 247], "note": [296, 409]}]
   },
   {
     "id": "ax3.poi57",
@@ -74,7 +78,8 @@
     "meta": {
       "group": "Temple District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [569, 571], "note": [621, 737]}]
   },
   {
     "id": "ax3.poi58",
@@ -91,7 +96,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [837, 846], "index": 0, "count": [835, 836], "note": [963, 1046]}, {"named": [850, 857], "index": 1, "count": [848, 849], "note": [963, 1046]}, {"named": [865, 874], "index": 2, "count": [863, 864], "note": [963, 1046]}, {"named": [916, 931], "index": 3, "note": [887, 1109]}, {"named": [916, 922], "index": 4, "note": [887, 1109]}, {"ref": "ax3.npc30", "note": [1111, 1193]}]
   },
   {
     "id": "ax3.poi59",
@@ -106,7 +112,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [347, 355], "index": 0, "count": [854, 858], "note": [849, 927]}, {"named": [966, 975], "index": 1, "note": [929, 1023]}, {"named": [979, 987], "index": 2}, {"named": [991, 998], "index": 3, "count": [989, 990], "note": [1212, 1293]}, {"named": [1005, 1012], "of": "ax3.poi58", "index": 1, "count": [1003, 1004], "note": [1212, 1293]}, {"named": [1058, 1066], "of": "ax3.poi58", "index": 0, "note": [1025, 1396]}, {"named": [1070, 1085], "of": "ax3.poi58", "index": 3, "note": [1025, 1396]}, {"named": [1089, 1095], "of": "ax3.poi58", "index": 4, "note": [1025, 1396]}, {"named": [1410, 1417], "index": 4, "note": [1025, 1396]}, {"ref": "ax3.npc30", "note": [1144, 1210]}]
   },
   {
     "id": "ax3.poi60",
@@ -121,7 +128,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [540, 547], "index": 0, "count": [520, 526], "note": [520, 630]}, {"named": [540, 547], "of": "ax3.poi60", "index": 0, "count": [709, 712], "note": [709, 764]}, {"named": [993, 1002], "of": "ax3.poi58", "index": 2, "count": [991, 992], "note": [1225, 1297]}, {"named": [1009, 1016], "of": "ax3.poi58", "index": 1, "count": [1007, 1008], "note": [1225, 1297]}, {"named": [1062, 1070], "of": "ax3.poi58", "index": 0, "note": [1029, 1409]}, {"named": [1074, 1089], "of": "ax3.poi58", "index": 3, "note": [1029, 1409]}, {"named": [1093, 1099], "of": "ax3.poi58", "index": 4, "note": [1029, 1409]}, {"named": [1432, 1438], "index": 1, "note": [1029, 1409]}, {"ref": "ax3.npc30", "note": [1157, 1223]}]
   },
   {
     "id": "ax3.poi61",
@@ -148,7 +156,8 @@
           "y1": 600
         }
       ]
-    }
+    },
+    "occupantsInText": [{"named": [183, 190], "index": 0, "count": [420, 427], "note": [409, 445]}, {"named": [1345, 1354], "of": "ax3.poi58", "index": 2, "count": [1343, 1344], "note": [1730, 1803]}, {"named": [1361, 1368], "of": "ax3.poi58", "index": 1, "count": [1359, 1360], "note": [1730, 1803]}, {"named": [1414, 1422], "of": "ax3.poi58", "index": 0, "note": [1381, 1957]}, {"named": [1426, 1441], "of": "ax3.poi58", "index": 3, "note": [1381, 1957]}, {"named": [1445, 1451], "of": "ax3.poi58", "index": 4, "note": [1381, 1957]}, {"named": [1974, 1981], "index": 1, "note": [1381, 1957]}, {"ref": "ax3.npc30", "note": [1532, 1598]}]
   },
   {
     "id": "ax3.poi62",
@@ -163,7 +172,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [1295, 1304], "index": 0, "count": [1292, 1294], "note": [1919, 2000]}, {"of": "ax3.special68u", "index": 0, "count": [1306, 1307], "note": [1919, 2000]}, {"named": [1319, 1328], "index": 1, "count": [1317, 1318], "note": [1248, 1371]}, {"named": [1332, 1347], "index": 2, "note": [2002, 2060]}, {"named": [1355, 1361], "index": 3, "note": [2002, 2060]}, {"named": [1406, 1421], "index": 4, "note": [1373, 1455]}, {"named": [1423, 1432], "index": 5, "note": [1373, 1455]}, {"ref": "ax3.npc32", "note": [1373, 1455]}, {"named": [818, 826], "index": 6, "count": [1530, 1533], "note": [1457, 1596]}, {"named": [907, 915], "index": 7, "count": [1685, 1688], "note": [1598, 1733]}, {"named": [1785, 1799], "index": 8, "count": [1781, 1784], "note": [1735, 1864]}, {"of": "ax3.special36u-6", "index": 0, "count": [2217, 2222], "note": [2217, 2369]}, {"named": [2256, 2271], "index": 9, "count": [2250, 2255], "note": [2217, 2369]}, {"named": [2299, 2308], "index": 10, "note": [2217, 2369]}]
   },
   {
     "id": "ax3.poi63",
@@ -179,7 +189,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [2436, 2448], "index": 0, "count": [2432, 2435], "note": [2389, 2517]}, {"named": [2454, 2464], "index": 1, "count": [2450, 2453], "note": [2389, 2517]}, {"named": [2470, 2478], "index": 2, "count": [2466, 2469], "note": [2389, 2517]}, {"named": [2484, 2491], "index": 3, "count": [2480, 2483], "note": [2389, 2517]}, {"named": [2501, 2508], "index": 4, "count": [2497, 2500], "note": [2389, 2517]}, {"ref": "ax3.npc34", "note": [2519, 2593]}, {"named": [2599, 2613], "index": 5, "count": [2595, 2598], "note": [2663, 2785]}, {"named": [2619, 2635], "index": 6, "count": [2615, 2618], "note": [2663, 2785]}, {"named": [2644, 2662], "index": 7, "count": [2640, 2643], "note": [2663, 2785]}]
   },
   {
     "id": "ax3.poi64",
@@ -194,7 +205,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [1481, 1488], "of": "ax3.poi12", "index": 0, "count": [1475, 1480], "note": [1475, 1523]}, {"ref": "ax3.npc35", "note": [1904, 1960]}, {"named": [1977, 1990], "index": 0, "count": [1973, 1976], "note": [1954, 2055]}, {"named": [2030, 2040], "index": 1, "count": [2026, 2029], "note": [1954, 2055]}, {"named": [2048, 2055], "index": 2, "note": [1954, 2055]}, {"named": [2085, 2091], "index": 3, "note": [2057, 2195]}, {"named": [778, 784], "index": 4, "note": [2057, 2195]}, {"named": [2104, 2109], "index": 5, "note": [2057, 2195]}]
   },
   {
     "id": "ax3.poi65",
@@ -210,7 +222,9 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [814, 823], "index": 0, "count": [810, 813], "note": [783, 926]}, {"named": [852, 859], "index": 1, "count": [848, 851], "note": [783, 926]}, {"named": [869, 885], "index": 2, "count": [865, 868], "note": [783, 926]}, {"named": [919, 926], "of": "ax3.poi12", "index": 0, "count": [899, 902], "note": [783, 926]}, {"ref": "ax3.npc33", "note": [939, 985]}, {"named": [1006, 1015], "index": 3, "note": [989, 1015]}, {"named": [1038, 1044], "index": 4, "note": [1021, 1064]}, {"named": [1049, 1064], "index": 5, "note": [1021, 1064]}, {"named": [814, 823], "of": "ax3.poi65", "index": 0, "count": [2524, 2529], "note": [2502, 2636]}, {"named": [2547, 2562], "index": 6, "count": [2541, 2546], "note": [2502, 2636]}, {"named": [2568, 2583], "index": 7, "count": [2564, 2567], "note": [2502, 2636]}, {"named": [2587, 2599], "index": 8, "note": [2502, 2636]}, {"named": [2607, 2619], "index": 9, "note": [2502, 2636]}, {"ref": "ax3.npc31", "note": [2650, 2685]}, {"named": [2854, 2866], "index": 10, "note": [2709, 2928]}],
+    "things": [{"kind": "container", "name": [1498, 1534], "holds": [{"good": [1615, 1625]}]}, {"kind": "trap", "name": [1681, 1687], "hidden": true, "trap": {"text": [1631, 1812], "rider": [1719, 1812], "trigger": [1631, 1665]}}]
   },
   {
     "id": "ax3.poi66",
@@ -240,7 +254,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special36u-6", "index": 0, "count": [31, 33], "note": [293, 391]}, {"named": [455, 470], "of": "ax3.poi62", "index": 9, "count": [449, 454], "note": [434, 527]}, {"named": [498, 507], "of": "ax3.poi62", "index": 10, "note": [434, 527]}, {"ref": "ax3.npc36", "note": [529, 583]}]
   },
   {
     "id": "ax3.poi68",
@@ -255,7 +270,8 @@
     ],
     "meta": {
       "group": "Temple District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [609, 617], "of": "ax3.poi62", "index": 7, "count": [605, 608], "note": [569, 782]}]
   },
   {
     "id": "ax3.poi69U",

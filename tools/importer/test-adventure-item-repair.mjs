@@ -242,6 +242,10 @@ const mine = (doc) => doc.flags?.[MODULE_ID] ?? {};
   ok("a dose has no slot and no mark", !mine(dose).gear && !mine(dose).markets);
   ok("and a price in silver reads in gold", dose.system.cost === 0.5, String(dose.system.cost));
   ok("a dose carries one, as the plain number the system stores", dose.system.quantity === 1);
+  const lit = node("A blade that gives light.");
+  lit.fields.effects = [{ field: "power", key: "illumination", spell: "def.spell.illumination", activation: "worn" }];
+  const sword = adventureItemData(BOOK, "ax6.item1", { ...itemEntry(1), meta: { slot: "none", magic: true, category: "swords" } }, lit);
+  ok("a row's category makes a weapon, its powers go on the item and make no passive effect", JSON.stringify([sword.type, sword.flags, sword.effects]) === JSON.stringify(["weapon", { [MODULE_ID]: { cookbook: { id: "ax6.item1", book: BOOK, kind: "kind.adventureItem", cite: "ZZ 1" }, markets: { magic: true }, magicItem: { powers: [{ key: "illumination", spell: "def.spell.illumination", activation: "worn", origin: "register" }] } } }, undefined]));
   ok("a paragraph with no price costs 0, never null", adventureItemData(BOOK, ID2, itemEntry(2), node("A cord.")).system.cost === 0);
   ok("a page that gave no name keeps the entry's label", dose.name === "Item 2", dose.name);
 

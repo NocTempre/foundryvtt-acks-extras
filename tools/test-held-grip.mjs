@@ -6,6 +6,7 @@
  * Every figure is INVENTED (`tools/weapon-fixture.mjs`) and read from no book;
  * a check pins the fixture's dice and never a printed one.
  */
+import { heldItems } from "./foundry-mock.mjs";
 import { holds as check, passed as pass, same as eq } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
@@ -92,12 +93,7 @@ const actorOf = (items, over = {}) => {
       this.attackCalls.push(args);
     },
   };
-  a.items = Object.assign(items.slice(), {
-    filter: (f) => items.filter(f),
-    find: (f) => items.find(f),
-    get: (id) => items.find((i) => i.id === id),
-    size: items.length,
-  });
+  a.items = heldItems(items);
   for (const i of items) i.parent = a;
   return a;
 };

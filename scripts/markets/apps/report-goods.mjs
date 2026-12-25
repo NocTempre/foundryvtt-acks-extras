@@ -4,8 +4,8 @@ import { LANG } from "../constants.mjs";
 import { merchandiseCatalog } from "../engine/merchandise.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 
-/** @typedef {{category: string, dm: number | null, label: string}} Belief */
-/** @typedef {{system: {beliefs: {category: string, dm: number | null, label?: string}[]}, update: (changes: object) => Promise<unknown>}} Report */
+/** @typedef {{category: string, dm: number | null, own: number | null, label: string}} Belief */
+/** @typedef {{system: {beliefs: {category: string, dm: number | null, own?: number | null, label?: string}[]}, update: (changes: object) => Promise<unknown>}} Report */
 /** @typedef {{key: string, label: string, uuid?: string | null}} Good */
 
 const REPORT_PREFIX = `${LANG}.report`;
@@ -16,7 +16,7 @@ const t = makeLoc(REPORT_PREFIX);
  * @param {Report} report
  * @returns {Belief[]}
  */
-export const beliefRows = (report) => report.system.beliefs.map(({ category, dm, label = "" }) => ({ category, dm, label }));
+export const beliefRows = (report) => report.system.beliefs.map(({ category, dm, own = null, label = "" }) => ({ category, dm, own, label }));
 
 /**
  * The socket the Judge adds a good by: any the catalogue holds and the report does not, its modifier awaiting an answer.
@@ -36,7 +36,7 @@ export function addGoodSocket(report) {
     choices: () => open().map((good) => ({ uuid: good.uuid ?? good.key, name: good.label, img: pictureOf(good) })),
     write: (uuid) => {
       const good = goodOf(uuid);
-      return good && report.update({ "system.beliefs": [...beliefRows(report), { category: good.key, dm: null, label: good.label }] });
+      return good && report.update({ "system.beliefs": [...beliefRows(report), { category: good.key, dm: null, own: null, label: good.label }] });
     },
   };
 }

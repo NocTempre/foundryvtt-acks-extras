@@ -30,10 +30,10 @@
  *   party     {formation: {name, onScene, membersOnScene}|null, henchmen: [{onScene}],
  *              summons: [{}] on the scene, calamity: number}
  *   cast      {owner, spells: [{id, name, level, summon}], records: [{id, name, img, clock, remaining, total, created, ended}]}
- *   caster, trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
+ *   caster, spellLists (their names), trader (set by the sheet), pending, followers, timers, hasClass, unansweredPaths, tracked
  *   pins      string[]
  */
-import { LIGHT_ICONS, TAB_ORDER, TOOL_CELLS } from "./constants.mjs";
+import { LIGHT_ICONS, LIST_TABS, TAB_ORDER } from "./constants.mjs";
 import { inService } from "../lib/actor-read.mjs";
 import { countKey, toNum as num } from "../lib/util.mjs";
 import { clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
@@ -96,12 +96,14 @@ export function gripCell({ weapons = [], shieldInHand = false, cleaves = 0 }) {
 export function lightCell({ lit = null, ambient = null, sense = null, blinded = false }) {
   if (blinded) return { key: "blind", icon: LIGHT_ICONS.blind, sub: "0′", tone: "bad", pct: null };
   if (lit) {
+    /** @type {{type: string, cite?: string|null, remaining?: number|null}} */
+    const { type, cite, remaining } = lit;
     const turns = num(lit.turns);
     const pct = turns > 0 && lit.remaining != null ? clampPct((num(lit.remaining) / turns) * 100) : null;
     // A reach not imported is a blank figure.
     const imported = lit.reach != null;
     const sub = imported ? `${num(lit.reach)}′` : "";
-    return { key: lit.type, icon: LIGHT_ICONS[lit.type] ?? LIGHT_ICONS.torch, sub, tone: "tm", pct, imported, cite: lit.cite ?? null };
+    return { key: type, icon: LIGHT_ICONS[type] ?? LIGHT_ICONS.torch, sub, tone: "tm", pct, imported, cite: cite ?? null, turns: remaining };
   }
   if (ambient === "day") return { key: "day", icon: LIGHT_ICONS.day, sub: "∞", tone: null, pct: null };
   if (sense) {
@@ -174,7 +176,7 @@ export function standingBySpell(summons) {
 /* -------------------------------------------- */
 
 /** How many tracker cells the cast column holds under its entry. */
-export const CAST_TRACKERS = 5;
+export const CAST_TRACKERS = 2;
 
 /**
  * Whether a character gets the cast column: it holds a spell item, a
@@ -244,13 +246,12 @@ export function castMenuModel({ spells = [], party = {}, owner = false, bare = f
 }
 
 /**
- * The cast column's tracker cells: exactly `slots` of them, one per active
+ * The cast column's tracker cells: at most `slots` of them, one per active
  * cast of this character's own, newest first. A record whose end the module
  * has announced is over and takes no cell. Past `slots` records the last cell
- * stands for the rest (`more`, with how many it hides); an unfilled cell is a
- * `pad`. A record's fill is what is left of its duration, as the Effects tab
- * draws it, and none while it has no set duration; its `state` says which of
- * "time left", "lasts" (the time left is unknown) and "no set duration" its
+ * stands for the rest (`more`, with how many it hides). A record's fill is
+ * what is left of its duration, as the Effects tab draws it, and none while it
+ * has no set duration; its `state` says which of "time left", "lasts" (the time left is unknown) and "no set duration" its
  * tooltip reads.
  * @param {{id: string, name: string, img: string|null, clock: string, remaining: number|null, total: number,
  *   created: number, ended?: boolean}[]} [records]  `castOf`'s records
@@ -272,7 +273,6 @@ export function castTrackers(records = [], slots = CAST_TRACKERS) {
     return { kind: "record", id: r.id, name: r.name, img: r.img ?? null, clock: r.clock ?? "", pct, state: !timed ? "open" : r.remaining != null ? "left" : "lasts" };
   });
   if (over) cells.push({ kind: "more", n: live.length - shown.length });
-  while (cells.length < slots) cells.push({ kind: "pad" });
   return cells;
 }
 
@@ -308,16 +308,28 @@ export function castRail(cast = {}) {
 /* -------------------------------------------- */
 
 /**
- * Which tabs exist and what each badges. Magic appears for a caster only,
+ * @param {unknown} list
+ * @returns {string[]} its words, none where it is no list.
+ */
+const wordsOf = (list) => (Array.isArray(list) ? list.map(String) : []);
+
+/**
+ * Which tabs exist and what each badges. The Magic group's appear for a caster only,
+ * one for each list the class casts from (`lists`), each named for its list,
  * Trade for a trader, Service for a hireling in service;
  * a count sits on Followers and Effects (how many is the reason to open
  * them), and on Service while a calamity's loyalty throw is owed; a gold
  * pending badge on Abilities and Class is a choice waiting, on Trade a market that needs its trader;
  * Class goes gold (`dyn`) while the XP bar is full.
+ * @param {{caster?: boolean, lists?: string[], trader?: boolean, retainer?: boolean, calamity?: number, pending?: number,
+ *   followers?: number, timers?: number, full?: boolean, hasClass?: boolean, unansweredPaths?: number, tradeWaiting?: number}} shown
  */
-export function tabList({ caster = false, trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0, tradeWaiting = 0 }) {
-  return TAB_ORDER.filter((k) => (k !== "magic" || caster) && (k !== "trade" || trader) && (k !== "service" || retainer)).map((key) => {
+export function tabList({ caster = false, lists = [], trader = false, retainer = false, calamity = 0, pending = 0, followers = 0, timers = 0, full = false, hasClass = false, unansweredPaths = 0, tradeWaiting = 0 }) {
+  const absent = new Set(caster ? LIST_TABS.slice(Math.max(1, lists.length)) : [...LIST_TABS, "casting", "spellbook"]);
+  return TAB_ORDER.filter((k) => !absent.has(k) && (k !== "trade" || trader) && (k !== "service" || retainer)).map((key) => {
     const tab = { key };
+    const list = lists[LIST_TABS.indexOf(key)];
+    if (list) tab.label = list;
     if (key === "abilities" && pending > 0) tab.p = pending;
     if (key === "trade" && tradeWaiting > 0) tab.p = tradeWaiting;
     if (key === "service" && calamity > 0) tab.n = calamity;
@@ -345,6 +357,7 @@ export function buildFrameModel(snap, viewer = {}) {
   const xp = xpBar(snap.xp ?? {});
   const tabs = tabList({
     caster: Boolean(snap.caster),
+    lists: wordsOf(snap.spellLists),
     trader: Boolean(snap.trader),
     tradeWaiting: num(snap.tradeWaiting),
     retainer: Boolean(snap.retainer),
@@ -370,7 +383,6 @@ export function buildFrameModel(snap, viewer = {}) {
     formation: snap.formation ? { name: snap.formation.name } : null,
     party: partyCell(snap.party ?? {}),
     cast: castRail({ ...snap.cast, summons: snap.party?.summons ?? [] }),
-    tools: [...TOOL_CELLS],
   };
   return { xp, tabs, active, rails, folded: Boolean(viewer.folded) };
 }

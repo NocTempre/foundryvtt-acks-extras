@@ -1,0 +1,1 @@
+- A spell on two of a class's lists is learned for each list apart: on the character sheet, Magic → the list's tab, drop the spell there, or press Edit in the title bar and then the round arrows on its row to send it to the other list. The cast window (right click Cast) says which list pays and takes another.

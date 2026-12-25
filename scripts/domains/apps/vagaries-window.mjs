@@ -96,7 +96,7 @@ class VagariesWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes"],
     window: { icon: "fa-solid fa-cloud-bolt", resizable: true },
     position: { height: /** @type {const} */ ("auto") },
     actions: {

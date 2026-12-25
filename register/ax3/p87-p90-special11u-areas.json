@@ -34,7 +34,8 @@
     "meta": {
       "space": "ax3.special11u",
       "parent": "ax3.special11u"
-    }
+    },
+    "things": [{"kind": "fixture", "name": [17, 32], "copies": [12, 16], "holds": [{"good": [230, 263], "cost": {"gp": [285, 287]}}]}, {"kind": "container", "name": [90, 107], "holds": [{"good": [379, 395], "cost": {"gp": [397, 398]}}, {"good": [405, 416], "cost": {"gp": [418, 419]}}, {"good": [426, 449], "cost": {"gp": [451, 453]}}, {"good": [462, 498], "at": [458, 461], "cost": {"gp": [500, 502]}, "lot": true}, {"good": [517, 530], "at": [513, 516], "cost": {"gp": [532, 533]}, "lot": true}, {"good": [554, 571], "at": [546, 550], "cost": {"gp": [573, 575]}, "lot": true}, {"good": [588, 606], "cost": {"gp": [608, 611]}}, {"good": [626, 642], "at": [618, 622], "cost": {"gp": [644, 646]}, "lot": true}, {"good": [663, 679], "cost": {"gp": [681, 684]}}, {"good": [700, 758], "cost": {"gp": [760, 762]}}, {"good": [793, 808], "cost": {"gp": [883, 886]}}]}]
   },
   {"id": "ax3.special11u-3", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 3", "anchor": {"hash": "1xcij9c", "as": "runin"}, "pages": [87], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
       {"kind": "container", "name": [480, 493], "holds": [{"good": [551, 586], "cost": {"gp": [588, 593]}}, {"good": [600, 613], "cost": {"gp": [615, 620]}}, {"good": [631, 662], "cost": {"gp": [664, 669]}}]},
@@ -82,7 +83,7 @@
       {"kind": "container", "name": [263, 272], "holds": [{"coin": "gp", "at": [880, 884]}, {"coin": "sp", "at": [888, 892]}, {"good": [899, 908], "at": [896, 898], "cost": {"gp": [910, 913]}}, {"good": [929, 943], "at": [927, 928], "cost": {"gp": [945, 948]}}]},
       {"kind": "container", "name": [287, 299]},
       {"kind": "trap", "name": [662, 676], "hidden": true, "trap": {"text": [662, 733], "save": "death", "rider": [719, 732]}}
-    ]},
+    ], "occupantsInText": [{"ref": "ax3.npc1", "note": [428, 516]}, {"of": "ax3.special11-7", "index": 0, "note": [518, 594]}]},
   {"id": "ax3.special11u-7", "kind": "kind.location", "book": "ax3", "name": "Special Location 11u 7", "anchor": {"hash": "1q6fd49", "as": "runin"}, "pages": [89], "meta": {"space": "ax3.special11u", "parent": "ax3.special11u"}, "things": [
       {"kind": "fixture", "name": [349, 365], "holds": [{"good": [3463, 3495], "cost": {"gp": [3497, 3501]}}, {"good": [3510, 3541], "at": [3506, 3509], "cost": {"gp": [3543, 3546]}}, {"good": [3561, 3590], "at": [3556, 3560], "cost": {"gp": [3592, 3594]}}, {"good": [3608, 3630], "at": [3604, 3607], "cost": {"gp": [3632, 3634]}}, {"good": [3646, 3668], "cost": {"gp": [3670, 3673]}}, {"good": [3680, 3702], "cost": {"gp": [3704, 3707]}}, {"good": [3714, 3735], "cost": {"gp": [3737, 3740]}}, {"good": [3753, 3782], "at": [3749, 3752], "cost": {"gp": [3784, 3787]}}]}
     ],
@@ -136,7 +137,9 @@
     "meta": {
       "space": "ax3.special11u",
       "parent": "ax3.special11u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special11u-7", "index": 3, "count": [275, 278], "note": [199, 347]}, {"of": "ax3.special11u-7", "index": 4, "count": [289, 292], "note": [199, 347]}, {"of": "ax3.special11u-7", "index": 1, "note": [199, 347]}],
+    "things": [{"kind": "floor", "holds": [{"good": [531, 551], "at": [528, 530], "cost": {"gp": [558, 564]}, "weight": {"at": [580, 584], "unit": [585, 590]}, "lot": true}]}]
   },
   {
     "id": "ax3.special11u-12-13",

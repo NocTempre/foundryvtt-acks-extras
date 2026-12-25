@@ -36,7 +36,7 @@ import { battleField, buildingField, forayField, quarterField, masteryField, roo
 import { goodsSchema } from "../../markets/data/goods-schema.mjs";
 import { PLACE_ROLES, FLAG_MARKET_CLASS, MODULE_ID } from "../constants.mjs";
 import { gamesField } from "../games/fields.mjs";
-import { schoolField } from "../school/fields.mjs";
+import { placeSchoolField } from "../school/fields.mjs";
 import { unrestField } from "../unrest/fields.mjs";
 import { movedClass } from "../class-shifts.mjs";
 import { peeking } from "../../lib/tables.mjs";
@@ -303,6 +303,9 @@ function marketSchema() {
         gp: num(0),
         // What the goods of a sale had cost, null where nobody kept it.
         costGp: new fields.NumberField({ nullable: true, initial: null }),
+        // What a trade moved: the good, and its stone signed as the coin is (sold positive).
+        category: str(),
+        stones: num(0),
         // The resolution that wrote the row: what a repeated request is
         // refused on, kept off the note a reader sees.
         ref: str(),
@@ -552,8 +555,8 @@ export class LocationData extends foundry.abstract.TypeDataModel {
 
       // The contests it holds and the bets on them (`games/`).
       games: gamesField(),
-      // The gladiator school it keeps (`school/`).
-      school: schoolField(),
+      // The gladiator school it kept before a school was a faction; `school/move.mjs` moves it out.
+      school: placeSchoolField(),
       // What stirs in it: noise, its own encounter table, the woken and the sleeper (`unrest/`).
       unrest: unrestField(),
 

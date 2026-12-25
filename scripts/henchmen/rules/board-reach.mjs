@@ -47,6 +47,9 @@ export function numberHere(spec, market, marketClass, open = true) {
   return optTable("availability", table) ? (/** @type {{expr?: string} | null} */ (read(spec, marketClass))?.expr ?? "") : "";
 }
 
+/** How many ranks the imported rarity of a general proficiency goes up to, 0 with none imported. */
+export const printedRanks = () => Object.keys(optTable("rarity", "specificQualificationMods") ?? {}).filter((key) => /^gpRank\d+$/u.test(key)).length;
+
 /**
  * The rarity a directed search is made at, as this viewer is shown it; null past the rarest.
  * @param {Spec} spec

@@ -69,7 +69,7 @@ function sickRow(actor) {
 class SludgeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-sludge", "acks-extras-win--board"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-sludge", "acks-extras-win--board"],
     window: { icon: "fa-solid fa-droplet", title: `${SLUDGE_PREFIX}.title`, resizable: true },
     actions: {
       sludgeSave: /** @type {RollPress} */ (rollAction(SludgeWindow.#save)),

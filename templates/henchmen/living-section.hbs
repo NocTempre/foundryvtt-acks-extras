@@ -11,13 +11,13 @@
 </div>
 <div class="acks-extras-frame__bar acks-extras-living__bar" data-tooltip="ACKS-HENCHMEN.living.tip.bar"><svg aria-hidden="true"><rect width="{{paidPct}}%" height="100%"></rect><rect class="is-due" x="{{paidPct}}%" width="{{duePct}}%" height="100%"></rect></svg></div>
 {{#if lines.length}}
-<table class="acks-table acks-extras-living__list">
+<table class="acks-table acks-table--compact acks-extras-living__list">
   <thead><tr>
     <th scope="col">{{localize "ACKS-HENCHMEN.living.col.what"}}</th>
     <th scope="col">{{localize "ACKS-HENCHMEN.living.col.often"}}</th>
     <th scope="col" class="acks-nums">{{localize "ACKS-HENCHMEN.living.col.amount"}}</th>
     <th scope="col">{{localize "ACKS-HENCHMEN.living.col.purse"}}</th>
-    {{#if editable}}<th scope="col" aria-label="{{localize 'ACKS-HENCHMEN.living.col.change'}}"></th>{{/if}}
+    {{#if editing}}<th scope="col" aria-label="{{localize 'ACKS-HENCHMEN.living.col.change'}}"></th>{{/if}}
   </tr></thead>
   <tbody>
     {{#each lines as |row|}}
@@ -26,7 +26,7 @@
       <td>{{row.often}}</td>
       <td class="acks-nums" data-tooltip-text="{{row.tip}}">{{#if row.amount}}{{row.amount}} {{localize "ACKS-LIB.unit.gp"}}{{/if}}</td>
       <td data-tooltip-text="{{row.purseTip}}">{{row.purse}}</td>
-      {{#if ../editable}}
+      {{#if ../editing}}
       <td><span class="acks-extras-ctls">
         <button type="button" class="acks-extras-ctl" data-action="livingEdit" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.edit'}}"><i class="fa-solid fa-pen" inert></i></button>
         <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="livingRemove" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.remove'}}"><i class="fa-solid fa-trash" inert></i></button>
@@ -42,10 +42,10 @@
 {{#if seen}}
 <div class="acks-extras-living">
   <span data-tooltip-text="{{seenTip}}">{{seen}}</span>
-  {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="livingSeen" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.editSeen'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+  {{#if editing}}<button type="button" class="acks-extras-ctl" data-action="livingSeen" data-tooltip aria-label="{{localize 'ACKS-HENCHMEN.living.editSeen'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
 </div>
 {{/if}}
-{{#if editable}}
+{{#if editing}}
 <div class="acks-extras-frame__actions">
   <button type="button" class="acks-extras-frame__chip" data-action="livingAdd"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-HENCHMEN.living.add"}}</button>
   <button type="button" class="acks-extras-frame__chip" data-action="livingRoster" data-tooltip="ACKS-HENCHMEN.living.fromRosterTip"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-HENCHMEN.living.fromRoster"}}</button>

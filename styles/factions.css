@@ -14,6 +14,221 @@
   padding-block-end: var(--acks-extras-win-pad);
 }
 
+/* A page that fills its window: a list or a board, and beside it the one picked. */
+.acks-extras-faction-sheet .faction-sheet-body > .faction-page.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, calc(17em * var(--acks-extras-k)));
+  gap: var(--acks-sp-4);
+  overflow: hidden;
+}
+
+.acks-extras-faction-sheet .faction-sheet-body > .faction-page.is-even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  gap: var(--acks-sp-5);
+}
+
+.acks-extras-faction-sheet :is(.faction-page__main, .faction-money) {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.acks-extras-faction-sheet .faction-scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.acks-extras-faction-sheet .faction-who__head {
+  display: flex;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-faction-sheet .faction-who__head > img {
+  flex: none;
+  width: calc(84px * var(--acks-extras-k));
+  height: calc(84px * var(--acks-extras-k));
+}
+
+.acks-extras-faction-sheet .faction-who__head > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-faction-sheet .faction-who > label {
+  display: grid;
+  gap: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-faction-sheet .faction-figures {
+  margin: 0;
+}
+
+.acks-extras-faction-sheet .faction-figures > div {
+  display: flex;
+  justify-content: space-between;
+}
+
+.acks-extras-faction-sheet .faction-figures dd {
+  margin: 0;
+  font-weight: var(--acks-weight-bold);
+}
+
+.acks-extras-faction-sheet .faction-who__acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-faction-sheet .faction-who > .faction-who__acts {
+  justify-content: space-between;
+  margin-block-start: auto;
+}
+
+.acks-extras-faction-sheet .faction-record__who {
+  display: flex;
+  min-width: 9em;
+  gap: var(--acks-sp-3);
+  align-items: center;
+}
+
+.acks-extras-faction-sheet .faction-record__who > img {
+  flex: none;
+  width: calc(28px * var(--acks-extras-k));
+  height: calc(28px * var(--acks-extras-k));
+}
+
+.acks-extras-faction-sheet button.faction-record__name {
+  width: auto;
+  height: auto;
+  min-height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: normal;
+  text-align: start;
+  text-transform: none;
+}
+
+/* Named with its parents, or the design system's list indent stands. */
+.acks-extras-faction-sheet .faction-who > .faction-deeds {
+  flex: 0 1 auto;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.acks-extras-faction-sheet .faction-deeds > li {
+  display: flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--acks-sp-2) 0;
+  border-block-end: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-faction-sheet .faction-deeds small {
+  display: block;
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-faction-sheet .faction-posts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16em), 1fr));
+  gap: var(--acks-sp-5) var(--acks-sp-4);
+  margin-block: var(--acks-sp-3);
+}
+
+.acks-extras-faction-sheet .faction-post .acks-extras-bucket__main {
+  position: relative;
+}
+
+.acks-extras-faction-sheet .faction-post .acks-extras-bucket__extra {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+.acks-extras-faction-sheet .faction-post__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: var(--acks-sp-1) 0 0;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-faction-sheet .faction-money h3 {
+  margin: 0;
+}
+
+/* A school's terms: three columns of fields, each on one line with its name. */
+.acks-extras-faction-sheet .faction-sheet-body > .faction-page.active:has(> .faction-terms) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.acks-extras-faction-sheet .faction-terms {
+  display: grid;
+  gap: var(--acks-sp-1);
+  align-content: start;
+}
+
+.acks-extras-faction-sheet .faction-terms > h3 {
+  margin: 0;
+}
+
+.acks-extras-faction-sheet .faction-terms > label + h3 {
+  margin-block-start: var(--acks-sp-3);
+}
+
+.acks-extras-faction-sheet .faction-terms > label {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  justify-content: space-between;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-faction-sheet .faction-terms > label > input {
+  flex: none;
+  width: 5em;
+}
+
+.acks-extras-faction-sheet .faction-page.is-even.active {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.acks-extras-faction-sheet .faction-money__foot {
+  display: flex;
+  grid-column: 1 / -1;
+  gap: var(--acks-sp-3);
+  align-items: center;
+  padding-block-start: var(--acks-sp-3);
+  border-block-start: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-faction-sheet .faction-money__foot > button {
+  margin-inline-start: auto;
+}
+
+.acks-extras-faction-sheet .faction-money__held {
+  display: grid;
+  gap: var(--acks-sp-1);
+  max-width: 12em;
+}
+
 /* Holdings: label, value, and the clear control on one line each. */
 .acks-extras-faction-sheet .faction-holdings {
   display: flex;

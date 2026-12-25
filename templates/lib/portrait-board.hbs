@@ -1,0 +1,26 @@
+{{!-- People as portraits, by where they stand (scripts/lib/portrait-board.mjs `boardView`). A portrait with a `uuid` picks and drags; one with none only stands there. --}}
+{{#*inline "acksExtrasTileBody"}}
+  <span class="acks-extras-person__art"><img class="acks-extras-figure" src="{{img}}" alt="">{{#if careful}}<span class="acks-extras-person__mark is-warn" role="img" aria-label="{{careful}}" data-tooltip=""><i class="fa-solid fa-triangle-exclamation" inert></i></span>{{/if}}{{#if hidden}}<span class="acks-extras-person__mark is-low" role="img" aria-label="{{localize 'ACKS-LIB.board.hidden'}}" data-tooltip=""><i class="fa-solid fa-eye-slash" inert></i></span>{{/if}}</span>
+  <strong>{{name}}{{#if count}} <span class="acks-nums">{{count}}</span>{{/if}}</strong>
+  <small>{{line}}</small>
+{{/inline}}
+{{#if crowded}}
+<label class="acks-extras-people__find"><i class="fa-solid fa-magnifying-glass" inert></i> <input type="search" data-board-filter placeholder="{{localize 'ACKS-LIB.board.filter'}}" aria-label="{{localize 'ACKS-LIB.board.filter'}}"></label>
+{{/if}}
+<div class="acks-extras-people">
+  {{#each zones}}
+  <section class="acks-extras-people__zone{{#if crowded}} is-crowded{{/if}}" data-zone="{{id}}" aria-label="{{title}}">
+    <header class="acks-extras-people__head"><i class="{{icon}}" inert></i> <h3>{{title}}</h3> <span class="acks-nums">{{count}}</span></header>
+    <div class="acks-extras-people__stand">
+      {{#each tiles}}
+      {{#if uuid}}
+      <button type="button" class="acks-extras-person{{#if on}} is-on{{/if}}{{#if missing}} is-missing{{/if}}" name="tile-{{key}}" data-action="pickTile" data-key="{{key}}" data-uuid="{{uuid}}" data-says="{{says}}" draggable="true"{{#if on}} aria-current="true"{{/if}} data-tooltip-text="{{says}}"{{#if ../crowded}} aria-label="{{says}}"{{/if}}>{{> acksExtrasTileBody}}</button>
+      {{else}}
+      <span class="acks-extras-person" data-says="{{says}}" data-tooltip-text="{{says}}">{{> acksExtrasTileBody}}</span>
+      {{/if}}
+      {{/each}}
+    </div>
+    {{#if add}}{{> "modules/acks-extras/templates/lib/bucket.hbs" add}}{{/if}}
+  </section>
+  {{/each}}
+</div>

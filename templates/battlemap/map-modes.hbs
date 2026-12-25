@@ -20,20 +20,21 @@
   {{#if rows.length}}
   <ul class="acks-extras-map-legend">
     {{#each rows}}
-    <li><span class="acks-extras-map-legend-chip" style="border-color:{{color}}"></span><span>{{label}}</span></li>
+    <li><span class="acks-extras-map-legend-chip{{#if ../edged}} acks-extras-map-legend-chip--edged{{/if}}" style="border-color:{{color}}{{#if weight}};--acks-extras-map-weight:{{weight}}{{/if}}"></span><span>{{label}}</span></li>
     {{/each}}
   </ul>
   {{/if}}
+  {{#if panel}}{{> (lookup panel "template") panel}}{{/if}}
   {{#if unpainted}}
   <p class="hint">{{localize "ACKS-BATTLEMAP.mapMode.unpainted" value=unpainted}}</p>
   {{/if}}
   {{#if stripes}}
   <p class="hint acks-extras-map-stripes"><span class="acks-extras-map-legend-chip acks-extras-map-legend-chip--striped"></span><span>{{stripes}}</span></p>
   {{/if}}
-  <p class="acks-extras-map-climate">
+  {{#unless panel}}<p class="acks-extras-map-climate">
     <span class="acks-extras-map-climate-label">{{localize "ACKS-BATTLEMAP.mapMode.climate"}}</span>
     <span>{{#if climate}}{{climate}}{{else}}{{localize "ACKS-BATTLEMAP.mapMode.climateUnsaid"}}{{/if}}</span>
-  </p>
+  </p>{{/unless}}
   <label class="acks-extras-map-opacity">
     <span>{{localize "ACKS-BATTLEMAP.mapMode.opacity"}}</span>
     <input type="range" name="opacity" min="{{opacityFloor}}" max="100" step="5" value="{{opacity}}" aria-label="{{localize 'ACKS-BATTLEMAP.mapMode.opacity'}}" data-tooltip="ACKS-BATTLEMAP.mapMode.opacityTip"{{#if terrain}} disabled{{/if}}>

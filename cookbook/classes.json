@@ -83521,7 +83521,8 @@
           "key": "divine",
           "label": "Divine",
           "kind": "vancian",
-          "repertoire": "order"
+          "repertoire": "order",
+          "listOf": "def.class.crusader"
         }
       ],
       "reads": {

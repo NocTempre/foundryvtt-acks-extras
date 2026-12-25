@@ -21,17 +21,16 @@ import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 import { collecting } from "../suite.mjs";
+import { closing, commitAll, decided, initRepo, jsonOf, node, option, posix, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
-const option = (name, fallback) => path.resolve(process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : path.join(TEMPLATE_ROOT, fallback));
-const HOOK = option("--hook", ".claude/hooks/edit-ledger.mjs");
-const READER = option("--reader", ".claude/skills/acks-commit/ledger.mjs");
-const GUARD = option("--guard", ".claude/hooks/shared-tree-guard.mjs");
+const HOOK = path.resolve(option("--hook", path.join(TEMPLATE_ROOT, ".claude/hooks/edit-ledger.mjs")));
+const READER = path.resolve(option("--reader", path.join(TEMPLATE_ROOT, ".claude/skills/acks-commit/ledger.mjs")));
+const GUARD = path.resolve(option("--guard", path.join(TEMPLATE_ROOT, ".claude/hooks/shared-tree-guard.mjs")));
 const TOOL = ".claude/skills/acks-commit/commit-own-hunks.mjs";
 
 const { blame, writersOf, soleWriter, readRecords, prune, ORIGIN, NOBODY } = await import(url.pathToFileURL(READER).href);
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-hooks-"));
+const tmp = scratchDir("acks-hooks-");
 const results = /** @type {boolean[]} */ ([]);
 const BODY = Array.from({ length: 12 }, (_, n) => `line ${n + 1}`);
 const ME = "session-me";
@@ -76,21 +75,14 @@ function fixture(name, { origin = null, tool = true } = {}) {
     fs.mkdirSync(path.dirname(abs(TOOL)), { recursive: true });
     fs.writeFileSync(abs(TOOL), "// stands for the commit tool\n");
   }
-  git("init", "-q", "-b", "main");
-  git("config", "user.email", "test@example.invalid");
-  git("config", "user.name", "test");
-  git("config", "commit.gpgsign", "false");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
+  initRepo(repo);
+  commitAll(repo, "base");
   if (origin) git("remote", "add", "origin", origin);
   const gitDir = abs(".git");
   const read = (rel) => fs.readFileSync(abs(rel), "utf8");
 
   /** Run the ledger hook with one payload and answer what it printed and how it ended. */
-  const hook = (payload, cwd = repo) => {
-    const r = spawnSync(process.execPath, [HOOK], { cwd, input: typeof payload === "string" ? payload : JSON.stringify(payload), encoding: "utf8" });
-    return { status: r.status, out: `${r.stdout}${r.stderr}` };
-  };
+  const hook = (payload, cwd = repo) => node(HOOK, [], { cwd, input: typeof payload === "string" ? payload : JSON.stringify(payload) });
   /**
    * One Edit or Write as a session makes it: the file is written, then the
    * hook is told. `shape` picks what the tool's result carries.
@@ -993,15 +985,8 @@ try {
   /** Whether the guard denies a command line run from `cwd`, and what it said. */
   const guard = (command, { cwd = guarded.repo, tool_name = "Bash", project = guarded.repo, raw = null } = {}) => {
     const r = spawnSync(process.execPath, [GUARD], { cwd: tmp, env: { ...process.env, CLAUDE_PROJECT_DIR: project }, input: raw ?? JSON.stringify({ tool_name, cwd, tool_input: { command } }), encoding: "utf8" });
-    let decision = null;
-    try {
-      decision = JSON.parse(r.stdout).hookSpecificOutput;
-    } catch {
-      // No decision is a pass.
-    }
-    return { status: r.status, denied: decision?.permissionDecision === "deny", reason: decision?.permissionDecisionReason ?? "", out: r.stdout };
+    return { status: r.status, ...decided(jsonOf(r.stdout)), out: r.stdout };
   };
-  const posix = (p) => (process.platform === "win32" ? `/${p[0].toLowerCase()}${p.slice(2).replaceAll("\\", "/")}` : p);
 
   test("the guard denies the commands that write the shared index or commit it", (check) => {
     for (const command of ["git add -A", "git add a.txt", "git stage a.txt", "git commit -m x", "git commit --no-verify -m x", "git commit --amend --no-edit", "git rm a.txt", "git mv a.txt b.txt", "git -c core.autocrlf=false commit -m x", "FOO=1 git add ."]) {
@@ -1109,6 +1094,4 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-const failures = results.filter((ok) => !ok).length;
-console.log(`test-shared-tree-hooks: ${results.length} cases, ${failures} failed`);
-if (failures) process.exit(1);
+closing("test-shared-tree-hooks", results);

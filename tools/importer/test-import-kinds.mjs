@@ -545,7 +545,8 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   check("the books' items come right before the creatures that carry them, and the book art after them, right before the maps",
     chain.join().includes("stepAdventureItems,stepMagicItems,stepMonsters") && chain.indexOf("stepBookArt") > chain.indexOf("stepMagicItems") && chain.indexOf("stepScenes") === chain.indexOf("stepBookArt") + 1);
   check("the book art step calls the book art run alone", recorded.stepBookArt.join() === "cookbookImportBookArt");
-  check("the chain has thirty-one steps", chain.length === 31);
+  check("the chain has thirty-two steps", chain.length === 32);
+  check("the pieces of a spell follow the charts, the spells and the creatures they are read from", chain.indexOf("stepSpellPieces") > Math.max(chain.indexOf("stepTablesApply"), chain.indexOf("stepSpells"), chain.indexOf("stepMonsters")));
   check("the structures follow the tables they are read from", chain.indexOf("stepStructures") > chain.indexOf("stepTablesApply"));
   check("the door types follow the tables they are read from, and come before the books' own doors",
     chain.indexOf("stepDoorTypes") > chain.indexOf("stepTablesApply") && chain.indexOf("stepDoorTypes") < chain.indexOf("stepAdventureItems"));

@@ -49,6 +49,9 @@ import { bindDomainSockets, domainSockets } from "./domain-sockets.mjs";
 import { putLiege, putPlace, putRuler, sayRefused } from "./domain-writers.mjs";
 import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../../lib/bucket.mjs";
 import { monthLedger, monthSet, strongholdOf } from "../month.mjs";
+import { CHARTER_ACTIONS, charterView } from "./charter-board.mjs";
+import { FEALTY_ACTIONS, fealtyView } from "./fealty-board.mjs";
+import { fealtySet } from "../fealty.mjs";
 import { FAVOR_ACTIONS, bondRows } from "./favor-board.mjs";
 import { isGroupActor } from "../../lib/group-logic.mjs";
 import { BUILDING_ACTIONS, buildingView } from "./building-board.mjs";
@@ -160,6 +163,8 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
       ...RULER_ACTIONS,
       ...LEVY_ACTIONS,
       ...FAVOR_ACTIONS,
+      ...CHARTER_ACTIONS,
+      ...FEALTY_ACTIONS,
       ...INCURSION_ACTIONS,
       ...COURT_ACTIONS,
       ...REALM_ACTIONS,
@@ -189,6 +194,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     others: { template: `${T}/domain-tab-others.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
     favors: { template: `${T}/domain-tab-favors.hbs`, templates: [`${T}/domain-bonds.hbs`], scrollable: [""] },
     duties: { template: `${T}/domain-tab-duties.hbs`, templates: [`${T}/domain-bonds.hbs`], scrollable: [""] },
+    monopolies: { template: `${T}/domain-tab-monopolies.hbs`, templates: SOCKET_TEMPLATES, scrollable: [""] },
     arrivals: { template: `${T}/domain-tab-arrivals.hbs`, scrollable: [""] },
     realmMonth: { template: `${T}/domain-tab-realm-month.hbs`, scrollable: [""] },
     plan: { template: `${T}/domain-tab-plan.hbs`, scrollable: [""] },
@@ -204,7 +210,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     { id: "holdings", icon: "fa-city", label: `${LANG_PREFIX}.sheet.group.holdings`, tabs: ["places", "stronghold", "troops"] },
     { id: "ledger", icon: "fa-coins", label: `${LANG_PREFIX}.sheet.group.ledger`, tabs: ["revenue", "expenses"] },
     { id: "encounters", icon: "fa-dragon", label: `${LANG_PREFIX}.sheet.group.encounters`, tabs: ["odds", "monsters"] },
-    { id: "realm", icon: "fa-sitemap", label: `${LANG_PREFIX}.sheet.group.realm`, tabs: ["vassals", "others", "favors", "duties", "arrivals", "realmMonth", "plan"] },
+    { id: "realm", icon: "fa-sitemap", label: `${LANG_PREFIX}.sheet.group.realm`, tabs: ["vassals", "others", "favors", "monopolies", "duties", "arrivals", "realmMonth", "plan"] },
     { id: "notes", icon: "fa-book", label: `${LANG_PREFIX}.sheet.group.notes`, tabs: ["notes", "judgeNotes"] },
   ];
 
@@ -230,6 +236,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         { id: "vassals", icon: "fa-solid fa-sitemap" },
         { id: "others", icon: "fa-solid fa-user-group" },
         { id: "favors", icon: "fa-solid fa-gift" },
+        { id: "monopolies", icon: "fa-solid fa-stamp" },
         { id: "duties", icon: "fa-solid fa-scroll" },
         { id: "arrivals", icon: "fa-solid fa-truck" },
         { id: "realmMonth", icon: "fa-solid fa-calendar" },
@@ -249,7 +256,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     // A shelf domain reads its vassals and held places as documents, not index rows.
     await shelfRealmReady(actor);
     // The unset ledger lines are worked out from the imported tables.
-    await monthSet.load();
+    await Promise.all([monthSet.load(), fealtySet.load()]);
     const sys = actor.system;
     const isGM = game.user.isGM;
     Object.assign(context, abstractHead(actor));
@@ -366,7 +373,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     }
 
     // --- the realm -----------------------------------------------------------
-    context.vassalDomains = seenVassalsOf(actor).map((d) => {
+    context.vassalDomains = seenVassalsOf(actor).map((/** @type {import("../month.mjs").DomainActor} */ d) => {
       const f = familiesOf(d);
       return {
         uuid: d.uuid,
@@ -375,6 +382,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
         canRelease: context.canEdit && d.isOwner,
         ruler: rulerNameOf(d),
         rulerUuid: d.system.rulerUuid,
+        fealty: fealtyView(d, /** @type {never} */ (actor)),
         families: f.peasant + f.urban,
         tributeShown: shownFigure(d.system.tributeGp),
       };
@@ -391,6 +399,7 @@ export class DomainSheet extends TabGroupsMixin(HandlebarsApplicationMixin(Actor
     }));
     context.favors = bondRows(sys.favors);
     context.duties = bondRows(sys.duties);
+    context.monopolies = charterView(/** @type {never} */ (actor), this.isEditable);
 
     const enrich = (html) => enrichFor(actor, html);
     context.notesHTML = await enrich(sys.notes);

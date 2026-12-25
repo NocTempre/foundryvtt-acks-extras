@@ -254,14 +254,14 @@ export function labelFor(key) {
 }
 
 /**
- * A colour per territory, ours: warm where the country is settled, darkening
- * as it empties. Kept apart from `TERRAIN_COLORS`, whose keys are terrains.
+ * A colour per territory, as the book's own map draws them (JJ 210). Kept
+ * apart from `TERRAIN_COLORS`, whose keys are terrains.
  */
 export const TERRITORY_COLORS = Object.freeze({
-  civilized: "#d8b04a",
-  borderlands: "#c47a36",
-  outlands: "#9c4a3a",
-  unsettled: "#5e3b5a",
+  civilized: "#ffffff",
+  borderlands: "#a7a9ac",
+  outlands: "#58595b",
+  unsettled: "#ed1c24",
 });
 
 /**

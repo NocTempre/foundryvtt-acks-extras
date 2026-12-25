@@ -37,7 +37,8 @@ import { TREASURE_DOC_ID, assembleTreasureTables, PRODUCES as TREASURE_PRODUCES,
 import { applyMagicItemImport, MAGIC_ITEM_DOC_ID } from "./magic-item-binding.mjs";
 import { applyLanguageImport, LANGUAGES_DOC_ID } from "./language-binding.mjs";
 import { SURVIVAL_DOC_ID, assembleSurvivalTables, PRODUCES as SURVIVAL_PRODUCES } from "./survival-binding.mjs";
-import { CONDITIONS_DOC_ID, assembleConditionTables, PRODUCES as CONDITIONS_PRODUCES } from "./conditions-binding.mjs";
+import { CONDITIONS_DOC_ID } from "./conditions-binding.mjs";
+import { assembleConditions, PRODUCES as CONDITIONS_PRODUCES } from "./transforms/missed-days.mjs";
 import { FORAGING_DOC_ID, assembleForagingTables, PRODUCES as FORAGING_PRODUCES } from "./foraging-binding.mjs";
 import { SEARCHING_DOC_ID, assembleSearchingTables, PRODUCES as SEARCHING_PRODUCES } from "./searching-binding.mjs";
 import { RUN_ROUNDS_DOC_ID, assembleRunRounds, PRODUCES as RUN_ROUNDS_PRODUCES } from "./transforms/run-rounds.mjs";
@@ -58,6 +59,7 @@ import { LIVING_STANDARDS_DOC_ID, assembleLivingStandards, PRODUCES as LIVING_ST
 import { FAVORS_DOC_ID, assembleFavors, PRODUCES as FAVORS_PRODUCES } from "./transforms/favors.mjs";
 import { BATTLES_DOC_ID, PRODUCES as BATTLES_PRODUCES, assembleBattles } from "./transforms/battles.mjs";
 import { PRODUCES as SIEGES_PRODUCES, SIEGES_DOC_ID, assembleSieges } from "./transforms/sieges.mjs";
+import { PRODUCES as SKIRMISH_PRODUCES, SKIRMISH_DOC_ID, assembleSkirmish } from "./transforms/skirmish.mjs";
 import { CAMPAIGNS_DOC_ID, PRODUCES as CAMPAIGNS_PRODUCES, assembleCampaigns } from "./transforms/campaigns.mjs";
 import { CREATIONS_DOC_ID, EXPERIMENTS_DOC_ID, PRODUCES as CREATIONS_PRODUCES, assembleCreations, assembleExperiments } from "./transforms/creations.mjs";
 import { ITEM_DESIGN_DOC_ID, PRODUCES as ITEM_DESIGN_PRODUCES, assembleItemDesign } from "./transforms/item-design.mjs";
@@ -118,7 +120,7 @@ const WAGES_DOC_ID = "wages";
  */
 export const SIMPLE_BINDINGS = Object.freeze([
   assembling(SURVIVAL_DOC_ID, assembleSurvivalTables, SURVIVAL_PRODUCES),
-  assembling(CONDITIONS_DOC_ID, assembleConditionTables, CONDITIONS_PRODUCES),
+  assembling(CONDITIONS_DOC_ID, assembleConditions, CONDITIONS_PRODUCES),
   assembling(FORAGING_DOC_ID, assembleForagingTables, FORAGING_PRODUCES),
   assembling(SEARCHING_DOC_ID, assembleSearchingTables, SEARCHING_PRODUCES),
   // The survey's misread edge joins the searching document the binding above assembles.
@@ -192,6 +194,7 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(FORAYS_DOC_ID, assembleForays, FORAYS_PRODUCES), label: "foray", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(BATTLES_DOC_ID, assembleBattles, BATTLES_PRODUCES), label: "battle", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(SIEGES_DOC_ID, assembleSieges, SIEGES_PRODUCES), label: "siege", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
+  { ...assembling(SKIRMISH_DOC_ID, assembleSkirmish, SKIRMISH_PRODUCES), label: "skirmish", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(CAMPAIGNS_DOC_ID, assembleCampaigns, CAMPAIGNS_PRODUCES), label: "campaign", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(HERBS_DOC_ID, assembleHerbs, HERBS_PRODUCES), label: "herb", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },
   { ...assembling(MARCH_DOC_ID, assembleMarch, MARCH_PRODUCES), label: "march", shown: (/** @type {{assembled: string[]}} */ r) => r.assembled.length },

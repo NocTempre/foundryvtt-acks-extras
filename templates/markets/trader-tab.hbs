@@ -25,7 +25,7 @@
   <div class="acks-extras-frame__rule">
     <span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.route.header"}}</span>
     <span class="acks-extras-frame__rule-note">{{localize "ACKS-MARKETS.route.note"}}</span>
-    {{#if tr.routes.canAdd}}<button type="button" class="acks-extras-frame__chip" data-action="itemCreate" data-type="{{tr.routes.type}}"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-MARKETS.route.add"}}</button>{{/if}}
+    <button type="button" class="acks-extras-frame__chip" data-action="traderRoutes"><i class="fa-solid fa-route" inert></i>{{localize "ACKS-MARKETS.routes.open"}}</button>
   </div>
   <div class="acks-extras-frame__group">
     {{#each tr.routes.rows as |route|}}
@@ -37,7 +37,7 @@
       <span class="acks-extras-ctls">
         <span class="acks-extras-frame__grp">
           <button type="button" class="acks-extras-ctl" data-action="itemEdit" aria-label="{{localize 'ACKS-MARKETS.route.edit'}}" data-tooltip="ACKS-MARKETS.route.edit"><i class="fa-solid fa-pen" inert></i></button>
-          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" aria-label="{{localize 'ACKS-MARKETS.route.delete'}}" data-tooltip="ACKS-MARKETS.route.delete"><i class="fa-solid fa-trash" inert></i></button>
+          {{#if @root.editing}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" aria-label="{{localize 'ACKS-MARKETS.route.delete'}}" data-tooltip="ACKS-MARKETS.route.delete"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
         </span>
       </span>
     </div>

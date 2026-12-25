@@ -46,7 +46,7 @@ import {
   withHpRoll,
   xpForLevel,
 } from "./hitpoints.mjs";
-import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, grantFixed, rungProficiencyType } from "./grants.mjs";
+import { awardKeyLevel, awardsAt, choiceLists, grantAbility, grantDependents, grantFixed, learnedBy, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { FLAG_ZERO_XP, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelXp } from "./zero-level.mjs";
@@ -288,8 +288,8 @@ async function runLevelUpNow(actor) {
         const before = grants.length;
         /** @type {unknown} */
         const asked = choice.choice;
-        const rung = /** @type {{from?: string, repeats?: boolean}} */ (asked);
-        await grantAbility(actor, answer, grants, { proficiencyType: rungProficiencyType(rung), again: rung.repeats === true });
+        const rung = /** @type {{from?: string, list?: string, repeats?: boolean}} */ (asked);
+        await grantAbility(actor, answer, grants, { proficiencyType: rungProficiencyType(rung), again: rung.repeats === true, learned: learnedBy(classItem, rung) });
         if (grants.slice(before).some((g) => g.missing)) continue;
       }
       closed.push(choice.key);

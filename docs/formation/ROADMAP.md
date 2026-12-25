@@ -18,7 +18,7 @@ Legend: 🟡 partial or assisted · 🔧 needs development
 | Earshot on one listener's throw | 🟡 | The distances are on the party's listening card, not on a throw made from a character sheet. |
 | Surprise in the encounter procedure | 🔧 | The party's surprise roll against the monster, with light-source penalties and the noise interaction. The proficiency bonuses that modify it are read; the procedure they modify is not automated (core's Surprise Matrix stands, and detection states guide it). The reaction half belongs to the influence feature. |
 | Mountaineering's kit read from inventory | 🟡 | A crossing member's kit is a mark whoever owns the party (Foundry ownership) sets on the member (`crossingLead`, kept on the party), since party gear rides on the party and no sheet holds it. A hint could offer the toggle from the gear a member carries, and from the party's kit where it is held there. |
-| A foray settled by one roll | 🟡 | A dungeon stormed from several entrances at once is fought as one zone (RR p. 482). The Forays tab leaves monster parts and the modifiers for a key role to the Judge (JJ pp. 275-286). |
+| A foray settled by one roll | 🟡 | A dungeon stormed from several entrances at once is fought as one zone (RR p. 482). The Forays tab leaves monster parts and the modifiers for a key role to the Judge, which a wilderness fight has as switches (JJ pp. 275-286). |
 | Sequence of play, steps 2 to 4 | 🟡 | Partly built as turn-plan activities (`door-plan.mjs` and the other `registerTurnActivity` callers); which parts stay open is not yet itemised. |
 | Strenuous ancillary activity per delve hour (RR p. 21) | 🟡 | The wilderness day board carries an ancillary budget; the delve does not model it. |
 

@@ -12,7 +12,8 @@
     ],
     "meta": {
       "group": "Bridge District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [331, 332], "note": [388, 504]}]
   },
   {
     "id": "ax3.poi30",
@@ -72,7 +73,8 @@
     ],
     "meta": {
       "group": "Bridge District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc114", "count": [308, 312], "note": [289, 366]}]
   },
   {
     "id": "ax3.poi34",
@@ -89,7 +91,8 @@
     "meta": {
       "group": "Bridge District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [1046, 1048], "note": [1098, 1244]}]
   },
   {
     "id": "ax3.poi35",
@@ -105,13 +108,15 @@
     "meta": {
       "group": "Bridge District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [530, 532], "note": [582, 698]}]
   },
   {
     "id": "ax3.poi36",
     "kind": "kind.location",
     "book": "ax3",
     "name": "POI 36",
+    "scenery": [{"page": 36, "box": {"x": -1.1, "y": -1.2, "w": 614.4, "h": 624.7}, "size": {"w": 1229, "h": 1250}}],
     "anchor": {
       "number": "36."
     },

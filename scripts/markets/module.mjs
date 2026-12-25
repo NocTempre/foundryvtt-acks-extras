@@ -74,6 +74,8 @@ import * as services from "../lib/services.mjs";
 import { installClassShifts, shiftButton } from "./engine/class-shifts.mjs";
 import { installMarketCards } from "./engine/receipt.mjs";
 import { installTreasureTax } from "./engine/treasure-sale.mjs";
+import { installRoutesMode } from "./map-mode.mjs";
+import { openTradeRoutes } from "./apps/routes-window.mjs";
 import { installNewMarket } from "./apps/new-market.mjs";
 import { marketKnownTo, knownSource, knownMarketsOf, setMarketKnown } from "./engine/known-market.mjs";
 
@@ -83,6 +85,7 @@ Hooks.once("init", () => {
   installTreasureTax();
   installNewMarket();
   installClassShifts();
+  installRoutesMode();
   services.register("market-shift", { button: shiftButton });
 
   // Uuids carry dots, which expandObject would split; the party-config
@@ -130,7 +133,7 @@ Hooks.once("init", () => {
       `${T}/commission-dialog.hbs`,
       `${T}/venture-entry.hbs`,
       `${T}/facts.hbs`, `${T}/trade-price.hbs`, `${T}/trade-terms.hbs`, `${T}/waiting.hbs`, `${T}/goods.hbs`,
-      `${T}/carriage.hbs`, `${T}/holdings.hbs`, `${T}/trade-routes.hbs`,
+      `${T}/carriage.hbs`, `${T}/holdings.hbs`, `${T}/trade-routes.hbs`, `${T}/routes/panel.hbs`, `${T}/routes/mark.hbs`, `${T}/routes/unseen.hbs`,
       `${T}/party-config.hbs`,
       `${T}/demand-generator.hbs`,
       `${T}/trader-tab.hbs`,
@@ -156,8 +159,7 @@ Hooks.once("setup", () => {
       "priceShiftProse",
       "negotiationProse",
       "scarceDemandProse",
-      "steadyRouteProse",
-      "routePriceProse",
+      "steadyRouteProse", "steadyRouteLevels", "routePriceProse",
       "carriageImpactProse",
       "carriageContractProse",
       "carriageTermsProse",
@@ -247,6 +249,7 @@ Hooks.once("setup", () => {
     isTrader,
     // known markets: where a mercantile network's shift applies (asked by henchmen's effectiveMarketClass)
     marketKnownTo,
+    openTradeRoutes,
     knownSource,
     knownMarketsOf,
     setMarketKnown,

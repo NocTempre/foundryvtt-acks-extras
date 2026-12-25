@@ -431,6 +431,16 @@
   gap: var(--acks-sp-4);
 }
 
+/* Outside edit mode a set reads as one line: its name, what it holds, its buttons. */
+.acks-extras-wset__holds {
+  flex: 1 1 calc(120px * var(--acks-extras-k));
+  align-self: center;
+}
+
+.acks-extras-wset__holds ~ .acks-extras-wset__acts {
+  flex: 0 1 auto;
+}
+
 /* The switch card's step list: the chat component's own type, a plain list. */
 .acks-extras-wset-card__steps {
   margin: 0;

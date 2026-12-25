@@ -12,7 +12,7 @@
  * row's source tag follows what trains it: nothing, an effect, a proficiency
  * item, or the character's own class line once training is pressed on.
  */
-import { test, expect, live, label, openSheet, opens, shut, sidebarTab, stored, tab } from "../fixtures.mjs";
+import { test, editing, expect, live, label, openSheet, opens, shut, sidebarTab, stored, tab } from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
@@ -181,7 +181,7 @@ test("a style trained by hand on the character's sheet is tagged with the class 
     const { owner, weapon } = await twoWeapons(ledger, `${tag}${className ? "n" : "b"}`, { class: className });
     const sheet = await openSheet(/** @type {Page} */ (judge), owner.uuid);
     await tab(sheet, "stats");
-    await sheet.locator('[data-action="trainingEdit"]').click();
+    await editing(sheet);
     await sheet.locator('[data-action="toggleTraining"][data-group="styles"][data-slot="dual"]').click();
     await shut(sheet);
     const { sheet: blade, says } = await styleRow(judge, weapon);

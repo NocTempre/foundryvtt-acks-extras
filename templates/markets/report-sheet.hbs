@@ -26,6 +26,7 @@
       <tr>
         <th scope="col">{{localize "ACKS-MARKETS.report.field.good"}}</th>
         <th scope="col" class="acks-extras-markets-report-num">{{localize "ACKS-MARKETS.report.field.dm"}}</th>
+        {{#if ownShown}}<th scope="col" class="acks-extras-markets-report-num" data-tooltip="ACKS-MARKETS.report.ownTip">{{localize "ACKS-MARKETS.report.field.own"}}</th>{{/if}}
         {{#if isGM}}<th scope="col"><span class="acks-extras-markets-report-sr">{{localize "ACKS-MARKETS.report.takeOff"}}</span></th>{{/if}}
       </tr>
     </thead>
@@ -45,6 +46,10 @@
           {{else}}<span data-tooltip-text="{{tip}}">{{dmLabel}}</span>{{/if}}
           {{/if}}
         </td>
+        {{#if @root.isGM}}
+        <td class="acks-extras-markets-report-num"><input type="number" step="1" value="{{own}}" data-report-own data-index="{{index}}" aria-label="{{localize 'ACKS-MARKETS.report.ownOf' good=label}}"></td>
+        {{else if @root.ownShown}}<td class="acks-extras-markets-report-num">{{ownLabel}}</td>
+        {{/if}}
         {{#if @root.isGM}}
         <td class="acks-extras-markets-report-act">
           <button type="button" class="acks-extras-ctl" data-action="removeBelief" data-index="{{index}}" aria-label="{{localize 'ACKS-MARKETS.report.removeGood' good=label}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>

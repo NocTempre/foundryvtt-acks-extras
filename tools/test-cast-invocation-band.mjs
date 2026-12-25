@@ -18,7 +18,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 import { CountedApplication } from "./app-mock.mjs";
-import { sevens } from "./foundry-mock.mjs";
+import { castDeps, sevens } from "./foundry-mock.mjs";
 
 const notices = [];
 const dragConfigs = [];
@@ -351,25 +351,17 @@ const rite = (extra = {}) => ({
 });
 function runDeps({ answer, isGM = false, cap = 3, declared = null, holds = async () => true } = {}) {
   const calls = { posts: [], notices: [], texts: [], performs: [], asked: 0, declares: [] };
-  const deps = {
+  const deps = castDeps(calls, {
     lookups: { byCookbookId: () => null, fromUuidSync: (uuid) => docs.get(uuid) ?? null },
     read: async () => ({ actor: caster, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false, classLevel: 6 }, cap, ladder: LADDER, tradition, classItem, ...declared }),
     ask: async (ctx) => (calls.asked++, (calls.ctx = ctx), answer),
     notify: (lvl, key) => calls.notices.push([lvl, key]),
     notifyText: (lvl, text) => calls.texts.push([lvl, text]),
-    adjustPool: async () => {},
-    castId: () => "castX",
-    roll: () => 1,
-    post: async (c) => (calls.posts.push(c), { id: "m1", flags: { "acks-extras": { castCard: c } } }),
-    apply: async () => ({ ok: true }),
-    record: async () => {},
-    throwRow: async () => null,
-    now: () => 10,
     isGM: () => isGM,
     endHeld: async () => {},
     holds,
     declare: { declare: async (from) => (calls.declares.push(from), { castId: "d1" }), finish: async () => {}, clearHand: async () => {} },
-  };
+  });
   return { calls, deps };
 }
 const performing = (calls, over = {}) => bucketProcedure({ perform: async (ctx, answer) => (calls.performs.push({ ctx, answer }), { proceed: true, section: null, rolls: [], undo: null }), ...over });

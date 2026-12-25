@@ -15,7 +15,7 @@
  * The sheet opens LOCKED.
  */
 import { MODULE_ID, ITEM_FLAGS, LANG, VARIATION_ITEM_TYPE } from "../constants.mjs";
-import { makeLoc, dropBlank } from "../../lib/util.mjs";
+import { countKey, makeLoc, dropBlank } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
@@ -26,7 +26,8 @@ import { typedApparent } from "../disguise-logic.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
 import { PRISTINE, recomputeItemFields, layerDeltas, baseForTyped } from "../properties.mjs";
 import { containerOf, setLocked, storeIn, takeOut, setContainerRecord, sameKey, keySourceOf } from "../containers.mjs";
-import { isSpellbook, spellbookSpells, setSpellbookSpells, parseSpellList, formatSpellList } from "../spellbook.mjs";
+import { formulaBucket, bindFormulas } from "./spellbook-view.mjs";
+import { unwrittenCount, writeRepertoire } from "../../magic/spell-known-live.mjs";
 import * as named from "../overlays/named.mjs";
 import { containedIn, siblingsOf, isEquippable, isWorn, markIdentified, toggleDetected, toggleCursed, toggleCurseKnown } from "../../lib/item-model.mjs";
 import { isLightShuttered, setLightShutter } from "../../lib/light.mjs";
@@ -68,7 +69,7 @@ const T = `modules/${MODULE_ID}/templates/equipment/item-sheet`;
 export const ITEM_SHEET_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.money]);
 /** Every template the body includes as a partial, preloaded at init. */
 export const ITEM_SHEET_TEMPLATES = Object.freeze([
-  "about", "band", "body", "facts", "rails", "rolls", "chart", "durability", "effects", "contents", "appearance", "details", "poison", "record",
+  "about", "band", "body", "facts", "rails", "rolls", "chart", "durability", "effects", "contents", "formula-pages", "appearance", "details", "poison", "record",
 ].map((n) => `${T}/${n}.hbs`));
 
 /**
@@ -133,6 +134,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       restack: AcksItemSheet.#onRestack,
       favorite: AcksItemSheet.#onFavorite,
       edit: AcksItemSheet.#onEdit,
+      writeRepertoire: AcksItemSheet.#onWriteRepertoire,
       changeArt: AcksItemSheet.#onChangeArt,
       source: AcksItemSheet.#onSource,
       showDetails: AcksItemSheet.#onShowDetails,
@@ -302,7 +304,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
       usesPath: `flags.${MODULE_ID}.uses`,
       shelterPath: `flags.${MODULE_ID}.shelter`,
       knowScale: knowScale(model),
-      spellbookText: isSpellbook(item) ? formatSpellList(spellbookSpells(item)) : null,
+      ...(model.spellbook ? this.#formulas(model) : {}),
       canSplit: canSplit(item),
       worldItem: !item.parent,
     };
@@ -413,7 +415,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     const steps = [
       ["construction", () => this.#mountConstruction()],
       ["magic", () => this.#mountMagic()],
-      ["spellbook", () => this.#wireSpellbook()],
+      ["spellbook", () => bindFormulas(this, { editing: Boolean(this.#model?.editing) })],
       ["disguise fields", () => this.#wireDisguiseFields()],
       ["implement set", () => this.#wireImplementLevel()],
       ["drops", () => this.#markDropZones()],
@@ -490,14 +492,20 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(RulesMixin(Ha
     }
   }
 
-  #wireSpellbook() {
-    const ta = this.element.querySelector('[data-field="spellbook"]');
-    if (!ta || ta.dataset.wired) return;
-    ta.dataset.wired = "1";
-    ta.addEventListener("change", (ev) => {
-      ev.stopPropagation(); // a flag write, not a form submit
-      setSpellbookSpells(this.item, parseSpellList(ta.value)).catch((error) => console.error(`${MODULE_ID} | spellbook`, error));
-    });
+  /** A spell book's formulas, and in edit mode the press that writes in its bearer's spells it lacks. */
+  #formulas(/** @type {{editing: boolean, spellbook: {hasCap: boolean, pagesUsed: number, pagesCap: number, over: boolean, capTip: string, usedTip: string}}} */ { editing, spellbook }) {
+    const { hasCap, pagesUsed, pagesCap, over, capTip, usedTip } = spellbook;
+    const total = hasCap ? loc("spellbook.total", { used: pagesUsed, cap: pagesCap }) : loc("spellbook.totalUsed", { used: pagesUsed });
+    const n = editing ? unwrittenCount(this.item) : 0;
+    return {
+      formulas: formulaBucket(this.item, { editing, total, over, tip: [usedTip, capTip].filter(Boolean).join(" ") }),
+      unwritten: n ? game.i18n.format(countKey("ACKS-EQUIPMENT.spellbook.write", n), { n: String(n) }) : "",
+    };
+  }
+
+  /** Write in the formulas the book's bearer lacks. */
+  static async #onWriteRepertoire() {
+    await writeRepertoire(this.item.parent, this.item);
   }
 
   /** Drop zones light up while a drag is over them. */

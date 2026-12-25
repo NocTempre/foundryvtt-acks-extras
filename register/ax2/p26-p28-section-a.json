@@ -66,7 +66,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [1491, 1502], "holds": [{"good": [1576, 1581], "at": [1488, 1490], "cost": {"gp": [1591, 1593]}}]}, {"kind": "exit", "name": [487, 497]}]
   },
   {
     "id": "ax2.locA4",

@@ -7,6 +7,8 @@
  * written here, the tables' drawn marks included.
  */
 import { htmlText, stripSecrets } from "../../lib/secrets.mjs";
+import { makeLoc } from "../../lib/util.mjs";
+import { LANG_PREFIX } from "../constants.mjs";
 import { figuresOf } from "./figures.mjs";
 import { listAt, meanOdds, unfought, workedOdds } from "./logic.mjs";
 
@@ -20,6 +22,8 @@ import { listAt, meanOdds, unfought, workedOdds } from "./logic.mjs";
 /** @typedef {Omit<Bout, "id" | "winner">} Drawn */
 /** @typedef {{games: Games, used: Set<string>, join: (names: string[]) => string, dice: Roll[]}} Drawing `used` holds who already fights that day */
 
+const GAMES_PREFIX = `${LANG_PREFIX}.games`;
+const loc = makeLoc(GAMES_PREFIX);
 /** How often a draw that repeats someone is thrown again before it stands aside. */
 const TRIES = 60;
 /** How deep one result may send to another list. */
@@ -70,13 +74,29 @@ export function openingOdds(a, b, games) {
 }
 
 /**
+ * A fighter with the level its place's table throws for it, where its own throw gives it one.
+ * @param {Pick<Drawing, "games" | "dice">} drawing
+ * @param {Side} side
+ * @param {number | undefined} thrown
+ * @returns {Promise<Side>}
+ */
+async function levelled({ games: { levelUuid, levelAt }, dice }, side, thrown = 0) {
+  const table = side.uuid || levelAt === null || thrown < levelAt ? null : await tableOf(levelUuid);
+  if (!table) return side;
+  const { roll, result } = await throwOn(table);
+  if (!result) return side;
+  dice.push(roll);
+  return { ...side, name: loc("levelled", { name: side.name, level: htmlText(stripSecrets(result.description || result.name)) }) };
+}
+
+/**
  * Somebody from a table, who is not fighting yet that day where the list draws nobody twice, or null.
  * @param {Drawing} drawing
  * @param {string} uuid
  * @param {boolean} fresh
  * @returns {Promise<Side | null>}
  */
-export async function someone({ used, dice }, uuid, fresh) {
+export async function someone({ games, used, dice }, uuid, fresh) {
   const table = await tableOf(uuid);
   for (let i = 0; table?.results.size && i < TRIES; i++) {
     const { roll, result } = await throwOn(table);
@@ -84,7 +104,7 @@ export async function someone({ used, dice }, uuid, fresh) {
     if (!side || (fresh && used.has(side.name))) continue;
     used.add(side.name);
     dice.push(roll);
-    return side;
+    return games.lists.some((list) => list.fighters && list.tableUuid === uuid) ? levelled({ games, dice }, side, roll.total) : side;
   }
   return null;
 }

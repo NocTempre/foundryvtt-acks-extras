@@ -1,0 +1,1 @@
+- The hex map's Territory view draws civilized, borderlands, outlands and unsettled land in the Judges Journal's own map colors (JJ 210), with a heavier line for wilder land. See Map modes in the Battlemap tools of the scene controls.

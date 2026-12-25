@@ -6,17 +6,17 @@
     `fitAction`, `pickAction`, and `openAction` where its name opens the document), so a list that is not a bucket can draw the same
     row with its own (the cast dialog's targets hand `untarget`); `chips` are
     extra labelled tags `{text, tip, tone}`. A target's weapon pills and
-    split fields are not part of this partial. A caller may give a row an `extra`
+    split fields are not part of this partial. A spell's `mark` stands in the corners of its picture. A caller may give a row an `extra`
     `{partial, ...}`: the name of a loaded partial, drawn under the caption with
     the whole `extra` as its context. A `missing` row stands for a thing
-    no document answers for, and is drawn dashed. A row with an `itemId` can be dragged off a sheet, and one that `deletes` wears the trash. The `extra` is never drawn on a `pick` row, whose
+    no document answers for, and is drawn dashed. A row with an `itemId` can be dragged off a sheet, and one that `deletes` wears the trash. `editAction` draws a pen before the X, for what this place keeps of its own about the thing (`editKey`, `editLabel`). `nameTip` is the whole of a name its place cuts short. The `extra` is never drawn on a `pick` row, whose
     body sits inside a label. A row without one renders as it always has. --}}
 {{#*inline "acksExtrasBucketRowBody"}}
   <span class="acks-extras-bucket__art acks-extras-bucket__dim"{{#if glyphTip}} role="img" aria-label="{{glyphTip}}" data-tooltip=""{{/if}}>
-    {{#if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}
+    {{#if glyph}}<i class="fa-solid {{glyph}}" inert></i>{{else}}<img src="{{img}}" alt="" inert>{{/if}}{{#if mark}}{{> "modules/acks-extras/templates/lib/spell-corners.hbs" mark}}{{/if}}
   </span>
   <span class="acks-extras-bucket__text">
-    <span class="acks-extras-bucket__name acks-extras-bucket__dim">{{#if openAction}}<button type="button" class="acks-extras-bucket__open" data-action="{{openAction}}" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}{{#if qtyText}} <span class="acks-nums"{{#if qtyTip}} data-tooltip-text="{{qtyTip}}"{{/if}}>{{qtyText}}</span>{{/if}}</span>
+    <span class="acks-extras-bucket__name acks-extras-bucket__dim"{{#if nameTip}} data-tooltip-text="{{nameTip}}"{{/if}}>{{#if openAction}}<button type="button" class="acks-extras-bucket__open" data-action="{{openAction}}" data-uuid="{{uuid}}">{{name}}</button>{{else}}{{name}}{{/if}}{{#if qtyText}} <span class="acks-nums"{{#if qtyTip}} data-tooltip-text="{{qtyTip}}"{{/if}}>{{qtyText}}</span>{{/if}}</span>
     <span class="acks-extras-bucket__line acks-extras-bucket__dim">
       {{#if showValue}}{{valueLabel}} <span class="acks-extras-bucket__figure acks-nums{{#if valueBlank}} is-blank{{/if}}"{{#if valueTip}} data-tooltip-text="{{valueTip}}"{{/if}}>{{valueText}}</span>
       {{else}}<span class="acks-nums"{{#if captionTip}} data-tooltip-text="{{captionTip}}"{{/if}}>{{caption}}</span>{{#if diamonds.length}} <span class="acks-extras-bucket__diamonds" aria-hidden="true">{{#each diamonds}}{{#if this}}&#9670;{{else}}&#9671;{{/if}}{{/each}}</span>{{/if}}{{/if}}
@@ -49,6 +49,7 @@
   {{/if}}
   {{/if}}
   {{#each chips}}<span class="acks-extras-bucket__chip{{#if tone}} is-{{tone}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{text}}</span>{{/each}}
+  {{#if editAction}}<button type="button" class="acks-extras-ctl" data-action="{{editAction}}" data-key="{{editKey}}" aria-label="{{editLabel}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>{{/if}}
   {{#unless locked}}
   <button type="button" class="acks-extras-ctl{{#if deletes}} acks-extras-ctl--danger{{/if}}" data-action="{{removeAction}}" data-uuid="{{uuid}}" aria-label="{{removeLabel}}" data-tooltip=""><i class="fa-solid {{#if deletes}}fa-trash{{else}}fa-xmark{{/if}}" inert></i></button>
   {{/unless}}

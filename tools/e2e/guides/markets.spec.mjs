@@ -1,7 +1,7 @@
 // @ts-check
 /** The markets guide walked as written: a market made from the sidebar, then its settings, its shop, its coin, its goods and a trader's tab. */
 // owner-asked: "every guide and .io explainer should get a matching playwright to trigger a rewrite if they start to fail"
-import { test, expect, live, actorRows, coin, indexRows, label, openSheet, putSetting, stored, storedSetting, tab, walkGuide } from "../fixtures.mjs";
+import { test, expect, live, actorRows, coin, drawRoad, indexRows, label, openSheet, putSetting, stored, storedSetting, tab, walkGuide } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -138,4 +138,18 @@ test("Announce a trip", { annotation: { type: "replaces", description: "guide:ma
   await walkGuide(judge, "markets", "announce-a-trip");
   await stored(judge, ford.uuid, "system.market.goods.trips.0.miles.road").toBe(24);
   await stored(judge, ford.uuid, "system.market.goods.trips.0.flags.0").toBe("easyWays");
+});
+
+test("Draw a trade route", { annotation: { type: "replaces", description: "guide:markets#draw-a-trade-route" } }, async ({ judge, ledger }) => {
+  const place = (/** @type {string} */ name) => ledger.create("Actor", { name, type: "acks-extras.location", system: { market: { marketClassOverride: 4 } } });
+  const [ford, harbor] = [await place("Old ford"), await place("Old harbor")];
+  const scene = await ledger.create("Scene", { name: "Old road", width: 1200, height: 800, padding: 0, grid: { type: 1, size: 100, distance: 6, units: "mi" }, tokenVision: false });
+  const parent = { parent: scene.uuid };
+  for (const [{ id }, x] of /** @type {[{ id: string }, number][]} */ ([[ford, 300], [harbor, 700]])) await ledger.create("Token", { actorId: id, actorLink: true, x, y: 300 }, parent);
+  // Up and over: longer than the straight line of 24 miles.
+  await drawRoad(judge, ledger, scene.uuid, [[350, 350], [550, 200], [750, 350]]);
+  await openSheet(judge, ford.uuid);
+  await walkGuide(judge, "markets", "draw-a-trade-route");
+  await stored(judge, ford.uuid, "system.market.goods.tradeRoutes.0.marketUuid").toBe(harbor.uuid);
+  await stored(judge, ford.uuid, "system.market.goods.tradeRoutes.0.miles").toBe(30);
 });

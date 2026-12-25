@@ -24,7 +24,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { FakeItem, sevens } from "./foundry-mock.mjs";
+import { FakeItem, castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: listWord }, system: { id: "acks" }, user: { targets: new Set() } };
@@ -523,32 +523,7 @@ const keyed = (id, located) => keyedRows(rowsFor(id, located));
 
   function runDeps() {
     const calls = { posts: [], applied: 0, records: 0 };
-    return {
-      calls,
-      deps: {
-        lookups: { byCookbookId: () => null, fromUuidSync: () => null },
-        read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false } }),
-        ask: async () => ({ mode: "normal", picks: {} }),
-        notify: () => {},
-        adjustPool: async () => {},
-        castId: () => "castX",
-        roll: () => 1,
-        post: async (c) => {
-          calls.posts.push(c);
-          return { id: "m1", flags: { "acks-extras": { castCard: c } } };
-        },
-        apply: async () => {
-          calls.applied++;
-          return { ok: true };
-        },
-        record: async () => {
-          calls.records++;
-        },
-        throwRow: async () => null,
-        now: () => 10,
-        isGM: () => false,
-      },
-    };
+    return { calls, deps: castDeps(calls, { apply: async () => ({ ok: Boolean(++calls.applied) }), record: async () => ++calls.records }) };
   }
   const spellOf = (rows) => /** @type {Item} */ (/** @type {unknown} */ ({ type: "spell", name: "Invented", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { effects: rows } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1" } }));
 

@@ -1319,7 +1319,7 @@
       "group": "Organisations"
     },
     "organisation": {
-      "kind": "other",
+      "kind": "school",
       "nameFrom": "seat",
       "seat": "ax3.poi22",
       "leader": {
@@ -1491,7 +1491,7 @@
       "group": "Organisations"
     },
     "organisation": {
-      "kind": "other",
+      "kind": "school",
       "nameFrom": "seat",
       "seat": "ax3.poi21",
       "leader": {
@@ -1660,7 +1660,7 @@
       ]
     },
     "organisation": {
-      "kind": "other",
+      "kind": "school",
       "nameFrom": "seat",
       "seat": "ax3.poi23",
       "leader": {
@@ -2372,6 +2372,7 @@
     "kind": "kind.organisation",
     "book": "ax3",
     "name": "Organisation 16",
+    "scenery": [{"page": 149, "box": {"x": 0, "y": -1.3, "w": 613.2, "h": 362.4}, "size": {"w": 1227, "h": 725}}],
     "anchor": {
       "hash": "rpilhs"
     },

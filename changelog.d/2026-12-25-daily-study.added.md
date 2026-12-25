@@ -1,0 +1,1 @@
+- Mark a day of study or prayer done, missed or not needed on the character sheet, Magic → the list's tab (RR p. 181). Missing it too often sets Forgetful or Disfavored, unless "Set the condition for missed study or prayer" is off under Settings tab → Game Settings → ACKS II — Extras → Automations.

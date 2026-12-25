@@ -16,23 +16,19 @@
  *         (defaults to the copy in this repository; pass a modified copy to
  *         confirm a case fails when the behaviour it guards is broken)
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
 import { collecting } from "../suite.mjs";
+import { closing, commitAll, decided, initRepo, jsonOf, node, posix, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const arg = process.argv[2] === "--hook" ? process.argv[3] : process.argv[2];
 const HOOK = path.resolve(arg ?? path.join(TEMPLATE_ROOT, ".claude/hooks/branch-guard.mjs"));
 
 /** The environment with every git variable that would redirect a command removed. */
 const CLEAN_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-branch-guard-"));
+const tmp = scratchDir("acks-branch-guard-");
 const slash = (p) => p.replaceAll("\\", "/");
-/** A path the way Git Bash writes it: `/c/dir/...` for a Windows drive. */
-const posix = (p) => (process.platform === "win32" ? `/${p[0].toLowerCase()}${slash(p).slice(2)}` : p);
 
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, env: CLEAN_ENV, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
 
@@ -41,12 +37,8 @@ function repo(name) {
   const dir = path.join(tmp, name);
   fs.mkdirSync(path.join(dir, "sub"), { recursive: true });
   fs.writeFileSync(path.join(dir, "a.txt"), "one\n");
-  git(dir, "init", "-q", "-b", "main");
-  git(dir, "config", "user.email", "test@example.invalid");
-  git(dir, "config", "user.name", "test");
-  git(dir, "config", "commit.gpgsign", "false");
-  git(dir, "add", "-A");
-  git(dir, "commit", "-q", "-m", "base");
+  initRepo(dir);
+  commitAll(dir, "base");
   git(dir, "branch", "other");
   git(dir, "tag", "v1");
   return dir;
@@ -73,21 +65,14 @@ const test = collecting(results);
 
 /** Runs the hook in a mode and answers its exit status and parsed stdout (null when none). */
 function run(mode, { cwd = main, input = "" } = {}) {
-  const r = spawnSync(process.execPath, [HOOK, mode], { cwd, env: CLEAN_ENV, input, encoding: "utf8" });
-  let json = null;
-  try {
-    json = JSON.parse(r.stdout);
-  } catch {
-    // Silence is a pass.
-  }
-  return { status: r.status, json, out: `${r.stdout}${r.stderr}` };
+  const r = node(HOOK, [mode], { cwd, env: CLEAN_ENV, input });
+  return { status: r.status, json: jsonOf(r.stdout), out: r.out };
 }
 
 /** What `pretool` decides for one Bash command line run from `cwd`. */
 function pretool(command, cwd = main) {
   const r = run("pretool", { cwd: bare, input: JSON.stringify({ tool_name: "Bash", cwd, tool_input: { command } }) });
-  const decision = r.json?.hookSpecificOutput;
-  return { status: r.status, denied: decision?.permissionDecision === "deny", reason: decision?.permissionDecisionReason ?? "", out: r.out };
+  return { status: r.status, ...decided(r.json), out: r.out };
 }
 
 const TOOL = /acks-branch\/branch\.mjs/;
@@ -249,6 +234,4 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-const failures = results.filter((ok) => !ok).length;
-console.log(`test-branch-guard: ${results.length} cases, ${failures} failed`);
-if (failures) process.exit(1);
+closing("test-branch-guard", results);

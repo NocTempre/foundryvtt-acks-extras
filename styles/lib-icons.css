@@ -99,6 +99,10 @@
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/person.svg");
 }
 
+.acks-extras-gi--quiver {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/quiver.svg");
+}
+
 .acks-extras-gi--rat {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/rat.svg");
 }
@@ -145,6 +149,10 @@
 
 .acks-extras-gi--sunrise {
   --acks-extras-gi: url("../../game-icons-net/blacktransparent/sunrise.svg");
+}
+
+.acks-extras-gi--waterskin {
+  --acks-extras-gi: url("../../game-icons-net/blacktransparent/waterskin.svg");
 }
 
 .acks-extras-gi--wingfoot {

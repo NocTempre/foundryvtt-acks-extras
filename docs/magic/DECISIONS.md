@@ -2920,3 +2920,56 @@ the Hit Dice in all are fields of a summon row, so any spell may use them; a cre
 The save is the summoned creature's, and is told. A build that keeps none of the page's three formats is named where its source row does not say so. The page
 bars a daily limit on a calling and prints one with it, so that row is named too. Of two rows of one
 choice the first holds. A conjuration's least range and time are figures of the page, so no build is measured against them.
+**Transmogrification and wall, the same day.** What follows is the session's (JJ 360-363). A change of form is a record on the creature, and what the form brings is
+told, as in the library's own spells (RR 226, 257). A target larger than the build allows is refused at the cast; nothing holds a weapon's size. A save that avoids the change,
+or a row that allows none, lets in the unwilling; the save is against Spells, or Paralysis where it petrifies. A weapon's bonus is laid on its bearer for the weapon named at the cast, and may hold against one kind of foe (RR 198); of several weapons, it is on each bearer.
+A wall is a record on its ground and its words; its harm is met by who passes, so its save is thrown then. Raised over creatures, it deals its damage and knocks down at the cast.
+Its save is against Paralysis for faltering or being forced back, Death for poison or slaying, else Blast (RR 206, 212, 259). An eldritch source row beside another source is named.
+
+## 2026-12-25 — A custom spell is built from a library of pieces
+
+The owner: "the importer needs to create a library of options to socket these from", each piece "tying it to an automated effect", "or other stat"; of
+the drawn tab, "I actually think it looks fine as is", and "leave the left pane for more complicated things". What follows is the session's.
+**Decided.** A piece is an Item of its own sub-type, one for each priced row of the charts and each choice a row offers. The importer reads the charts
+as the world has them, so a Judge's figures carry over, and passes over a piece the world holds. It names a ready effect (`PIECES`), or, where none
+is picked, holds effect rows of its own in the shape Mechanics edits. A spell holds a copy and the piece's id: changing the library never prices a finished spell again,
+and the tab marks a figure that differs. A piece of another type of spell is taken and named, not refused.
+A modifier works on every effect unless it is dropped on one (JJ 341), whatever the order; a second range, duration, shape or save on one effect is marked, and one
+dropped on another takes its place.
+**Rejected.** The charts read by the tab in drop-down lists, and a socket for each chart: a Judge now edits the piece itself.
+**Cost.** A chart corrected after the import does not reach pieces already made.
+
+## 2026-12-25 — Mechanics shows what a cast comes to
+
+The owner: "the mechanics tab needs a live preview once a few spells are built"; the drawing was approved as drawn. What follows is the session's.
+**Decided.** The preview is worked out by the parts the cast uses, so it shows a wrong build and also what the cast leaves out: a save never stops a modifier row, in both.
+The level typed is the window's own and never saved. An effect is named by what it does. A row the cast only writes on its card says so.
+**Rejected.** Figures of the preview's own, which could agree with the book where the cast does not.
+
+## 2026-12-25 — Each spell's row says how it is known, and opens it
+
+The owner: "an icon in the repertoire designating how it is known, if it's in a book than it should link to it and show the number of
+pages. If it's a prayer a link to the deity "faction" page." What follows is the session's (RR 180-182).
+**Decided.** Where a formula is gets worked out from the books at hand each time and is not stored; a spell keeps only the book it
+last went with, by a mark the book carries to its next bearer. The deity is any faction in a socket on the prayed list, with a kind
+of its own. A formula left or lost makes that spell throw as a forgetful caster's; a cast makes one failure throw at most.
+**Rejected.** A failure for a spell with no book recorded: the sheet of a caster made before this would fail every spell.
+**Cost.** The book back in hand clears the mark at once, though the page asks a day's study too, which the daily study's own mark covers.
+
+## 2026-12-25 — A power casts its spell, and gear a class can't use warns its caster
+
+What follows is the session's (RR 15, 88-107; JJ 301-314). **Decided.** An ability's `spellLike` row with a spell in its socket is
+a power of the ability, read by the cast that already serves an item's powers: the press opens it, spends the counted use and posts
+the cast card. It is cast at the higher of the holder's level and the lowest level that casts the spell, and only the form the row
+names is offered. An ability's bonus is on its holder's level, so it never lifts that lowest level (RR 108), and a healing spell cast
+reversed counts as a death spell for the abilities that add to those (RR 184). The gear warning reads the loadout's own non-proficient use, so there is one answer to what a character may wear;
+it is a notice and a line on the card, and never stops a cast. A caster level a power adds counts in research as in a cast.
+**Rejected.** A refusal for the gear: the page shuts the caster out, but a Judge must be able to rule otherwise, and a player's cast
+would wait on them. A second table of what each caster may wear.
+**Cost.** The powers' rows are filled at import, so a world imports its classes again to have them.
+
+## 2026-12-25 — A save stops a penalty
+
+- A modifier row laid on a target is resisted by the spell's save like any other row; one that holds despite it states a save of `none`. A row on a recipient or the caster is taken willingly, a ward's save is its attacker's, and a row that names nobody is resisted only by a save of its own.
+- A save that halves leaves a penalty to the Judge: the books halve damage, not modifiers, and the module makes up no figure.
+- What a save kept off can be applied from the card by the caster's owner or the Judge, all of the cast's modifiers at once, as they are taken off.

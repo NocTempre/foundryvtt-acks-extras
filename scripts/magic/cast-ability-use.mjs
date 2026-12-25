@@ -11,13 +11,13 @@
  * Every site gathers live from the caster, so the casting client, the presses
  * and the GM's relay each read one answer from one actor.
  */
-import { matchAbilities, perDieTotal } from "./cast-abilities.mjs";
+import { formFacts, matchAbilities, perDieTotal, spellFacts } from "./cast-abilities.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { abilityRefs } from "../lib/capabilities.mjs";
 import { carrierOf } from "../lib/patches/attack-throw.mjs";
 import { powerCastRows } from "../lib/power-place.mjs";
 import { spellcastingRows } from "../lib/typed-modifiers.mjs";
-import { spellOfUuid } from "./item-spell.mjs";
+import { powerOfSpell, spellOfUuid } from "./item-spell.mjs";
 
 /** What a cast with no matching ability reads: an empty bucket for each thing an ability can change. */
 export const NO_ABILITIES = Object.freeze({ casterLevel: [], save: [], damage: [], ceremony: [] });
@@ -29,17 +29,18 @@ const liveLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => globalThis.fr
  * The parts of the caster's abilities, and of a place of power it stands in, that apply to one spell, per bucket
  * (`matchAbilities`): `{casterLevel, save, damage, ceremony}`, each a list of parts. A
  * caster with no abilities, no spell, or no row that matches gets empty buckets, and
- * so does an item's power, which casts at the item's own level.
+ * so does an item's power, which casts at the item's own level; a power of the caster's own ability takes them as a spell does.
  *
  * @param {object} caster  the casting actor
  * @param {object} spell
  * @param {{byCookbookId: Function, fromUuidSync: Function}} [lookups]
+ * @param {string} [mode]  the form it is cast in (`CAST_MODES`)
  */
-export function castAbilitiesOf(caster, spell, lookups = liveLookups()) {
-  if (!caster?.items || !spell || spell.power) return NO_ABILITIES;
+export function castAbilitiesOf(caster, spell, lookups = liveLookups(), mode = "") {
+  if (!caster?.items || !spell || (spell.power && powerOfSpell(spell)?.ability !== true)) return NO_ABILITIES;
   const rows = spellcastingRows(caster).concat(powerCastRows(caster));
   if (!rows.length) return NO_ABILITIES;
-  return matchAbilities(rows, spell, { has: abilityRefs(caster), lookups });
+  return matchAbilities(rows, spell, { has: abilityRefs(caster), lookups, facts: formFacts(spellFacts(spell, lookups), mode) });
 }
 
 /**

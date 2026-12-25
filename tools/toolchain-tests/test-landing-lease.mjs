@@ -13,12 +13,11 @@
  */
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { closing, commitAll, initRepo, node, option, removeScratch, runCase, scratchDir, sessionEnv, sleep, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
+import { faultsInto } from "../suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
-const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
 const DIR = path.resolve(option("--dir", path.join(TEMPLATE_ROOT, ".claude", "skills", "acks-commit")));
 const KIT = path.join(DIR, "commit-own-hunks.mjs");
 const LEASE = url.pathToFileURL(path.join(DIR, "lease.mjs")).href;
@@ -27,7 +26,6 @@ const { acquire, readLease, holds, beat, release, clear, BEAT_MS, SILENT_MS } = 
 const A = "aaaaaaaa-1111";
 const B = "bbbbbbbb-2222";
 const slash = (p) => p.split(path.sep).join("/");
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * The fixture's gate. `hold` says it started and waits to be let go, which is
@@ -45,7 +43,7 @@ if (what === "red") process.exit(1);
 console.log("ok - gate " + what);
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-lease-"));
+const tmp = scratchDir("acks-lease-");
 const results = [];
 
 /** A process id no process has: one that ran and ended. */
@@ -54,7 +52,7 @@ function deadPid() {
 }
 
 /** A bare git directory to lease in, for the cases that need no repository. */
-function gitDirOf(name) {
+function gitDirOf(/** @type {string} */ name) {
   const dir = path.join(tmp, name, ".git");
   fs.mkdirSync(dir, { recursive: true });
   return dir;
@@ -83,12 +81,8 @@ function fixture(name) {
   write("a.txt", "a\n");
   write("b.txt", "b\n");
   const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
-  git("init", "-q", "-b", "main");
-  git("config", "user.email", "test@example.invalid");
-  git("config", "user.name", "test");
-  git("config", "commit.gpgsign", "false");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
+  initRepo(repo);
+  commitAll(repo, "base");
   const gitDir = path.join(repo, ".git");
   /** A change that rewrites `file` whole, gated by `gate`. */
   const change = (label, file, gate = "node gate.mjs ok") => {
@@ -99,17 +93,10 @@ function fixture(name) {
     fs.writeFileSync(path.join(dir, "change.json"), JSON.stringify({ files: { [file]: { whole: true } }, gate: [gate], link: [] }));
     return dir;
   };
-  const envOf = (session) => {
-    const env = { ...process.env, CLAUDE_CODE_SESSION_ID: session };
-    return env;
-  };
-  const kit = (session, dir, ...args) => {
-    const r = spawnSync(process.execPath, [KIT, ...args, "--change", dir], { cwd: repo, encoding: "utf8", env: envOf(session) });
-    return { status: r.status, out: `${r.stdout}${r.stderr}` };
-  };
+  const kit = (session, dir, ...args) => node(KIT, [...args, "--change", dir], { cwd: repo, env: sessionEnv(session) });
   /** The tool running beside the test, with its output so far. */
   const start = (session, dir, ...args) => {
-    const child = spawn(process.execPath, [KIT, ...args, "--change", dir], { cwd: repo, env: envOf(session) });
+    const child = spawn(process.execPath, [KIT, ...args, "--change", dir], { cwd: repo, env: sessionEnv(session) });
     let out = "";
     for (const stream of [child.stdout, child.stderr]) stream.on("data", (d) => (out += d));
     const done = new Promise((resolve) => child.on("close", (status) => resolve({ status, out })));
@@ -130,17 +117,7 @@ async function until(what, ok, ms = 30_000) {
 }
 
 async function test(name, body) {
-  const problems = [];
-  const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-  };
-  try {
-    await body(check);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  results.push(problems.length === 0);
-  console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
+  results.push(await runCase(name, (problems) => body(faultsInto(problems))));
 }
 
 /**
@@ -476,16 +453,8 @@ lease.stop();
   });
 } finally {
   // A killed run's gate may still hold its clone for a moment.
-  for (let n = 0; n < 20; n++) {
-    try {
-      fs.rmSync(tmp, { recursive: true, force: true });
-      break;
-    } catch {
-      await sleep(250);
-    }
-  }
+  await removeScratch(tmp);
 }
 
-const failed = results.filter((ok) => !ok).length;
-console.log(`\ntest-landing-lease: ${results.length} cases against ${path.relative(TEMPLATE_ROOT, DIR) || DIR}, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+closing("\ntest-landing-lease", results, DIR);
+process.exit(0);

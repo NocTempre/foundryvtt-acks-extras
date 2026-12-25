@@ -67,6 +67,7 @@ import { actorDefenseRead, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, savedAfterThrow, throwLeader, throwLanded, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
 import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
+import { appliesAnyway, modEntry, withSpared } from "./cast-spared.mjs";
 import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.mjs";
 import { targetCount } from "./cast-range.mjs";
 import { lastsOnClock, rowDuration } from "./cast-duration.mjs";
@@ -371,7 +372,8 @@ export function checkApplyRequest(req, world) {
     // A typed amount is the caster's owner's word, marked on the card for every seat, and no dice bound it.
     if (e.set !== undefined && setRefusal(e, row.row, stored) === null) continue;
     // The spells a hand says ended are among those the entry's own throws met.
-    if (e.ends !== undefined && endsClaim(e, row.row, stored) !== null) continue;
+    // A modifier the save kept off is the caster's owner's to apply anyway.
+    if ((e.ends !== undefined && endsClaim(e, row.row, stored) !== null) || appliesAnyway({ request: e, row: row.row, entry: stored })) continue;
     if (e.set !== undefined || e.ends !== undefined || !OPEN_STATES.includes(stored?.state)) return { refused: "applied" };
     // A kind of the dispatch has no amount, and what its own check holds it to is its kind's (`applyKind`). A modifier or ward row has no amount either: its figure is the spell's, read at the roll.
     const kind = applyKind(row.row.type);
@@ -617,24 +619,27 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
     }
     const typed = setClaim(r, keyedRow?.row, card.entries?.[id]);
     const ends = endsClaim(r, keyedRow?.row, card.entries?.[id]);
-    if (inFlight.has(key) || !(typed || ends || OPEN_STATES.includes(card.entries?.[id]?.state))) {
+    const despite = appliesAnyway({ request: r, row: keyedRow?.row, entry: card.entries?.[id] });
+    if (inFlight.has(key) || !(typed || ends || despite || OPEN_STATES.includes(card.entries?.[id]?.state))) {
       out.push({ id, skipped: "applied" });
       continue;
     }
     inFlight.add(key);
-    claimed.push({ r, id, key, typed, ends });
+    claimed.push({ r, id, key, typed, ends, despite });
   }
   try {
-    if (resist?.success === false && claimed.some((c) => !c.typed?.again && !c.ends)) await deps.lose(found.actor, "save");
+    if (resist?.success === false && claimed.some((c) => !c.typed?.again && !c.ends && !c.despite)) await deps.lose(found.actor, "save");
     const group = [];
-    for (const { r, id, typed, ends } of claimed) {
+    for (const { r, id, typed, ends, despite } of claimed) {
       const keyed = (deps.rows ?? []).find((k) => k.key === r.rowKey);
       if (!keyed) {
         out.push({ id, skipped: "noRow" });
         continue;
       }
       if (isModRow(keyed.row)) {
-        group.push({ keyed, id });
+        const { lands, entry } = modEntry({ row: keyed.row, save: card.save, resist, by: deps.by ?? null, despite });
+        if (!lands) await deps.writeEntry(id, entry);
+        (lands ? group : out).push({ keyed, id, entry });
         continue;
       }
       const existing = card.entries?.[id] ?? {};
@@ -678,7 +683,6 @@ export async function applyOnTarget(card, targetKey, requests, deps) {
  * (a blank figure, a row that is a line) the entries are applied with no record.
  */
 async function applyGroup({ card, targetKey, group, resist, found, deps, out }) {
-  const by = deps.by ?? null;
   const named = card.item?.targetKey === targetKey ? (deps.item ?? null) : null;
   const level = Number(card.casterLevel?.value);
   const made = modParts(
@@ -698,8 +702,8 @@ async function applyGroup({ card, targetKey, group, resist, found, deps, out }) 
       })
     : null;
   const recordIds = data ? await deps.createRecords(found.actor, [data]) : [];
-  for (const { id } of group) {
-    const entry = { by, state: "applied", recordIds: [...recordIds] };
+  for (const { id, entry: opened } of group) {
+    const entry = { ...opened, recordIds: [...recordIds] };
     await deps.writeEntry(id, entry);
     out.push({ id, entry });
   }
@@ -1246,7 +1250,7 @@ export async function worldFor(req, message, { card: given = null, source = null
       damage: resistedDamage(rows),
       // The caster's abilities, read live as the casting client read them, so the throw's bounds are the same.
       // The spell's own save modifier joins it where the card says the seat switched it on, its figure read from the spell at the card's level.
-      parts: [...castSaveParts(castAbilitiesOf(caster, spell)), ...spellSaveParts(spell?.flags[MODULE_ID]?.[FLAG_SPELL]?.save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })],
+      parts: [...castSaveParts(castAbilitiesOf(caster, spell, undefined, card.mode)), ...spellSaveParts(spell?.flags[MODULE_ID]?.[FLAG_SPELL]?.save, { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })],
       // The spell's own save rows, read for this saver as the casting seat read them.
       ownRows: ownSaveRows(rows, { level: card.casterLevel?.value ?? null, label: card.spellName, cite: card.cite }),
     });
@@ -1314,7 +1318,7 @@ export async function requestApply(message, targetKey, requests) {
   if (!doc) return { ok: false, reason: "noTarget" };
   const { updateEntry } = await import("./cast-card.mjs");
   const inputs = await castInputs(card, doc);
-  const asked = [...requests, ...missingGroupKeys(card, targetKey, requests, inputs.rows).map((rowKey) => ({ rowKey }))];
+  const asked = [...withSpared({ requests, rows: inputs.rows, entryOf: (key) => card.entries?.[entryId(targetKey, key)] }), ...missingGroupKeys(card, targetKey, requests, inputs.rows).map((rowKey) => ({ rowKey }))];
   // Applying here writes the card's entry, which only a seat that can edit the card does; any other asks the GM's client.
   if (game.user.isGM || (doc.actor?.isOwner && message.isOwner)) {
     const deps = { ...(await liveApplyDeps(message.id, { writeEntry: (id, entry) => updateEntry(message, id, entry) })), ...castDeps(inputs) };

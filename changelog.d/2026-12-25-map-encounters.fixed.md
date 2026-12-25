@@ -1,0 +1,1 @@
+- Encounter tables that stood on no map now lie on theirs: the Undercity's by district in AX3, and the Eyrie's exploration and forest tables in AX5 (Scenes tab → the map → Regions). A book can also say that a table is rolled every turn with no throw.

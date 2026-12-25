@@ -30,7 +30,7 @@ export async function openEditedTables() {
   const links = await editedLinks();
   const rows = await foundry.applications.ux.TextEditor.implementation.enrichHTML(links.map((link) => `<li>${link}</li>`).join(""));
   await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll"],
     window: { title: "ACKS-LOCATION.edited.title", icon: "fa-solid fa-pen", resizable: true },
     content: `<p class="hint">${game.i18n.localize(links.length ? "ACKS-LOCATION.edited.intro" : "ACKS-LOCATION.edited.none")}</p>${links.length ? `<ul>${rows}</ul>` : ""}`,
     modal: false,

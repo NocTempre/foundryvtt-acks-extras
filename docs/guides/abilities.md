@@ -101,7 +101,7 @@ and adopts one with no import id by its name.
 
 On the character's sheet:
 
-1. Open the **Class → Abilities** tab. Press **General proficiency**.
+1. Open the **Class → Abilities** tab. Press **Edit**. Press **General proficiency**.
 2. Press **Blank**. You see **New general proficiency**.
 
    ![](../releases/v3.3.0/classes-category-tabs.png)

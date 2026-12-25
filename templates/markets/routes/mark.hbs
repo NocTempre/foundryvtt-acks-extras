@@ -1,0 +1,7 @@
+{{!-- A short piece of a route's line, as the map draws it: the key's rows and a list's rows (`apps/route-pane.mjs` `markOf`). --}}
+<svg class="acks-extras-route-mark is-{{key}}" viewBox="0 0 32 14" {{#if say}}role="img" aria-label="{{say}}"{{else}}aria-hidden="true"{{/if}}>
+  {{#if (eq key "none")}}<line x1="2" y1="7" x2="30" y2="7" class="is-none"></line>
+  {{else}}<line x1="0" y1="7" x2="32" y2="7"></line>{{#if (eq key "water")}}<line x1="0" y1="7" x2="32" y2="7" class="is-inner"></line>{{/if}}{{/if}}
+  {{#if (eq key "far")}}<path d="M16 1 L22 13 L10 13 Z"></path>{{/if}}
+  {{#if (eq key "trader")}}<rect x="9" y="0" width="14" height="14"></rect><circle cx="16" cy="5" r="2.4"></circle><path class="is-body" d="M11.5 12 A4.5 4 0 0 1 20.5 12 Z"></path>{{/if}}
+</svg>

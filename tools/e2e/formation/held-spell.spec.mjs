@@ -65,6 +65,7 @@ test("a held spell shows on the party's token and sheet, slows nobody exploring,
 
   await tab(sheet, "mode");
   await sheet.getByRole("button", { name: label("ACKS-FORMATION.frame.pill.hurried") }).click();
+  await tab(sheet, "order");
   await expect(warning).toBeVisible();
 
   await ledger.sweepTracked({ only: [held.uuid] });

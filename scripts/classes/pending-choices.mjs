@@ -15,9 +15,11 @@
 import { MODULE_ID, LANG_PREFIX, FLAG_PENDING_CHOICE, FLAG_REDEEMED_CHOICES } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { grantAbility, choiceLists } from "./grants.mjs";
+import { learnedByPending } from "./learned-lists.mjs";
 import { refsReady } from "./registry.mjs";
 import { rungOptions, rungSelectHtml } from "./picks.mjs";
 import { elementOf } from "../lib/util.mjs";
+import { writeStartingBook } from "../magic/spell-known-live.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /**
@@ -113,8 +115,11 @@ export async function mintPendingChoices(actor, rows, { classKey = "", band = ""
 export async function redeemChoice(actor, item, ref) {
   const pending = item?.getFlag?.(MODULE_ID, FLAG_PENDING_CHOICE);
   if (!pending || !ref) return false;
+  /** @type {unknown} */
+  const kept = pending;
+  const { choice } = /** @type {{choice?: {from?: string}}} */ (kept);
   const grants = [];
-  await grantAbility(actor, ref, grants);
+  await grantAbility(actor, ref, grants, { learned: await learnedByPending(pending) });
   if (grants[0]?.missing) {
     notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.pending.unresolved`, { ref }));
     return false;
@@ -123,6 +128,7 @@ export async function redeemChoice(actor, item, ref) {
   const keys = [...new Set([...(Array.isArray(held) ? held : []), pending.key].filter(Boolean))];
   await actor.setFlag(MODULE_ID, FLAG_REDEEMED_CHOICES, keys);
   await item.delete();
+  if (choice?.from === "spellList") await writeStartingBook(actor);
   return true;
 }
 

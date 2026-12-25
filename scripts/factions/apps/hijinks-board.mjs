@@ -161,7 +161,21 @@ function valueOf(input, field) {
 }
 
 /** Write a list anew in its turn, so each write changes what the one before it left. */
-const storeHijinks = (/** @type {Syndicate} */ syndicate, /** @type {(rows: Hijink[]) => Hijink[]} */ change) => inTurn(syndicate, async () => syndicate.update(/** @type {never} */ ({ "system.hijinks": change(plain(syndicate.system.hijinks)) })));
+export const storeHijinks = (/** @type {Syndicate} */ syndicate, /** @type {(rows: Hijink[]) => Hijink[]} */ change) => inTurn(syndicate, async () => syndicate.update(/** @type {never} */ ({ "system.hijinks": change(plain(syndicate.system.hijinks)) })));
+/**
+ * A hijink just thought of, with nobody sent on it.
+ * @param {string} kind
+ * @param {Hand[]} [crew]
+ */
+export const freshHijink = (kind, crew = []) => ({ id: foundry.utils.randomID(), kind, phase: "ordered", crew, victimLevel: null, extra: 0, particular: false, hasty: false, hot: "", modifier: 0, since: null, days: null, takingsGp: null });
+
+/**
+ * An actor as one of a crew, or with none somebody nobody wrote down.
+ * @param {Actor.Stored | null} actor
+ * @returns {Hand}
+ */
+export const handOf = (actor) => ({ uuid: actor?.uuid ?? "", name: actor?.name ?? "", level: actor ? Math.floor(hitDiceOrLevel(actor) || 0) : 1, target: null, lowDays: null });
+
 const storeArrests = (/** @type {Syndicate} */ syndicate, /** @type {(rows: Arrest[]) => Arrest[]} */ change) => inTurn(syndicate, async () => syndicate.update(/** @type {never} */ ({ "system.arrests": change(plain(syndicate.system.arrests)) })));
 
 /**
@@ -304,8 +318,7 @@ export const HIJINK_ACTIONS = {
   syndicateTakeover: rollAction(owned(({ actor }, _target, event) => pressTakeover(actor, event))),
   hijinkOrder: owned((sheet) => {
     const kind = pickOf(sheet, "hijinkKind");
-    const fresh = { id: foundry.utils.randomID(), kind, phase: "ordered", crew: [], victimLevel: null, extra: 0, particular: false, hasty: false, hot: "", modifier: 0, since: null, days: null, takingsGp: null };
-    return kind ? storeHijinks(sheet.actor, (rows) => [...rows, fresh]) : null;
+    return kind ? storeHijinks(sheet.actor, (rows) => [...rows, freshHijink(kind)]) : null;
   }),
   hijinkDelete: owned(async (sheet, target) => {
     const hijink = hijinkAt(sheet, target);
@@ -316,9 +329,7 @@ export const HIJINK_ACTIONS = {
     if (!hijink) return null;
     const uuid = pickOf(sheet, `crew-${hijink.id}`);
     const actor = uuid === UNNAMED ? null : /** @type {Actor.Stored | null} */ (docOf(uuid));
-    /** @type {Hand} */
-    const hand = { uuid: actor ? uuid : "", name: actor?.name ?? "", level: actor ? Math.floor(hitDiceOrLevel(actor) || 0) : 1, target: null, lowDays: null };
-    return storeHijinks(sheet.actor, (rows) => rows.map((row) => (row.id === hijink.id ? { ...row, crew: [...plain(row.crew), hand] } : row)));
+    return storeHijinks(sheet.actor, (rows) => rows.map((row) => (row.id === hijink.id ? { ...row, crew: [...plain(row.crew), handOf(actor)] } : row)));
   }),
   hijinkCrewDrop: owned((sheet, target) => {
     const hijink = hijinkAt(sheet, target);

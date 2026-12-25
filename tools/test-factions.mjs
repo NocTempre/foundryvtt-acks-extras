@@ -17,6 +17,7 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { Semaphore } from "./semaphore-mock.mjs";
 import { importingSource } from "./importer/importing-source.mjs";
 
 // --- the world the Foundry-bound modules load against -------------------------
@@ -787,6 +788,101 @@ standingStep = 0;
   assert.deepEqual(countedParts(parts, person, { gift: 250, counted: [9] }).map(({ value }) => value), [2, 3, 1, 2, 0, 2, 0, 0, 2, -4, 0, 0], "each part reads its own thing, and one the Judge ticks counts only then");
   assert.deepEqual([-3, 2, 3, 7, 40].map((total) => rowAt([[2, 2], [3, 6], [7, 12]], total)), [1, 1, 2, 3, 3], "a total past either end falls on the end");
   assert.deepEqual([shareOf(33.33, 65), shareOf(100, null)], [21.66, 0], "a share is to the copper");
+}
+
+// --- its people, their record and its money ----------------------------------------
+{
+  // The pages load windows and data models, of which nothing is asked here.
+  /** @type {() => object} */
+  const bare = () => new Proxy(FieldStub, { get: (own, key) => {
+    if (key === "prototype") return /** @type {object} */ (own.prototype);
+    return typeof key === "symbol" || key === "then" ? undefined : bare();
+  } });
+  const priorFoundry = globalThis.foundry;
+  Reflect.set(globalThis, "foundry", { ...priorFoundry, utils: { ...priorFoundry.utils, Semaphore, escapeHTML: String }, abstract: bare(), applications: bare(), canvas: bare(), data: bare(), dice: bare(), documents: bare(), helpers: bare() });
+  const { byPerson, standingOf, tallyOf } = await import("../scripts/factions/people-logic.mjs");
+  const { peopleView } = await import("../scripts/factions/apps/members-tab.mjs");
+  const { staffView } = await import("../scripts/factions/apps/staff-tab.mjs");
+  const { moneyView } = await import("../scripts/factions/apps/money-tab.mjs");
+  const { payWages } = await import("../scripts/factions/money.mjs");
+  const { stripView } = await import("../scripts/lib/record-strip.mjs");
+  const { boardView, pickOn } = await import("../scripts/lib/portrait-board.mjs");
+
+  const hand = (/** @type {string} */ uuid, lowDays = /** @type {number | null} */ (null)) => ({ uuid, name: uuid, lowDays });
+  const job = (/** @type {string} */ id, /** @type {string} */ phase, /** @type {object[]} */ ...crew) => ({ id, kind: "k", phase, crew, since: 0, days: 5 });
+  const work = { hijinks: [job("1", "ordered", hand("waits")), job("2", "performing", hand("busy"), hand("spy")), job("3", "lyingLow", hand("low", 4), hand("taken")), job("4", "planning", hand(""))], arrests: [{ id: "a", uuid: "taken", name: "taken", since: 0, days: 7, sentence: "" }, { id: "b", uuid: "waits", name: "", since: 0, days: 0, sentence: "fined" }] };
+  assert.deepEqual(["waits", "busy", "low", "taken", "nobody"].map((uuid) => standingOf(/** @type {never} */ (work), uuid).zone), ["home", "job", "low", "held", "home"], "an order not given and a trial over keep nobody away");
+  const deed = (/** @type {string} */ uuid, /** @type {string} */ mark, at = 0, /** @type {object} */ more = {}) => ({ id: `${uuid}${at}`, uuid, name: uuid, at, what: "", mark, gp: null, hidden: false, ...more });
+  const deeds = [deed("busy", "won", 9, { gp: 40 }), deed("busy", "caught", 2, { gp: -5 }), deed("spy", "won", 3), deed("left", "died", 1), deed("busy", "won", 4, { hidden: true })];
+  assert.deepEqual(byPerson(deeds, [{ uuid: "busy", name: "Busy" }]).map(({ name, here, deeds: own }) => [name, here, own.map(({ at }) => at)]), [["Busy", true, [2, 4, 9]], ["left", false, [1]], ["spy", false, [3]]], "oldest first, and whoever left keeps a row");
+  assert.deepEqual(tallyOf(deeds.slice(0, 2)), { deeds: 2, won: 1, caught: 1, gp: 35 });
+  assert.deepEqual(stripView(Array.from({ length: 3 }, () => ({ mark: "won", tip: "" })), 2), { earlier: 1, letters: [{ letter: "V", tip: "" }, { letter: "V", tip: "" }] }, "the newest letters, and how many came before");
+  const crowd = (/** @type {number} */ n) => boardView({ zones: [{ id: "z", icon: "", title: "" }], tiles: Array.from({ length: n }, (_, i) => ({ key: String(i), zone: "z", name: "" })), picked: "0" }).crowded;
+  assert.deepEqual([crowd(12), crowd(13)], [false, true]);
+
+  const prior = /** @type {{ game: object }} */ (/** @type {unknown} */ (globalThis)).game;
+  const DAY = 86_400;
+  const calendar = { days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: 360 }, months: { values: Array.from({ length: 12 }, () => ({ days: 30 })) }, componentsToTime: (/** @type {{ year: number, day: number }} */ { year, day }) => (year * 360 + day) * DAY, timeToComponents: (/** @type {number} */ t) => {
+    const all = Math.floor(t / DAY);
+    return { year: Math.floor(all / 360), day: all % 360, month: Math.floor((all % 360) / 30), dayOfMonth: all % 30, leapYear: false };
+  } };
+  /** @type {{ content: string, whisper?: string[] }[]} */
+  const cards = [];
+  const user = { isGM: true, id: "gm", can: () => true };
+  Reflect.set(globalThis, "game", { ...prior, user, time: { worldTime: 100 * DAY, calendar }, actors: Object.assign([], { get: () => null }), users: [user], settings: { get: () => true, set: () => Promise.resolve(null) } });
+  Reflect.set(globalThis, "fromUuidSync", () => null);
+  Reflect.set(globalThis, "ChatMessage", { getSpeaker: () => ({}), create: (/** @type {never} */ card) => Promise.resolve(cards.push(card)), getWhisperRecipients: () => [user], applyRollMode: (/** @type {never} */ card) => card, applyMode: (/** @type {never} */ card) => card });
+  const member = (/** @type {string} */ uuid, /** @type {object} */ more = {}) => ({ uuid, name: uuid, img: "", title: "", post: "watch", kind: "actor", quantity: 1, hidden: false, ...more });
+  const members = [member("busy"), member("low", { quantity: 2 }), member("spy", { hidden: true }), member("waits", { post: "" })];
+  const system = { kind: "syndicate", ...work, record: deeds, members, affiliation: members, leaderUuid: "", log: /** @type {object[]} */ ([]), paidTo: 35 * DAY, syndicate: { treasuryGp: /** @type {number | null} */ (100) }, posts: [{ id: "watch", name: "Watch", need: 5, wage: 10 }, { id: "cook", name: "Cook", need: null, wage: null }] };
+  const faction = { uuid: "Actor.f", id: "f", name: "Lamps", isOwner: true, system, toObject: () => structuredClone({ system }), update: (/** @type {Record<string, unknown>} */ changes) => {
+    for (const [at, value] of Object.entries(changes)) {
+      if (at === "system.syndicate.treasuryGp") Reflect.set(system.syndicate, "treasuryGp", value);
+      else Reflect.set(system, at.replace("system.", ""), value);
+    }
+    return Promise.resolve();
+  } };
+  const sheet = /** @type {never} */ ({ actor: faction, isEditable: true });
+  const seat = (/** @type {boolean} */ isGM) => {
+    user.isGM = isGM;
+    return members.filter(({ hidden }) => isGM || !hidden);
+  };
+  const seen = (/** @type {boolean} */ isGM) => peopleView(sheet, /** @type {never} */ ({ members: seat(isGM), leader: null }));
+  const names = (/** @type {ReturnType<typeof seen>} */ { board }) => board.zones.flatMap(({ id, tiles }) => tiles.map(({ name }) => `${id}:${name}`)).filter((said) => !said.includes("ACKS-"));
+  pickOn(sheet, "busy");
+  const judge = seen(true);
+  assert.deepEqual(names(judge), ["home:waits", "job:busy", "job:spy", "low:low", "held:taken"], "each where the work puts them, and one no row names as well");
+  assert.equal(judge.who?.deeds.length, 3);
+  const player = seen(false);
+  assert.ok(!JSON.stringify(player).includes("spy"), "a player is told nothing of somebody hidden, on the board or the record");
+  assert.equal(player.who?.deeds.length, 2, "nor of a hidden deed");
+  assert.deepEqual([true, false].map((isGM) => staffView(sheet, /** @type {never} */ (seat(isGM))).posts[0]?.bucket.rows.length), [3, 2], "and the post counts whom the reader knows of");
+
+  seat(true);
+  assert.deepEqual([moneyView(/** @type {never} */ (faction)).monthly, moneyView(/** @type {never} */ (faction)).payIsDue], ["40", true]);
+  seat(false);
+  const open = moneyView(/** @type {never} */ (faction));
+  assert.deepEqual([open.monthly, open.lines.length], ["30", 1]);
+  await Promise.all([1, 2].map(async () => payWages(/** @type {never} */ (faction), { months: 2, gp: null })));
+  const rows = () => /** @type {{ what: string, gp: number, hidden: boolean }[]} */ (system.log).map(({ what, gp, hidden }) => [what, gp, hidden]);
+  assert.deepEqual([system.syndicate.treasuryGp, rows()], [40, [["wages", -60, false], ["unpaid", 0, true]]], "a player pays those they know of, once for two quick presses, and the Judge finds the rest");
+  await payWages(/** @type {never} */ (faction), { months: 2, gp: null });
+  assert.equal(system.syndicate.treasuryGp, 40, "a player may not pay out more than there is");
+  assert.equal(moneyView(/** @type {never} */ (faction)).rows.length, 1, "which the player is not shown");
+  assert.equal(moneyView(/** @type {never} */ (faction)).payIsDue, false);
+  seat(true);
+  system.log = [];
+  await payWages(/** @type {never} */ (faction), { months: 1, gp: 55 });
+  assert.deepEqual([system.syndicate.treasuryGp, rows()], [-15, [["wages", -30, false], ["wages", -25, true]]], "a sum over the lines is paid, short or not, and the open row tells no more than the open lines");
+  system.log = [];
+  system.syndicate.treasuryGp = null;
+  await payWages(/** @type {never} */ (faction), { months: 1, gp: null });
+  assert.equal(system.syndicate.treasuryGp, null, "a blank treasury is not kept");
+  assert.equal(cards.length, 3);
+  Reflect.set(globalThis, "game", prior);
+  Reflect.set(globalThis, "foundry", priorFoundry);
+  Reflect.deleteProperty(globalThis, "fromUuidSync");
+  Reflect.deleteProperty(globalThis, "ChatMessage");
 }
 
 console.log("test-factions: all checks passed");

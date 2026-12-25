@@ -17,6 +17,7 @@
  * array row renders only some of its fields and an array update replaces its
  * rows whole, so `_processFormData` fills the rest from the stored row.
  */
+import { MAGIC_SOURCES } from "../lib/magic-vocab.mjs";
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { dropBlank } from "../lib/util.mjs";
@@ -27,7 +28,7 @@ import { classTrainingEffect, trainingOf, trainingTokens } from "./training-logi
 import { grantWords } from "../equipment/training-view.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { SOURCE_FIELDS, armourOptionsFor, bindDropHighlight, rowActions } from "./sheet-helpers.mjs";
-import { refOf } from "./grants.mjs";
+import { refOf, spellListOptions } from "./grants.mjs";
 import { classesSets } from "./rules.mjs";
 import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
@@ -104,7 +105,10 @@ function restsOnOptions(awards, row) {
   /** @type {Record<string, {label: unknown}>} */
   const labels = {};
   const refs = new Set(rungs.flatMap((rung) => [rung.ref, rung.needs, ...(rung.choice?.refs ?? [])]));
-  for (const ref of refs) if (ref) labels[ref] = { label: /** @type {{name?: string} | null} */ (row(ref))?.name ?? ref };
+  for (const ref of refs) {
+    const held = /** @type {{name?: string, type?: string} | null} */ (ref ? row(ref) : null);
+    if (ref && held?.type !== ITEM_TYPE.spell) labels[ref] = { label: held?.name ?? ref };
+  }
   const blankLabel = game.i18n.localize(`${LANG_PREFIX}.sheet.awardRow.needsNone`);
   return (rung) => optionsOf(labels, /** @type {RungRefs} */ (rung).needs, { blankLabel });
 }
@@ -204,7 +208,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
     { id: "overview", icon: "fa-chess-rook", label: "ACKS-LIB.tabGroup.class", tabs: ["overview", "combat", "description", "source"] },
     { id: "builder", icon: "fa-gears", label: "ACKS-LIB.tabGroup.builder", tabs: BUILDER_TABS },
     { id: "levels", icon: "fa-stairs", label: "ACKS-LIB.tabGroup.levels", tabs: ["progression", "saves", "attack", "ladders", "awards", "offers", "paths"] },
-    { id: "magic", icon: "fa-wand-sparkles", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
+    { id: "magic", icon: "fa-star-shooting acks-extras-gi--star-swirl", meaning: "magic", label: "ACKS-LIB.tabGroup.magic", tabs: ["casting", "spells"] },
     { id: "choices", icon: "fa-list-check", label: "ACKS-LIB.tabGroup.choices", tabs: ["inventory", "powers", "skills", "languages", "templates"] },
   ];
 
@@ -212,7 +216,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
   /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
   static TABS = {
-    primary: { tabs: TAB_IDS.map((id) => ({ id, label: `${LANG_PREFIX}.sheet.tab.${id}` })), initial: "overview" },
+    primary: { tabs: TAB_IDS.map((id) => ({ id, label: `${LANG_PREFIX}.sheet.tab.${id}`, ...(id === "inventory" ? { icon: "fa-solid fa-hands" } : {}) })), initial: "overview" },
   };
 
   /** Training writes land in order: each edit rewrites the effect the last one left. */
@@ -380,7 +384,11 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
 
     // --- what the class holds by reference: every ability, spell and language, as inventories ---
     const needsOptions = restsOnOptions(sys.awards, (ref) => refRow(ref, this));
-    this.#lists = inOrder(await classLists(sys, { ladders: (current) => ladderOptionsOf(sys.ladders, current), needs: needsOptions, rowOf: (ref) => refRow(ref, this) }), this);
+    const castingRows = /** @type {{key: string, label: string}[]} */ (sys.casting ?? []);
+    const listLabels = Object.fromEntries(castingRows.map(({ key, label }) => [key, { label: label || key }]));
+    /** @type {(current: string) => {value: string, label: string, selected: boolean}[]} */
+    const heldListOptions = (current) => optionsOf(listLabels, current, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.awardRow.listOwn`) });
+    this.#lists = inOrder(await classLists(sys, { lists: heldListOptions, ladders: (current) => ladderOptionsOf(sys.ladders, current), needs: needsOptions, rowOf: (ref) => refRow(ref, this) }), this);
     context.lists = listViews(this.#lists, this);
     context.spellLists = (sys.casting ?? []).map((_tradition, index) => context.lists[`spells-${index}`]);
     context.offers = (sys.awards ?? []).map((award, index) => ({
@@ -394,6 +402,7 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       bucket: context.lists[`offer-${index}`] ?? null,
       fromOptions: optionsOf(CHOICE_SOURCES, award.choice?.from),
       filterOptions: optionsOf(CHOICE_FILTERS, award.choice?.filter),
+      listOptions: spellListOptions(sys.casting, award.choice),
     })).filter(({ kind }) => kind === "choice");
     const tongues = this.item.getFlag(MODULE_ID, "tongues")?.race ?? "";
     context.tonguesRaces = raceItems().filter((race) => race.system.key).map((race) => ({ value: race.system.key, uuid: race.uuid, label: race.name, selected: race.system.key === tongues }));
@@ -408,6 +417,8 @@ export default class ClassSheet extends TabGroupsMixin(RulesMixin(HandlebarsAppl
       levelCapOptions: ladderOptionsOf(sys.ladders, t.levelCap),
       kindOptions: optionsOf(CASTING_KINDS, t.kind),
       repertoireOptions: optionsOf(REPERTOIRE_KINDS, t.repertoire, { blankLabel: "—" }),
+      lookOptions: optionsOf(MAGIC_SOURCES, t.look, { blankLabel: game.i18n.localize(`${LANG_PREFIX}.sheet.casting.lookName`) }),
+      costs: Object.entries(t.costs ?? {}).map(([key, value]) => ({ key, level: key.slice(1), value })),
       slots: (t.slots ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
       pool: (t.pool ?? []).map((row, rowIndex) => ({ index: rowIndex, ...row })),
     }));

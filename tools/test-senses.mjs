@@ -9,6 +9,7 @@
  *   node tools/test-senses.mjs
  */
 import assert from "node:assert/strict";
+import { passed, testAround } from "./suite.mjs";
 import * as T from "../scripts/lib/tables.mjs";
 import {
   DETECTION_MODES, LIGHTLESS_DEFAULT_TABLE, NIGHT_VISION_TABLE, SENSES_DOC, SHADOWY_SENSES_TABLE, VISION_MODES,
@@ -17,14 +18,8 @@ import {
 import { lightCell } from "../scripts/character-sheet/view-model.mjs";
 import { judgeEdit, undoJudgeEdit } from "./judge-edit-mock.mjs";
 
-let passed = 0;
-const t = (name, fn) => {
-  T.unregisterTable(SENSES_DOC);
-  fn();
-  T.unregisterTable(SENSES_DOC);
-  passed++;
-  console.log(`ok - ${name}`);
-};
+const clear = () => T.unregisterTable(SENSES_DOC);
+const t = testAround(clear, clear);
 
 const mockActor = (extras = null, itemNames = [], statuses = []) => ({
   getFlag: (scope, key) => (scope === "acks-extras" && key === "extras" ? extras : undefined),

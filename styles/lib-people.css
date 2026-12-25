@@ -1,0 +1,288 @@
+/* People as portraits (lib subsystem): the board they stand on, by zone; the
+   strip of letters that says what each did; and the panel of the one picked.
+   The colours are the style board's (styles/lib-parts.css). */
+
+.acks-extras-person__art > .acks-extras-figure {
+  width: var(--acks-extras-figure-size);
+  height: var(--acks-extras-figure-size);
+}
+
+.acks-ui.acks-extras .acks-extras-figure {
+  display: block;
+  border: var(--acks-border-hair);
+  background: var(--acks-extras-figure-fill);
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Foundry's own outline is white, and shows only on a ground. */
+.acks-extras-bucket__art > img[src$="mystery-man.svg"] {
+  background: var(--acks-extras-figure-fill);
+}
+
+/* --- The board ------------------------------------------------------------- */
+
+.acks-extras-people__find {
+  display: flex;
+  flex: none;
+  gap: var(--acks-sp-2);
+  align-items: center;
+}
+
+.acks-extras-people__find input {
+  max-width: 18em;
+}
+
+.acks-extras-people {
+  --acks-extras-figure-size: calc(52px * var(--acks-extras-k));
+
+  display: grid;
+  flex: 1;
+  container: people / inline-size;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-columns: minmax(calc(9em * var(--acks-extras-k)), 1fr);
+  min-height: 0;
+  border: var(--acks-border-hair);
+}
+
+.acks-extras-people__zone.is-crowded {
+  --acks-extras-figure-size: calc(28px * var(--acks-extras-k));
+}
+
+.acks-extras-people__zone {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  container-type: inline-size;
+}
+
+.acks-extras-people__zone + .acks-extras-people__zone {
+  border-inline-start: var(--acks-border-hair);
+}
+
+.acks-extras-people__head {
+  display: flex;
+  gap: var(--acks-sp-3);
+  align-items: baseline;
+  padding: var(--acks-sp-3);
+  border-block-end: var(--acks-border-hair);
+  color: var(--acks-spot);
+}
+
+.acks-ui .acks-extras-people__head h3 {
+  flex: 1;
+  margin: 0;
+  border: none;
+  font-family: var(--acks-font-display);
+  font-size: var(--acks-fs-label);
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+
+.acks-extras-people__head > .acks-nums {
+  color: var(--acks-ink);
+  font-weight: var(--acks-weight-bold);
+}
+
+/* The one part of a zone with no natural end. */
+.acks-extras-people__stand {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: repeat(auto-fill, minmax(calc(var(--acks-extras-figure-size) * 1.5), 1fr));
+  gap: var(--acks-sp-2);
+  align-content: start;
+  min-height: 0;
+  padding: var(--acks-sp-2);
+  overflow: hidden auto;
+}
+
+/* A narrow zone still stands two abreast. */
+@container (max-width: 170px) {
+  .acks-extras-people__zone:not(.is-crowded) .acks-extras-people__stand {
+    --acks-extras-figure-size: calc(42px * var(--acks-extras-k));
+
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--acks-sp-1);
+  }
+
+  .acks-extras-people__zone:not(.is-crowded) .acks-extras-person > strong {
+    min-height: 2.5em;
+    white-space: normal;
+  }
+}
+
+/* The smallest window leaves a heading room for its word and its count. */
+@container people (max-width: 600px) {
+  .acks-extras-people__head > i {
+    display: none;
+  }
+}
+
+/* A crowd stands one to a line, the name beside the portrait. */
+.acks-extras-people__zone.is-crowded .acks-extras-people__stand {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-people__zone > .acks-extras-bucket {
+  flex: none;
+  margin: var(--acks-sp-2) var(--acks-sp-3) var(--acks-sp-3);
+}
+
+.acks-extras-people__zone .acks-extras-bucket__head {
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-people__zone .acks-extras-bucket__legend {
+  white-space: nowrap;
+}
+
+/* --- One portrait ---------------------------------------------------------- */
+
+.acks-ui.acks-extras .acks-extras-person {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  min-height: 0;
+  padding: var(--acks-sp-2) 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--acks-ink);
+  font-family: var(--acks-font-body);
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-body);
+  letter-spacing: normal;
+  line-height: 1.25;
+  text-align: center;
+  text-transform: none;
+}
+
+.acks-ui.acks-extras .acks-extras-person[hidden] {
+  display: none;
+}
+
+.acks-ui.acks-extras button.acks-extras-person:hover {
+  box-shadow: var(--acks-extras-point-line);
+}
+
+.acks-ui.acks-extras .acks-extras-person.is-on {
+  --acks-warning-ink: var(--acks-extras-pick-careful);
+
+  background: var(--acks-extras-pick-fill);
+  box-shadow: var(--acks-extras-pick-edge);
+}
+
+.acks-extras-person > :is(strong, small) {
+  overflow: hidden;
+  max-width: 100%;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acks-extras-person > strong {
+  font-family: var(--acks-font-ui);
+  font-weight: var(--acks-weight-medium);
+}
+
+.acks-extras-person > small {
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-fine);
+}
+
+.acks-extras-person.is-missing > strong {
+  color: var(--acks-extras-empty-ink);
+  text-decoration: line-through;
+}
+
+.acks-extras-person__art {
+  position: relative;
+  flex: none;
+}
+
+.acks-extras-person__mark {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--acks-sp-2));
+  inset-inline-end: calc(-1 * var(--acks-sp-3));
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: var(--acks-rule-hair) solid currentcolor;
+  background: var(--acks-paper);
+  color: var(--acks-ink);
+  font-size: var(--acks-extras-fs-small);
+}
+
+.acks-extras-person__mark.is-warn {
+  color: var(--acks-warning-ink);
+}
+
+.acks-extras-person__mark.is-low {
+  inset-inline: calc(-1 * var(--acks-sp-3)) auto;
+}
+
+.acks-ui.acks-extras .is-crowded .acks-extras-person {
+  flex-direction: row;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1);
+  text-align: start;
+}
+
+.acks-extras-people__zone.is-crowded .acks-extras-person > small {
+  display: none;
+}
+
+/* --- What somebody did ----------------------------------------------------- */
+
+.acks-extras-deeds {
+  display: inline-flex;
+  gap: var(--acks-sp-1);
+  align-items: center;
+}
+
+.acks-extras-deeds__letter {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35em;
+  height: 1.5em;
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+  color: var(--acks-ink);
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-fs-label);
+  font-weight: var(--acks-weight-bold);
+  line-height: 1;
+}
+
+.acks-extras-deeds__earlier {
+  color: var(--acks-ink-soft);
+  font-size: var(--acks-fs-label);
+}
+
+.acks-ui.acks-extras .acks-extras-deeds-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
+  margin: 0;
+  max-width: none;
+  font-size: var(--acks-fs-label);
+}
+
+/* --- The one picked -------------------------------------------------------- */
+
+.acks-extras-people-side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--acks-sp-4);
+  border: var(--acks-border-hair);
+}

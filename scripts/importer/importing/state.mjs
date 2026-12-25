@@ -305,7 +305,10 @@ export const firstInt = (v) => {
 };
 /** The first dice expression, with an optional modifier, in a value, or "". */
 export const diceOf = (v) => /\d+d\d+(?:[+-]\d+)?/.exec(String(v ?? ""))?.[0] ?? "";
-/** The string with its first character upper-cased. */
+/**
+ * The string with its first character upper-cased.
+ * @type {(s: string) => string}
+ */
 export const capitalize = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
 
 /**

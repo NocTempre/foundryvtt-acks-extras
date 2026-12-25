@@ -52,7 +52,8 @@ import { askEnds } from "./cast-dispel.mjs";
 import { CAST_EDIT, changedLines, figureOf, savedState } from "./cast-click.mjs";
 import { castAbilityLevel } from "./cast-abilities.mjs";
 import { castAbilitiesOf, castSaveParts, abilityDamageContributor } from "./cast-ability-use.mjs";
-import { spellCapacity, spendsFromPool, isBookOnly } from "./cast-capacity.mjs";
+import { spellCapacity, spendsFromPool, spentBy, spellRead } from "./cast-capacity.mjs";
+import { payListsOf } from "./held-lists.mjs";
 import { castVerdicts, blocked } from "./cast-plan.mjs";
 import { cappedDuration, castDuration, heldByConjuration, rowDuration } from "./cast-duration.mjs";
 import { roundsCount, roundsFormulaOf } from "./cast-life.mjs";
@@ -67,6 +68,7 @@ import { describeSpellEffect } from "./describe.mjs";
 import { requestApply, requestUndo, requestWrite, WRITE_OPS, registerCastRelay, entryId } from "./cast-apply.mjs";
 import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, setRowTotal, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
+import { modResisted } from "./cast-spared.mjs";
 import { poolOf, rangeFeet, rangeVerdicts, targetCount, targetRangeFeet } from "./cast-range.mjs";
 import { instanceCount, instanceRow, thrownRow, allocate, assignedOf, wholeSplit } from "./cast-instances.mjs";
 import { withOnlyTarget } from "../lib/one-target.mjs";
@@ -79,7 +81,8 @@ import { summonRowsOf, summonRowsAt, summonCeiling, summonOffer, summonRoll, jud
 import { SEAL_ROW_TYPE } from "./cast-seal.mjs";
 import { askSpellDie } from "./spell-die-prompt.mjs";
 import { displayDuration, castMagicKind } from "./spell-logic.mjs";
-import { castFailThrow } from "./cast-fail.mjs";
+import { spellFailThrow } from "./cast-fail.mjs";
+import { failKindFor } from "./daily-study.mjs";
 import { signatureOf } from "./signature.mjs";
 import { figureValuesOf } from "../lib/condition-figure-keys.mjs";
 import { byCookbookId, cookbookId, creatureByCookbookId, libraryTwinReady } from "../lib/library.mjs";
@@ -98,12 +101,16 @@ import { holdOnce } from "../lib/hold-once.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { castGear } from "./cast-gear.mjs";
 import { powerLevel, powerLimits, powerOfSpell, powerSpellReady, spellOfUuid } from "./item-spell.mjs";
 import { POWER_ACTIVATION } from "./item-power.mjs";
 import { spanSeconds } from "../lib/world-time.mjs";
 
 /** Lib's `gmReachable`, loaded when a press asks: the transport joins its seat's election as it loads, so this file stays loadable without a running game. */
 const gmReachable = async () => (await import("../lib/sockets.mjs")).gmReachable();
+
+/** The category of a class's own power (`ABILITY_CATEGORIES`). */
+const CLASS_POWER = "classPower";
 
 /** The claimant's key on the cast seam. */
 export const CAST_SPELL_KEY = `${MODULE_ID}.magic.castSpell`;
@@ -125,6 +132,37 @@ const flagOf = (item) => item?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
 /** Does the spell hold a summon row, or print as a summoning? A summon row on an item that is no character's summoning spell is declined. */
 const summoning = (item) => isSummonSpell(item) || effectRowsOf(item).some((row) => row.type === "summon");
 
+/** Whether a power is cast as a spell is: a scroll read aloud, or an ability that casts the spell itself or takes a round over it. */
+const castsAsSpell = (/** @type {import("./item-power.mjs").ItemPower} */ { activation }) => activation === POWER_ACTIVATION.round || activation === POWER_ACTIVATION.spell;
+
+/** @typedef {"normal"|"reversed"} CastForm */
+
+/** The form an answer names where the cast offers it, else the first offered. */
+const formOffered = (/** @type {CastForm[]} */ forms, /** @type {unknown} */ named) => forms.find((form) => form === named) ?? forms[0] ?? CAST_MODES.normal;
+
+/** The forms of a spell a cast offers, the one it opens on first; an ability casts its own form alone. */
+function formsOf(/** @type {object[]} */ rows, /** @type {import("./item-power.mjs").ItemPower|null} */ power) {
+  if (!hasReversedRows(rows)) return [CAST_MODES.normal];
+  if (power?.ability) return [power.mode];
+  return power?.mode === CAST_MODES.reversed ? [CAST_MODES.reversed, CAST_MODES.normal] : [CAST_MODES.normal, CAST_MODES.reversed];
+}
+
+/**
+ * What the caster has on that shuts out this cast (`cast-gear.mjs`): a spell of the class's lists or a class power, never an item's.
+ * @param {unknown} spell
+ * @param {boolean} listed  a list of the class casts it
+ */
+function gearAgainst(spell, listed) {
+  const { parent, carrier } = /** @type {{parent: unknown, carrier?: {getFlag: (scope: string, key: string) => unknown}}} */ (spell);
+  const power = powerOfSpell(spell);
+  const extras = /** @type {{category?: string}|undefined} */ (power?.ability ? carrier?.getFlag(MODULE_ID, "extras") : undefined);
+  const applies = power ? extras?.category === CLASS_POWER : listed;
+  return applies ? castGear(parent) : null;
+}
+
+/** What `readWorld` found of the caster's gear. */
+const gearIn = (/** @type {unknown} */ read) => /** @type {{gear?: import("./cast-gear.mjs").GearFinding|null}} */ (read).gear ?? null;
+
 /**
  * What a cast that takes no slot leaves unread. A cast from a project was the project: no slot, no turn, no
  * declaration and no tradition procedure (its throw and its spends) stand behind it. An item's power spends the item;
@@ -135,7 +173,7 @@ const summoning = (item) => isSummonSpell(item) || effectRowsOf(item).some((row)
 function slotless(read, power) {
   const world = /** @type {{offList?: boolean}} */ (read);
   const free = { ...world, capacity: null, offList: power?.list === true && world.offList === true, bookOnly: false, cap: null, tradition: null };
-  return power?.activation === POWER_ACTIVATION.round ? free : { ...free, combat: null, combatant: null, declarations: [], prepareSpell: false };
+  return power && castsAsSpell(power) ? free : { ...free, combat: null, combatant: null, declarations: [], prepareSpell: false };
 }
 
 /**
@@ -398,9 +436,8 @@ async function noted(deps, cast) {
  *   `bookOnly`: the spell is kept in the spell book, outside the repertoire of the list it is cast through (`spellCapacity`)
  */
 export function castReading(actor, spell, { classItem = null, pools = [], capAt = null, ladderOf = null, tradition = null } = {}) {
-  const extras = flagOf(spell);
   const castsAt = (level) => actor.items.filter((i) => i.type === SPELL_TYPE && Number(i.system?.lvl) === level).reduce((sum, i) => sum + (Number(i.system?.cast) || 0), 0);
-  const { found, spellLevel, offList, bookOnly, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: { extras, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell), bookOnly: isBookOnly(spell) }, prefer: tradition });
+  const { found, spellLevel, offList, bookOnly, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: spellRead(spell), prefer: tradition });
   const ladderKey = found?.tradition?.casterLevel;
   const ladder = ladderKey ? ((classItem?.system?.ladders ?? []).find((l) => l.key === ladderKey) ?? { values: [] }) : null;
   // The tradition's invocation-level cap at the class level, where the classes feature reads one.
@@ -421,6 +458,17 @@ export function castReading(actor, spell, { classItem = null, pools = [], capAt 
       monsterLevel: actor.getFlag?.(MODULE_ID, "extras")?.spellcasting?.level,
     },
   };
+}
+
+/**
+ * The formula the caster goes without, which makes this spell alone fail (`cast-fail.mjs`); an item's power needs none.
+ * @param {unknown} spell
+ * @param {import("./spell-known-live.mjs").CastingList | null | undefined} tradition
+ * @param {unknown} itemLevel
+ */
+async function goneOf(spell, tradition, itemLevel) {
+  const { formulaGone } = await import("./spell-known-live.mjs");
+  return formulaGone(spell, tradition, { needed: !itemLevel && !powerOfSpell(spell) });
 }
 
 /**
@@ -458,6 +506,8 @@ async function readWorld(spell, options = {}) {
     // The class and the tradition that cast the spell: the tradition's kind is what finds its procedure.
     classItem: classItem ?? null,
     tradition: found?.tradition ?? null,
+    formula: await goneOf(spell, found?.tradition, itemLevel),
+    gear: gearAgainst(spell, Boolean(found)),
   };
 }
 
@@ -648,14 +698,14 @@ export async function buildTargets({ tokens, card, rows, save, situational, cast
       else if (open.some((o) => o.key === rowKey) && !rowNeedsThrow(row)) entries[entryId(key, rowKey)] = { state: "pending", ...(await opened(row)), ...entryOf(row, actor, pick) };
     }
   };
-  // A save is rolled only where it governs an entry this cast opens on the target: a damage, heal or condition row that the target takes, no
-  // throw decides, no gate exempts and no `none` effect frees from it. A buff, the caster's own row, a thrown row and a row that is only a card line (its type opens no entry, or its figure was left unread) call for none.
+  // A save is rolled only where it governs an entry this cast opens on the target: a damage, heal, condition or modifier row (`modResisted`) that the target takes, no
+  // throw decides, no gate exempts and no `none` effect frees from it. A willing recipient's modifier, the caster's own row, a thrown row and a row that is only a card line (its type opens no entry, or its figure was left unread) call for none.
   const saves = spellSaves(save);
   // What the save resists is read from the spell's rows for the mode and picks, as the relay reads it, so a defense joins the throw the same way on both clients.
   const damage = resistedDamage(rows);
   for (const token of tokens) {
     const gates = Object.fromEntries(entered.map(({ key, row }) => [key, targetGate({ actor: token.actor, extras, row, level })]));
-    const resists = ({ row, key }) => !isModRow(row) && rowResisted(row, token.actor) && !aimedAtSelf(row) && saveGoverns(row, save) && gates[key].affected;
+    const resists = ({ row, key }) => (isModRow(row) ? modResisted(row, save) : rowResisted(row, token.actor) && !aimedAtSelf(row) && saveGoverns(row, save)) && gates[key].affected;
     const resisting = saves && (open.some((r) => !rowNeedsThrow(r.row) && resists(r)) || entered.some((r) => savedAfterThrow(r.row) && resists(r)));
     const made = resisting
       ? await rollResist(token.actor, save, situational, { against: caster ? { actor: caster, token: casterToken } : null, bearerToken: token, damage, parts: saveParts, ownRows: ownSaveRows(rows, { level, label: card.spellName, cite: card.cite }), gate: targetGate({ actor: token.actor, extras, level }) })
@@ -700,7 +750,7 @@ const liveDeps = () => ({
   notifyText: (level, text) => notifyGuidance(level, text),
   // Does the world still hold this document? (a stored bucket entry is read again where its cast resolves)
   holds: async (uuid) => Boolean(await fromUuid(uuid).catch(() => null)),
-  adjustPool: async (actor, tradition, slotKey) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, 1),
+  adjustPool: async (actor, tradition, slotKey, amount) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, amount),
   castId: () => newCastId(),
   // The die of a damage row that states none (`spell-die-prompt.mjs`); a cast with no such dependency rolls the row blank.
   askDie: askSpellDie,
@@ -799,10 +849,10 @@ const cardRow = (keyed, rolled, { count = null, rows = [] } = {}) => ({
 });
 
 /** The card's row for a modifier or ward row: its figure where it has one, `blank` where the import left it unread. */
-const modCardRow = (keyed, part) => ({
-  type: keyed.row.type,
-  key: keyed.key,
-  on: part?.on ?? (keyed.row.type === "ward" ? "ward" : (ROW_ON[keyed.row.target] ?? "")),
+const modCardRow = ({ row, key }, part, save) => ({
+  type: row.type,
+  key,
+  on: part?.on ?? (row.type === "ward" ? "ward" : (ROW_ON[row.target] ?? "")),
   types: [],
   extraordinary: false,
   formula: "",
@@ -811,9 +861,10 @@ const modCardRow = (keyed, part) => ({
   delivery: "",
   saveEffect: "",
   conditions: [],
-  lasts: keyed.row.lasts ?? "",
+  lasts: row.lasts ?? "",
   healKind: "",
   blank: !part,
+  ...(spellSaves(save) && modResisted(row, save) ? { saved: true } : {}),
   weapon: Boolean(part?.itemId),
   ...(part?.mode === "set" ? { mode: "set" } : {}),
 });
@@ -874,17 +925,18 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const fromProject = options.fromProject === true;
   // A magic item's power (`item-spell.mjs`), which spends the item; one read aloud as a scroll is is a cast in every other way.
   const power = powerOfSpell(spell);
-  const castsSpell = !power || power.activation === POWER_ACTIVATION.round;
+  const castsSpell = !power || castsAsSpell(power);
   if (extras.ritual === true && !fromProject) return castRitual(spell, deps, board);
   const { rows: all } = rowsOf(spell, deps.lookups);
   // The tradition the seat pressed the cast under, where it named one (`options.tradition`).
   const read = await deps.read(spell, options);
   let world = fromProject || power ? slotless(read, power) : read;
+  const gearNote = fromProject ? null : gearIn(read);
   // The seat's targets are read apart from the world: the dialog is a bucket the seat fills and empties, and the cast reads them again once it is answered.
   const readSeat = () => (options.onCaster === true ? casterSeat(caster, world.casterToken) : deps.targets?.(world)) ?? { tokens: world.tokens ?? [], gaps: world.gaps ?? {} };
   let seat = readSeat();
   const isGM = deps.isGM();
-  const modeKeys = hasReversedRows(all) ? [CAST_MODES.normal, CAST_MODES.reversed] : [CAST_MODES.normal];
+  const modeKeys = formsOf(all, power);
   // The invocation level a form of the spell is cast at (`cast-level.mjs`). It is asked where the tradition has a cap or a row or figure reads the scale, judged on the raw rows of the form: with no level set a gate drops the rows that bound it and a flatten blanks the figures, so the kept ones show no sign of it. `inv` is the level the seat holds, a number or what a field of it types.
   const levelFor = (mode, inv) => {
     const ctx = { cap: world.cap ?? null, reads: castReadsInvocation(spell, deps.lookups, all.filter((row) => Boolean(row.reversed) === (mode === CAST_MODES.reversed))) };
@@ -908,8 +960,9 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const figuresAt = (mode, inv) => castFiguresOf(spell, deps.lookups, atFor(mode, inv));
   const figures = figuresAt(modeKeys[0], startInv);
   // The caster's abilities that apply to this spell: they add to the caster level, the targets' saves and the damage, never to the slots or the uses.
-  const abilities = castAbilitiesOf(caster, spell, deps.lookups);
-  const known = castAbilityLevel(casterLevel(world.level), abilities.casterLevel);
+  const abilitiesIn = new Map(modeKeys.map((form) => [form, castAbilitiesOf(caster, spell, deps.lookups, form)]));
+  const levelIn = (/** @type {CastForm} */ form, typed) => castAbilityLevel(casterLevel({ ...world.level, override: typed }), abilitiesIn.get(form).casterLevel);
+  const known = levelIn(modeKeys[0]);
   // The tradition's procedure (`cast-procedure.mjs`), where it has one, and what a ctx of it reads. Its answer is held apart from the rows' choices.
   const procedure = procedureFor({ source: "spell", tradition: world.tradition ?? null });
   const procedureKind = procedure ? world.tradition.kind : null;
@@ -989,6 +1042,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
       procedure: view ? [...procedureVerdicts(procedure, procCtx(value, levelValue, at), view.answer), ...view.findings] : [],
       summon: stored ? null : summon,
       act: castsSpell ? "cast" : "attack",
+      gear: gearNote,
     });
   };
   // The thrown rows whose count is above one and that several targets could share: the dialog offers a split of each, one figure per target, by token uuid.
@@ -1061,6 +1115,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     procedure: procedure ? { kind: procedureKind, label: procedure.label ?? null, traditionLabel: world.tradition?.label ?? "", at: (mode, praw, levelValue, inv = startInv) => procViewAt(mode ?? modeKeys[0], inv, levelValue ?? known.value, praw ?? declared?.procedure ?? {}, momentAt(mode ?? modeKeys[0], inv, levelValue ?? known.value, praw ?? declared?.procedure ?? {})) } : null,
     // The band's heading where the tradition has no procedure of its own to name it.
     traditionLabel: world.tradition?.label ?? "",
+    // The class's lists the caster holds the spell for, and which one the cast goes through. A declared cast keeps its own.
+    payLists: payListsOf(world.classItem, spell, declared ? null : world.tradition),
     modes: modeKeys,
     rows: all,
     groups: Object.fromEntries(modeKeys.map((m) => [m, groupsFor(m, startInv)])),
@@ -1087,7 +1143,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     saves: spellSaves(save),
     // The spell's own modifier on the save, as imported (a level value), and the caster's abilities' parts on it.
     saveModifier: save?.modifier ?? null,
-    saveParts: castSaveParts(abilities),
+    saveParts: Object.fromEntries(modeKeys.map((m) => [m, castSaveParts(abilitiesIn.get(m))])),
     capacity: world.capacity,
     verdicts: Object.fromEntries(modeKeys.map((m) => [m, verdictsFor(m, {}, known.value)])),
     // Per form, the thrown rows a seat with several targets may split, each with its count and the default split by target.
@@ -1096,7 +1152,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     cite: figures.cite || extras.cite || "",
     isGM,
     // What the dialog asks again as the seat types or changes its bucket.
-    levelAt: (typed) => castAbilityLevel(casterLevel({ ...world.level, override: typed }), abilities.casterLevel),
+    levelAt: (typed, form = modeKeys[0]) => levelIn(form, typed),
     verdictsAt: verdictsFor,
     reachAt,
     gatesAt: (levelValue, inv = startInv) => Object.fromEntries(seat.tokens.map((t) => [t.uuid, targetGate({ actor: t.actor, extras: gateExtras(inv), level: levelValue })])),
@@ -1116,6 +1172,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   });
   let answer = storedFits ? declared : await deps.ask(askContext());
   if (!answer) return { ok: false, reason: "cancelled" };
+  // Another list was picked to pay: everything the cast reads of its caster is read again through it.
+  if (answer.payList) return castSpellRun(spell, spend, deps, { ...options, tradition: answer.payList });
   castNow = isGM && answer.castNow === true;
   // What the seat's answer names is held to the world as the stored one is: a missing document is dropped.
   if (answer.procedure && BUCKETS_KEY in answer.procedure) answer = { ...answer, procedure: { ...answer.procedure, [BUCKETS_KEY]: await withoutMissing(answer.procedure, deps.holds) } };
@@ -1123,7 +1181,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
 
   if (!storedFits) seat = readSeat();
 
-  const mode = modeKeys.includes(answer.mode) ? answer.mode : CAST_MODES.normal;
+  const mode = formOffered(modeKeys, answer.mode);
   const stored = storesAt(mode, answer.invocationLevel, casterLevel({ ...world.level, override: answer.casterLevel }).value, answer.procedure);
   // A summoning's pick: the answer's own, else the declaration's, else the shelf prompt. A cancel ends the cast with nothing spent.
   let pick = null;
@@ -1158,7 +1216,8 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   const invocation = levelFor(mode, answer.invocationLevel);
   const at = { invocationLevel: invocation.value };
   const kept = stored ? [] : rowsForMode(all, mode, answer.picks, at);
-  const level = castAbilityLevel(casterLevel({ ...world.level, override: answer.casterLevel }), abilities.casterLevel);
+  const abilities = abilitiesIn.get(mode);
+  const level = levelIn(mode, answer.casterLevel);
   // The save modifier counts only where a save is made and the import read a figure for it at this level.
   const saveMod = answer.saveMod === true && spellSaves(save) && saveModifierOf(save, level.value) != null;
   // The level the answer resolved to, never the declaration's default: a null stays null, so the verdicts and the kept rows read one level.
@@ -1229,7 +1288,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // A declaration being resolved was spent at its declaring, and a cast from a project at the project.
   if (!resolving && !fromProject) {
     await spend();
-    if (spendsFromPool(world.capacity)) await deps.adjustPool(caster, world.capacity.tradition, world.capacity.slotKey);
+    if (spendsFromPool(world.capacity)) await deps.adjustPool(caster, world.capacity.tradition, world.capacity.slotKey, spentBy(world.capacity));
   }
   // The cast, or the declaring of it, ends what the caster holds by concentration, before any record of this cast.
   try {
@@ -1284,7 +1343,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     entries: {},
     // A thrown row's throws by target key: `{[rowKey]: {[targetKey]: throws}}`.
     allocation: {},
-    lines: [],
+    lines: gearNote ? [gearNote.notice] : [],
   };
   // The weapon a buff is cast on: the one the seat picked for the one targeted holder, where the rows wait on a weapon and the weapon is one of its own.
   const bearerToken = bearerOf();
@@ -1302,7 +1361,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   if (called) card.lines.push(loc("line.summonRolled", { formula: summon.roll, total: called.total }));
   // A condition's failure throw (`cast-fail.mjs`) is made after the spend, which stands. A failed spell resolves nothing else: its card carries the throw and the run ends here.
   const magicKind = castMagicKind({ tradition: world.tradition, extras, systemClass: spell.system?.class });
-  const failThrow = !castsSpell ? null : await castFailThrow({ statuses: world.statuses, kind: magicKind, rollDie: deps.rollDie, values: figureValuesOf(world.actor) });
+  const failThrow = !castsSpell ? null : await spellFailThrow({ statuses: world.statuses, kind: failKindFor(world.actor, world.tradition ?? null, magicKind), rollDie: deps.rollDie, values: figureValuesOf(world.actor), formula: world.formula });
   if (failThrow) {
     card.castFail = failThrow.record;
     if (failThrow.roll) rolls.push(failThrow.roll);
@@ -1401,7 +1460,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     if (!isModRow(keyed.row)) continue;
     const part = made.parts.find((p) => p.key === keyed.key);
     if (part || made.blank.includes(keyed.key)) {
-      card.rows[keyed.key] = modCardRow(keyed, part);
+      card.rows[keyed.key] = modCardRow(keyed, part, /** @type {{save: import("./cast-spared.mjs").Save}} */ (card).save);
       card.order.push(keyed.key);
     } else card.lines.push(describeSpellEffect(keyed.row).text);
   }
@@ -1652,7 +1711,7 @@ export async function applyTargetsFrom(message, tokens) {
   if (!spell || !caster) return { ok: false, reason: "noCard" };
   await racesReady();
   const kept = rowsForMode(rowsOf(spell, worldLookups()).rows, card.mode, card.picks, castAt(card));
-  const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups())), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
+  const built = await buildTargets({ tokens, card, rows: kept, save: card.save, situational: card.situational, caster, casterToken: actorToken(caster), extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), saveParts: [...castSaveParts(castAbilitiesOf(caster, spell, worldLookups(), card.mode)), ...spellSaveParts(saveOf(spell, worldLookups()), { level: card.casterLevel?.value ?? null, applied: card.saveMod === true, label: card.spellName })] });
   // A thrown row waits for its throw at each target, as one cast at them would.
   const seated = { ...card, targets: built.targets, entries: built.entries };
   const splits = Object.fromEntries(kept.filter(({ key, row }) => rowNeedsThrow(row) && card.rows[key]?.count?.value != null).map(({ key }) => [key, dealThrows(seated, key)]));

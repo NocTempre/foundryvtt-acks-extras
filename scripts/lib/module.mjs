@@ -907,7 +907,7 @@ Hooks.once("init", () => {
   // station chip, the coin-order block and the sheet frame's partials, which
   // other sheets include as partials by path.
   foundry.applications.handlebars
-    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/vehicles/vehicle-stations.hbs`, `modules/${MODULE_ID}/templates/lib/ledger-link.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, SCALE_TEMPLATE, `modules/${MODULE_ID}/templates/lib/window-head.hbs`, COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
+    .loadTemplates([FOLLOWER_CARD_TEMPLATE, `modules/${MODULE_ID}/templates/lib/station-chip.hbs`, `modules/${MODULE_ID}/templates/vehicles/vehicle-stations.hbs`, `modules/${MODULE_ID}/templates/lib/ledger-link.hbs`, `modules/${MODULE_ID}/templates/lib/glyph.hbs`, SCALE_TEMPLATE, `modules/${MODULE_ID}/templates/lib/window-head.hbs`, ...["edit-switch", "spell-corners"].map((n) => `modules/${MODULE_ID}/templates/lib/${n}.hbs`), COIN_ORDER_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE, `modules/${MODULE_ID}/templates/lib/item-reach-strip.hbs`, `modules/${MODULE_ID}/templates/lib/item-run-row.hbs`, `modules/${MODULE_ID}/templates/lib/gear-effect-rows.hbs`, `modules/${MODULE_ID}/templates/lib/disguise-section.hbs`, ...FRAME_TEMPLATES])
     .catch((error) => console.warn(`${MODULE_ID} | lib template preload skipped`, error));
 
   registerSceneSettings();

@@ -6,7 +6,7 @@
  */
 import { LANG } from "../constants.mjs";
 import { now } from "../../henchmen/time.mjs";
-import { hasCapability } from "../../lib/capabilities.mjs";
+import { abilitiesNamed } from "../../lib/capabilities.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { asMarket, err } from "./caster-market.mjs";
 import { marketKnownTo } from "./known-market.mjs";
@@ -21,14 +21,14 @@ const RUMOR_PREFIX = `${LANG}.rumors`;
 const loc = makeLoc(RUMOR_PREFIX);
 
 /** The cookbook id of the class power. */
-const RUMOR_POWER = "def.power.rumormongering";
+const RUMOR_POWER = "Rumormongering";
 
 /**
  * Whether the character has the power.
  * @param {unknown} actor
  * @returns {boolean}
  */
-export const mayRumor = (actor) => hasCapability(/** @type {Actor.Implementation} */ (actor), RUMOR_POWER);
+export const mayRumor = (actor) => abilitiesNamed(/** @type {Actor.Implementation} */ (actor), RUMOR_POWER).length > 0;
 
 /**
  * Why a day of rumors may not be posted, or null; the Judge is held to none of it.

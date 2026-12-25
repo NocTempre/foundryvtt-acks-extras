@@ -18,8 +18,8 @@ import { importEntries } from "./entry-import.mjs";
 import { REPAIR } from "../refresh.mjs";
 import { nodeOfPress } from "../transforms/records.mjs";
 import { bookOf, bookOfCookbookId, cookbookEntry, ctx, data, entriesOfKind, lineOfClaim } from "./state.mjs";
-import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
-import { importNotice, notice } from "../notice.mjs";
+import { claimImport, createDoc, ensureFolderPath, importedItem, importedKey } from "./target.mjs";
+import { importNotice, notice, tablesFirst } from "../notice.mjs";
 import { typedDoors } from "../door-dots.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
@@ -74,7 +74,7 @@ export async function importDoorTypes({ quiet = false } = {}) {
     });
     if (doc) made.push(doc);
   }
-  if (!quiet) ui.notifications.info(importNotice("doors", made.length, present));
+  if (!quiet) ui.notifications.info(importNotice("doors", made.length, present, [tablesFirst(made.length + present, BOOK)]));
   return made;
 }
 
@@ -154,4 +154,5 @@ export const wallsWithDoors = (walls, extraction) => typedDoors(
     const held = await importedItem(id);
     return /** @type {{uuid: string}|null} */ (held)?.uuid ?? id;
   },
+  importedKey,
 );

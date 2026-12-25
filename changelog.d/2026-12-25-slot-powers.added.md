@@ -1,0 +1,1 @@
+- A power that spends a spell slot on something other than damage or healing has a **Spell slot** button on its row (character sheet → **Class → Abilities**). A click spends the lowest slot left; a right click chooses the slot and the dice.

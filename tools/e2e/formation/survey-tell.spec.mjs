@@ -50,8 +50,10 @@ async function journey(judge, ledger, tag) {
   await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
 
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   await (await sidebarTab(judge, "actors")).locator(`[data-entry-id="${surveyor.id}"]`).dragTo(sheet);
   await expect(sheet.getByText(surveyor.name).first()).toBeVisible();
+  await tab(sheet, "mode");
   await sheet.locator('select[name="travel.mode"]').selectOption("journey");
   await tab(sheet, "points");
   return { party, sheet };

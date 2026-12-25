@@ -32,6 +32,7 @@ import { poolState } from "../classes/casting.mjs";
 import { isLanguageSlots, freeSlots } from "../classes/languages.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { listNames } from "../magic/held-lists.mjs";
 import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
 import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
@@ -345,6 +346,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     formation: formationOf(actor),
     party: partyOf(actor),
     caster: Boolean(sys.spells?.enabled) || poolState(actor).length > 0 || castsByGnosis(classItem),
+    spellLists: listNames(classItem?.system?.casting),
     cast: castOf(actor),
     pending: pendingChoices(actor).length + openLanguageSlots,
     followers: hirelings,

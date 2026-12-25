@@ -148,6 +148,8 @@ export const emptyTier = () => ({
   saveKey: "",
   attackThrow: 0,
   damageFormula: "",
+  holds: false,
+  growth: "",
   pitDepthFeet: 0,
   spiked: false,
   radiusFeet: 0,

@@ -20,6 +20,7 @@ import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { BODY_FORM_ICONS } from "../../scripts/monsters/statblock.mjs";
+import { assembleConditions } from "../../scripts/importer/transforms/missed-days.mjs";
 import { cultureNames, extractPlain, locatePageNumber, extractionLocates, extractionPages } from "../../scripts/importer/table-press.mjs";
 import { ROLE_ORDER } from "../../scripts/importer/leader-roles.mjs";
 import { bodyExtractions } from "../../scripts/importer/books/mm/table-extractions-bodies.mjs";
@@ -42,6 +43,7 @@ import { SIZES } from "../../scripts/monsters/config.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
 import { assembleEarshot } from "../../scripts/importer/transforms/earshot.mjs";
+import { assemblePeace } from "../../scripts/importer/transforms/peace-vagaries.mjs";
 import { assembleLivingStandards } from "../../scripts/importer/transforms/living-standards.mjs";
 import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleBelay, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
 import { BUILDER_PART_CHECKS } from "./builder-part-checks.mjs";
@@ -51,7 +53,7 @@ import { matchCondition as condition } from "../../scripts/monsters/organisation
 import { matchKinds } from "../../scripts/lib/actor-read.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
 import { circumstanceOf } from "../../scripts/lib/conditions.mjs";
-import { FILES, booksMissing } from "./reference-lib.mjs";
+import { COMMUNITY_FILES, FILES, booksMissing } from "./reference-lib.mjs";
 
 /** How many extraction tables `TABLES` leaves out. Lower it when one is listed. */
 const UNLISTED = 268;
@@ -71,7 +73,7 @@ const TABLES = {
   "mercantile": [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
     "assessmentProse", "priceShiftProse", "negotiationProse", "tariffProse",
-    "moorageRates", "scarceDemandProse", "steadyRouteProse", "routePriceProse", "rumorProse", "guildhouseProse", "monopolyProse", "monthlyXpThreshold", "ventureProfitProse", "carriageImpactProse", "carriageContractProse", "carriageTermsProse", "carriageCharterProse", "cargoHandlingProse", "unwatchedLossProse", "boardingProse", "warehouseProse", "warehouseImpactProse", "priceDriftProse", "capitalProse", "investmentProse", "liquidationProse",
+    "moorageRates", "scarceDemandProse", "steadyRouteProse", "steadyRouteLevels", "routePriceProse", "rumorProse", "guildhouseProse", "monopolyProse", "monthlyXpThreshold", "ventureProfitProse", "carriageImpactProse", "carriageContractProse", "carriageTermsProse", "carriageCharterProse", "cargoHandlingProse", "unwatchedLossProse", "boardingProse", "warehouseProse", "warehouseImpactProse", "priceDriftProse", "capitalProse", "investmentProse", "liquidationProse",
   ],
   "construction": ["wageAndConstructionRates"],
   // The trade routes' reach: a road and a water distance per market class.
@@ -85,7 +87,7 @@ const TABLES = {
   // and the size adjustment a size-adjusted saving throw takes per size category.
   "throws": ["throwProse", "sizeStep"],
   // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
-  "conditions": ["escape"], "wounds": ["scarring", "bedRestRaw", "bedRestProse", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
+  "conditions": ["escape", "prayerMissedProse", "studyMissedProse"], "wounds": ["scarring", "bedRestRaw", "bedRestProse", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   "survival": ["rationProse"],
   "travel": ["expeditionRows", "expeditionProse", "runPaceProse", "wideMarchProse", "sureFootProse"],
@@ -174,6 +176,8 @@ const TABLES = {
   // A syndicate's hijinks, what comes to a domain, the campaign's month, and what research makes and risks, NPC parties and entourages: every table of each document.
   ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((doc) => [doc, Object.keys(TABLE_EXTRACTIONS[doc].tables)])),
   ...Object.fromEntries(PLAIN.map((doc) => [doc, Object.keys(TABLE_EXTRACTIONS[doc].tables)])),
+  // The skirmish scale article's sentences.
+  "skirmish": Object.keys(TABLE_EXTRACTIONS.skirmish.tables),
   // The Judge's screen, a table for each page of the inserts.
   "judgeScreen": Object.keys(TABLE_EXTRACTIONS.judgeScreen.tables),
   // What a fallen creature's mundane parts are worth.
@@ -954,6 +958,14 @@ VERIFY["conditions.escape"] = (out, extraction, fail) => {
   if (web.burnDamage !== undefined && !/^\d+d\d+$/.test(String(web.burnDamage))) fail("burnDamage: not a formula of the shape NdM");
   if (web.burnRounds !== undefined && !(whole(web.burnRounds) && web.burnRounds >= 1)) fail("burnRounds: not a positive whole number");
 };
+// The days of prayer or study that may be missed: each read is a count, the fewer inside the more. Shape only.
+for (const [table, brings] of [["prayerMissedProse", "disfavored"], ["studyMissedProse", "forgetful"]]) {
+  VERIFY[`conditions.${table}`] = (out, extraction, fail) => {
+    proseKeys(out, extraction, fail);
+    const { missedDays, missedWithin } = assembleConditions({ [table]: out }).modifiers?.[brings] ?? {};
+    if (missedDays === undefined || missedWithin === undefined || missedDays >= missedWithin) fail(`${brings}: not a count of days inside another`);
+  };
+}
 // The expedition grid: every declared row read, a figure in both cells, and
 // every row holding the same ratio between them (the binding takes that ratio
 // and refuses a grid that disagrees with itself). The prose windows: each hours
@@ -1278,7 +1290,7 @@ for (const id of [
 // a die where one is thrown, a share within the whole, and figures that climb (`up`) or fall (`down`) in the page's order.
 const CEILINGS = [1, 2, 3, 4, 5, 6].map((n) => `class${n}Gp`);
 for (const [id, { minus = [], up = [], down = [] }] of Object.entries(/** @type {Record<string, {minus?: string[], up?: string[], down?: string[]}>} */ ({
-  "mercantile.scarceDemandProse": { minus: ["buyTo"], up: ["buyTo", "sellFrom"] }, "mercantile.steadyRouteProse": {}, "mercantile.routePriceProse": {}, "mercantile.rumorProse": {},
+  "mercantile.scarceDemandProse": { minus: ["buyTo"], up: ["buyTo", "sellFrom"] }, "mercantile.steadyRouteProse": {}, "mercantile.steadyRouteLevels": { up: ["level1", "level2", "level3"] }, "mercantile.routePriceProse": {}, "mercantile.rumorProse": {},
   "mercantile.guildhouseProse": {}, "mercantile.ventureProfitProse": {}, "mercantile.monopolyProse": {}, "mercantile.warehouseProse": {}, "mercantile.warehouseImpactProse": {}, "mercantile.cargoHandlingProse": {}, "mercantile.unwatchedLossProse": {}, "mercantile.boardingProse": {},
   "mercantile.carriageImpactProse": { minus: ["smallMarket", "unknown", "hardHex", "riverNotSea", "roadNotRiver", "roadNotSea", "offDay"], up: ["largeClass", "smallClass"] },
   "mercantile.carriageContractProse": {}, "mercantile.carriageTermsProse": { up: ["roadMiles", "riverMiles", "seaMiles"] }, "mercantile.carriageCharterProse": {},
@@ -1314,7 +1326,7 @@ const READ_WHOLE = {
   "hijinks.spying": [...LONE, ...PAID], "hijinks.spyingCharges": ["charge"], "hijinks.stealing": [...PAID, "charge"], "hijinks.subverting": [...LONE, ...PAID], "hijinks.treasureHunting": [...LONE, ...PAID, "charge"],
   "incursions.dailyGrid": [8], "incursions.periodGrid": [8], "incursions.bordersGrid": [8], "incursions.reactionGrid": [5], "incursions.adjustmentGrid": [4], "incursions.ratings1": [51, RATED(6, { br: 1, notes: 8 })], "incursions.ratings2": [58, RATED(1, { notes: 15 })],
   "incursions.ratings3": [56, RATED(2, { platoons: 3, br: 2, notes: 3 })], "incursions.ratings4": [57, RATED(1)], "incursions.ratings5": [35, RATED(2, { notes: 3 })], "incursions.ratings6": [24, RATED(1, { platoons: 2 })],
-  "campaigns.modifierGrid": [37, { value: 6 }], "battles.ratingGrid": [18], "battles.attackGrid": [4, { value: 1 }], "battles.stakeGrid": [7], "battles.distanceGrid": [17], "battles.moraleBands": [5], "battles.moraleGrid": [12, { value: 2 }], "battles.pursuitGrid": [4], "sieges.bombardGrid": [9], "sieges.spellGrid": [20], "sieges.assaultGrid": [3, { value: 1 }], "sieges.engineGrid": [22, { size: 1, br: 1 }], "sieges.assaultDistanceGrid": [17], "sieges.advantageGrid": [1], "sieges.durationGrid": [16], "sieges.siteGrid": [4], "sieges.bonusGrid": [14], "campaigns.reconGrid": [5], "campaigns.pillageGrid": [5], "vagaries.recruitmentGrid": [19], "vagaries.warGrid": [27], "vagaries.battleGrid": [21], "vagaries.diseaseGrid": [6], "itemDesign.costGrid": [18, { per: 3, times: 5 }], "itemDesign.tomeCostGrid": [24, { per: 7, times: 9 }], "mercantile.monthlyXpThreshold": [14], "fortunes.fortuneGrid": [19], "experiments.methodGrid": [3], "experiments.degreeGrid": [3], "experiments.resultGrid": [7],
+  "campaigns.modifierGrid": [37, { value: 6 }], "battles.ratingGrid": [18], "battles.attackGrid": [4, { value: 1 }], "battles.stakeGrid": [7], "battles.distanceGrid": [17], "battles.moraleBands": [5], "battles.moraleGrid": [12, { value: 2 }], "battles.pursuitGrid": [4], "sieges.bombardGrid": [9], "sieges.spellGrid": [20], "sieges.assaultGrid": [3, { value: 1 }], "sieges.engineGrid": [22, { size: 1, br: 1 }], "sieges.assaultDistanceGrid": [17], "sieges.advantageGrid": [1], "sieges.durationGrid": [16], "sieges.siteGrid": [4], "sieges.bonusGrid": [14], "campaigns.reconGrid": [5], "campaigns.pillageGrid": [5], "vagaries.recruitmentGrid": [19], "vagaries.warGrid": [27], "vagaries.battleGrid": [21], "vagaries.diseaseGrid": [6], "vagaries.peaceLeftGrid": [33], "vagaries.peaceRightGrid": [33], "itemDesign.costGrid": [18, { per: 3, times: 5 }], "itemDesign.tomeCostGrid": [24, { per: 7, times: 9 }], "mercantile.monthlyXpThreshold": [14], "fortunes.fortuneGrid": [19], "experiments.methodGrid": [3], "experiments.degreeGrid": [3], "experiments.resultGrid": [7],
   "experiments.resultFigures": [7, { firstCount: 1, firstDice: 4, secondCount: 1, secondDice: 4, thirdCount: 1, thirdDice: 4 }], "experiments.mutationGrid": [20], "experiments.signatureGrid": [20], "experiments.abilityGrid": [20], "forays.baseGrid": [8], "forays.sizeGrid": [4], "forays.attemptGrid": [6], "forays.resolutionGrid": [7], "forays.restockGrid": [4], "forays.worthGrid": [6], "forays.magicGrid": [6], "forays.randomLevelGrid": [6], "forays.randomSizeGrid": [4], "forays.travelGrid": [4], "forays.monsterGrid": [6], "forays.quotientGrid": [4], "stocking.contentsGrid": [4], "stocking.uniqueGrid": [6], "stocking.looseGrid": [6], "harvest.hornGrid": [33], "harvest.featherGrid": [19], "harvest.furGrid": [38], "harvest.hideGrid": [25], "harvest.dressGrid": [2], "harvest.goodsGrid": [4], "creatures.sizeGrid": [5], "creatures.ageGrid": [6], "creatures.averageGrid": [1], "creatures.raceGrid": [37], "towns.sizeGrid": [14], "towns.dockGrid": [6], "towns.bankGrid": [6], "towns.guildGrid": [6], ...Object.fromEntries(["I", "II", "III", "IV", "V", "VI"].map((n) => [`towns.roster${n}Grid`, [14]])), "sites.materialGrid": [13, { cost: 2, density: 2, damagedAs: 2, strength: 2 }], "sites.complexityGrid": [10], "realms.kindGrid": [7, { highHexes: 1 }], "realms.divisionGrid": [7], "realms.revenueGrid": [7, { highUrban: 1 }], "realms.settlementGrid": [14], "realms.densityGrid": [9], "buildings.typeGrid": [15], "buildings.depotGrid": [4], "buildings.showGrid": [20], "buildings.occupantGrid": [32], "buildings.randomGrid": [19], "buildings.labourGrid": [20], "buildings.hostelGrid": [4], "buildings.specialistGrid": [30], "buildings.mercenaryGrid": [10], "buildings.entertainerGrid": [10], "buildings.ecclesiasticGrid": [10], "buildings.magicianGrid": [10], "buildings.classGrid": [8], "buildings.levelGrid": [1], "buildings.merchantGrid": [19], "buildings.artisanGrid": [45], "buildings.wallGrid": [14], "buildings.roofGrid": [7], "senate.sizeGrid": [5], "senate.seatGrid": [5], "senate.officeGrid": [9], "senate.objectiveGrid": [20], "senate.votingGrid": [5], "senate.modifierGrid": [20], "npcs.alignmentGrid": [3], "npcs.levelGrid": [5], "npcs.carriedLow": [7], "npcs.carriedHigh": [7], "npcs.magicGrid": [15], "npcs.entourageGrid": [12], "npcs.emperorGrid": [5], "npcs.kingGrid": [4], "npcs.princeGrid": [4], "npcs.dukeGrid": [3], "npcs.countGrid": [5], "npcs.viscountGrid": [5], "npcs.baronGrid": [3],
   "experiments.designSignatureDice": [10, ONE_SENT], "experiments.itemSignatureDice": [10, ONE_SENT], "experiments.spellSignatureDice": [10, ONE_SENT], "experiments.designMutationDice": [10, ONE_SENT], "experiments.constructMutationDice": [10, ONE_SENT], "experiments.crossbreedMutationDice": [10, ONE_SENT], "experiments.itemMutationDice": [10, ONE_SENT], "experiments.necromancyMutationDice": [10, ONE_SENT], "experiments.spellMutationDice": [10, ONE_SENT],
   // A place of power: one line to a table, and which of its ranks the page leaves without a figure.
@@ -1338,7 +1350,19 @@ const readWhole = (/** @type {string} */ name, /** @type {Record<string, Record<
   if (read.length !== rows) fail(`rows: ${read.length} read, ${rows} printed`);
   for (const key of new Set(read.flatMap((row) => Object.keys(row)))) if (read.filter((row) => (row[key] ?? "") === "").length !== (blank[key] ?? 0)) fail(`${key}: not the blank cells the page has`);
 };
-for (const [doc, tables] of Object.entries({ domain: ["favorsPrinted", "loyaltyProse", "followerFamilies", "classAdvance", "peopleGrowth", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler", "landRules", "landSurvey"], mercantile: ["monthlyXpThreshold"], harvest: Object.keys(bodyExtractions), ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((id) => [id, Object.keys(TABLE_EXTRACTIONS[id].tables)])) })) for (const table of tables) VERIFY[`${doc}.${table}`] = readWhole.bind(null, `${doc}.${table}`);
+for (const [doc, tables] of Object.entries({ domain: ["favorsPrinted", "loyaltyProse", "followerFamilies", "classAdvance", "peopleGrowth", "musterPeriods", "musterShares", "strangerVassal", "foreignRuler", "landSurvey"], mercantile: ["monthlyXpThreshold"], harvest: Object.keys(bodyExtractions), ...Object.fromEntries(["hijinks", "incursions", "campaigns", "vagaries", "creations", "creatures", "experiments", "itemDesign", "forays", "fortunes", "senate", "npcs", "stocking", "buildings", "realms", "towns", "battles", "sieges", "sites", "power", "devotion"].map((id) => [id, Object.keys(TABLE_EXTRACTIONS[id].tables)])) })) for (const table of tables) VERIFY[`${doc}.${table}`] = readWhole.bind(null, `${doc}.${table}`);
+for (const table of Object.keys(TABLE_EXTRACTIONS.skirmish.tables)) VERIFY[`skirmish.${table}`] = readWhole.bind(null, `skirmish.${table}`);
+VERIFY["vagaries.peaceTerms"] = (/** @type {Record<string, string>} */ out, /** @type {unknown} */ _, /** @type {Fail} */ fail) => {
+  if (Object.values(out).every((text) => (text.match(/\b\d+ [–-] /gu) ?? []).length < 2)) fail("no paragraph holds a numbered list");
+};
+// The entries' paragraphs, read with the grids before them: every roll of the d100 once, a paragraph to each entry, and every figure its places state.
+VERIFY["vagaries.peaceSaid"] = (/** @type {RawCells} */ out, /** @type {unknown} */ _, /** @type {Fail} */ fail) => {
+  const { peace, peaceFigures } = /** @type {{peace: {rows: {min: number, max: number, detail: string}[]}, peaceFigures: object}} */ (/** @type {unknown} */ (assemblePeace({ peaceLeftGrid: READS["vagaries.peaceLeftGrid"], peaceRightGrid: READS["vagaries.peaceRightGrid"], peaceSaid: out })));
+  const ends = [0, ...peace.rows.map(({ max }) => max)];
+  if (peace.rows.length !== 66 || ends.at(-1) !== 100 || peace.rows.some(({ min }, i) => min - 1 !== ends[i])) fail("the entries do not cover the d100 once");
+  if (peace.rows.some(({ detail }) => !detail)) fail("an entry has no paragraph of its own");
+  if (Object.keys(peaceFigures).length !== 151) fail("not every entry reads its figures");
+};
 // The books' tables no engine reads (`plain-grids.mjs`): each is held to the rows it states, and to the count of its cells the page leaves blank.
 /** @type {Record<string, Record<string, number>>} */
 const PLAIN_BLANKS = {
@@ -1791,7 +1815,7 @@ VERIFY["delveEncounters.wanderingLowerRaw"] = wanderingLists;
 for (const id of ["Healing", "Knowledge", "Performance", "Profession"]) VERIFY[`wages.earn${id}`] = earnRanks;
 for (const name of ["wages.earnLabor", "wages.earnGambling", "encounters.foodFindProse", "encounters.restfulFindProse", "encounters.obstacleProse", "encounters.stoppageProse", "encounters.terrainSightProse", "equipment.herbFigures", "equipment.holyBookFigure", "equipment.handGearFigures", "equipment.sawFigures", "equipment.garlicFigure", "equipment.wolfsbaneSave", "equipment.rebukedLength", "travel.wideMarchProse", "travel.sureFootProse", "survival.rationProse", "formation.runningProse", "formation.earshotWallProse", "formation.earplugProse"]) VERIFY[name] = proseKeys;
 
-for (const table of ["domainKinds", "rulerWork", "levies"]) VERIFY[`domain.${table}`] = blockKeys;
+for (const table of ["domainKinds", "rulerWork", "levies", "landRules"]) VERIFY[`domain.${table}`] = blockKeys;
 /** A `valueBlocks` extraction: every block read, and every value it declares present. */
 function blockKeys(out, extraction, fail) {
   for (const block of extraction.valueBlocks) {
@@ -2286,7 +2310,7 @@ assert.ok(unlisted.length <= UNLISTED, "a new table is listed in TABLES, with a 
 if (booksMissing("test-extraction-content", NEEDED)) process.exit(0);
 const docs = {};
 /** @type {(book: string) => Promise<{numPages: number}>} */
-const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync(FILES[book]), { book })).doc);
+const open = async (book) => (docs[book] ??= (await openBook(fs.readFileSync({ ...COMMUNITY_FILES, ...FILES }[book]), { book })).doc);
 
 const failures = [];
 let checkedTables = 0;

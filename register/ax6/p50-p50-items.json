@@ -10,6 +10,18 @@
     },
     "pages": [
       50
+    ],
+    "meta": {
+      "slot": "none",
+      "magic": true,
+      "category": "swords"
+    },
+    "powers": [
+      {
+        "key": "illumination",
+        "spell": "def.spell.illumination",
+        "activation": "worn"
+      }
     ]
   },
   {
@@ -25,7 +37,9 @@
       50
     ],
     "meta": {
-      "slot": "none"
+      "slot": "none",
+      "magic": true,
+      "category": "weapons"
     }
   },
   {
@@ -41,7 +55,9 @@
       50
     ],
     "meta": {
-      "slot": "none"
+      "slot": "none",
+      "magic": true,
+      "category": "swords"
     }
   },
   {
@@ -55,6 +71,17 @@
     },
     "pages": [
       50
+    ],
+    "meta": {
+      "slot": "none",
+      "magic": true,
+      "category": "swords"
+    },
+    "powers": [
+      {
+        "key": "illumination",
+        "spell": "def.spell.illumination"
+      }
     ]
   },
   {
@@ -70,7 +97,9 @@
       50
     ],
     "meta": {
-      "slot": "none"
+      "slot": "none",
+      "magic": true,
+      "category": "swords"
     }
   },
   {
@@ -84,6 +113,11 @@
     },
     "pages": [
       50
-    ]
+    ],
+    "meta": {
+      "slot": "none",
+      "magic": false,
+      "category": "swords"
+    }
   }
 ]

@@ -17,6 +17,7 @@ import * as published from "html-validate/elements/html5";
 import { Documents } from "./documents-rule.mjs";
 import { BLANK, toHtml } from "./handlebars-html.mjs";
 import { AboveTabs } from "./above-tabs-rule.mjs";
+import { IconNames } from "./icon-names.mjs";
 import { OneHead } from "./one-head-rule.mjs";
 import { Stacked } from "./stacked-rule.mjs";
 import { TypedObject } from "./typed-object-rule.mjs";
@@ -40,11 +41,12 @@ const html5 = /** @type {{ default: import("html-validate").MetaDataTable }} */ 
 
 /** The presses that throw dice: a button wears the roll's face when its action is one of these, and only then. A new one is named here once its press does. */
 const ROLLS = new Set([
-  "makeNoise", "encounterThrow", "rollMeeting", "onlyReaction", "rollDawn", "doorsOpen",
+  "makeNoise", "encounterThrow", "rollMeeting", "onlyReaction", "rollDawn", "doorsOpen", "clearNext", "clearOne", "readRunes", "giveBlood",
   "roll", "rollOne", "rollA", "rollPicks", "rollEncounter", "rollLair", "rollHitPoints", "workOutBody", "workBody", "moveBody", "gainDie", "takeInHand", "tellParts", "drawVenom", "orgRoll", "generate", "stackControl",
   "bash", "standsOpen", "rearm", "attempt", "dealRun", "dealConfirm", "tableDeal", "finishResearchProject", "reachStripSave", "examineCraft", "disguiseMake", "disguiseTest", "ventureHaggle", "ventureAssess",
   "crossingThrowAll", "crossingThrow", "crossingHook", "crossingEscape", "crossingAttempt", "crossingClimbUp", "crossingLand", "crossingBalance",
-  "navigationThrowNow", "exposeDisease", "sludgeSave", "sludgeSaveAll", "treasureAsk", "makeNpcParty", "hexSurvey", "searchHour", "forageDay", "travelWeatherRoll", "seaWindRoll", "seaFish", "runMonth", "vagaryRoll", "domainPeace", "landFollowers", "landValue", "landSurvey", "roomStock", "roomAgain", "roomArrive", "masteryAttune", "devoteRoll", "buildingMeet", "buildingAgain", "buildingPerson", "buildingShow", "townWork", "battleNext", "battleForay", "battlePursue", "siegeDay", "siegeFire", "siegeStrike", "siegeHijink", "workMud", "rollFavor", "throwIncursions", "incursionReaction", "incursionRecon", "senateRoll", "senateVote", "incursionPillage", "realmFavors", "realmVagaries", "realmEncounters", "realmMonths", "planRealm", "hijinkThrow", "arrestTrial", "syndicateTakeover", "sinkStart", "seaNavigation", "seaHazard", "acks-extras-encounter-evade", "acks-extras-terrain-roll", "sceneRound", "sceneTurn", "keySpring", "keyUse", "forayGo", "forayScout", "forayRoll", "forayRestock", "foraySplit", "carouse", "decideBout", "askCrowd", "rollGames", "skillAll", "skillOne", "regardMorale", "baseEncounter", "rentOut", "finishTraining", "joiningFace",
+  "navigationThrowNow", "exposeDisease", "sludgeSave", "sludgeSaveAll", "treasureAsk", "makeNpcParty", "hexSurvey", "searchHour", "forageDay", "travelWeatherRoll", "seaWindRoll", "seaFish", "runMonth", "vagaryRoll", "domainPeace", "landFollowers", "landValue", "landSurvey", "roomStock", "roomAgain", "roomArrive", "masteryAttune", "devoteRoll", "buildingMeet", "buildingAgain", "buildingPerson", "buildingShow", "townWork", "battleNext", "battleForay", "battlePursue", "siegeDay", "siegeFire", "siegeStrike", "siegeHijink", "workMud", "rollFavor", "vassalLoyalty", "throwIncursions", "incursionReaction", "incursionRecon", "senateRoll", "senateVote", "incursionPillage", "realmFavors", "realmVagaries", "realmEncounters", "realmMonths", "planRealm", "hijinkThrow", "arrestTrial", "syndicateTakeover", "sinkStart", "seaNavigation", "seaHazard", "acks-extras-encounter-evade", "acks-extras-terrain-roll", "sceneRound",
+  "fightRoll", "fightSplit", "fightEvade", "fightWound", "fightLoyalty", "fightHoard", "fightMagic", "sceneTurn", "keySpring", "keyUse", "forayGo", "forayScout", "forayRoll", "forayRestock", "foraySplit", "carouse", "decideBout", "askCrowd", "rollGames", "skillAll", "skillOne", "regardMorale", "baseEncounter", "rentOut", "finishTraining", "joiningFace",
 ]);
 /** The same presses where a listener finds the button by an attribute of its own. */
 const ROLL_KEYS = ["data-shop-ask", "data-stock-roll", "data-spell-roll", "data-carriage-contract", "data-holding-roll"];
@@ -142,10 +144,11 @@ export default defineConfig({
     "acks/one-head": "error",
     "acks/stacked": "error",
     "acks/typed-object": "error",
+    "acks/icon-names": "error",
     // One glyph and one part for each meaning: a pen edits, a bin deletes, an x takes off a list, the icon button is `acks-extras-ctl`, and a button whose words delete for good is `acks-extras-harm-btn`.
     "class-pattern": ["error", { pattern: "/^(?!(?:fa-(?:edit|pen-to-square|pencil|times|trash-can|trash-alt)|item-control|inline-control|acks-btn--danger)$).+$/" }],
   },
-  plugins: [definePlugin({ name: "handlebars", transformer: handlebars, rules: { "acks/documents": Documents, "acks/words": Words, "acks/above-tabs": AboveTabs, "acks/one-head": OneHead, "acks/stacked": Stacked, "acks/typed-object": TypedObject } })],
+  plugins: [definePlugin({ name: "handlebars", transformer: handlebars, rules: { "acks/documents": Documents, "acks/words": Words, "acks/above-tabs": AboveTabs, "acks/one-head": OneHead, "acks/stacked": Stacked, "acks/typed-object": TypedObject, "acks/icon-names": IconNames } })],
   transform: { [String.raw`^.*\.hbs$`]: "handlebars" },
   elements: [
     "html5",

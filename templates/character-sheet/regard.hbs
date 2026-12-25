@@ -51,7 +51,7 @@
     {{#if canWrite}}
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="favorAdd"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-INFLUENCE.favor.add"}}</button>
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="regardInfluence" data-uuid="{{uuid}}"><i class="fa-solid fa-comments" inert></i> {{localize "ACKS-INFLUENCE.regard.influence"}}</button>
-    <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="relationshipDelete" data-tooltip-text="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+    {{#if @root.editing}}<button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="relationshipDelete" data-tooltip-text="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>{{/if}}
     {{/if}}
   </div>
   {{/if}}

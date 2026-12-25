@@ -81,8 +81,7 @@
   font-size: var(--acks-fs-label);
 }
 
-.acks-extras-foray .acks-extras-foray__fields input.acks-input,
-.acks-extras-foray .acks-extras-foray__units td input[type="number"].acks-input {
+.acks-extras-foray .acks-extras-foray__fields input.acks-input {
   inline-size: 9ch;
 }
 
@@ -100,6 +99,8 @@
   margin: 0;
   color: var(--acks-ink-soft);
 }
+
+.acks-extras-foray__fights { display: flex; flex-wrap: wrap; gap: var(--acks-sp-2); }
 
 .acks-extras-foray .acks-extras-foray__row > header input.acks-input {
   flex: 1 1 auto;
@@ -281,7 +282,7 @@
   --acks-extras-fill: 0%;
 }
 
-.acks-extras.acks-extras-party-sheet .acks-extras-party-sheet__mode {
+.acks-extras.acks-extras-party-sheet select.acks-extras-party-sheet__mode {
   flex: none;
   width: auto;
 }

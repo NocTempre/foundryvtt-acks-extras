@@ -23,16 +23,17 @@ import {
 } from "./settlement.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { loadVariantCreatures } from "../lib/template-variants.mjs";
-import { diceFormula } from "./constants.mjs";
 import { delveZones } from "./encounter-zone.mjs";
 import { diceOf, drawCandidate, readOn, walkLines } from "./city-incident.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { streetUnder, partyPoint } from "./zones.mjs";
 import { cityQuietBy } from "./encounter-use.mjs";
+import { diceFormula } from "./constants.mjs";
 import { sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { dropIncidentNote } from "./poi.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
+import { chooseLine, tellMet } from "./street-met.mjs";
 import { hunterName, withHunt } from "./hunt.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
@@ -82,7 +83,7 @@ function navigatorIn(formation) {
  * (`zoneAnswers`); `entryOnly` is `entryCadence`'s: the zone throws on entry
  * and no interval stands inside it.
  */
-function drawnOver(formation, { night = false, zones: given = null } = {}) {
+export function drawnOver(formation, { night = false, zones: given = null } = {}) {
   // The zones under the party composed smallest first, so an inner one that
   // states only some figures takes the rest from the one around it.
   const zones = given ?? delveZones(formation, { night });
@@ -235,7 +236,7 @@ export async function runHoledUpDays(formation, days) {
   });
 
   await whisperStay(next, events, dice, {
-    credited: n, asked, cadence, zoneName, districtName, night, quiet,
+    credited: n, asked, cadence, zoneName, districtName, night, quiet, formation,
     incident: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
   });
   // `credited` is the contract with the clock watcher: the stamp moves by days thrown for only.
@@ -347,7 +348,7 @@ export function incidentRowsOf(table) {
  * compendium the world no longer has; both mean this table cannot answer, and
  * the throw is logged so the walk continues past the dead uuid.
  */
-async function incidentTableAt(uuid) {
+export async function incidentTableAt(uuid) {
   if (!uuid) return null;
   try {
     return (await fromUuid(uuid)) ?? null;
@@ -472,7 +473,7 @@ export async function rollSettlementIncident({
  */
 async function whisperStay(board, events, rolls, {
   credited = null, asked = null, cadence = null, zoneName = null, districtName = null,
-  incident: pick = null, night = false, quiet = "",
+  incident: pick = null, night = false, quiet = "", formation,
 } = {}) {
   const owed = events.filter((e) => e.kind === "encounterOwed");
   const met = owed.filter((e) => e.met);
@@ -504,9 +505,11 @@ async function whisperStay(board, events, rolls, {
     }
   }
 
+  const found = [];
   // Each met day draws through the street turn's own order; no marker is left on the map.
   for (const event of met) {
-    const { lines: drawn } = await drawIncidentLines(pick, { night, board, rolls });
+    const { incident, lines: drawn } = await drawIncidentLines(pick, { night, board, rolls });
+    found.push(incident);
     lines.push(`${loc("settlement.card.stayDay", { day: event.day })
     }<ul>${drawn.map((l) => `<li>${l}</li>`).join("")}</ul>`);
   }
@@ -517,6 +520,7 @@ async function whisperStay(board, events, rolls, {
       + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
     rolls,
   });
+  tellMet(formation, found);
 }
 
 /**
@@ -650,27 +654,46 @@ export async function cityEntryThrow(formation, zones) {
   );
   if (!cadence) return null;
 
+  return throwForStreet(formation, {
+    title: loc("settlement.card.entryTitle", { zone: foundry.utils.escapeHTML(zones.name || "") }),
+    target: cadence.target, night, board,
+    pick: pickIncidentSource({ district, zone: answer, wanted: board.wanted, city }),
+  });
+}
+
+/**
+ * One street throw on a card of its own, and what it met.
+ * @param {object} formation
+ * @param {{title: string, target: number|null, night: boolean, board: object, pick: object, given?: boolean}} o
+ *   `given` has the encounter happen with no throw for it
+ * @returns {Promise<{met: boolean|null}>} null where no figure was held to throw with
+ */
+export async function throwForStreet(formation, { title, target, night, board, pick, given = false }) {
   const die = streetDie();
-  const thrown = await maybeRoll(true, die);
+  const thrown = await maybeRoll(!given && target != null, die);
   const rolls = [thrown.roll].filter(Boolean);
   const lines = [];
-  let met = null;
-  if (thrown.total == null) {
-    lines.push(loc("settlement.card.entryNoDie", { target: cadence.target, die: loc("settlement.streetDie") }));
-  } else {
-    met = thrown.total >= cadence.target;
-    lines.push(loc(met ? "settlement.card.met" : "settlement.card.quiet", { rolled: thrown.total, target: cadence.target, die: streetDieTip(die) }));
-    if (met) {
-      const pick = pickIncidentSource({ district, zone: answer, wanted: board.wanted, city });
-      lines.push(...(await drawIncidentLines(pick, { night, board, rolls })).lines);
-    }
+  let met = given || null;
+  if (given) lines.push(loc("encounterUse.byJudge"));
+  else if (target == null) lines.push(loc("settlement.card.noTarget"));
+  else if (thrown.total == null) lines.push(loc("settlement.card.entryNoDie", { target, die: loc("settlement.streetDie") }));
+  else {
+    met = thrown.total >= target;
+    lines.push(loc(met ? "settlement.card.met" : "settlement.card.quiet", { rolled: thrown.total, target, die: streetDieTip(die) }));
+  }
+  let incident = null;
+  if (met) {
+    const drawn = await drawIncidentLines(pick, { night, board, rolls });
+    ({ incident } = drawn);
+    lines.push(...drawn.lines, chooseLine(formation));
   }
   await postToJudges({
     speaker: { alias: loc("settlement.card.speaker") },
-    content: `<div class="acks-extras-settlement-card"><h3>${loc("settlement.card.entryTitle", { zone: foundry.utils.escapeHTML(zones.name || "") })}</h3>`
+    content: `<div class="acks-extras-settlement-card"><h3>${title}</h3>`
       + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
     rolls: rolls.filter(Boolean),
   });
+  tellMet(formation, [incident]);
   return { met };
 }
 
@@ -700,6 +723,7 @@ async function whisperTurn(
   const strayed = events.find((e) => e.kind === "strayed");
   if (strayed?.blocks) lines.push(loc("settlement.card.strayed", { dice: strayed.blocks }));
   const owed = events.find((e) => e.kind === "encounterOwed");
+  let found = null;
   if (owed) {
     // Attribution is per FIGURE, through the reader the panel also uses: the
     // interval and the target can come from different layers.
@@ -729,6 +753,8 @@ async function whisperTurn(
         });
         if (note) lines.push(markerLine(note));
       }
+      lines.push(chooseLine(formation));
+      found = incident;
     }
   }
 
@@ -738,4 +764,5 @@ async function whisperTurn(
       + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul></div>`,
     rolls: rolls.filter(Boolean),
   });
+  tellMet(formation, [found]);
 }

@@ -6,13 +6,13 @@
     {{#each st.scores}}
     <div class="acks-attribute">
       <div class="acks-attribute-name" data-tooltip="{{long}}">{{label}}</div>
-      <input class="acks-attribute-value acks-extras-frame__score acks-nums" type="number" name="system.scores.{{key}}.value" value="{{value}}" {{disabled (not @root.editable)}}>
+      {{#if @root.editing}}<input class="acks-attribute-value acks-extras-frame__score acks-nums" type="number" name="system.scores.{{key}}.value" value="{{value}}" aria-label="{{long}}">{{else}}<span class="acks-attribute-value acks-extras-frame__score acks-nums">{{value}}</span>{{/if}}
       <div class="acks-attribute-mod acks-nums">{{modLabel}}</div>
     </div>
     {{/each}}
     <div class="acks-extras-frame__attrs-tools">
       <button type="button" class="acks-extras-frame__chip" data-action="modifiers" data-tooltip="{{localize 'ACKS.Modifiers'}}"><i class="fa-regular fa-book" inert></i>{{localize "ACKS.Modifiers"}}</button>
-      {{#if st.editable}}<button type="button" class="acks-extras-frame__chip" data-action="generateScores" data-tooltip="{{localize 'ACKS.dialog.generateScores'}}"><i class="fa-regular fa-dice" inert></i>{{localize "ACKS-CHARACTER.stats.scores"}}</button>{{/if}}
+      {{#if (or @root.editing st.start.scores)}}<button type="button" class="acks-extras-frame__chip" data-action="generateScores" data-tooltip="{{localize 'ACKS.dialog.generateScores'}}"><i class="fa-regular fa-dice" inert></i>{{localize "ACKS-CHARACTER.stats.scores"}}</button>{{/if}}
     </div>
   </div>
 
@@ -30,14 +30,9 @@
         </div>
         <div class="acks-extras-frame__training-tools">
           <button type="button" class="acks-extras-frame__chip" data-action="trainingView" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.view' view=st.training.viewLabel}}"><i class="fa-solid fa-layer-group" inert></i>{{st.training.viewLabel}}</button>
-          {{#if st.training.editable}}
-          <button type="button" class="acks-extras-frame__chip{{#if st.training.editing}} is-on{{/if}}" data-action="trainingEdit" data-tooltip="{{localize 'ACKS-CHARACTER.stats.edit'}}"><i class="fa-solid fa-pen" inert></i>{{#if st.training.editing}}{{localize "ACKS-CHARACTER.stats.done"}}{{else}}{{localize "ACKS-CHARACTER.stats.edit"}}{{/if}}</button>
           {{#if st.training.editing}}{{#if st.training.hasPrinted}}{{#if st.training.anyEdited}}
           <button type="button" class="acks-extras-frame__chip" data-action="trainingReset" data-tooltip-text="{{localize 'ACKS-CHARACTER.stats.resetTip' source=st.training.resetSource}}"><i class="fa-solid fa-rotate-left" inert></i>{{localize "ACKS-CHARACTER.stats.reset"}}</button>
           {{/if}}{{/if}}{{/if}}
-          {{else}}
-          <span class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.stats.viewOnly"}}</span>
-          {{/if}}
         </div>
         {{#if st.training.editing}}<div class="acks-extras-frame__hint is-editing">{{localize "ACKS-CHARACTER.stats.editing"}}</div>{{/if}}
 
@@ -106,13 +101,13 @@
       <div>
         <div class="acks-extras-frame__rule">
           <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.movement"}}</span>
-          <span class="acks-extras-frame__rule-note">{{#if st.movement.auto}}{{localize "ACKS-CHARACTER.stats.movementAuto"}}{{else}}{{localize "ACKS-CHARACTER.stats.movementManual"}}{{/if}}</span>
+          <span class="acks-extras-frame__rule-note">{{#if st.movement.auto}}{{#if @root.editing}}{{localize "ACKS-CHARACTER.stats.movementAutoEdit"}}{{else}}{{localize "ACKS-CHARACTER.stats.movementAuto"}}{{/if}}{{else}}{{localize "ACKS-CHARACTER.stats.movementManual"}}{{/if}}</span>
         </div>
         {{#each st.movement.rows}}
         <div class="acks-extras-frame__fact">
           <i class="{{icon}} acks-extras-frame__fact-icon" inert></i>
           <span class="acks-extras-frame__fact-label">{{label}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}" step="any" {{disabled (or ../st.movement.auto (not @root.editable))}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=(and @root.editing (not ../st.movement.auto)) name=path value=value step="any"}}
           <span class="acks-extras-frame__fact-unit">{{unit}}</span>
         </div>
         {{/each}}
@@ -137,15 +132,15 @@
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.vitals.hp"}}</span>
           <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.hp.value" value="{{st.vitals.hp.value}}" {{disabled (not @root.editable)}}>
           <span class="acks-extras-frame__fact-of">/</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.hp.max" value="{{st.vitals.hp.max}}"{{#if st.vitals.hp.audit}} data-tooltip-text="{{st.vitals.hp.audit.tip}}"{{/if}} {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.hp.max" value=st.vitals.hp.max tip=st.vitals.hp.audit.tip}}
         </div>
         {{!-- The maximum's record, visible: a tooltip never holds the only copy. --}}
         {{#if st.vitals.hp.audit}}<div class="acks-extras-frame__hint acks-nums acks-extras-classes-hp-record" data-tooltip-text="{{st.vitals.hp.audit.tip}}">{{st.vitals.hp.audit.line}}</div>{{/if}}
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-dice acks-extras-frame__fact-icon" inert></i>
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}} <span class="acks-extras-frame__fact-note">· {{localize "ACKS-CHARACTER.vitals.hdNote"}}</span></span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.hp.hd" value="{{st.vitals.hd}}" {{disabled (not @root.editable)}}>
-          {{#if @root.editable}}<button type="button" class="acks-extras-frame__mini" data-action="rollHitDice" data-tooltip="{{localize 'ACKS-CHARACTER.vitals.reroll'}}" aria-label="{{localize 'ACKS-CHARACTER.vitals.reroll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}}{{#if @root.editing}} <span class="acks-extras-frame__fact-note">· {{localize "ACKS-CHARACTER.vitals.hdNote"}}</span>{{/if}}</span>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.hp.hd" value=st.vitals.hd type="text" cls="is-wide"}}
+          {{#if @root.editing}}<button type="button" class="acks-extras-frame__mini" data-action="rollHitDice" data-tooltip="{{localize 'ACKS-CHARACTER.vitals.reroll'}}" aria-label="{{localize 'ACKS-CHARACTER.vitals.reroll'}}"><i class="fa-solid fa-dice-d20" inert></i></button>{{/if}}
         </div>
         {{#each st.vitals.ac}}
         <div class="acks-extras-frame__fact">
@@ -157,19 +152,21 @@
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-shield-halved acks-extras-frame__fact-icon" inert></i>
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.ArmorClassBonus"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.ac.mod" value="{{st.vitals.acMod}}" {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.ac.mod" value=st.vitals.acMod}}
         </div>
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-hand-fist acks-extras-frame__fact-icon" inert></i>
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.Cleaves"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.fight.cleaves" value="{{st.vitals.cleaves}}" {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.fight.cleaves" value=st.vitals.cleaves}}
         </div>
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-crow acks-extras-gi--raven acks-extras-frame__fact-icon" inert></i>
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.MortalWounds"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.fight.mortalwounds" value="{{st.vitals.mortalWounds}}" {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.fight.mortalwounds" value=st.vitals.mortalWounds}}
         </div>
       </div>
+      {{!-- Rolls reads these out; here they are only set. --}}
+      {{#if @root.editing}}
       <div>
         <div class="acks-extras-frame__rule">
           <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.throws"}}</span>
@@ -178,23 +175,23 @@
         <div class="acks-extras-frame__fact">
           <i class="fa-solid fa-bullseye-arrow acks-extras-gi--archery-target acks-extras-frame__fact-icon" inert></i>
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.ABShort"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.attack.throw" value="{{st.vitals.attackThrow}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.attack.throw" value="{{st.vitals.attackThrow}}">
         </div>
         {{#each st.throws.saves}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{label}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}">
         </div>
         {{/each}}
         {{#each st.throws.adventuring}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{label}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="{{path}}" value="{{value}}">
         </div>
         {{/each}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.HealingRate"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide{{#if st.throws.healing.typed}} is-overridden{{/if}}" type="text" data-heal-rate value="{{st.throws.healing.value}}" data-tooltip-text="{{st.throws.healing.tip}}" aria-label="{{localize "ACKS.HealingRate"}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input is-wide{{#if st.throws.healing.typed}} is-overridden{{/if}}" type="text" data-heal-rate value="{{st.throws.healing.value}}" data-tooltip-text="{{st.throws.healing.tip}}" aria-label="{{localize "ACKS.HealingRate"}}">
           {{#if st.throws.healing.typed}}{{#if @root.editable}}
           <button type="button" class="acks-extras-frame__fact-icon" data-action="resetHealRate" data-tooltip-text="{{st.throws.healing.resetTip}}" aria-label="{{st.throws.healing.resetTip}}"><i class="fa-solid fa-rotate-left" inert></i></button>
           {{/if}}{{/if}}
@@ -202,7 +199,7 @@
         {{#if st.throws.morale}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.morale"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.details.morale" value="{{st.throws.morale.value}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.details.morale" value="{{st.throws.morale.value}}">
         </div>
         {{/if}}
         <div class="acks-extras-frame__subhead">
@@ -211,35 +208,36 @@
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.stats.saveMod"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.saveModNow.tip}}">· {{st.throws.saveModNow.value}}</span></span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.save.mod" value="{{st.throws.saveMod}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.save.mod" value="{{st.throws.saveMod}}">
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.Initiative"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.initiativeTip}}">· {{st.throws.initiative}}</span></span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.initiative.mod" value="{{st.throws.initiativeMod}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.initiative.mod" value="{{st.throws.initiativeMod}}">
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.SurpriseOthers"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.surpriseOthersNow.tip}}">· {{st.throws.surpriseOthersNow.value}}</span></span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.surpriseothers" value="{{st.throws.surpriseOthers}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.surpriseothers" value="{{st.throws.surpriseOthers}}">
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.AvoidSurprise"}} <span class="acks-extras-frame__fact-note acks-nums" data-tooltip-text="{{st.throws.avoidSurpriseNow.tip}}">· {{st.throws.avoidSurpriseNow.value}}</span></span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.avoidsurprise" value="{{st.throws.avoidSurprise}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.surprise.avoidsurprise" value="{{st.throws.avoidSurprise}}">
         </div>
       </div>
+      {{/if}}
       {{#if st.retainer}}
       <div>
         <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.retainer"}}</span><span class="acks-extras-frame__rule-note">{{st.retainer.employer}}</span></div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.RetainerWage"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.retainer.wage" value="{{st.retainer.wage}}" {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.retainer.wage" value=st.retainer.wage type="text" cls="is-wide"}}
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.Loyalty"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.retainer.loyalty" value="{{st.retainer.loyalty}}"{{#if st.retainer.loyaltyTip}} data-tooltip-text="{{st.retainer.loyaltyTip}}"{{/if}} {{disabled (not @root.editable)}}>
+          {{> "modules/acks-extras/templates/lib/frame/set-value.hbs" editing=@root.editing name="system.retainer.loyalty" value=st.retainer.loyalty tip=st.retainer.loyaltyTip}}
         </div>
       </div>
       {{/if}}
-      {{#if st.adjustments}}
+      {{#if st.adjustments.rows.length}}
       <div>
         <div class="acks-extras-frame__rule">
           <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.adjustments"}}</span>
@@ -248,10 +246,12 @@
         {{#each st.adjustments.rows}}
         <label class="acks-extras-frame__fact" data-tooltip-text="{{tip}}">
           <span class="acks-extras-frame__fact-label">{{label}}</span>
-          {{#if check}}
-          <input type="checkbox" name="{{path}}" {{checked value}} {{disabled (or locked (not @root.editable))}}>
+          {{#if (not @root.editing)}}
+          <span class="acks-extras-frame__fact-value acks-nums">{{value}}</span>
+          {{else if check}}
+          <input type="checkbox" name="{{path}}" {{checked value}} {{disabled locked}}>
           {{else}}
-          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" step="any" name="{{path}}" value="{{value}}" {{disabled (or locked (not @root.editable))}}>
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" step="any" name="{{path}}" value="{{value}}" {{disabled locked}}>
           {{/if}}
         </label>
         {{/each}}

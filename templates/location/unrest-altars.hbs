@@ -1,0 +1,78 @@
+{{!-- A place's altars and pools (scripts/location/apps/unrest-altars.mjs): the list, and what may be done to the one picked. --}}
+<section class="tab acks-extras-unrest-page is-altars{{#if tabs.altars.active}} active{{/if}}" data-group="primary" data-tab="altars">
+  {{#with altars}}
+  {{> "modules/acks-extras/templates/location/unrest-art.hbs" img=img icon="fa-monument" art="altars" words=stand}}
+  <div class="acks-extras-unrest-main is-list">
+    <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.altarsAndPools"}}</h3><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addAltar"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addLair"}}</button></header>
+    {{#if rows.length}}
+    <div class="acks-extras-unrest-long acks-extras-unrest-altars">
+      {{#each rows}}
+      <button type="button" class="acks-extras-unrest-choice acks-extras-pick{{#if on}} is-on{{/if}}" data-action="pickAltar" data-id="{{id}}"{{#if on}} aria-current="true"{{/if}}><i class="fa-solid {{#if pool}}fa-droplet{{else}}fa-monument{{/if}}" inert></i><span>{{name}}</span><strong>{{stand}}</strong></button>
+      {{/each}}
+    </div>
+    {{/if}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" add}}
+  </div>
+  <div class="acks-extras-unrest-main">
+    {{#if one}}
+    <header class="acks-extras-unrest-head"><h3>{{one.name}}</h3>
+      <span class="row-actions"><button type="button" class="acks-extras-ctl" data-action="editAltar" data-tooltip="ACKS-LOCATION.unrest.editAltar" aria-label="{{localize 'ACKS-LOCATION.unrest.editAltar'}}"><i class="fa-solid fa-pen" inert></i></button>
+      <button type="button" class="acks-extras-ctl" data-action="dropAltar" data-tooltip="ACKS-LOCATION.unrest.takeOut" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=one.name}}"><i class="fa-solid fa-xmark" inert></i></button></span></header>
+    {{> "modules/acks-extras/templates/lib/scale.hbs" scale}}
+    {{#if pool}}
+    <div class="acks-extras-unrest-picks">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" givers}}
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" holds}}
+    </div>
+    <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.pleasesIt"}}</h3><span class="acks-tag">{{worth}}</span></header>
+    <div class="acks-extras-unrest-picks">
+      {{#each pleasers}}
+      <div class="acks-extras-unrest-reason" data-id="{{id}}">
+        <button type="button" class="acks-extras-unrest-choice" data-action="pickPleaser" aria-pressed="{{#if on}}true{{else}}false{{/if}}"><span>{{name}}</span><strong class="acks-nums">{{worth}}</strong></button>
+        <button type="button" class="acks-extras-ctl" data-action="editPleaser" data-tooltip="ACKS-LOCATION.unrest.editReason" aria-label="{{localize 'ACKS-LOCATION.unrest.editReason'}}"><i class="fa-solid fa-pen" inert></i></button>
+      </div>
+      {{/each}}
+    </div>
+    <div class="acks-extras-unrest-line">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="editPleaser"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addReason"}}</button>
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.pleasedOn"}}</span><input type="number" step="1" name="altars.pleasedAt" value="{{all.pleasedAt}}"></label>
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.quietDays"}}</span><input type="number" min="0" step="1" name="altars.quiet" value="{{all.quiet}}"></label>
+      <label class="acks-extras-unrest-small is-dice"><span>{{localize "ACKS-LOCATION.unrest.harmEach"}}</span><input type="text" name="altars.harm" value="{{all.harm}}"></label>
+    </div>
+    {{else}}
+    <div class="acks-extras-unrest-picks">
+      {{#each deeds}}
+      <button type="button" class="acks-extras-unrest-choice" data-action="pickDeed" data-deed="{{deed}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}"{{#if off}} disabled{{/if}}><span>{{name}}</span><strong>{{to}}</strong></button>
+      {{/each}}
+    </div>
+    <div class="acks-extras-unrest-line">
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.runesOn"}}</span><input type="number" min="0" step="1" name="altars.needs" value="{{all.needs}}"></label>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll" data-action="readRunes" data-tooltip="ACKS-LOCATION.unrest.runesTip"><i class="fa-solid fa-dice-d20" inert></i> {{localize "ACKS-LOCATION.unrest.whoReads"}}</button>
+      <button type="button" class="acks-extras-ctl" data-action="editReaders" data-tooltip="ACKS-LOCATION.unrest.editReaders" aria-label="{{localize 'ACKS-LOCATION.unrest.editReaders'}}"><i class="fa-solid fa-pen" inert></i></button>
+      {{#each readers}}{{#if uuid}}<button type="button" class="acks-extras-bucket__open" data-action="socketOpen" data-uuid="{{uuid}}">{{name}}</button>{{else}}<span class="acks-tag">{{name}}</span>{{/if}}{{/each}}
+    </div>
+    <div class="acks-extras-unrest-picks">
+      <div class="acks-extras-unrest-stack">
+        {{> "modules/acks-extras/templates/location/unrest-list.hbs" brings}}
+        <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.makesNoise"}}</span><select name="altars.level"><option value=""></option>{{#each levels}}<option value="{{value}}"{{#if on}} selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+      </div>
+      <div class="acks-extras-unrest-stack">
+        {{> "modules/acks-extras/templates/lib/bucket.hbs" gains}}
+        <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.healsEach"}}</span><input type="number" min="0" step="1" name="altars.heals" value="{{all.heals}}"></label>
+        <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.resistsEach"}}</span><input type="number" min="0" step="1" name="altars.resists" value="{{all.resists}}"></label>
+      </div>
+    </div>
+    {{/if}}
+    {{else}}
+    <p class="hint">{{localize "ACKS-LOCATION.unrest.noAltars"}}</p>
+    {{/if}}
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cite}}</p>
+    {{#if one}}
+    {{#if pool}}<button type="button" class="acks-btn acks-btn--roll" data-action="giveBlood" data-tooltip="ACKS-LOCATION.unrest.bloodTip"{{#unless mayGive}} disabled{{/unless}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.giveBlood"}}</button>
+    {{else}}<button type="button" class="acks-btn" data-action="doDeed"{{#unless mayDeed}} disabled{{/unless}}><i class="fa-solid fa-check" inert></i> {{localize "ACKS-LOCATION.unrest.doDeed"}}</button>{{/if}}
+    {{/if}}
+  </footer>
+  {{/with}}
+</section>

@@ -1,0 +1,1 @@
+- Adding a proficiency by hand (Actors sidebar tab → a character → Abilities, with Edit on → Class proficiency or General proficiency) and answering a class's choices pick from a socket with its list, as every other pick does, no longer from a drop down.

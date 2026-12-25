@@ -6,18 +6,11 @@
  *
  * Run: npm test
  */
-import { CountedApplication } from "./app-mock.mjs";
-import { echoWords } from "./foundry-mock.mjs";
+import { heldItems, overlayWorld, writtenDoc } from "./foundry-mock.mjs";
 import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayItemLoss: true };
-globalThis.game = {
-  settings: { get: (_m, k) => SETTINGS_STATE[k] },
-  i18n: echoWords,
-  modules: { get: () => ({ active: false }) },
-  users: { activeGM: null },
-};
 // A confirm the way core resolves one: a pressed button answers its callback
 // and, where that is nullish, its own action string; closing answers null.
 let pressed = "yes";
@@ -32,15 +25,7 @@ class DialogV2 {
     return (await { yes, no }[pressed].callback()) ?? pressed;
   }
 }
-globalThis.foundry = {
-  utils: { deepClone: (x) => JSON.parse(JSON.stringify(x)), randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) },
-  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
-  applications: {
-    api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2 },
-    handlebars: { loadTemplates: () => {} },
-    instances: new Map(),
-  },
-};
+overlayWorld(SETTINGS_STATE, DialogV2);
 
 const { planItemLoss, materialOf } = await import("../scripts/equipment/overlays/item-loss.mjs");
 const { applyItemLoss, planMarkup } = await import("../scripts/equipment/item-loss-flow.mjs");
@@ -71,25 +56,9 @@ const doc = (name, w6, { type = "item", cat, material = "wood", ac = 0 } = {}) =
   if (cat) flags.lossCategory = cat;
   const system = { cost: 0, weight6: w6, quantity: 1 };
   if (type === "armor") Object.assign(system, { ac: { value: ac }, type: "heavy", equipped: false });
-  return {
-    id: name.replaceAll(/\W/g, ""), name, type, system, _flags: flags, effects: [],
-    getFlag(_m, k) { return this._flags[k]; },
-    async setFlag(_m, k, v) { writes++; this._flags[k] = v; },
-    async unsetFlag(_m, k) { writes++; delete this._flags[k]; },
-    async update(u) {
-      writes++;
-      for (const [path, v] of Object.entries(u)) {
-        if (path.startsWith("flags.acks-extras.")) this._flags[path.slice("flags.acks-extras.".length)] = v;
-        else if (path === "system.ac.value") this.system.ac.value = v;
-        else if (path === "system.weight6") this.system.weight6 = v;
-        else if (path === "system.cost") this.system.cost = v;
-      }
-    },
-  };
+  return writtenDoc({ id: name.replaceAll(/\W/g, ""), name, type, system }, flags, () => writes++);
 };
-const actorOf = (items) => ({
-  items: Object.assign(items.slice(), { filter: (f) => items.filter(f), find: (f) => items.find(f), get: (id) => items.find((i) => i.id === id), size: items.length }),
-});
+const actorOf = (items) => ({ items: heldItems(items) });
 const NO_LOADOUT = { handShields: [], armor: null };
 const ids = (list) => list.map((e) => e.item.id).join();
 

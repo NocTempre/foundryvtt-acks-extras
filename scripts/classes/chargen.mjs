@@ -19,8 +19,10 @@ import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { applyClass, readyToApply, syncClassTraining } from "./apply.mjs";
 import { templateSelection, setActorPath, actorPaths } from "./paths.mjs";
-import { awardKey, awardsAt, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, offeredProficiencyType, rankedCopies, refOf, rungsTaken } from "./grants.mjs";
+import { slotRowAt } from "./casting.mjs";
+import { awardKey, awardsAt, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, offeredProficiencyType, rankedCopies, refOf, rungsTaken } from "./grants.mjs";
 import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
+import { writeStartingBook } from "../magic/spell-known-live.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { noticeCard } from "../lib/roll-card.mjs";
@@ -99,8 +101,8 @@ export async function grantCoin(actor, coin = {}) {
 export const netBonusPicks = (intScore, assumed = 0, actor = null) =>
   Math.max(0, intBonusPicks(intScore, actor) - (assumed || 0));
 
-/** @type {(system: unknown) => number} How many of a class's spell lists are learned and sized by Intellect, not given by an order. */
-const studiedLists = (system) => (/** @type {{casting?: {repertoire?: string}[]} | null} */ (system)?.casting ?? []).filter(({ repertoire }) => repertoire === "studious" || repertoire === "arcaneInt").length;
+/** @type {(system: unknown) => {key: string, label?: string, repertoire?: string}[]} Those of a class's spell lists that are learned and sized by Intellect, not given by an order. */
+const studiedLists = (system) => (/** @type {{casting?: {key: string, label?: string, repertoire?: string}[]} | null} */ (system)?.casting ?? []).filter(({ repertoire }) => repertoire === "studious" || repertoire === "arcaneInt");
 
 /**
  * What a template hands out that its character cannot hold (RR Ch. 2 §II.1).
@@ -114,7 +116,22 @@ const studiedLists = (system) => (/** @type {{casting?: {repertoire?: string}[]}
  */
 export function templateShortfall(intScore, assumed = 0, actor = null, /** @type {unknown} */ system = null) {
   const short = Math.max(0, (assumed || 0) - intBonusPicks(intScore, actor));
-  return { profs: short, spells: short * Math.max(1, studiedLists(system)) };
+  return { profs: short, spells: short * Math.max(1, studiedLists(system).length) };
+}
+
+/**
+ * The 1st-level spells an Intellect bonus past the one the templates assume still owes, as picks: one a point for each
+ * list the class studies (RR p. 182).
+ * @param {unknown} classItem
+ * @param {unknown} bonus how many points past the assumed ones
+ * @returns {{offer: true, choice: {key: string, list: string}}[]}
+ */
+export function bonusSpellOffers(classItem, bonus) {
+  return studiedLists(/** @type {{system?: unknown} | null | undefined} */ (classItem)?.system).filter((t) => (slotRowAt(t, 1)?.s1 ?? 0) > 0).flatMap((t) =>
+    Array.from({ length: Math.max(0, Number(bonus)) }, (_, i) => ({
+      offer: /** @type {const} */ (true),
+      choice: { from: "spellList", list: t.key, filter: "any", count: 1, refs: [], label: game.i18n.format(`${LANG_PREFIX}.chargen.bonusSpell`, { list: t.label || t.key }), key: `bonus:${t.key}:${i + 1}` },
+    })));
 }
 
 /** Grant one ability ref N times (rank N = N copies, the family convention). */
@@ -323,6 +340,7 @@ export async function applyTemplate(actor, classItem, template, { generalRefs = 
   report.unresolved.push(...missing);
   await grantBundleRows(actor, kept.filter((row) => "doc" in row), report);
   await grantRowEntries(actor, waitingEntries(kept.filter((row) => !("doc" in row))), report, offerCtx);
+  if (intScore !== null) await grantRowEntries(actor, { spells: bonusSpellOffers(classItem, netBonusPicks(intScore, assumed, actor)) }, report, offerCtx);
   await grantCoin(actor, { gp, sp });
   for (const ref of generalRefs) await grantRanked(actor, { ref, rank: 1 }, report);
   return report;
@@ -434,7 +452,7 @@ export async function applyChargen(
   // the 1st-level rungs offering it agree on.
   const pickLists = awardPicks?.length ? await choiceLists() : null;
   for (const ref of awardPicks ?? []) {
-    await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref, pickLists) });
+    await grantAbility(actor, ref, startingGrants, { proficiencyType: offeredProficiencyType(cls, 1, ref, pickLists), learned: learnedBy(cls, null) });
   }
   await grantDependents(actor, cls, 1, startingGrants);
   // Tongues are owed at 1st level like everything else here, and a generated
@@ -447,6 +465,7 @@ export async function applyChargen(
   await grantLanguages(actor, cls, startingGrants);
   const repertoire = await owedRepertoire(actor, cls, 1);
   await grantRepertoire(actor, repertoire);
+  await writeStartingBook(actor);
   report.granted.push(...startingGrants.filter((g) => !g.missing).map((g) => g.name));
   report.unresolved.push(...startingGrants.filter((g) => g.missing).map((g) => g.name));
   await ChatMessage.create({

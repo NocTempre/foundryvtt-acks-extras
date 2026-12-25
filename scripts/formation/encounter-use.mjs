@@ -31,7 +31,7 @@ import { zoneAnswers } from "./zone-layers.mjs";
 /** @typedef {import("../lib/table-walk.mjs").Facts} Facts */
 /** @typedef {{update: (data: object) => Promise<unknown>, name: string}} Holder */
 /** @typedef {{area?: number, fields: Record<string, unknown>, region: {name: string}, behavior: Holder | null, scene?: Holder}} Layer */
-/** @typedef {{choice: TableChoice, from: "zone" | "scene" | "party" | "book", name: string}} EncounterUse `name` is the zone's or the scene's */
+/** @typedef {{choice: TableChoice, from: "zone" | "scene" | "party" | "book" | "district", name: string}} EncounterUse `name` is the zone's or the scene's */
 
 const LANG_PREFIX = "ACKS-FORMATION.encounterUse";
 const loc = makeLoc(LANG_PREFIX);

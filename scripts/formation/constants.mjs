@@ -239,6 +239,9 @@ export const SLUDGE_BEHAVIOR_TYPE = `${MODULE_ID}.sludge`;
 /** The Hazard Item sub-type: one obstacle or condition a place can carry, made by the import into the library's Item compendium. */
 export const HAZARD_ITEM_TYPE = `${MODULE_ID}.hazard`;
 
+/** The Item sub-type of a fight in the wilds. */
+export const FIGHT_TYPE = `${MODULE_ID}.fight`;
+
 /** The flag a door's ACKS state is kept under on its wall, beside Foundry's own door state. */
 export const DOOR_FLAG = "door";
 

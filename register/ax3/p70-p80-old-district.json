@@ -13,7 +13,8 @@
     "meta": {
       "group": "Old District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [717, 719], "note": [769, 885]}]
   },
   {
     "id": "ax3.poi2",
@@ -28,7 +29,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [226, 227], "note": [275, 388]}]
   },
   {
     "id": "ax3.poi3",
@@ -43,7 +45,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [394, 396], "note": [445, 579]}]
   },
   {
     "id": "ax3.poi4",
@@ -58,7 +61,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc114", "count": [302, 305], "note": [283, 367]}]
   },
   {
     "id": "ax3.poi5",
@@ -73,7 +77,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc5", "note": [433, 477]}, {"named": [492, 502], "index": 0, "count": [490, 491]}, {"ref": "ax3.npc112", "count": [520, 522]}, {"ref": "ax3.npc111", "count": [547, 549]}, {"ref": "ax3.npc113", "count": [570, 572]}]
   },
   {
     "id": "ax3.poi6",
@@ -88,7 +93,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [292, 293], "note": [343, 456]}]
   },
   {
     "id": "ax3.poi7",
@@ -120,7 +126,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "things": [{"kind": "container", "name": [2173, 2178], "holds": [{"good": [2097, 2165], "cost": {"gp": [2192, 2199]}, "weight": {"at": [2213, 2217], "unit": [2218, 2220]}}]}]
   },
   {
     "id": "ax3.poi9",
@@ -172,6 +179,7 @@
     "kind": "kind.location",
     "book": "ax3",
     "name": "POI 12",
+    "scenery": [{"page": 74, "box": {"x": -1.1, "y": -1.1, "w": 614.4, "h": 794.3}, "size": {"w": 1229, "h": 1589}, "title": "Below the city, cut open", "group": "Undercity", "maps": ["ax3.undercityMap"]}],
     "anchor": {
       "number": "12."
     },
@@ -182,7 +190,8 @@
     ],
     "meta": {
       "group": "Old District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [173, 180], "index": 0, "count": [456, 459]}]
   },
   {
     "id": "ax3.poi12U",

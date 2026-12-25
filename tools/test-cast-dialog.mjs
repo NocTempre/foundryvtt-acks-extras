@@ -22,7 +22,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
 import { CountedApplication } from "./app-mock.mjs";
-import { sevens } from "./foundry-mock.mjs";
+import { castDeps, sevens } from "./foundry-mock.mjs";
 
 const hooks = new Map();
 let hookId = 0;
@@ -254,7 +254,7 @@ t("a re-render keeps what the seat typed: the form, picks, level, situational fi
 });
 
 t("the save toggle (ruling 126) is one control: it carries the figure and the page when imported, is disabled with the page alone when not, and its figure is read at the level typed", () => {
-  const ctx = baseCtx({ saves: true, saveModifier: { kind: "flat", flat: -2 }, saveParts: [{ label: "Ability", value: 1 }] });
+  const ctx = baseCtx({ saves: true, saveModifier: { kind: "flat", flat: -2 }, saveParts: { normal: [{ label: "Ability", value: 1 }] } });
   const on = dialogContext(ctx, { saveMod: true, situational: "2" }).saves;
   assert.deepEqual([on.toggle.checked, on.toggle.disabled], [true, false]);
   assert.match(on.toggle.tip, /tip\.saveModifier\|.*−2.*p\. 9/);
@@ -483,22 +483,11 @@ function runDeps(box, answerFn) {
   const calls = { posts: [], reads: 0 };
   return {
     calls,
-    deps: {
-      lookups: { byCookbookId: () => null, fromUuidSync: () => null },
+    deps: castDeps(calls, {
       read: async () => ({ actor: {}, casterToken: null, statuses: [], capacity: { verdict: "ok" }, level: { matched: true, classLevel: 4 } }),
       targets: () => (calls.reads++, { tokens: box.tokens, gaps: {} }),
       ask: async (ctx) => answerFn(ctx),
-      notify: () => {},
-      adjustPool: async () => {},
-      castId: () => "castX",
-      roll: () => 1,
-      post: async (c) => (calls.posts.push(c), { id: "m1", flags: { "acks-extras": { castCard: c } } }),
-      apply: async () => ({ ok: true }),
-      record: async () => {},
-      throwRow: async () => null,
-      now: () => 10,
-      isGM: () => false,
-    },
+    }),
   };
 }
 const spellOf = (rows, extra = {}) => ({ type: "spell", name: "Testsmash", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { save: { category: "spell", effect: "negates" }, effects: rows, ...extra } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1", name: "Caster" } });

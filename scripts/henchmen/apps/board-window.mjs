@@ -55,7 +55,7 @@ export class BoardWindow extends RulesMixin(HandlebarsApplicationMixin(Applicati
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-hire", "acks-extras-win--wide", "acks-extras-win--tall", "acks-extras-least--wide"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-hire", "acks-extras-win--wide", "acks-extras-win--tall", "acks-extras-least--wide"],
     window: { icon: "fa-solid fa-clipboard-list", title: `${LANG_PREFIX}.title`, resizable: true },
     actions: {
       pressSearch: /** @type {RollPress} */ (rollAction(BoardWindow.#press)),

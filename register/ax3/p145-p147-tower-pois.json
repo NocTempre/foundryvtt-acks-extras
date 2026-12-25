@@ -13,7 +13,8 @@
     "meta": {
       "group": "Tower District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [742, 744], "note": [794, 940]}, {"named": [974, 988], "index": 0, "note": [1047, 1112]}]
   },
   {
     "id": "ax3.poi47",
@@ -28,7 +29,8 @@
     ],
     "meta": {
       "group": "Tower District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [377, 379], "note": [427, 561]}]
   },
   {
     "id": "ax3.poi48",
@@ -43,7 +45,8 @@
     ],
     "meta": {
       "group": "Tower District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [262, 263], "note": [312, 425]}]
   },
   {
     "id": "ax3.poi49",
@@ -58,7 +61,8 @@
     ],
     "meta": {
       "group": "Tower District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [327, 328], "note": [378, 494]}]
   },
   {
     "id": "ax3.poi50",
@@ -241,7 +245,8 @@
     ],
     "meta": {
       "group": "Tower District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [731, 741], "index": 0, "count": [725, 730], "note": [683, 799]}, {"named": [936, 943], "of": "ax3.poi12", "index": 0, "count": [929, 935], "note": [929, 962]}, {"named": [936, 943], "of": "ax3.poi12", "index": 0, "count": [967, 972], "note": [967, 999]}, {"ref": "ax3.npc2", "note": [1256, 1297]}, {"ref": "ax3.npc8", "note": [1256, 1297]}, {"ref": "ax3.npc29", "note": [1256, 1297]}, {"ref": "ax3.npc9", "note": [1256, 1297]}, {"ref": "ax3.npc24", "note": [1256, 1297]}, {"ref": "ax3.npc30", "note": [1256, 1297]}, {"ref": "ax3.npc31", "note": [1256, 1297]}, {"ref": "ax3.npc33", "note": [1256, 1297]}, {"named": [1485, 1499], "index": 1, "note": [1256, 1297]}, {"named": [1501, 1521], "index": 2, "note": [1256, 1297]}, {"ref": "ax3.npc49", "note": [1256, 1297]}, {"ref": "ax3.npc43", "note": [1539, 1582]}, {"ref": "ax3.npc44", "note": [1539, 1582]}, {"ref": "ax3.npc26", "note": [1539, 1582]}, {"ref": "ax3.npc6", "note": [1539, 1582]}, {"ref": "ax3.npc1", "note": [1539, 1582]}, {"ref": "ax3.npc51", "note": [1771, 1813]}, {"ref": "ax3.npc5", "note": [1771, 1813]}, {"ref": "ax3.npc13", "note": [1771, 1813]}, {"ref": "ax3.npc17", "note": [1771, 1813]}, {"ref": "ax3.npc12", "note": [1771, 1813]}, {"ref": "ax3.npc7", "note": [1771, 1813]}, {"ref": "ax3.npc36", "note": [1771, 1813]}]
   },
   {
     "id": "ax3.poi52",
@@ -259,6 +264,7 @@
     },
     "assists": {
       "joinTurns": true
-    }
+    },
+    "occupantsInText": [{"named": [93, 100], "of": "ax3.poi12", "index": 0, "count": [442, 445]}]
   }
 ]

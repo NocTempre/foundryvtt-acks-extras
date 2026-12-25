@@ -28,7 +28,7 @@ const wholeCount = (value, max = Infinity) => Math.min(max, Math.max(0, Math.flo
 /** The window over one place's occupants. */
 export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-occupants", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-occupants", "acks-extras-flush", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-people-group", resizable: true },
     actions: {
       placeOut: OccupantsWindow.#onPlace,

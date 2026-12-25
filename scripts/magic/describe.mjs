@@ -22,7 +22,7 @@ const STEP_SLACK = 1e-9;
  * @param {(value: number|string) => string} [labelOf]
  * @returns {string}
  */
-function valueText(v, labelOf) {
+export function valueText(v, labelOf) {
   if (!v) return "";
   // A step gained once in several levels reads as the page writes it, never as a fraction.
   if (v.kind === "perLevel" && v.base != null && v.per && v.per > 0 && v.per < 1) {
@@ -69,7 +69,7 @@ const qualifier = (e, extra = []) => {
  * the row's formula as it was read, shown beside the lasting.
  * @param {Record<"lasts"|"rounds"|"recur"|"recurAt"|"recurSave"|"recurTarget"|"saveEffect", string|undefined> & {exemptSizeFrom?: string, exemptSizeOver?: string, endsOn?: Iterable<string>, type?: string, hdCap?: object, hdBelow?: object, lastsFor?: {value?: number|null, unit?: string, perLevel?: boolean}, timesVs?: {times?: number|null, kinds?: string[]}}} e
  */
-function castParts(e) {
+export function castParts(e) {
   const out = [];
   if (e.lasts === "nextTurn" || e.lasts === "followingTurn") out.push(vocabLabel("effectLasts", e.lasts));
   else if (e.lasts === "rounds") out.push([vocabLabel("effectLasts", e.lasts), e.rounds].filter(Boolean).join(" "));
@@ -154,7 +154,28 @@ function rowReading(row, nameOf) {
   return { kind, text, option: row.pickOption || "" };
 }
 
-function readEffect(e, { nameOf } = {}) {
+/**
+ * A summon row's creature by the caller's lookup, or its ref as written where the lookup names none or fails.
+ * @param {{ref?: string}} row
+ * @param {((ref: string) => string | null) | undefined} nameOf
+ * @returns {string}
+ */
+export function creatureOf({ ref = "" }, nameOf) {
+  if (!ref || typeof nameOf !== "function") return ref;
+  try {
+    return nameOf(ref) || ref;
+  } catch {
+    return ref;
+  }
+}
+
+/**
+ * What a row does: its kind, and its reading with its subject and its qualifiers.
+ * @param {object} e
+ * @param {{nameOf?: (ref: string) => string | null}} [o]
+ * @returns {{kind: string, text: string, lead?: boolean}}
+ */
+export function readEffect(e, { nameOf } = {}) {
   const kind = label(V.EFFECT_TYPES, e.type);
   const /** @type {{value?: Parameters<typeof valueText>[0], max?: Parameters<typeof valueText>[0], hdCap?: Parameters<typeof valueText>[0], healKind?: string}} */ figures = e;
   const n = valueText(figures.value);
@@ -175,14 +196,7 @@ function readEffect(e, { nameOf } = {}) {
     case "ignite":
       return { kind, text: `${subject(e)}${qualifier(e, castParts(e)).trim()}`.trim() || "—" };
     case "summon": {
-      let creature = e.ref || "";
-      if (creature && typeof nameOf === "function") {
-        try {
-          creature = nameOf(e.ref) || creature;
-        } catch {
-          // a lookup that fails leaves the ref as written
-        }
-      }
+      const creature = creatureOf(e, nameOf);
       // `max` is the count's ceiling at the caster level (a level value, read as `value` is).
       const ceiling = valueText(figures.max);
       const cap = valueText(figures.hdCap);
@@ -227,7 +241,7 @@ function readEffect(e, { nameOf } = {}) {
       const held = [...(e.effects ?? [])].map((k) => label(V.EFFECT_KEYS, k)).join(", ");
       // A light row also reads the radius it sheds at each level it has one for.
       const radii = e.type === "light" ? ["daylight", "bright", "dim"].filter((band) => Number.isFinite(e.lightBands?.[band])).map((band) => `${band} ${e.lightBands[band]}'`).join(", ") : "";
-      const bits = [n, e.range ? `${e.range}'` : "", radii, held].filter(Boolean).join(" ");
+      const bits = [n, e.type === "ward" ? list(e.vsKinds) : "", e.range ? `${e.range}'` : "", radii, held].filter(Boolean).join(" ");
       const rest = `${subject(e)}${bits}${qualifier(e)}`.replaceAll(/ {2,}/g, " ").trim();
       return { kind, text: rest || "—", lead: true };
     }

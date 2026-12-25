@@ -15,7 +15,7 @@
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { num, str, int, bool, choice } from "../../lib/fields.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
-import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES } from "../constants.mjs";
+import { ARRIVALS, BOND_PAYS, CLASSIFICATIONS, DOMAIN_KINDS, EXPENSE_LINES, HOLDING_ROLES, LEVIES, MONTH_RELIGIONS, PEOPLES, REVENUE_LINES, TRADE_RANGES } from "../constants.mjs";
 import { ATTITUDES, BORDERS, METHODS, STAYS, TERRITORIES } from "../incursion-logic.mjs";
 import { LAND_WAYS } from "../land-logic.mjs";
 import { REALM_KINDS } from "../realm-plan-logic.mjs";
@@ -67,6 +67,28 @@ function bondField() {
     capGp: num({ min: 0 }),
     paidGp: num({ initial: 0, min: 0 }),
     at: num(),
+    charter: charterField(),
+  });
+}
+
+/** A monopoly a favor grants: the goods it covers, who trades under it (blank: the ruler), and the figures typed over the page's. */
+function charterField() {
+  return new fields.SchemaField({
+    on: bool(),
+    goods: new fields.ArrayField(str()),
+    holderUuid: str(),
+    volume: num({ min: 0 }),
+    steps: countOrNull(),
+  });
+}
+
+/** How this domain stands to its lord's trade, as typed over what the map gives. */
+function fealtyField() {
+  return new fields.SchemaField({
+    miles: num({ min: 0 }),
+    water: bool(),
+    range: choice(enumOf(TRADE_RANGES)),
+    loyalty: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
   });
 }
 
@@ -302,6 +324,7 @@ export class DomainData extends foundry.abstract.TypeDataModel {
       otherExpenses: new fields.ArrayField(new fields.SchemaField({ id: str(), label: str(), gp: num() })),
       // What this domain pays its liege. Unset is not zero.
       tributeGp: num(),
+      fealty: fealtyField(),
       morale: new fields.SchemaField({
         current: num({ integer: true }),
         base: num({ integer: true }),

@@ -7,9 +7,10 @@
  * `TAB_PAGES` the open group's tabs stand under it in the column and the row on top goes,
  * until the column is folded to icons.
  */
+import { dressTabs } from "./compact-tabs.mjs";
 import { MODULE_ID } from "./constants.mjs";
 
-/** @typedef {{id: string, icon: string, label: string, tabs: readonly string[]}} TabGroup `icon` is a Font Awesome glyph, `label` a language key */
+/** @typedef {{id: string, icon: string, label: string, meaning?: "magic", tabs: readonly string[]}} TabGroup `icon` is a Font Awesome glyph, `label` a language key, `meaning` one the style board has a colour for */
 
 /** @typedef {import("./frame.mjs").SheetBase} AppBase */
 
@@ -35,6 +36,9 @@ const FOLD = '[data-action="fold"]';
 
 /** @type {(root: HTMLElement) => HTMLElement[]} A sheet's own tabs, in their order. */
 const tabsOf = (root) => [.../** @type {NodeListOf<HTMLElement>} */ (root.querySelectorAll('nav.tabs [data-action="tab"][data-group="primary"]'))];
+
+/** @type {(tab: HTMLElement | undefined) => boolean} A tab with nothing to show yet, which its sheet marks `aria-disabled`. */
+const isShut = (tab) => tab?.getAttribute("aria-disabled") === "true";
 
 /** @type {(tab: HTMLElement) => string} */
 const idOf = (tab) => tab.dataset["tab"] ?? "";
@@ -112,6 +116,7 @@ function groupButton(doc, group, pending, missing) {
   button.setAttribute("aria-label", pending ? `${label} (${pending})` : label);
   name.textContent = label;
   button.append(glyph(doc, group.icon), name);
+  if (group.meaning) button.dataset["means"] = group.meaning;
   if (pending) {
     const count = doc.createElement("span");
     count.className = `${PENDING_CLASS} acks-nums`;
@@ -120,7 +125,9 @@ function groupButton(doc, group, pending, missing) {
   }
   if (missing) {
     const says = game.i18n.format("ACKS-LIB.tabGroup.missing", { name: label });
-    button.append(glyph(doc, MISSING));
+    const mark = glyph(doc, MISSING);
+    mark.dataset["means"] = "careful";
+    button.append(mark);
     button.dataset["tooltipText"] = says;
     button.setAttribute("aria-label", says);
   }
@@ -137,6 +144,7 @@ function pageButton(tab) {
   button.type = "button";
   button.className = `${RAIL_CLASS}__group ${RAIL_CLASS}__page`;
   Object.assign(button.dataset, { action: "tab", group: "primary", tab: idOf(tab), keyboardFocus: "true" });
+  button.disabled = isShut(tab);
   button.append(...[...tab.childNodes].map((node) => node.cloneNode(true)));
   return button;
 }
@@ -181,8 +189,9 @@ function railOf(doc, groups, tabs, card, paged) {
   head.append(...(card ? [card] : []), fold);
   const pendingOf = (/** @type {string} */ id) => Number(tabs.find((tab) => idOf(tab) === id)?.querySelector(`.${PENDING_CLASS}`)?.textContent) || 0;
   const missingIn = (/** @type {string} */ id) => Boolean(tabs.find((tab) => idOf(tab) === id)?.querySelector(`.${MISSING}`));
+  const shut = (/** @type {TabGroup} */ group) => group.tabs.every((id) => isShut(tabs.find((tab) => idOf(tab) === id)));
   rail.append(head, ...groups.flatMap((group) => [
-    groupButton(doc, group, group.tabs.reduce((sum, id) => sum + pendingOf(id), 0), group.tabs.some(missingIn)),
+    Object.assign(groupButton(doc, group, group.tabs.reduce((sum, id) => sum + pendingOf(id), 0), group.tabs.some(missingIn)), { disabled: shut(group) }),
     ...(paged && group.tabs.length > 1 ? [pagesOf(doc, group, tabs)] : []),
   ]));
   return rail;
@@ -219,6 +228,14 @@ export function TabGroupsMixin(Base) {
 
     /** Do the open group's tabs stand under it in the column, in place of the row on top? */
     static TAB_PAGES = false;
+
+    /**
+     * The groups this window draws; one whose groups follow its document overrides it.
+     * @returns {readonly TabGroup[]}
+     */
+    _tabGroups() {
+      return /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_GROUPS;
+    }
 
     /** @type {Map<string, string>} The tab last open in each group. */
     #last = new Map();
@@ -284,13 +301,15 @@ export function TabGroupsMixin(Base) {
       const held = heldButton(old);
       old?.remove();
       this.#fitter?.disconnect();
+      // A page's button copies its tab, so the tab has its icon first; the window's own render hook comes after this.
+      dressTabs(this, root);
       const tabs = tabsOf(root);
       const nav = tabs[0]?.closest("nav");
       const host = nav && hostOf(root, nav);
       for (const box of root.querySelectorAll(`.${HOST_CLASS}`)) if (!host?.isSameNode(box)) box.classList.remove(HOST_CLASS);
       const strip = host && [...host.children].find((child) => child.contains(nav));
       if (!strip) return;
-      const groups = groupTabs(/** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_GROUPS, tabs.map(idOf));
+      const groups = groupTabs(this._tabGroups(), tabs.map(idOf));
       const rail = railOf(root.ownerDocument, groups, tabs, nav.querySelector(FOLD) ?? old?.querySelector(FOLD), /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_PAGES);
       strip.before(rail);
       host.classList.add(HOST_CLASS);
@@ -322,7 +341,7 @@ export function TabGroupsMixin(Base) {
         if (!on) continue;
         mates = tabs;
         // A group that can have more keeps its row over a lone tab, so the page never shifts.
-        const named = /** @type {typeof GroupedTabsSheet} */ (this.constructor).TAB_GROUPS.find((group) => group.id === button.dataset["tabGroup"]);
+        const named = this._tabGroups().find((group) => group.id === button.dataset["tabGroup"]);
         most = Math.max(tabs.length, named?.tabs.length ?? 0);
         this.#last.set(button.dataset["tabGroup"] ?? "", open);
       }

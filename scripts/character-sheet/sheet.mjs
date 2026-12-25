@@ -19,19 +19,23 @@
  * Registered at ready as the default for `character` (module.mjs); the
  * system's own sheet stays registered and Sheet Config switches back.
  */
-import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
+import { MODULE_ID, LANG, LIST_TABS, SHEET_CLASS, SHEET_FLAG, TOOL_CELLS, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
 import { bandClassFigure } from "./band-class-figure.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { RenderMemo } from "../lib/rules/render-memo.mjs";
 import { loadable } from "../lib/rules/rule-set.mjs";
 import { SETTING_LIVING } from "../henchmen/constants.mjs";
-import { askCoreHook, countKey, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
-import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
-import { isBookOnly } from "../magic/cast-capacity.mjs";
+import { askCoreHook, countKey, docOf, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
+import { cycleSpell, droppedList, forgetSpell, learnOnList, madeForList, pressStudy, seatOf, showLevel, switchOf, toggleRepertoire } from "./sheet-spells.mjs";
+import { listTraditions } from "../magic/cast-capacity.mjs";
+import { deitySockets, pressDeity, pressKnown } from "../magic/spell-known-live.mjs";
+import { bindSockets } from "../lib/document-socket.mjs";
+import { EditModeMixin } from "../lib/edit-mode.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { postInChatMode } from "../lib/roll-audience.mjs";
 import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
-import { pressUse } from "../abilities/ally-power.mjs";
+import { pressAbility } from "../magic/ability-cast.mjs";
+import { SLOT_PRESS, spendOnPower } from "../classes/slot-use.mjs";
 import { senseSignatures } from "../magic/signature-live.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
@@ -50,7 +54,7 @@ import { GEAR_TAB_ACTIONS, GEAR_TAB_VIEW_ACTIONS, bindGearTab, dropOnGearTab, ge
 import { pickChanged, PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
-import { buildStatsTab } from "./tabs/stats.mjs";
+import { buildStatsTab, startOf } from "./tabs/stats.mjs";
 import { buildClassTab } from "./tabs/class.mjs";
 import { buildAbilitiesTab } from "./tabs/abilities.mjs";
 import { buildMagicTab } from "./tabs/magic.mjs";
@@ -89,7 +93,9 @@ import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
-import { adjustPool, bedRest, castingStripElement } from "../classes/casting.mjs";
+import { bedRest, castingStripElement } from "../classes/casting.mjs";
+import { BOARD_ACTIONS, boardContext, socketItem } from "./board-actions.mjs";
+import { boardPins } from "./board.mjs";
 import { toggleTraining, toggleTrainingShortcut, resetTraining } from "../classes/training.mjs";
 import { nextTrainingView, TRAINING_VIEWS } from "../equipment/training-view.mjs";
 import { LANGUAGE_ACTIONS } from "../abilities/language-slots.mjs";
@@ -127,6 +133,7 @@ import { FLAG_ERODES } from "../classes/zero-level.mjs";
  * @property {{tabs: {key: string}[], active: string, rails: {tools: {key: string}[]}}} frame
  * @property {{groups: unknown[]}} rolls
  * @property {unknown} loadout
+ * @property {ReturnType<typeof buildMagicTab>} [magic]  the Magic group's data, built once for a render
  */
 
 /**
@@ -150,10 +157,12 @@ const detailsOf = (actor) => /** @type {{system?: {details?: StoredDetails}}} */
 const { ActorSheetV2 } = foundry.applications.sheets;
 
 const T = `modules/${MODULE_ID}/templates/character-sheet`;
+/** The template that draws a tab: the list tabs share the first one's. */
+const partOf = (/** @type {string} */ key) => `${T}/part-${LIST_TABS.includes(key) ? LIST_TABS[0] : key}.hbs`;
 /** Every template the body includes as a partial, preloaded at init; the frame's own are the lib's. */
 export const CHARACTER_SHEET_TEMPLATES = Object.freeze([
-  ...["art", "nav", "strip", "rolls", "abilities", "stats", "class", "magic", "spell-row", "service", "followers", "notes", "regard", "effects"].map((n) => `${T}/${n}.hbs`),
-  ...TAB_ORDER.map((key) => `${T}/part-${key}.hbs`),
+  ...["art", "nav", "strip", "rolls", "abilities", "stats", "class", "magic", "casting", "spellbook", "spell-row", "spell-known", "service", "followers", "notes", "regard", "effects"].map((n) => `${T}/${n}.hbs`),
+  ...new Set(TAB_ORDER.map(partOf)),
   ...GEAR_TAB_TEMPLATES,
 ]);
 
@@ -189,12 +198,12 @@ const enrich = (html, actor) =>
 /** `data-*` attributes for a cell or the band's glyph, rendered raw by the partial. */
 /** A cast tracker cell's tooltip, which is also its accessible name. */
 const trackerTip = (t) =>
-  t.kind === "record" ? loc(`cast.track.${t.state}`, { name: t.name, clock: t.clock }) : t.kind === "more" ? loc("cast.track.more", { n: t.n }) : loc("cast.track.pad");
+  t.kind === "record" ? loc(`cast.track.${t.state}`, { name: t.name, clock: t.clock }) : loc("cast.track.more", { n: t.n });
 
 const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
-export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2))))))) {
+export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(EditModeMixin(FrameMixin(WatchMixin(PicksMixin(RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)))))))) {
   /** The frame's tables, loaded at each render and not awaited. */
   static RULE_SETS = [characterSheetSets.frame];
 
@@ -252,7 +261,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       toggleTraining: AcksCharacterSheet.#onToggleTraining,
       toggleTrainingShortcut: AcksCharacterSheet.#onToggleTrainingShortcut,
       toggleBucket: AcksCharacterSheet.#onToggleBucket,
-      trainingEdit: AcksCharacterSheet.#onTrainingEdit,
       trainingView: AcksCharacterSheet.#onTrainingView,
       trainingReset: AcksCharacterSheet.#onTrainingReset,
       classPick: AcksCharacterSheet.#onClassPick,
@@ -265,13 +273,18 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       spellCast: rollAction(AcksCharacterSheet.#onSpellCast),
       spellDismiss: AcksCharacterSheet.#onSpellDismiss,
       spellRepertoire: AcksCharacterSheet.#onSpellRepertoire,
+      spellKnown: rollAction(pressKnown),
+      knownOpen: pressDeity,
+      spellForget: AcksCharacterSheet.#onSpellForget,
+      spellCycle: AcksCharacterSheet.#onSpellCycle,
+      spellStudy: AcksCharacterSheet.#onSpellStudy,
+      spellLevel: AcksCharacterSheet.#onSpellLevel,
       spellSignature: AcksCharacterSheet.#onSpellSignature,
       senseSignatures: rollAction(AcksCharacterSheet.#onSenseSignatures),
       abilityUse: rollAction(AcksCharacterSheet.#onAbilityUse),
       spellReset: AcksCharacterSheet.#onSpellReset,
       rest: AcksCharacterSheet.#onRest,
-      poolSlot: AcksCharacterSheet.#onPoolSlot,
-      poolPoints: AcksCharacterSheet.#onPoolPoints,
+      ...BOARD_ACTIONS,
       roster: AcksCharacterSheet.#onRoster,
       serviceEmployer: AcksCharacterSheet.#onServiceEmployer,
       toggleCompensated: AcksCharacterSheet.#onToggleCompensated,
@@ -289,7 +302,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       woundDelete: AcksCharacterSheet.#onWoundDelete,
       woundApply: AcksCharacterSheet.#onWoundApply,
       woundLoyalty: AcksCharacterSheet.#onWoundLoyalty,
-      fateAdjust: AcksCharacterSheet.#onFateAdjust,
       ...TRADER_TAB_ACTIONS,
       ...FAVOR_ACTIONS,
       ...REGARD_VIEW_ACTIONS,
@@ -304,7 +316,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
    */
   static VIEW_ACTIONS = new Set([
     ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS,
-    "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
+    "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "spellLevel", "boardCell", "showPortraitArtwork", "formation", "partyMenu", "influence",
     "hirelingShow", "relationshipOpen", "classOpen", "legacy", "effectEdit", "source",
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS, ...Object.keys(REGARD_VIEW_ACTIONS),
   ]);
@@ -315,7 +327,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     art: { template: `${T}/art.hbs` },
     nav: { template: `${T}/nav.hbs` },
     // no-scroll: a part's classes, not a window's; the pane scrolls at its own root.
-    ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: `${T}/part-${key}.hbs`, classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [""] }])),
+    ...Object.fromEntries(TAB_ORDER.map((key) => [key, { template: partOf(key), classes: ["tab", "acks-tab-panel", "acks-extras-frame__panel"], scrollable: [LIST_TABS.includes(key) ? ".acks-extras-magic__level" : ""] }])),
   };
 
   /** The part the "In reach of" strip and the Free chip stand on. */
@@ -324,7 +336,8 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   /** The tabs' groups down the side (lib/tab-groups.mjs). */
   static TAB_GROUPS = [
     { id: "rolls", icon: "fa-dice-d20", label: "ACKS-LIB.tabGroup.rolls", tabs: ["rolls", "stats", "effects"] },
-    { id: "class", icon: "fa-staff acks-extras-gi--spears", label: "ACKS-LIB.tabGroup.class", tabs: ["class", "abilities", "magic"] },
+    { id: "class", icon: "fa-staff acks-extras-gi--spears", label: "ACKS-LIB.tabGroup.class", tabs: ["class", "abilities"] },
+    { id: "magic", icon: "fa-star-shooting acks-extras-gi--star-swirl", meaning: "magic", label: "ACKS-LIB.tabGroup.magic", tabs: [...LIST_TABS, "casting", "spellbook"] },
     { id: "gear", icon: "fa-backpack acks-extras-gi--knapsack", label: "ACKS-LIB.tabGroup.gear", tabs: ["equipment", "trade"] },
     { id: "people", icon: "fa-user-group", label: "ACKS-LIB.tabGroup.people", tabs: ["service", "followers"] },
     { id: "notes", icon: "fa-note-sticky", label: "ACKS-LIB.tabGroup.notes", tabs: ["notes"] },
@@ -333,7 +346,10 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   tabGroups = { primary: "rolls" };
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), trainingEdit: false, followersView: "cards" };
+  #ui = { moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), followersView: "cards" };
+
+  /** @type {Map<string, number>} The spell level each list's tab shows. */
+  #levels = new Map();
 
   /** The roll inventory of the last render — what the folded bar and the row ids read against. */
   #rolls = null;
@@ -477,6 +493,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     return Object.assign(context, {
       actor: this.actor,
       editable,
+      editing: this.editing,
       isGM: game.user.isGM,
       folded,
       band: this.#bandContext(editable, folded),
@@ -502,6 +519,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       rankTitle: loc("band.rankTitle"),
       ...bandIdentity(actor, editable),
       folded,
+      switch: switchOf(this),
       chips: [],
     };
   }
@@ -576,7 +594,9 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     }
     const shown = !folded && frame.tabs.some((t) => t.key === partId);
     Object.assign(ctx, { tabPanel: { active: shown && frame.active === partId, shown } });
-    if (shown) ctx["panels"] = { [partId]: await this.#tabPanel(partId, shared, ctx) };
+    const listTab = LIST_TABS.includes(partId);
+    if (listTab) ctx["listTab"] = partId;
+    if (shown) ctx["panels"] = { [listTab ? LIST_TABS[0] : partId]: await this.#tabPanel(partId, shared, ctx) };
     if (partId === "rolls") Object.assign(ctx, { reachStrip: reachStripFor(this.actor), freeChip: freeChip(this.actor) });
     if (partId === "class") ctx["xpBar"] = this.#xpContext();
     return ctx;
@@ -601,12 +621,39 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   #artPart(ctx, { frame }) {
     return Object.assign(ctx, {
       cells: this.#railCells(frame),
-      art: { img: this.actor.img, alt: this.actor.name, changeTitle: loc("tools.changeArt") },
-      sheetTools: frame.rails.tools.map((t) => ({
-        ...t,
-        title: loc(t.key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${t.key}`),
-      })),
+      art: { img: this.actor.img, alt: this.actor.name, showTitle: loc("tools.showArt"), changeTitle: loc("tools.changeArt") },
+      editing: this.editing,
+      ...(this.folded ? {} : boardContext(this.actor, { light: frame.rails.light, editing: this.editing })),
     });
+  }
+
+  /** @override */
+  _sheetControls() {
+    return TOOL_CELLS.map(({ key, action = key, icon, set = false, view = false }) => ({
+      icon,
+      action,
+      label: loc(key === "editTags" && !heroicFateOn() ? "tools.editTagsNoFate" : `tools.${key}`),
+      visible: () => (set ? this.editing : view || this.isEditable),
+    }));
+  }
+
+  /**
+   * The page a cell of the board is about, opened: a list at the level pressed, the gear, or the abilities.
+   * @param {import("./board.mjs").BoardCell} cell
+   */
+  _openBoardCell(cell) {
+    const list = ["slot", "points", "rung", "stored"].includes(cell.kind);
+    if (list) {
+      const at = cell.id ? listTraditions(classForActor(this.actor)?.system?.casting).findIndex((t) => t.key === cell.id) : 0;
+      if (cell.level) this.#levels.set(cell.id, cell.level);
+      const tab = at < 0 ? "casting" : LIST_TABS[Math.min(at, LIST_TABS.length - 1)];
+      this.changeTab(tab, "primary");
+      void this.render({ parts: [tab] });
+      return true;
+    }
+    if (cell.kind === "fate") return false;
+    this.changeTab(cell.kind === "power" ? "abilities" : "equipment", "primary");
+    return true;
   }
 
   /** Who the character is, at the head of the Notes tab: the line, the biography and the tags (`lib/frame/about.hbs`). */
@@ -627,6 +674,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       prose: await enrich(bio, actor),
       proseSource: bio,
       proseField: "system.details.biography",
+      closed: !this.editing,
       tags: tags.filter(Boolean),
     };
   }
@@ -637,25 +685,31 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
    * @param {SharedFrame} shared
    * @param {Record<string, unknown>} ctx
    */
-  async #tabPanel(key, { rolls, loadout }, ctx) {
+  async #tabPanel(key, shared, ctx) {
     const actor = this.actor;
+    const { rolls, loadout } = shared;
     switch (key) {
       case "rolls":
-        return { columns: this.#rollColumns(rolls.groups) };
+        return { columns: this.#rollColumns(rolls.groups), start: startOf(actor) };
       case "abilities":
         return buildAbilitiesTab(actor, { filter: this.#ui.abilityFilter });
       case "equipment": {
-        const panel = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout });
+        const panel = buildEquipmentTab(actor, { openPiles: openPilesOf(this), loadout, editing: this.editing });
         notePileReach(this);
         this.#livingKey = livingClockKey(actor);
-        return { ...panel, living: buildLivingSection(actor), earnings: buildEarningsSection(actor) };
+        return { ...panel, living: buildLivingSection(actor, { editing: this.editing }), earnings: buildEarningsSection(actor) };
       }
       case "stats":
-        return buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.#ui.trainingEdit, view: this.#trainingView(), loadout });
+        return buildStatsTab(actor, { openBuckets: this.#ui.openBuckets, editing: this.editing, view: this.#trainingView(), loadout });
       case "class":
         return buildClassTab(actor);
       case "magic":
-        return buildMagicTab(actor);
+      case "magic2":
+      case "magic3":
+        return this.#magicOf(shared).lists[key];
+      case "casting":
+      case "spellbook":
+        return this.#magicOf(shared)[key];
       case "trade":
         return buildTraderTab(actor, this);
       case "followers": {
@@ -673,6 +727,15 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       default:
         return buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
     }
+  }
+
+  /**
+   * The Magic group's data, built once for a render.
+   * @param {SharedFrame} shared
+   */
+  #magicOf(shared) {
+    shared.magic ??= buildMagicTab(this.actor, seatOf(this, this.#levels));
+    return shared.magic;
   }
 
   /**
@@ -764,7 +827,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     }
     r.foldTitle = frame.folded ? frameLoc("fold.open") : frameLoc("fold.close");
     for (const t of frame.tabs) {
-      t.label = loc(`tab.${t.key}`);
+      t.label ??= loc(`tab.${t.key}`);
       t.pTitle = t.p ? game.i18n.format(countKey(`${LANG}.tab.${t.key === "trade" ? "waiting" : "pending"}`, Number(t.p)), { n: String(t.p) }) : "";
     }
   }
@@ -778,7 +841,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     const HAND = { open: "fa-solid fa-hand", fist: "fa-solid fa-hand-fist", shield: "fa-solid fa-shield-halved" };
     const held = this.actor.isOwner && escapeEntries(this.actor).length > 0;
     const left = [
-      { key: "influence", action: "influence", cls: "is-btn", icon: "fa-solid fa-comments", title: r.influenceTitle },
       ...r.saves.map((c) => ({
         key: `save-${c.key}`,
         // The Paralysis cell, while a held condition has a way out to press, opens a menu of them beside its own roll.
@@ -795,10 +857,12 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
         corner: c.riders.length ? c.corner : null,
         count: c.count,
       })),
+      { key: "influence", action: "influence", cls: "is-btn", icon: "fa-solid fa-comments", title: r.influenceTitle },
     ];
+    const hits = { key: "hp", title: r.hp.title, label: r.hp.title, figure: { icon: "fa-solid fa-heart", n: r.hp.n, of: r.hp.max } };
     const hp = r.hp.zero
-      ? { key: "hp", action: "mortalWounds", cls: "is-bad", title: r.hp.title, inside: { icon: "fa-solid fa-heart", n: r.hp.n } }
-      : { key: "hp", action: "goTab", attrs: attr({ tab: "stats" }), cls: r.hp.on ? "is-on" : "", fill: r.hp.pct, title: r.hp.title, inside: { icon: "fa-solid fa-heart", n: r.hp.n } };
+      ? { ...hits, action: "mortalWounds", cls: "is-bad is-wide" }
+      : { ...hits, action: "goTab", attrs: attr({ tab: "stats" }), cls: `is-wide${r.hp.on ? " is-on" : ""}`, fill: r.hp.pct };
     const right = [
       hp,
       {
@@ -814,7 +878,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       // One chevron in the corner for slowed, two for badly slowed; the cell's name says it in words.
       { key: "move", action: "moveMenu", cls: r.move.tone ? `is-${r.move.tone}` : "", title: r.move.title, label: r.move.title, icon: r.move.icon, sub: moveFigure(r.move.key, r.move.value), corner: SLOWED_MARK[r.move.level] ?? null },
       { key: "grip", action: "gripMenu", cls: r.grip.tone ? `is-${r.grip.tone}` : "", title: r.grip.title, hands: r.grip.hands.map((h) => HAND[h]), joined: r.grip.joined, sub: r.grip.sub },
-      { key: "light", action: "lightMenu", cls: r.light.tone ? `is-${r.light.tone}` : "", fill: r.light.pct, title: r.light.title, icon: r.light.icon, sub: r.light.sub },
       this.#partyCellDef(r),
     ];
     return { left, right, cast: r.cast ? this.#castCells(r.cast) : null };
@@ -824,17 +887,16 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
    * The casters' column: the cast entry on top, which opens the cast menu for
    * the character's owner and is a pad with no action for any other seat, then
    * the tracker cells. A tracker with a cast behind it, and the `+n` cell, go
-   * to the Effects tab; an unfilled one is an inert pad.
+   * to the Effects tab.
    */
   #castCells(cast) {
     const effects = { action: "goTab", attrs: attr({ tab: "effects" }) };
     const entry = { key: "cast", icon: "fa-solid fa-wand-magic-sparkles", title: cast.entryTitle, label: cast.entryTitle };
     const cells = [cast.owner ? { ...entry, action: "castMenu", cls: "is-btn" } : { ...entry, cls: "is-pad" }];
-    cast.trackers.forEach((t, i) => {
+    cast.trackers.forEach((t) => {
       const named = { tipText: t.tip, label: t.tip };
       if (t.kind === "record") cells.push({ key: `cast-${t.id}`, ...effects, attrs: attr({ "tab": "effects", "cast-id": t.id }), cls: "is-ts", fill: t.pct, img: t.img, icon: t.img ? null : "fa-solid fa-wand-magic-sparkles", ...named });
-      else if (t.kind === "more") cells.push({ key: "cast-more", ...effects, cls: "is-btn", sub: `+${t.n}`, ...named });
-      else cells.push({ key: `cast-pad-${i}`, cls: "is-pad", ...named });
+      else cells.push({ key: "cast-more", ...effects, cls: "is-btn", sub: `+${t.n}`, ...named });
     });
     return cells;
   }
@@ -878,11 +940,12 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   /** The folded bar: starred rolls, timers and counts, in that order. */
   #pinBar(rolls, effects) {
     const rows = rolls.groups.flatMap((g) => g.rows).filter((r) => r.pinned);
+    const resources = boardPins(this.actor);
     return {
       rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: r.eq, post: Boolean(r.post), title: r.post ? frameLoc("post") : r.value })),
       timers: effects.timers.filter((t) => t.pinned).map((t) => ({ id: t.id, label: t.name, pct: t.pct, tone: t.tone, toneIcon: t.toneIcon, toneLabel: t.toneLabel, icon: t.icon ?? null, img: t.img ?? null })),
-      resources: effects.resources.filter((r) => r.pinned).map((r) => ({ id: r.id, label: r.name, count: r.count, icon: r.icon })),
-      any: rows.length + effects.timers.filter((t) => t.pinned).length + effects.resources.filter((r) => r.pinned).length > 0,
+      resources,
+      any: rows.length + effects.timers.filter((t) => t.pinned).length + resources.length > 0,
       emptyLabel: frameLoc("fold.noPins"),
     };
   }
@@ -909,6 +972,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       ["runRows", () => bindItemRunRows(this.element)],
       ["disguise", () => bindDisguiseSection(this)],
       ["formulas", () => { bindFormulaList(this); }],
+      ["deities", () => { bindSockets(this.element, deitySockets(this.actor), { editable: this.editing }); }],
     ]);
   }
 
@@ -1116,8 +1180,23 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
    */
   async _onDropItem(event, item) {
     if (!this.actor.isOwner) return null;
+    if (this.editing && event.target?.closest?.(`.${FRAME_CLASS}__board`)) return this.#dropOnBoard(event, item);
     const drop = await dropOnGearTab(this, event, item);
-    return drop ? drop.result : super._onDropItem(event, item);
+    if (drop) return drop.result;
+    const key = droppedList(this.actor, event, item);
+    return key === null ? super._onDropItem(event, item) : learnOnList(this.actor, item, key, () => super._onDropItem(event, item));
+  }
+
+  /**
+   * A thing or a power dropped on the resource board is counted there; one from elsewhere is taken up first.
+   * @param {DragEvent} event
+   * @param {import("./board.mjs").Thing & {img: string, parent: unknown}} item
+   */
+  async #dropOnBoard(event, item) {
+    const taken = /** @type {(typeof item)[]} */ (item.parent === this.actor ? [item] : [await super._onDropItem(event, item)].flat());
+    const [held] = taken;
+    if (held) await socketItem(this.actor, held);
+    return held ?? null;
   }
 
   /**
@@ -1268,7 +1347,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
       else if (pick.kind === "light") await declareLightAction(this.actor, "light", { lightType: pick.lightType, bearerId: this.actor.id });
       else if (pick.kind === "lightToggle") await declareLightAction(this.actor, "lightToggle", { lightId: pick.lightId });
       else if (pick.kind === "lightShield") await declareLightAction(this.actor, "lightShield", { lightId: pick.lightId });
-    });
+    }, { placement: "under", host: this.element });
   }
 
   static #onFormation() {
@@ -1507,7 +1586,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   static async #onItemCreate(event, target) {
     const type = target.dataset.type;
     if (!type) return;
-    const [created] = await this.actor.createEmbeddedDocuments("Item", [{ name: loc(`items.new.${type}`), type }]);
+    const [created] = await this.actor.createEmbeddedDocuments("Item", [{ name: loc(`items.new.${type}`), type, ...madeForList(this.actor, this.#levels, target) }]);
     created?.sheet?.render(true);
   }
 
@@ -1522,7 +1601,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
 
   static async #onToggleTraining(event, target) {
     const { group, slot } = target.dataset;
-    if (!group || !slot || !this.#ui.trainingEdit) return;
+    if (!group || !slot || !this.editing) return;
     try {
       // A character with no training effect gets one on the first hand edit.
       await toggleTraining(this.actor, group, slot, { create: true });
@@ -1535,7 +1614,7 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   /** A printed-group shortcut: its units are resolved from its id at the press, never read off the page. */
   static async #onToggleTrainingShortcut(event, target) {
     const { shortcut } = target.dataset;
-    if (!shortcut || !this.#ui.trainingEdit) return;
+    if (!shortcut || !this.editing) return;
     try {
       await toggleTrainingShortcut(this.actor, shortcut, { create: true });
     } catch (error) {
@@ -1548,12 +1627,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     const key = target.dataset.bucket;
     if (this.#ui.openBuckets.has(key)) this.#ui.openBuckets.delete(key);
     else this.#ui.openBuckets.add(key);
-    this.render();
-  }
-
-  /** The pencil: arm the training pills, or put them back to rest. */
-  static #onTrainingEdit() {
-    this.#ui.trainingEdit = !this.#ui.trainingEdit;
     this.render();
   }
 
@@ -1630,12 +1703,29 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     await promptDismiss(this.actor, { entries, scene });
   }
 
-  /** A spell row's repertoire toggle: a spell in the repertoire is kept in the spell book only, and one kept there goes back, the flag cleared rather than written false. */
+  /** A spell row's repertoire toggle. */
   static async #onSpellRepertoire(event, target) {
-    const item = this.#itemOf(target);
-    if (!item) return;
-    const path = `flags.${MODULE_ID}.${FLAG_BOOK_ONLY}`;
-    await item.update({ [path]: isBookOnly(item) ? unset() : true });
+    await toggleRepertoire(this.actor, target);
+  }
+
+  /** Take a spell off the list it stands under. */
+  static async #onSpellForget(event, target) {
+    await forgetSpell(this.actor, target);
+  }
+
+  /** Send a spell to the next list it stands on. */
+  static async #onSpellCycle(event, target) {
+    await cycleSpell(this, target);
+  }
+
+  /** A mark of a list's daily study or prayer. */
+  static async #onSpellStudy(event, target) {
+    await pressStudy(this.actor, target);
+  }
+
+  /** A pick beside a list's heading: show that level's spells alone, or every level's. */
+  static async #onSpellLevel(event, target) {
+    await showLevel(this, this.#levels, target);
   }
 
   /**
@@ -1660,13 +1750,15 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
   }
 
   /**
-   * A limited ability's press: spends one use. A right click opens its board.
+   * An ability's press: casts the spell it gives, or spends one use. A right click opens its board.
    * @param {Event} event
    * @param {HTMLElement} target
    */
   static async #onAbilityUse(event, target) {
     const itemId = target.closest("[data-item-id]")?.getAttribute("data-item-id") ?? "";
-    await pressUse(this.actor, itemId, target.dataset["use"] ?? "", event);
+    const { use = "" } = target.dataset;
+    if (use === SLOT_PRESS) await spendOnPower(this.actor, itemId, event);
+    else await pressAbility(this.actor, itemId, use, event);
   }
 
   static async #onSpellReset() {
@@ -1676,16 +1768,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
 
   static async #onRest() {
     await bedRest(this.actor);
-  }
-
-  /** A hand slot pip under a tradition's heading: a filled one (`data-spent`) gives the slot back, an empty one spends it. */
-  static async #onPoolSlot(event, target) {
-    await adjustPool(this.actor, target.dataset.tradition, target.dataset.slot, target.dataset.spent === "true" ? -1 : 1);
-  }
-
-  /** A points tradition's heading control: its `data-delta` is the change to the spent total. */
-  static async #onPoolPoints(event, target) {
-    await adjustPool(this.actor, target.dataset.tradition, "points", Number(target.dataset.delta) || 0);
   }
 
   /* -------------------------------------------- */
@@ -1837,13 +1919,6 @@ export class AcksCharacterSheet extends SecretsMixin(TabGroupsMixin(FrameMixin(W
     if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
     if (holdsMechanics(effect) && !(await confirmDelete({ text: loc("wounds.applyAsk", { name: effect.name }), title: loc("wounds.applyTitle"), yes: loc("wounds.applyYes"), always: true }))) return;
     await applyRow(effect);
-  }
-
-  static async #onFateAdjust(event, target) {
-    if (!heroicFateOn()) return;
-    const delta = num(target.dataset.delta);
-    const cur = num(this.actor.system?.details?.fatepoints);
-    await this.actor.update({ "system.details.fatepoints": Math.max(0, cur + delta) });
   }
 }
 

@@ -44,7 +44,8 @@
           "reason": "section-heading"
         }
       ]
-    }
+    },
+    "things": [{"kind": "trap", "name": [408, 414], "trap": {"text": [476, 880], "damage": [611, 614], "trigger": [487, 550]}}]
   },
   {
     "id": "ax2.locL2",
@@ -61,7 +62,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [381, 387], "trap": {"text": [377, 419]}}]
   },
   {
     "id": "ax2.locL3",
@@ -77,7 +79,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [540, 551], "trap": {"text": [1088, 1222], "damage": [1172, 1175], "trigger": [1088, 1110]}}, {"kind": "trap", "name": [1547, 1553], "trap": {"text": [1543, 1738], "save": "death", "rider": [1637, 1670], "trigger": [1613, 1631]}}]
   },
   {
     "id": "ax2.locL4",
@@ -95,7 +98,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "fixture", "name": [393, 401], "use": [328, 572]}]
   },
   {
     "id": "ax2.locL5",
@@ -111,7 +115,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [650, 656], "trap": {"text": [646, 710]}}, {"kind": "container", "name": [724, 730], "holds": [{"good": [827, 832], "at": [721, 723], "cost": {"gp": [842, 844]}}]}]
   },
   {
     "id": "ax2.locL6",
@@ -127,7 +132,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [188, 194], "holds": [{"good": [285, 290], "at": [185, 187], "cost": {"gp": [300, 302]}}]}]
   },
   {
     "id": "ax2.locL7",
@@ -143,7 +149,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [226, 232], "holds": [{"good": [322, 327], "at": [223, 225], "cost": {"gp": [337, 339]}}]}]
   },
   {
     "id": "ax2.locL8",
@@ -175,7 +182,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [382, 388], "holds": [{"good": [479, 484], "at": [379, 381], "cost": {"gp": [494, 496]}}]}]
   },
   {
     "id": "ax2.locL10",
@@ -192,7 +200,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [183, 189], "holds": [{"good": [280, 285], "at": [180, 182], "cost": {"gp": [295, 298]}}]}]
   },
   {
     "id": "ax2.locL11",
@@ -208,7 +217,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [372, 383], "holds": [{"good": [487, 492], "at": [369, 371], "cost": {"gp": [515, 517]}}]}]
   },
   {
     "id": "ax2.locL12",
@@ -246,7 +256,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [631, 635], "at": [628, 630], "cost": {"gp": [663, 666]}, "weight": {"at": [681, 682], "unit": [683, 685]}}]}, {"kind": "container", "name": [499, 510], "holds": [{"good": [544, 549], "at": [487, 489], "cost": {"gp": [559, 561]}}]}, {"kind": "exit", "name": [778, 789], "hidden": true}]
   },
   {
     "id": "ax2.locL14",
@@ -268,7 +279,10 @@
         30,
         306
       ]
-    }
+    },
+    "things": [{"kind": "container", "name": [601, 612], "holds": [{"good": [716, 721], "at": [598, 600], "cost": {"gp": [744, 746]}}]}],
+    "occupantRefs": {"0": "mm.antGiant"},
+    "occupantNotes": {"0": [370, 475]}
   },
   {
     "id": "ax2.locL15",
@@ -285,7 +299,10 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [540, 551], "holds": [{"good": [655, 660], "at": [537, 539], "cost": {"gp": [683, 686]}}]}],
+    "occupantRefs": {"0": "mm.antGiant"},
+    "occupantNotes": {"0": [301, 414]}
   },
   {
     "id": "ax2.locL16",
@@ -301,7 +318,10 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [536, 547], "holds": [{"good": [651, 656], "at": [533, 535], "cost": {"gp": [679, 682]}}]}],
+    "occupantRefs": {"0": "mm.antGiant"},
+    "occupantNotes": {"0": [294, 407]}
   },
   {
     "id": "ax2.locL17",
@@ -317,7 +337,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [405, 416], "holds": [{"good": [642, 647], "at": [401, 404], "cost": {"gp": [670, 673]}}]}]
   },
   {
     "id": "ax2.locL18",
@@ -366,7 +387,9 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "occupantRefs": {"0": null},
+    "occupantNotes": {"0": [392, 523]}
   },
   {
     "id": "ax2.locM1",
@@ -397,7 +420,8 @@
           "reason": "section-heading"
         }
       ]
-    }
+    },
+    "things": [{"kind": "container", "name": [669, 675], "holds": [{"good": [799, 804], "at": [666, 668], "cost": {"gp": [814, 817]}}]}]
   },
   {
     "id": "ax2.locM2",
@@ -413,7 +437,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [1224, 1230], "holds": [{"good": [1426, 1431], "at": [1221, 1223], "cost": {"gp": [1441, 1444]}}]}]
   },
   {
     "id": "ax2.locM3",
@@ -429,7 +454,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [200, 206], "holds": [{"good": [359, 364], "at": [197, 199], "cost": {"gp": [374, 377]}}]}]
   },
   {
     "id": "ax2.locM4",
@@ -445,7 +471,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [277, 283], "holds": [{"good": [436, 441], "at": [274, 276], "cost": {"gp": [451, 454]}}]}]
   },
   {
     "id": "ax2.locM5",
@@ -461,7 +488,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [921, 927], "holds": [{"good": [1084, 1089], "at": [918, 920], "cost": {"gp": [1099, 1102]}}]}]
   },
   {
     "id": "ax2.locM6",
@@ -478,7 +506,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [409, 415], "holds": [{"good": [572, 577], "at": [406, 408], "cost": {"gp": [587, 590]}}]}]
   },
   {
     "id": "ax2.locM7",
@@ -494,7 +523,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [318, 324], "holds": [{"good": [481, 486], "at": [315, 317], "cost": {"gp": [496, 499]}}]}]
   },
   {
     "id": "ax2.locM8",
@@ -510,7 +540,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [1281, 1306], "at": [563, 568], "cost": {"gp": [1317, 1320]}, "weight": {"at": [1333, 1335], "unit": [1336, 1338]}}]}]
   },
   {
     "id": "ax2.locM9",
@@ -526,7 +557,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [227, 269], "at": [225, 226], "cost": {"gp": [271, 273]}, "weight": {"at": [283, 286], "unit": [287, 289]}}, {"good": [303, 335], "at": [301, 302], "cost": {"gp": [337, 339]}, "weight": {"at": [343, 344], "unit": [345, 347]}}]}, {"kind": "container", "name": [320, 335], "copies": [301, 302], "holds": [{"coin": "gp", "at": [371, 374]}]}]
   },
   {
     "id": "ax2.locM10",
@@ -543,7 +575,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "fixture", "name": [800, 806], "use": [913, 1087]}, {"kind": "container", "name": [2423, 2440], "hidden": true, "holds": [{"good": [2630, 2642]}, {"good": [2651, 2695], "at": [2648, 2650], "cost": {"gp": [2697, 2700]}, "weight": {"at": [2707, 2710], "unit": [2711, 2713]}}, {"good": [2762, 2800], "at": [2759, 2761], "cost": {"gp": [2802, 2805]}, "weight": {"at": [2812, 2813], "unit": [2814, 2816]}}, {"good": [2854, 2874], "at": [2852, 2853], "cost": {"gp": [2876, 2879]}, "weight": {"at": [2886, 2888], "unit": [2889, 2891]}}, {"good": [2929, 2954], "at": [2927, 2928], "cost": {"gp": [2956, 2959]}, "weight": {"at": [2966, 2967], "unit": [2968, 2970]}}, {"good": [3009, 3021], "at": [3006, 3008], "cost": {"gp": [3023, 3025]}, "weight": {"at": [3032, 3033], "unit": [3033, 3035]}}, {"good": [3073, 3097], "at": [3070, 3072], "cost": {"gp": [3099, 3101]}, "weight": {"at": [3108, 3111], "unit": [3112, 3114]}}, {"good": [3253, 3277], "magic": true, "item": "jj.item153"}]}, {"kind": "container", "name": [2526, 2542], "hidden": true, "holds": [{"coin": "sp", "at": [2554, 2560]}, {"coin": "gp", "at": [2567, 2572]}]}]
   },
   {
     "id": "ax2.locM11",
@@ -560,7 +593,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [1344, 1350], "holds": [{"good": [1467, 1472], "at": [1341, 1343], "cost": {"gp": [1482, 1485]}}]}]
   },
   {
     "id": "ax2.locM12",
@@ -594,7 +628,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [779, 785], "holds": [{"good": [881, 886], "at": [776, 778], "cost": {"gp": [896, 899]}}]}]
   },
   {
     "id": "ax2.locM14",
@@ -611,7 +646,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [935, 946], "holds": [{"good": [1021, 1026], "at": [932, 934], "cost": {"gp": [1036, 1039]}}]}]
   },
   {
     "id": "ax2.locM15",
@@ -627,7 +663,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [417, 423], "holds": [{"good": [574, 579], "at": [414, 416], "cost": {"gp": [589, 592]}}]}]
   },
   {
     "id": "ax2.locM16",
@@ -659,7 +696,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [328, 339], "holds": [{"good": [416, 421], "at": [325, 327], "cost": {"gp": [431, 434]}}]}]
   },
   {
     "id": "ax2.locM18",
@@ -676,7 +714,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [486, 492], "holds": [{"good": [673, 678], "at": [483, 485], "cost": {"gp": [688, 693]}}]}]
   },
   {
     "id": "ax2.locM19",
@@ -692,7 +731,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [271, 277], "holds": [{"good": [399, 404], "at": [268, 270], "cost": {"gp": [414, 419]}}]}]
   },
   {
     "id": "ax2.locM20",
@@ -708,7 +748,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [561, 572], "holds": [{"good": [647, 652], "at": [548, 550], "cost": {"gp": [662, 665]}}]}, {"kind": "floor", "holds": [{"good": [963, 1018]}]}]
   },
   {
     "id": "ax2.locM21",
@@ -724,7 +765,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [294, 300], "holds": [{"good": [369, 374], "at": [291, 293], "cost": {"gp": [384, 387]}}]}]
   },
   {
     "id": "ax2.locM22",
@@ -740,7 +782,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "container", "name": [300, 306], "holds": [{"good": [387, 392], "at": [297, 299], "cost": {"gp": [402, 407]}}]}]
   },
   {
     "id": "ax2.prose3",
@@ -814,7 +857,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [188, 205], "cost": {"gp": [215, 217]}, "weight": {"at": [231, 232], "unit": [233, 235]}}]}]
   },
   {
     "id": "ax2.locN3",
@@ -830,7 +874,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [491, 508], "at": [487, 490], "cost": {"gp": [690, 696]}, "weight": {"at": [724, 727], "unit": [728, 733]}, "lot": true}, {"good": [791, 939]}, {"good": [1035, 1332], "magic": true}, {"good": [1372, 1389], "cost": {"gp": [1399, 1401]}, "weight": {"at": [1415, 1416], "unit": [1417, 1419]}}]}]
   },
   {
     "id": "ax2.locN4",
@@ -848,7 +893,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [4103, 4148], "cost": {"gp": [4201, 4207]}, "weight": {"at": [4221, 4222], "unit": [4223, 4225]}}]}, {"kind": "fixture", "name": [1270, 1285], "use": [1326, 1605]}, {"kind": "fixture", "name": [1700, 1716], "use": [1748, 2473]}, {"kind": "fixture", "name": [2748, 2759], "use": [2895, 3093]}, {"kind": "fixture", "name": [3113, 3127], "use": [3128, 3220]}, {"kind": "fixture", "name": [3227, 3239], "use": [3294, 3553]}]
   },
   {
     "id": "ax2.locN5",
@@ -864,7 +910,10 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [417, 430], "hidden": true, "trap": {"text": [691, 835], "trigger": [694, 713]}}],
+    "occupantRefs": {"0": "mm.chimera"},
+    "occupantNotes": {"0": [691, 835]}
   },
   {
     "id": "ax2.locN6",
@@ -880,7 +929,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [686, 800], "cost": {"gp": [875, 880]}, "weight": {"at": [899, 904], "unit": [905, 907]}}]}]
   },
   {
     "id": "ax2.locN7",
@@ -897,7 +947,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "fixture", "name": [1360, 1378], "use": [1430, 2041]}, {"kind": "floor", "holds": [{"good": [2672, 2728], "cost": {"gp": [2730, 2733]}, "weight": {"at": [2737, 2740], "unit": [2741, 2743]}}]}, {"kind": "floor", "holds": [{"good": [3095, 3111], "at": [3037, 3038], "magic": true, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3155, 3172], "at": [3115, 3116], "magic": true, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3227, 3252], "at": [3176, 3177], "magic": true, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3292, 3311], "at": [3256, 3257], "magic": true, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3349, 3365], "at": [3315, 3316], "magic": true, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3401, 3420], "at": [3369, 3370], "cost": {"gp": [3422, 3426]}, "lot": "cost", "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3481, 3494], "at": [3432, 3433], "cost": {"gp": [3496, 3500]}, "lot": "cost", "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}, {"good": [3550, 3574], "at": [3506, 3507], "cost": {"gp": [3576, 3579]}, "weight": {"at": [2993, 2996], "unit": [2997, 2999]}}]}]
   },
   {
     "id": "ax2.locN8a",
@@ -958,7 +1009,8 @@
           "y1": 572
         }
       ]
-    }
+    },
+    "things": [{"kind": "trap", "name": [344, 354], "hidden": true, "trap": {"text": [436, 586], "trigger": [456, 513]}}]
   },
   {
     "id": "ax2.locN8b",
@@ -1038,7 +1090,8 @@
           "y1": 230
         }
       ]
-    }
+    },
+    "things": [{"kind": "exit", "name": [371, 382], "hidden": true}]
   },
   {
     "id": "ax2.locN9",
@@ -1054,7 +1107,9 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "occupantRefs": {"0": "ax2.hydropion"},
+    "occupantNotes": {"0": [336, 497]}
   },
   {
     "id": "ax2.locN10",
@@ -1070,7 +1125,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "floor", "holds": [{"good": [337, 349], "at": [334, 336], "cost": {"gp": [351, 352]}, "weight": {"at": [356, 359], "unit": [360, 362]}}, {"good": [374, 397], "at": [371, 373], "cost": {"gp": [399, 400]}, "weight": {"at": [404, 407], "unit": [408, 410]}}, {"good": [422, 442], "at": [419, 421], "cost": {"gp": [444, 446]}, "weight": {"at": [450, 453], "unit": [454, 456]}}, {"good": [470, 496], "at": [468, 469], "cost": {"gp": [498, 500]}, "weight": {"at": [504, 507], "unit": [508, 510]}}]}, {"kind": "container", "name": [481, 496], "holds": [{"good": [576, 604], "cost": {"gp": [606, 608]}}, {"good": [616, 629], "cost": {"gp": [631, 634]}}, {"good": [641, 654], "cost": {"gp": [656, 659]}}, {"good": [666, 692], "cost": {"gp": [694, 697]}}, {"good": [716, 784], "at": [708, 712], "cost": {"gp": [786, 791]}, "weight": {"at": [798, 801], "unit": [802, 804]}}]}]
   },
   {
     "id": "ax2.locN11",
@@ -1087,7 +1143,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [619, 636], "hidden": true, "trap": {"text": [515, 805], "save": "blast", "damage": [648, 652], "trigger": [515, 581], "half": true}}, {"kind": "fixture", "name": [1163, 1175], "use": [1177, 1311]}, {"kind": "fixture", "name": [1542, 1555], "use": [1557, 1650]}, {"kind": "fixture", "name": [1788, 1805], "use": [1807, 1891]}]
   },
   {
     "id": "ax2.locN12",
@@ -1103,7 +1160,8 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [372, 386], "hidden": true, "trap": {"text": [673, 1414], "save": "death", "rider": [1267, 1320], "trigger": [597, 658]}}]
   },
   {
     "id": "ax2.locN13",
@@ -1120,6 +1178,7 @@
     "meta": {
       "space": "ax2.loc",
       "parent": "ax2.loc"
-    }
+    },
+    "things": [{"kind": "trap", "name": [302, 320], "hidden": true, "trap": {"text": [208, 495], "save": "blast", "damage": [332, 336], "trigger": [208, 267], "half": true}}, {"kind": "fixture", "name": [278, 290], "use": [659, 952]}]
   }
 ]

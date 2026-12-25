@@ -8,7 +8,8 @@
     "pages": [21],
     "meta": {"space": "ax4.part3", "parent": "ax4.part3"},
     "assists": {"columns": [40, 310], "excludeBoxes": [{"page": 21, "x0": 296, "x1": 572, "y0": 250, "y1": 380}]},
-    "things": [{"kind": "floor", "holds": [{"good": [1266, 1282], "magic": true}, {"good": [1362, 1371], "magic": true}, {"good": [1461, 1470], "magic": true}]}]
+    "things": [{"kind": "floor", "holds": [{"good": [1266, 1282], "magic": true}, {"good": [1362, 1371], "magic": true}, {"good": [1461, 1470], "magic": true}]}],
+    "occupantsInText": [{"ref": "ax4.npc9", "note": [1546, 1861]}]
   },
   {
     "id": "ax4.part3-23a",

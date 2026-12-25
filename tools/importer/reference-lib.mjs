@@ -50,6 +50,12 @@ export const FILES = {
 };
 
 /**
+ * An article's file, by the title its name opens with.
+ * @param {string} title
+ */
+const articleFile = (title) => path.join(localPath("reference"), fs.globSync(`*/*/${title}*.pdf`, { cwd: localPath("reference") })[0] ?? `${title}.pdf`);
+
+/**
  * The community titles, by book id.
  *
  * Separate from FILES so `referenceComplete` keeps meaning "the ACKS library is
@@ -60,8 +66,9 @@ export const COMMUNITY_FILES = {
   cat: path.join(LIB_COMMUNITY, "The OSR Catgirl_ Nine Lives of Adventure", "The_OSR_Catgirl.pdf"),
   dtc: path.join(LIB_COMMUNITY, "ACKS Custom Class_ Dwarven Trader", "Dwarven_Trader_Class.pdf"),
   oys: path.join(LIB_COMMUNITY, "The Shucked Oyster", "The-Shucked-Oyster-Single-Page-Layout.pdf"),
-  // An article with no fixed file name, found by its title.
-  vop: path.join(localPath("reference"), fs.globSync("*/*/Vagaries of Peace*.pdf", { cwd: localPath("reference") })[0] ?? "Vagaries of Peace.pdf"),
+  // The articles, which have no fixed file name, found by title.
+  vop: articleFile("Vagaries of Peace"),
+  sks: articleFile("Skirmish Scale"),
 };
 
 /**

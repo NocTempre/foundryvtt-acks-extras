@@ -40,6 +40,9 @@ export const LINE_FIELDS = Object.freeze(["peasantPer", "urbanPer", "peasantGp",
 /** How a favor or a duty is paid: not in coin, its gold each month, as much as the tribute each month, or lent until it is repaid. */
 export const BOND_PAYS = Object.freeze(["none", "month", "tribute", "loan"]);
 
+/** Where a vassal's domain lies to its lord's trade: within the range of the lord's largest settlement, or outside it. */
+export const TRADE_RANGES = Object.freeze(["near", "far"]);
+
 /** The kinds of domain that keep rules of their own; blank is an ordinary one. */
 export const DOMAIN_KINDS = Object.freeze(["clanhold", "transitional", "vault", "fastness"]);
 

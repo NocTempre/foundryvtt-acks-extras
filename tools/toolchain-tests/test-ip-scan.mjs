@@ -18,25 +18,18 @@
  *         (defaults to tools/ip-scan.mjs; pass a modified copy to
  *         confirm a case fails when the behaviour it guards is broken)
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { closing, git, GIT_ENV, initRepo, put, runCases, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const SCANNER = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "ip-scan.mjs"));
 const { scanPaths } = await import(url.pathToFileURL(SCANNER).href);
 
-// The scanner runs in this process and its git reads this environment: a
-// caller's own repository variables would turn it toward the caller's
-// repository, and a runner has no identity to commit as.
-for (const key of Object.keys(process.env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/iu.test(key)) delete process.env[key];
-const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
-const git = (root, args, input) => execFileSync("git", args, { cwd: root, input, env: GIT_ENV, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
 /** Put each text in a repository's index under its name, with no file written. */
-function stage(root, texts) {
-  const lines = Object.entries(texts).map(([rel, text]) => `100644 ${git(root, ["hash-object", "-w", "--stdin"], text).trim()}\t${rel}\0`);
+function stage(/** @type {string} */ root, texts) {
+  const lines = Object.entries(texts).map(([rel, text]) => `100644 ${git(root, ["hash-object", "-w", "--stdin"], text)}\t${rel}\0`);
   if (lines.length) git(root, ["update-index", "--add", "-z", "--index-info"], lines.join(""));
 }
 /** Starts a copy of the scanner kept in a tree as a command, at the tree and through a link to it, and gives what either did other than report the tree's one leak. */
@@ -242,50 +235,31 @@ export const A = "${PROSE}";
   },
 ];
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-ip-scan-"));
-let failures = 0;
-try {
-  CASES.forEach((testCase, n) => {
-    const root = path.join(tmp, String(n));
-    const problems = [];
-    try {
-      fs.mkdirSync(root);
-      for (const [rel, text] of Object.entries(testCase.files)) {
-        fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-        fs.writeFileSync(path.join(root, rel), text);
-      }
-      if (testCase.command) problems.push(...commandProblems(root));
-      if (testCase.from) {
-        git(root, ["init", "-q", "-b", "main"]);
-        if (testCase.head) {
-          stage(root, testCase.head);
-          git(root, ["commit", "-q", "--no-verify", "-m", "base"]);
-        }
-        stage(root, testCase.staged);
-      }
-      const native = (rel) => (testCase.native ? rel.split("/").join(path.sep) : rel);
-      const paths = (testCase.paths ?? Object.keys(testCase.staged ?? testCase.files)).map(native);
-      const { errors, warnings, flagged } = scanPaths(root, paths, testCase.from ? { from: testCase.from } : undefined);
-      if (testCase.flagged && JSON.stringify(flagged) !== JSON.stringify(testCase.flagged.map(native))) problems.push(`flagged is ${JSON.stringify(flagged)}`);
-      for (const [kind, lines, expected] of [
-        ["warning", warnings, testCase.warnings],
-        ["error", errors, testCase.errors ?? []],
-      ]) {
-        for (const re of expected) if (lines.every((line) => !re.test(line))) problems.push(`no ${kind} matches ${re}`);
-        for (const line of lines) if (expected.every((re) => !re.test(line))) problems.push(`unexpected ${kind}: ${line}`);
-      }
-    } catch (error) {
-      // A scan that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
+const tmp = scratchDir("acks-ip-scan-");
+const results = await runCases(CASES, (testCase, problems, n) => {
+  const root = path.join(tmp, String(n));
+  fs.mkdirSync(root);
+  for (const [rel, text] of Object.entries(testCase.files)) put(root, rel, text);
+  if (testCase.command) problems.push(...commandProblems(root));
+  if (testCase.from) {
+    initRepo(root, {});
+    if (testCase.head) {
+      stage(root, testCase.head);
+      git(root, ["commit", "-q", "--no-verify", "-m", "base"]);
     }
-    if (problems.length) {
-      failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}`);
-    } else console.log(`ok   ${testCase.name}`);
-  });
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
-const shown = path.relative(TEMPLATE_ROOT, SCANNER);
-console.log(`test-ip-scan: ${CASES.length} cases against ${shown.startsWith("..") ? SCANNER : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+    stage(root, testCase.staged);
+  }
+  const native = (rel) => (testCase.native ? rel.split("/").join(path.sep) : rel);
+  const paths = (testCase.paths ?? Object.keys(testCase.staged ?? testCase.files)).map(native);
+  const { errors, warnings, flagged } = scanPaths(root, paths, testCase.from ? { from: testCase.from } : undefined);
+  if (testCase.flagged && JSON.stringify(flagged) !== JSON.stringify(testCase.flagged.map(native))) problems.push(`flagged is ${JSON.stringify(flagged)}`);
+  for (const [kind, lines, expected] of [
+    ["warning", warnings, testCase.warnings],
+    ["error", errors, testCase.errors ?? []],
+  ]) {
+    for (const re of expected) if (lines.every((line) => !re.test(line))) problems.push(`no ${kind} matches ${re}`);
+    for (const line of lines) if (expected.every((re) => !re.test(line))) problems.push(`unexpected ${kind}: ${line}`);
+  }
+});
+fs.rmSync(tmp, { recursive: true, force: true });
+closing("test-ip-scan", results, SCANNER);

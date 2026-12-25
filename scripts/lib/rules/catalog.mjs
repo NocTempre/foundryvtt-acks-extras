@@ -86,6 +86,7 @@ import searching from "./catalog/searching.mjs";
 import senate from "./catalog/senate.mjs";
 import senses from "./catalog/senses.mjs";
 import settlement from "./catalog/settlement.mjs";
+import skirmish from "./catalog/skirmish.mjs";
 import slavery from "./catalog/slavery.mjs";
 import buildings from "./catalog/buildings.mjs";
 import realms from "./catalog/realms.mjs";
@@ -164,7 +165,7 @@ const INDEXES = {
 };
 
 /** The slots of a condition's row that are whole numbers, not shares or deltas. */
-const WHOLE_SLOTS = new Set(["failDie", "failEdge"]);
+const WHOLE_SLOTS = new Set(["failDie", "failEdge", "missedDays", "missedWithin"]);
 
 /** The code lists a catalog file names with `$name`, by where it uses them. */
 const VOCAB = {
@@ -363,6 +364,6 @@ function idsOf(key, each) {
 /** The catalog of this module's rules documents. */
 export const tableCatalog = new TableCatalog();
 
-for (const file of [acksClassBuilder, acksSelectionVocab, availability, battles, sieges, bookArt, buildings, capacity, realms, sites, towns, chargen, cityTravel, conditions, construction, creations, creatures, defenses, delveEncounters, demand, devotion, disguise, domain, encounters, equipment, experience, experiments, flight, followers, foraging, forays, fortunes, formation, gearAccess, harvest, campaigns, hijinks, incursions, hitPoints, influence, itemDesign, judgeScreen, light, magicItemTables, mercantile, monsters, morale, npcs, people, power, searching, senate, senses, settlement, slavery, stocking, survival, throws, travel, treasure, vagaries, voyages, wages, weaponLists, wearSlots, weather, wounds]) {
+for (const file of [acksClassBuilder, acksSelectionVocab, availability, battles, sieges, bookArt, buildings, capacity, realms, sites, towns, chargen, cityTravel, conditions, construction, creations, creatures, defenses, delveEncounters, demand, devotion, disguise, domain, encounters, equipment, experience, experiments, flight, followers, foraging, forays, fortunes, formation, gearAccess, harvest, campaigns, hijinks, incursions, hitPoints, influence, itemDesign, judgeScreen, light, magicItemTables, mercantile, monsters, morale, npcs, people, power, searching, senate, senses, settlement, skirmish, slavery, stocking, survival, throws, travel, treasure, vagaries, voyages, wages, weaponLists, wearSlots, weather, wounds]) {
   tableCatalog.add(file);
 }

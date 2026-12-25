@@ -15,7 +15,7 @@ import { SOURCE_FIELDS } from "./sheet-helpers.mjs";
 import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "../lib/bucket.mjs";
 import { classesSets } from "./rules.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
-import { SPELL_TYPES } from "../lib/magic-vocab.mjs";
+import { MAGIC_SOURCES, SPELL_TYPES } from "../lib/magic-vocab.mjs";
 import { enrichFor } from "../lib/secrets.mjs";
 import { itemCite } from "../lib/library.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -156,7 +156,7 @@ export default class MagicTypeSheet extends SheetBase {
       system,
       editable: this.isEditable,
       citePlaceholder: itemCite(/** @type {import("../lib/library.mjs").LibraryDoc} */ (/** @type {unknown} */ (this.item))),
-      options: { progression: optionsOf(PROGRESSIONS), repertoire: optionsOf(REPERTOIRE_KINDS), kind: optionsOf(CASTING_KINDS), savesAs: optionsOf(PROGRESSION_CLASSES), research: optionsOf(RESEARCH_CHOICES) },
+      options: { progression: optionsOf(PROGRESSIONS), repertoire: optionsOf(REPERTOIRE_KINDS), kind: optionsOf(CASTING_KINDS), look: optionsOf(MAGIC_SOURCES), savesAs: optionsOf(PROGRESSION_CLASSES), research: optionsOf(RESEARCH_CHOICES) },
       lists: listViews(this.#lists, this),
       descriptionHtml: await enrichFor(/** @type {foundry.abstract.Document.Any} */ (/** @type {unknown} */ (this.item)), system.description),
       ...workedContext(system),

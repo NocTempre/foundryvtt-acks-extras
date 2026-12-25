@@ -37,6 +37,22 @@ export const unfought = (ends = "") => ({ ends, sponsor: "", cost: 0, paid: 0, l
  */
 export const membersOf = ({ uuid, members = [] }) => (members.length > 0 ? members : [uuid].filter(Boolean));
 
+/**
+ * The pictures of one contest's bill: the marks and pairs a place holds, each taken in turn down the day's
+ * card. A pair kept for the contest's own list goes before those for any.
+ * @param {Pick<import("./fields.mjs").Games, "mark" | "marks" | "left" | "right" | "leftAt" | "rightAt" | "pairs" | "lists">} games
+ * @param {{kind: string} | null} bout
+ * @param {number} at the contest's place on the card
+ */
+export function billPictures({ mark, marks, left, right, leftAt, rightAt, pairs, lists }, bout, at) {
+  const turn = Math.max(0, at);
+  const splashes = [mark, ...marks].filter(Boolean);
+  const own = pairs.filter(({ list }) => list && bout && lists.some(({ id, name }) => id === list && name === bout.kind));
+  const any = [{ left, right, leftAt, rightAt }, ...pairs.filter(({ list }) => !list)].filter((pair) => pair.left || pair.right);
+  const choice = own.length > 0 ? own : any;
+  return { mark: splashes[turn % splashes.length] ?? "", ...(choice[turn % choice.length] ?? { left, right, leftAt, rightAt }) };
+}
+
 /** @param {string} side */
 export const otherSide = (side) => (side === "a" ? "b" : "a");
 

@@ -14,7 +14,7 @@ import {
 } from "../poi-binding.mjs";
 import {
   cutText, isOrganisationRow, organisationData, organisationPlan, owedRelations, isStrengthGridRow, strengthPlan,
-  strengthFromGrid, controlledRegions, aimsData, dealingsData, memberTerms, relationNote, senateData,
+  strengthFromGrid, controlledRegions, aimsData, dealingsData, memberTerms, notYetGiven, relationNote, senateData,
 } from "../faction-binding.mjs";
 import { printedNameOf, withoutKeyNumber } from "../printed-name.mjs";
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
@@ -30,7 +30,7 @@ import { BOOKS, laterBook } from "../books.mjs";
 import { progressBar } from "../progress.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
 import { nameKeys, creatureKeys } from "../../lib/vocab.mjs";
-import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEntry } from "./state.mjs";
+import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEntry, capitalize } from "./state.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
 import { oweUnread } from "./read.mjs";
 import * as journalRecords from "../transforms/journal-records.mjs";
@@ -555,10 +555,15 @@ async function statedOccupantRows(bookId, id, node, run) {
     rows.push(occupantRow(actor, { quantity, notes: [printed, points, note].filter(Boolean).join("; "), hidden: true, hp, formula }));
     run.tally.rostered++;
   }
+  /** @type {(book: string, place: string, occ: object, at: object, of: object) => Promise<object|null>} */
+  const unlined = statLineCreature;
+  /** @type {(who: {of: string, index: number, name: string}) => Promise<object|null>} */
+  const namedActor = async ({ of, index, name }) => (name ? unlined(bookId, of || id, { index, name: { text: capitalize(name) }, stats: null }, node, run) : null);
   const counted = textOccupants(entry?.occupantsInText, descriptionText(node.fields?.description ?? []));
   for (const problem of counted.problems) noteBlank(id, `${problem} at its stated position, left out`);
-  for (const { ref, quantity, formula, note } of counted.occupants) {
-    const actor = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
+  for (const { ref, of, index, name, quantity, formula, note } of counted.occupants) {
+    const held = /** @type {object|null} */ (ref ? await importedActor(ref, { copies: false }) : null);
+    const actor = held ?? (await namedActor({ of, index, name }));
     if (!actor) continue;
     rows.push(occupantRow(actor, { quantity, formula, notes: [formula, note].filter(Boolean).join("; "), hidden: true }));
     run.tally.rostered++;
@@ -702,6 +707,9 @@ export async function claimHeldMaps(bookId) {
 /** The organisations' and strength grids' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
 const FACTION_SPEC = Object.freeze({ label: "organisations", noun: "organisation or strength grid", serves: factionRecords.serves, node: factionRecords.nodeOf });
 
+/** @type {(faction: Actor.Stored | null) => import("../faction-binding.mjs").Given} What earlier imports gave a faction, by cookbook id. */
+const givenTo = (faction) => ({ .../** @type {{given?: import("../faction-binding.mjs").Given} | undefined} */ (/** @type {unknown} */ (faction?.getFlag(MODULE_ID, "cookbook")))?.given });
+
 /**
  * Organisations, as FACTION actors (`faction-binding.mjs` says which entries
  * are one, and of which sort): named and seated from the entry's `organisation`
@@ -774,11 +782,11 @@ export async function cookbookImportFactions({ books = null } = {}) {
     return council;
   };
   /** @typedef {Parameters<typeof memberTerms>[1] & {id: string, hidden: boolean}} Planned */
-  const rosterOnto = async (/** @type {Actor.Stored & {system: {members?: {uuid: string, toObject?: () => {uuid: string}}[]}}} */ faction, /** @type {Planned[]} */ members, /** @type {() => Promise<Parameters<typeof memberTerms>[0]>} */ read) => {
+  const rosterOnto = async (/** @type {Actor.Stored & {system: {members?: {uuid: string, toObject?: () => {uuid: string}}[]}}} */ faction, /** @type {Planned[]} */ members, /** @type {import("../faction-binding.mjs").Given} */ given, /** @type {() => Promise<Parameters<typeof memberTerms>[0]>} */ read) => {
     const rows = (faction.system.members ?? []).map((m) => m.toObject?.() ?? m);
     const held = new Set(rows.map((m) => m.uuid));
     let added = 0;
-    for (const member of members) {
+    for (const member of notYetGiven(members, given.members)) {
       const { id, hidden } = member;
       const found = await importedActor(id);
       // The lookup may answer with an index row; the roster row wants the document.
@@ -787,6 +795,7 @@ export async function cookbookImportFactions({ books = null } = {}) {
         counts.missing++;
         continue;
       }
+      given.members = [...given.members ?? [], id];
       if (held.has(person.uuid)) continue;
       const { title, quantity } = memberTerms(member.title || member.count ? await read() : null, member);
       rows.push({ ...occupantRow(person, { hidden, quantity }), title });
@@ -814,15 +823,18 @@ export async function cookbookImportFactions({ books = null } = {}) {
       const quarter = await seatsOf(bookId, plan.seatQuarter);
       const keyed = plan.seat ? await importedActor(plan.seat) : null;
       const leader = plan.leader ? await importedActor(plan.leader) : null;
+      /** @type {{id: string, uuid: string, name: string}[]} */
       const holdings = [];
       for (const placeId of plan.holdings) {
         const place = await importedActor(placeId);
-        if (place && holdings.every((h) => !(h.uuid === place.uuid))) holdings.push({ uuid: place.uuid, name: place.name });
+        if (place && holdings.every((h) => !(h.uuid === place.uuid))) holdings.push({ id: placeId, uuid: place.uuid, name: place.name });
       }
       // A body a repair holds is built again and written over (`withRewrite`).
       // Presence and every write below ask the library's own document: a copy a
       // map brought across answers the links above, never this.
       let faction = isRewriting(id) ? null : await importedActor(id, { copies: false });
+      /** @type {import("../faction-binding.mjs").Given} */
+      const given = givenTo(/** @type {Actor.Stored | null} */ (faction));
       // Its page is read once, and only where something is owed off it.
       /** @type {ReturnType<typeof pressedNode> | null} */
       let page = null;
@@ -836,8 +848,8 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (keyed && faction.system.seatUuid === (quarter?.uuid ?? "")) patch["system.seatUuid"] = keyed.uuid;
         if (leader && !faction.system.leaderUuid) patch["system.leaderUuid"] = leader.uuid;
         const held = (faction.system.holdings ?? []).map((h) => h.toObject?.() ?? h);
-        const owed = holdings.filter((h) => held.every((row) => !(row.uuid === h.uuid)));
-        if (owed.length) patch["system.holdings"] = [...held, ...owed.map((h) => ({ ...h, note: "", hidden: false }))];
+        const owed = notYetGiven(holdings, given.holdings).filter((h) => held.every((row) => !(row.uuid === h.uuid)));
+        if (owed.length) patch["system.holdings"] = [...held, ...owed.map(({ uuid, name }) => ({ uuid, name, note: "", hidden: false }))];
         if (Object.keys(patch).length) await faction.update(patch);
       } else {
         const node = await read();
@@ -859,21 +871,25 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (isRewriting(id)) counts.rewritten++;
         else counts.made++;
       }
-      await rosterOnto(faction, plan.members, read);
-      built.push({ id, faction, plan, read, cite: e.cite });
+      given.holdings = [...new Set([...given.holdings ?? [], ...holdings.map((h) => h.id)])];
+      await rosterOnto(faction, plan.members, given, read);
+      built.push({ id, faction, plan, read, given, cite: e.cite });
     }
 
-    for (const { id, faction, plan, read, cite } of built) {
-      if (!plan.relations.length) continue;
+    for (const { id, faction, plan, read, given, cite } of built) {
+      const planned = plan.relations.filter((r) => !(given.relations ?? []).includes(r.to));
+      /** @type {Map<string, {uuid: string, name: string}>} */
       const others = new Map();
       for (const r of plan.relations) {
         const other = others.has(r.to) ? null : await importedActor(r.to);
         if (other) others.set(r.to, { uuid: other.uuid, name: other.name });
       }
+      given.relations = [...new Set([...given.relations ?? [], ...others.keys()])];
+      if (JSON.stringify(given) !== JSON.stringify(givenTo(/** @type {Actor.Stored} */ (faction)))) await faction.update({ [`flags.${MODULE_ID}.cookbook.given`]: given });
       const held = (faction.system.relations ?? []).map((r) => r.toObject?.() ?? r);
-      if (!owedRelations(held, plan.relations, others).length) continue;
+      if (!owedRelations(held, planned, others).length) continue;
       const node = plan.relations.some((r) => r.source) ? await read() : null;
-      const owed = owedRelations(held, plan.relations.map((r) => ({ ...r, note: relationNote(node, r, cite) })), others);
+      const owed = owedRelations(held, planned.map((r) => ({ ...r, note: relationNote(node, r, cite) })), others);
       // Under a decision, a held body that lacks relations the page gives holds the Judge's deletion: listed, not put back.
       if (isRewriting(id) && keepsJudgeFigure(faction, "system.relations", held, [...held, ...owed], cite ?? "")) {
         counts.relationsKept++;

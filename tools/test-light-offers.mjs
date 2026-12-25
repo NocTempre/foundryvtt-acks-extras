@@ -26,7 +26,13 @@ const casterOf = (id, name, spells, { casting = [WISP, TIDE], spent = {}, owner 
   getFlag: (m, k) => (casting && m === "acks-extras" && k === "classes" ? { uuid: "Item.cls1", pools: spent } : null),
 });
 
-/** Run `fn` with the world's globals standing for a seat that is, or is not, a GM, the class bound as `casting` names. */
+/**
+ * Run `fn` with the world's globals standing for a seat that is, or is not, a GM, the class bound as `casting` names.
+ * @template T
+ * @param {{isGM?: boolean, casting?: object[] | null, cite?: string}} world
+ * @param {(offers: typeof import("../scripts/magic/light-offers.mjs")) => T | Promise<T>} fn
+ * @returns {Promise<T>}
+ */
 const inWorld = async ({ isGM = false, casting = [WISP, TIDE], cite = "" }, fn) => {
   const prior = { game: globalThis.game, canvas: globalThis.canvas, fromUuidSync: globalThis.fromUuidSync };
   globalThis.game = { i18n: { has: () => false, localize: (k) => k.split(".").pop(), format: (k, d = {}) => `${k}|${JSON.stringify(d)}` }, combats: { get: () => null }, scenes: { active: null }, user: { isGM } };
@@ -41,6 +47,7 @@ const inWorld = async ({ isGM = false, casting = [WISP, TIDE], cite = "" }, fn) 
     globalThis.fromUuidSync = prior.fromUuidSync;
   }
 };
+/** @type {(world: Parameters<typeof inWorld>[0], casters: object[]) => Promise<ReturnType<typeof import("../scripts/magic/light-offers.mjs").lightOffersFor>>} */
 const offersOf = (world, casters) => inWorld(world, ({ lightOffersFor }) => lightOffersFor(casters));
 const keys = (offers) => offers.map((o) => o.key);
 const wispSpell = (id = "s1", name = "Glimmer", extra = {}) => spellOf(id, name, { lists: [["wisp", 1]], ...extra });
@@ -113,7 +120,7 @@ await test("the row's gate is the tab's: the same sentence and block as the Magi
     const rows = await inWorld({ isGM }, async () => {
       const { buildMagicTab } = await import("../scripts/character-sheet/tabs/magic.mjs");
       const tab = buildMagicTab(caster);
-      return [...tab.groups.flatMap((g) => g.levels.flatMap((l) => l.rows)), ...tab.other.flatMap((l) => l.rows)];
+      return [...Object.values(tab.lists).flatMap((list) => list.pages).flatMap((page) => page.buckets), tab.spellbook.other].flatMap((bucket) => bucket.rows);
     });
     for (const offer of offers) {
       const row = rows.find((r) => r.id === offer.itemId && r.tradition === offer.tradition);
@@ -121,6 +128,17 @@ await test("the row's gate is the tab's: the same sentence and block as the Magi
     }
     assert.equal(offers.length, 2);
   }
+});
+await test("a list's tab shows every level in order until one is picked, and what sets it up in edit mode alone", async () => {
+  const caster = casterOf("a1", "Abe", [spellOf("s1", "Zeal", { lists: [["wisp", 2]] }), spellOf("s2", "Wane", { lists: [["wisp", 1]] }), spellOf("s3", "Arc", { lists: [["wisp", 2]] })]);
+  const pages = await inWorld({}, async () => {
+    const { buildMagicTab } = await import("../scripts/character-sheet/tabs/magic.mjs");
+    return [{}, { levels: new Map(Object.entries({ wisp: 2 })) }, { editing: true }].map((seat) => buildMagicTab(caster, seat).lists.magic.pages[0]);
+  });
+  /** @type {(page: {buckets: {rows: {name: string, mark: {level: number}}[]}[]}) => string[]} */
+  const names = (page) => page.buckets.flatMap((bucket) => bucket.rows).map((row) => `${row.name} ${row.mark.level}`);
+  assert.deepEqual(pages.map(names), [["Wane 1", "Arc 2", "Zeal 2"], ["Arc 2", "Zeal 2"], ["Wane 1", "Arc 2", "Zeal 2"]]);
+  assert.deepEqual(pages.map((page) => page.buckets[0].canDrop), [false, false, true]);
 });
 await test("by level, with no list: one offer with no list, core's slots, and no gate", async () => {
   const caster = casterOf("a1", "Abe", [spellOf("s1", "Glimmer", { lvl: 1 })], { casting: null, coreSlots: { 1: { max: 2 } } });

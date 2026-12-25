@@ -92,12 +92,12 @@ export function beliefTip({ awaiting, isGM, outcome, truth, day, assessor }) {
  * members, keeping the newest belief per category. A belief still waiting for
  * the Judge is skipped, so an older answered figure for the same good keeps
  * standing. A tie on time goes to the later report in the list.
- * @param {Array<{id?: string, marketUuid?: string, partyId?: string, assessorUuid?: string, time?: number, outcome?: string, beliefs?: Array<{category: string, dm: number|null}>}>} reports
+ * @param {Array<{id?: string, marketUuid?: string, partyId?: string, assessorUuid?: string, time?: number, outcome?: string, beliefs?: Array<{category: string, dm: number|null, own?: number|null}>}>} reports
  * @param {object} [who]
  * @param {string|null} [who.partyId]        The party id reports are matched on.
  * @param {string[]} [who.memberUuids]       Actors whose own assessments count for the party.
  * @param {string|null} [who.marketUuid]     Restrict to one market; every report counts when null.
- * @returns {Array<{category: string, dm: number, time: number, outcome: string, assessorUuid: string, reportId: string}>} sorted by category
+ * @returns {Array<{category: string, dm: number, own: number|null, time: number, outcome: string, assessorUuid: string, reportId: string}>} sorted by category
  */
 export function beliefsFor(reports, { partyId = null, memberUuids = [], marketUuid = null } = {}) {
   const best = new Map();
@@ -112,6 +112,7 @@ export function beliefsFor(reports, { partyId = null, memberUuids = [], marketUu
       best.set(belief.category, {
         category: belief.category,
         dm: Number(belief.dm),
+        own: numOrNull(belief.own),
         time,
         outcome: report.outcome ?? "",
         assessorUuid: report.assessorUuid ?? "",

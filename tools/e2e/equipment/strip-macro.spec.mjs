@@ -31,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
  */
-const { expect } = fixtures;
+const { expect, editing } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
 const { live, tagOf, label, openSheet, opens, tab, sidebarTab, shut, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
@@ -114,7 +114,7 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   const category = await declare(weapon, "ACKS-EQUIPMENT.props.weaponClass");
   await stored(judge, packed.uuid, `${FLAGS}.category`).toBe(category);
   const size = await declare(weapon, "ACKS-EQUIPMENT.props.weaponSize");
-  await stored(judge, packed.uuid, `${FLAGS}.size`).toBe(size);
+  await stored(judge, packed.uuid, "system.size").toBe(size);
   await expect(listOf(weapon, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(TIER);
   await shut(weapon);
 
@@ -139,6 +139,7 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   const inBox = (win) => win.locator(`[data-item-id="${box.id}"] [data-item-id="${packed.id}"]`);
   /** @type {(win: Locator) => Locator} */
   const mainHand = (win) => win.locator('[data-weapon-set-slot][data-set="melee"][data-slot="main"]');
+  await editing(sheet);
   await sheet.locator('[data-action="weaponSetRemember"][data-set="melee"]').click();
   await expect(mainHand(sheet)).toHaveValue(held.id);
   await stored(judge, owner.uuid, `${FLAGS}.weaponSets.melee.main`).toBe(held.id);
@@ -170,7 +171,7 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   for (const win of first.windows) await shut(win);
   await kept();
   await stored(judge, packed.uuid, `${FLAGS}.category`).toBe(category);
-  await stored(judge, packed.uuid, `${FLAGS}.size`).toBe(size);
+  await stored(judge, packed.uuid, "system.size").toBe(size);
   await stored(judge, packed.uuid, `${FLAGS}.grips`).toBe("versatile");
   await stored(judge, owner.uuid, `${FLAGS}.weaponSets.melee.main`).toBe(held.id);
 
@@ -180,9 +181,10 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   for (const win of second.windows) await shut(win);
   const after = await openSheet(judge, owner.uuid);
   await tab(after, "equipment");
+  await editing(after);
   await expect(mainHand(after)).toHaveValue("", { timeout: STRIP_MS });
   await stored(judge, owner.uuid, `${FLAGS}.weaponSets`).toBe(null);
-  for (const key of ["category", "size", "grips"]) await stored(judge, packed.uuid, `${FLAGS}.${key}`).toBe(null);
+  for (const key of ["category", "grips"]) await stored(judge, packed.uuid, `${FLAGS}.${key}`).toBe(null);
 
   // Everything else on the same documents stands and shows.
   await kept();
@@ -190,7 +192,8 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await expect(after.locator('[data-action="cycleAc"]')).toHaveAttribute("data-tooltip", bare);
   await shut(after);
   const weaponAfter = await details(judge, packed);
-  for (const key of ["ACKS-EQUIPMENT.props.weaponClass", "ACKS-EQUIPMENT.props.weaponSize"]) await expect(listOf(weaponAfter, key)).toHaveValue("auto");
+  await expect(listOf(weaponAfter, "ACKS-EQUIPMENT.props.weaponClass")).toHaveValue("auto");
+  await stored(judge, packed.uuid, "system.size").toBe(size);
   await expect(listOf(weaponAfter, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(TIER);
   await shut(weaponAfter);
   const boxAfter = await details(judge, box);

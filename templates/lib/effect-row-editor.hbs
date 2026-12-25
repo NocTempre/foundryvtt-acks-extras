@@ -92,6 +92,8 @@
           <p class="hint">{{localize "ACKS-LIB.effectEditor.value.ladder"}}</p>
         {{/if}}
       </fieldset>
+    {{else if (eq f.kind "socket")}}
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" f.socket}}
     {{else if (eq f.kind "creatures")}}
       {{!-- The creature list of a spell's summon row. Its boxes carry no name: the form never submits them, the list writes them. --}}
       <fieldset class="acks-extras-summon-list" data-acks-extras-summon-list>
@@ -241,7 +243,7 @@
           {{#if (eq f.kind "boolean")}}
             <input type="checkbox" name="{{f.name}}" {{checked f.checked}}{{#if f.disabled}} disabled{{/if}}>
           {{else if (eq f.kind "select")}}
-            <select name="{{f.name}}"{{#if f.tip}} aria-label="{{f.label}}"{{/if}}{{#if f.disabled}} disabled{{/if}}>{{selectOptions f.choices selected=f.value blank=@root.none}}</select>
+            <select name="{{f.name}}"{{#if f.tip}} aria-label="{{f.label}}"{{/if}}{{#if f.disabled}} disabled{{/if}}>{{selectOptions f.choices selected=f.value blank=(ifThen f.blank f.blank @root.none)}}</select>
           {{else if (eq f.kind "number")}}
             <input type="number" step="{{f.step}}"{{#if f.min}} min="{{f.min}}"{{/if}} name="{{f.name}}" value="{{f.value}}" placeholder="—">
           {{else if f.list}}

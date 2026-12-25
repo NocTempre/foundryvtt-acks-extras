@@ -1,9 +1,9 @@
 // @ts-check
 /* global foundry */
 /**
- * What a place stores of its gladiator school: who keeps it, its fighters and
- * staff, the terms it is run on and the money rows not yet in its ledger. Every
- * term is blank until a Judge or an import fills it.
+ * What a faction stores of the gladiator school it is: its fighters and staff
+ * and the terms it is run on. Who keeps it, where it stands and its money are
+ * the faction's own. Every term is blank until a Judge or an import fills it.
  */
 import { bool, int, num, str } from "../../lib/fields.mjs";
 
@@ -13,8 +13,10 @@ import { bool, int, num, str } from "../../lib/fields.mjs";
 /** @typedef {{id: string, role: string, uuid: string, name: string, count: number, wage: number | null, note: string}} Staff */
 /** @typedef {Record<"candidate" | "kit" | "months" | "worth" | "upkeep" | "healEach" | "perTrainer" | "perMaster" | "perGuard" | "perHealer" | "wageTrainer" | "wageMaster" | "wageGuard" | "wageHealer" | "rent" | "rentVeteran" | "deathTimes" | "prize" | "roundTo" | "fightsYear" | "gradFail" | "gradFailUnfit" | "slain" | "lost" | "slainDeath" | "freeWins" | "freeFights" | "fund" | "rivals", number | null> & Record<"gradRoll" | "fateRoll", string>} Terms */
 /** @typedef {import("../../lib/ledger.mjs").LedgerRow} LedgerRow */
-/** @typedef {{keeper: string, art: string, fighters: Fighter[], staff: Staff[], terms: Terms, paidTo: number | null, log: (LedgerRow & {what: string, who: string, gp: number})[]}} School */
-/** @typedef {Actor.Stored & {system: {school: School}}} SchoolPlace */
+/** @typedef {{fighters: Fighter[], staff: Staff[], terms: Terms}} SchoolWork what a faction keeps under `system.school` */
+/** @typedef {SchoolWork & {keeper: string, art: string, paidTo: number | null, log: (LedgerRow & {what: string, who: string, gp: number})[]}} School the work with the faction's leader, banner and money, as the acts read it */
+/** @typedef {Actor.Stored & {system: {kind: string, school: SchoolWork, leaderUuid: string, seatUuid: string}}} SchoolHouse a faction that is a school */
+/** @typedef {Actor.Stored & {system: {school: School}}} SchoolPlace a place that still holds a school of its own (`move.mjs`) */
 
 /**
  * @template {foundry.data.fields.DataSchema} S
@@ -39,10 +41,18 @@ export const TERM_DICE = Object.freeze({ training: "gradRoll", fate: "fateRoll" 
 /** What a school's staff may be. */
 export const ROLES = /** @type {const} */ (["trainer", "master", "guard", "healer", "other"]);
 
-/** The school of a place. */
-export const schoolField = () => new foundry.data.fields.SchemaField({
-  keeper: str(),
-  art: str(),
+/** Terms nobody has filled. */
+const blankTerms = () => {
+  /** @type {[string, string | null][]} */
+  const none = [...Object.values(TERM_GROUPS).flat().map((key) => /** @type {[string, null]} */ ([key, null])), ...Object.values(TERM_DICE).map((key) => /** @type {[string, string]} */ ([key, ""]))];
+  return /** @type {Terms} */ (/** @type {unknown} */ (Object.fromEntries(none)));
+};
+
+/** @returns {School} a school nobody has filled */
+export const blankSchool = () => ({ keeper: "", art: "", fighters: [], staff: [], terms: blankTerms(), paidTo: null, log: [] });
+
+/** A school's fighters, staff and terms. */
+const workFields = () => ({
   fighters: rows({
     // `name` stands for one nobody has made an actor of yet.
     id: str(), uuid: str(), name: str(), style: str(), state: str({ initial: "ready" }), unfit: bool(),
@@ -59,8 +69,16 @@ export const schoolField = () => new foundry.data.fields.SchemaField({
     ...Object.fromEntries(Object.values(TERM_GROUPS).flat().map((key) => [key, least()])),
     ...Object.fromEntries(Object.values(TERM_DICE).map((key) => [key, str()])),
   }),
-  // How far the month's costs are paid, in world time; null before the school has anybody.
+});
+
+/** The school a faction is. */
+export const schoolField = () => new foundry.data.fields.SchemaField(workFields());
+
+/** A school as a place held it before a school was a faction, read only to be moved (`move.mjs`). */
+export const placeSchoolField = () => new foundry.data.fields.SchemaField({
+  keeper: str(),
+  art: str(),
+  ...workFields(),
   paidTo: num(),
-  // The money rows not yet moved into the school's ledger.
   log: rows({ id: str(), time: num({ nullable: false, initial: 0 }), what: str(), who: str(), gp: num({ nullable: false, initial: 0 }) }),
 });

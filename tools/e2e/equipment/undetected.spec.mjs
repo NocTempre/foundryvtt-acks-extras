@@ -112,6 +112,7 @@ test("a magic item the players are not told of shows its player no panel, no hid
 
   // The Judge's seat: the aura, the effect listed with no note, the Appearance tab with the magic panel and an unticked Detected.
   await expect(AURA(asJudge)).toBeVisible();
+  await tab(asJudge, "details");
   await expect(VALUE_TIP(asJudge).first()).toBeVisible();
   await tab(asJudge, "effects");
   await expect(pane(asJudge, "effects").getByText(effect.name)).toBeVisible();
@@ -122,6 +123,7 @@ test("a magic item the players are not told of shows its player no panel, no hid
 
   // The player's seat: none of it, and the ordinary value tooltip.
   await expect(AURA(asPlayer)).toHaveCount(0);
+  await tab(asPlayer, "details");
   await expect(VALUE_TIP(asPlayer).first()).toBeVisible();
   await expect(APPARENT_TIP(asPlayer)).toHaveCount(0);
   await expect(appearanceTab(asPlayer)).toHaveCount(0);

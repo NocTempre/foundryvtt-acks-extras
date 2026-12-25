@@ -1,0 +1,1 @@
+- **An open faction window follows the calendar.** When world time moves, an applicant's wait counts down and the interview comes free on its day, without closing the window (a faction's sheet → Dealings → Joining and Interview).

@@ -17,6 +17,7 @@
  * reads every combatant's token and throws on that one, is called.
  */
 import assert from "node:assert/strict";
+import { patchingLibWrapper } from "./foundry-mock.mjs";
 import { passed, testAsync as test } from "./suite.mjs";
 import { rollsAgain, stillUp } from "../scripts/lib/static-initiative.mjs";
 
@@ -31,18 +32,7 @@ globalThis.game = { i18n: { format: (key, data = {}) => `${key} ${JSON.stringify
 /** Calls libWrapper registered, and the layers the fallback or libWrapper put on a prototype. */
 const registrations = [];
 globalThis.CONFIG = { Combat: { documentClass: null } };
-globalThis.libWrapper = {
-  register(id, target, fn, type) {
-    registrations.push({ id, target, type });
-    const path = target.split(".");
-    const name = path.pop();
-    const owner = path.reduce((at, key) => at[key], globalThis);
-    const original = owner[name];
-    owner[name] = function (...args) {
-      return fn.call(this, (...a) => original.apply(this, a), ...args);
-    };
-  },
-};
+globalThis.libWrapper = patchingLibWrapper(registrations);
 
 /** Every write the base's real `setFlag` received, in order. */
 const realWrites = [];

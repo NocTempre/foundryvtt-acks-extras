@@ -85,11 +85,12 @@ import { addSummonCreature, amountFromBox, amountTip, creatureByStamp, creatureV
 import { writeOnChange } from "../press-safe-change.mjs";
 import { makeLoc } from "../util.mjs";
 import { cookbookRow } from "../library.mjs";
+import { bindSpellSocket, castTimeChoices, spellSocketOf } from "../spell-socket.mjs";
 import { SLOT_VOCAB } from "../proficiency-strip.mjs";
 import { LIGHT_LEVELS } from "../light.mjs";
 import { ATTACK_KINDS } from "../conditions.mjs";
 import { ENDS_ON_CAUSES } from "../ends-on.mjs";
-import { RungDrafts, isInvocationLadder, withKindChoice } from "../rung-ladder.mjs";
+import { RungDrafts, isInvocationLadder, stepRungs, withKindChoice } from "../rung-ladder.mjs";
 import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, TABLE_KIND, ladderContext, wireRungs } from "../rung-view.mjs";
 import { kindKeys } from "../actor-read.mjs";
 import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, useKindFor, useOptionOf } from "../reach-edit.mjs";
@@ -138,7 +139,8 @@ const FIELD_SPECS = {
   "wait": { kind: "number", step: "1", min: "0" },
   "waitUnit": { kind: "select", choices: () => vocabChoices("timeUnit") },
   "notEngaged": { kind: "boolean" },
-  "castingTime": { kind: "text" },
+  "spellRef": { kind: "socket" },
+  "castingTime": { kind: "select", choices: castTimeChoices },
   "school": { kind: "text" },
   "casterLevelDelta": { kind: "number" },
   "resource": { kind: "select", choices: () => V.choicesOf(V.RESOURCE_KINDS) },
@@ -408,16 +410,16 @@ const TYPE_FIELDS = {
   sense: ["appliesTo", "sense", "vision", "range", "exemptSizeOver"],
   movement: ["appliesTo", "movementMode", "value", "exemptSizeOver"],
   naturalAttack: ["naturalWeapon", "roll", "damage", "routine"],
-  spellLike: ["spell", "frequency", "value", "wait", "waitUnit", "castingTime"],
+  spellLike: ["spellRef", "reversed", "castingTime", "frequency", "value", "wait", "waitUnit"],
   spellcastingMod: ["target", "value", "school", "casterLevelDelta", "schools", "elements", "bySelection", "saveCategories", "perDie", "stacksWith", "notStacksWith", "ifHas"],
   resource: ["resource", "action", "amount", "frequency", "target", "roll"],
   conditionGrant: ["appliesTo", "conditions", "saveEffect", "delivery", ...LASTS_FIELDS, "rounds", "untimed", "endsOn", "recur", "recurAt", "recurSave", "recurTarget", ...HD_FIELDS, "exemptSizeFrom", "exemptSizeOver", "reversed"],
   conditionRemove: ["appliesTo", "conditions"],
   ignite: ["appliesTo", ...LASTS_FIELDS, "rounds", "endsOn", "reversed"],
   economic: ["amount", "unit", "period"],
-  capability: ["ref", "appliesTo", "range", "amount", "frequency", "value", "wait", "waitUnit", "restriction", "notEngaged", ...LASTS_FIELDS, "notStacksWith"],
+  capability: ["ref", "appliesTo", "range", "amount", "frequency", "value", "wait", "waitUnit", "restriction", "notEngaged", ...LASTS_FIELDS, "exemptSizeOver", "notStacksWith"],
   damage: ["appliesTo", "roll", "rollBonus", "rollBonusMax", "damage", "value", "max", "timesVs.times", "timesVs.kinds", "saveEffect", "delivery", "throwDice", "throwDiceMax", "extraordinary", ...LASTS_FIELDS, "rounds", "recur", "recurAt", "recurSave", "recurTarget", ...HD_FIELDS, "exemptSizeFrom", "exemptSizeOver", "reversed"],
-  heal: ["appliesTo", "healKind", "roll", "rollBonus", "rollBonusMax", "value", "max", "saveEffect", "recur", "recurAt", "recurTarget", "reversed"],
+  heal: ["appliesTo", "healKind", "roll", "rollBonus", "rollBonusMax", "value", "max", "saveEffect", "recur", "recurAt", "recurTarget", "exemptSizeOver", "reversed"],
   summon: ["summonFormat", "ref", "amount", "roll", "value", "max", "maxHd", "hdCap", "vsKinds", "control", "controlEnd"],
   control: ["appliesTo", "control"],
   // Neither kind reads a figure: a save decides whether it lands, and `appliesTo` names who it meets.
@@ -435,8 +437,8 @@ const TYPE_FIELDS = {
 const TAIL_FIELDS = ["condition", "note"];
 /**
  * A step of a level table, and a figure as a row stores it.
- * @typedef {{atLevel?: number | null, value?: number | null}} Rung
- * @typedef {{kind?: string, breakpoints?: Rung[]}} LevelValue
+ * @typedef {import("../rung-ladder.mjs").Rung} Rung
+ * @typedef {import("../rung-ladder.mjs").LevelValue} LevelValue
  */
 const SET_FIELDS = new Set(["damage", "effects", "conditions", "attackKinds", "endsOn", "untimed"]);
 const LIST_FIELDS = new Set(["refs", "vsKinds", "stacksWith", "notStacksWith", "ifHas", "schools", "elements", "saveCategories", "timesVs.kinds"]);
@@ -462,7 +464,7 @@ const TIPPED_FIELDS = new Set([
   "key", "saveEffect", "delivery", "extraordinary", "lasts", "recur", "pick", "reversed", "stacksWith", "notStacksWith",
   "max", "maxHd", "rollBonus", "rollBonusMax", "throwDice", "throwDiceMax", "pickOption", "recurAt", "recurSave", "recurTarget", "rounds", "exemptSizeFrom",
   "exemptSizeOver", "ownSave", "pickKind", "attackKinds", "endsOn", "untimed", "ifHas", "appliesToRoll",
-  "schools", "elements", "bySelection", "saveCategories", "perDie", "gate.occasion",
+  "schools", "elements", "bySelection", "saveCategories", "perDie", "gate.occasion", "castingTime",
   "invocationFrom", "invocationTo", "controlEnd", ...HD_FIELDS, ...OWN_LASTING_FIELDS, "timesVs.times", "timesVs.kinds",
 ]);
 
@@ -477,7 +479,7 @@ const SPELL_ONLY_FIELDS = new Set([
 ]);
 
 /** What a spell-only field is still offered on, outside a spell: an ability's spellcasting row stacks by it, and a bonus given to allies lasts by it. */
-const ABILITY_KEEPS = { spellcastingMod: new Set(["stacksWith"]), capability: new Set(LASTS_FIELDS) };
+const ABILITY_KEEPS = { spellcastingMod: new Set(["stacksWith"]), spellLike: new Set(["reversed"]), capability: new Set(LASTS_FIELDS) };
 
 /** The name of the reach group among a row's fields. */
 const REACH_GROUP = "reach";
@@ -518,20 +520,6 @@ function withRungs(stored, fragment) {
  * The window's store and edit test, as its table and branch actions use them.
  * @typedef {{index: number, store: {domain?: string, read: () => Record<string, unknown>[], write: (rows: object[]) => Promise<unknown>}, rungs: {editable: () => boolean, discard: (fields: string[]) => void}, render: () => unknown}} RowWindow
  */
-
-/**
- * A level table with a rung added a step past its last, or the one at `index` taken out.
- * @param {LevelValue} value
- * @param {string | undefined} index
- * @returns {LevelValue}
- */
-function stepRungs(value, index) {
-  const rungs = [...(value.breakpoints ?? [])];
-  const last = rungs.at(-1);
-  if (index === undefined) rungs.push({ atLevel: (last?.atLevel ?? 0) + 1, value: last?.value ?? null });
-  else rungs.splice(Number(index), 1);
-  return { ...value, breakpoints: rungs };
-}
 
 /**
  * The change a level table's Add or Remove makes to the open row: the typed table, stepped.
@@ -752,6 +740,27 @@ export function anyOfText(anyOf, say) {
   return (anyOf ?? []).map(branchText).join(` ${say("scope.or")} `);
 }
 
+/**
+ * Whom a row's effect is held to, in the editor's own words: its clauses, then any one of its branches. Blank where it is held to nobody.
+ * @param {object & {anyOf?: object[]}} row
+ */
+export const rowScopeText = (row) => [anyOfText([row], loc), anyOfText(row.anyOf ?? [], loc)].filter((words) => words.trim()).join(" · ");
+
+/**
+ * Move a row of a store to another place in its list.
+ * @param {{key?: string, read: () => object[], write: (rows: object[]) => Promise<unknown>}} store
+ * @param {number} from
+ * @param {number} to
+ */
+export async function moveEffectRow(store, from, to) {
+  const rows = store.read();
+  if (from === to || [from, to].some((index) => !(Number.isInteger(index) && index >= 0 && index < rows.length))) return;
+  await closeEffectEditors(store);
+  const [moved] = rows.splice(from, 1);
+  rows.splice(to, 0, moved);
+  await store.write(rows);
+}
+
 /** The Number boxes whose typed figure a write has already taken, so the press-held write that follows it does nothing. */
 const taken = new WeakSet();
 
@@ -909,7 +918,9 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       const spec = FIELD_SPECS[name] ?? { kind: "text" };
       const value = foundry.utils.getProperty(row, name);
       const field = { name, kind: spec.kind, label: loc(`field.${name}`) };
-      if (spec.kind === "branches") {
+      if (name === "spellRef") {
+        Object.assign(field, { socket: spellSocketOf(row, this.store) });
+      } else if (spec.kind === "branches") {
         if (this.rungs.editable()) field.branches = branchRows(value, { domain, row });
         else Object.assign(field, { kind: "readonly", text: anyOfText(value, loc) });
       } else if (spec.kind === "readonly") {
@@ -918,6 +929,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         field.checked = value === true;
       } else if (spec.kind === "select") {
         field.choices = spec.choices(domain, row);
+        if (name === "castingTime") Object.assign(field, { blank: loc("castTime.spell") });
         field.value = typeof value === "boolean" ? String(value) : (value ?? "");
       } else if (spec.kind === "set") {
         const have = new Set([...(value ?? [])]);
@@ -1083,6 +1095,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
     wireRungs({ element, rungs: this.rungs });
+    bindSpellSocket(element, this.store, (change) => this.#apply(change));
     for (const group of element.querySelectorAll("[data-acks-extras-ref-drop]")) {
       group.addEventListener("dragover", (event) => event.preventDefault());
       group.addEventListener("drop", (event) => this.#onDropRef(event, group));
@@ -1462,16 +1475,11 @@ export function effectRowActions(storeOf) {
     const [removed] = rows.splice(index, 1);
     await store.write(rows, { removed });
   }
-  async function move(document, index, delta) {
+  const move = (/** @type {object} */ document, /** @type {number} */ index, /** @type {number} */ delta) => {
+    /** @type {Parameters<typeof moveEffectRow>[0]} */
     const store = storeOf(document);
-    const rows = store.read();
-    const to = index + delta;
-    if (!(index >= 0 && index < rows.length) || to < 0 || to >= rows.length) return;
-    await closeEffectEditors(store);
-    const [moved] = rows.splice(index, 1);
-    rows.splice(to, 0, moved);
-    await store.write(rows);
-  }
+    return moveEffectRow(store, index, index + delta);
+  };
   function effectMoveUp(event, target) {
     return move(this.document, Number(target.dataset.index), -1);
   }

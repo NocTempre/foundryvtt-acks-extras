@@ -7,7 +7,8 @@ design system, approved as a board the same day.
 
 | It means | It looks like | The part |
 | --- | --- | --- |
-| A window | One header: the picture and the name in the burgundy title bar, white words, on the one paper | `lib/window-head.hbs`, `lib/header-band.mjs`, `lib-parts.css` |
+| A window over an object of the game, or that holds some | One header: the picture and the name in the burgundy title bar, white words, on the one paper | `lib/window-head.hbs`, `lib/header-band.mjs`, `lib-parts.css` |
+| A question, a reference, a tool or a setting | No frame: its name in burgundy on the paper over a line, its close seen when pointed at | `acks-extras-loose` (`lib/window-frame.mjs`), `--acks-extras-frame-other` |
 | A window about something that is no single body: a party, a place, a faction, a domain, a school | A thick title bar, lower but still thicker with no scene, its scene across it and its name at the foot on the bar's own color, solid | `abstractHead` (`lib/scene-art.mjs`), `--acks-extras-head-thick`, `-scene`, `-fill` |
 | The main act of a window, one to a window | Filled | the footer's `ok` or `yes` button, `acks-btn` |
 | Any other act | Outlined | a plain `<button>`, `acks-btn--secondary` |
@@ -21,17 +22,24 @@ design system, approved as a board the same day.
 | One place on an ordered scale with two ends | Tabs hung from one line, the one it stands on filled and longer; gold-lined for one in force only for now | `acks-extras-scale`, `lib/scale.mjs` |
 | Yes or no, or one of a few | A square ink box, round for one of a few, with a burgundy mark when on | a plain checkbox or radio, `--acks-extras-tick-*` |
 | The picked row, card or tile | A tint and a heavy edge | `acks-extras-pick is-on` |
+| A person, and where they stand | A portrait, or Foundry's outline on the window's color, in the zone that is their status; one line under the name says why | `acks-extras-person`, `lib/portrait-board.mjs` |
+| What somebody did | A letter a deed in an ink box, oldest first, with a key; no color, no rank | `acks-extras-deeds`, `lib/record-strip.mjs` |
 | Given by another thing, or changed by a hand | Gold, with two open hands | `acks-extras-frame__chip is-gold`, the `given` names |
 | A figure that follows a book's errata, not the printed page | Blue, with the word; its icon is letters and a check | `acks-extras-frame__chip is-errata`, the `errata` names |
 | Magic: a spell, a power, a store of it | Violet, with a swirl of stars or the word | `acks-tag is-pow`, the `magic` names |
+| What a page in the side bar is about, or that it misses something | Its icon alone in the color of that meaning, white on the open row: violet for a page called Magic, orange for the triangle; every other icon is burgundy | `meaning` in `TAB_GROUPS`, `data-means` |
 | A kind of damage | The book's own symbol, in ink or its red, never moved | `acks-dmg` with `data-acks-dmg`, `damageTypeIcon` |
 | Empty, or not there yet | A dashed line in faded burgundy, its words the same | `--acks-extras-empty-ink` |
-| Cannot be pressed now | Grey, never faded | `disabled` |
+| Locked: cannot be changed or pressed now | The same control, grey, never faded, its answer still marked | `disabled` |
 | Careful, then harm | Orange with a warning triangle, then red with a burst, always with the word; words on an orange ground are plain ink | `is-warn`, `is-neg` |
 | A row the pointer is on, where a press acts | A line over and under it | `--acks-extras-point-line` |
 | An act on one row | A bare glyph, filled when on | `acks-extras-ctl`, in `acks-extras-ctls` |
+| How many, or a spell's level; a spell's type | A small box on the lower corner of the picture; on its source's color, on the upper one | `acks-extras-corner`, `lib/spell-corners.hbs` |
+| How a spell is known | A chip on its row that opens it: a book and its pages, an ankh for a deity, a scroll for loose pages, a double helix for blood; gold when given or set by hand, orange when its book is gone | `acks-extras-known`, `magic/spell-known.mjs` |
+| What sets a thing up | Shown in edit mode alone, by the switch in the title bar | `lib/edit-mode.mjs` |
 | A roll | A filled die: a click rolls, a right click opens its numbers | `acks-extras-frame__mini` |
 | A page of a book | A dotted underline, in the sentence or on the line of pages under a group | `importer/page-links.mjs`, `acks-extras-pages` |
+| How much is left of what runs down | A cell filled from its foot, in a list's color or burgundy, its words plain ink | `--acks-extras-left`, `acks-extras-frame__board` |
 | A result in chat | Head, result, reasons, then buttons | `lib/roll-card.mjs`, `acks-chat` |
 | Scenery, or the one creature or people a window is about | Across the title bar, or the whole picture beside the fields | `headScene` in `lib/window-head.hbs`, `acks-extras-portrait` |
 

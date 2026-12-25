@@ -1,0 +1,1 @@
+- Troops raised by a domain (Actors sidebar tab, a Domain, **Holdings → Troops**) join their company again where a unit of it wears a kit; the press stopped with an error before.

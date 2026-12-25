@@ -20,7 +20,7 @@ import { PRODUCES as BOOK_ART_PRODUCES } from "./book-art-binding.mjs";
 import { BUILDER_DOC_ID, PRODUCES as BUILDER_PRODUCES } from "./builder-binding.mjs";
 import { PRODUCES as CALENDAR_PRODUCES } from "./calendar-binding.mjs";
 import { PRODUCES as CITY_TRAVEL_PRODUCES } from "./transforms/city-perils.mjs";
-import { PRODUCES as CONDITIONS_PRODUCES } from "./conditions-binding.mjs";
+import { PRODUCES as CONDITIONS_PRODUCES } from "./transforms/missed-days.mjs";
 import { PRODUCES as DELVE_ENCOUNTER_PRODUCES } from "./delve-encounter-binding.mjs";
 import { PRODUCES as ENCOUNTERS_PRODUCES } from "./encounters-binding.mjs";
 import { PRODUCES as EXPERIENCE_PRODUCES } from "./experience-binding.mjs";

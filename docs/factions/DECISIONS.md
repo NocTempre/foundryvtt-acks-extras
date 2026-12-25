@@ -117,3 +117,24 @@ and approved the drawing of the Dealings page.
 
 **Rejected.** A window per faction, with its own words in code: the words are data on the faction. A `smuggling` mark
 on a register row that only the import could set: the service is a line anyone can write.
+
+## 2026-12-25 — Every faction has the pages the gladiator school was drawn with
+
+**Ruled.** The owner approved the drawing and gave every faction the pages in it: "This is ultimately a type of faction
+so should borrow and share back more between the two", with "portraits or the outline from the character sheet".
+
+**Chosen by the session.**
+
+- **Where a portrait stands is read, never set.** A syndicate's zones come from its hijinks and arrests, anybody else's
+  from their party and their sheet. Held comes before a job, and a job before lying low. There is no field to disagree.
+- **A post is a mark on the member's row**, so nobody is listed twice and one person holds one post.
+- **A deed is a letter**: V, M, S, C, P, as the school's drawing has them, with a key beneath. No color, no ranking.
+- **What a player is not told of is left out whole**: a hidden member's job, deeds, post and wage. A player who pays
+  leaves the Judge a row about the rest. A treasury still falls by what was paid, which its owner can read.
+- **Wages owed are today's staff at today's wage for every month owed.** A dated wage list would be a second roster; the
+  right click changes the months or the sum. The dead and whoever is on the leader's own payroll are not charged.
+- **Short of coin, a player is refused and a Judge is warned**, after the owner's "players get blocks, judges get warnings".
+- **The treasury stands on Money alone**, for whoever owns the faction. Strength is a tab of its own.
+- **Two automations**, the record and the money. Off, both pages are filled by hand.
+
+**Not built.** A stack of several is one portrait: where one of six is caught, the whole portrait stands under Held.

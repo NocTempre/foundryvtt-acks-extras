@@ -15,8 +15,7 @@
  * Run: node tools/test-influence-bribe.mjs
  */
 import assert from "node:assert/strict";
-import { Semaphore } from "./semaphore-mock.mjs";
-import { Coll, setProperty } from "./foundry-mock.mjs";
+import { Coll, embeddedItem, embedding, influenceWorld } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 /* -------------------------------------------- */
@@ -54,89 +53,26 @@ class MockRoll {
 globalThis.acksExtras ??= {};
 globalThis.Hooks = { on() {}, once() {}, call() {}, callAll: (name, payload) => hookCalls.push([name, payload]) };
 globalThis.ui = { notifications: { warn: (text) => warnings.push(text), info() {}, error() {} } };
-globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, LIMITED: 1, OBSERVER: 2, OWNER: 3 }, CHAT_MESSAGE_STYLES: { OTHER: 0 } };
 globalThis.Roll = MockRoll;
 globalThis.ChatMessage = { create: (message) => cards.push(message), getSpeaker: () => ({}) };
-globalThis.foundry = {
-  utils: {
-    Semaphore,
-    setProperty,
-    randomID: () => `r${++serial}`,
-    deepClone: (v) => structuredClone(v),
-    expandObject: (o) => {
-      const out = {};
-      for (const [key, value] of Object.entries(o)) setProperty(out, key, value);
-      return out;
-    },
-    mergeObject: (a, b) => ({ ...a, ...b }),
-  },
-  data: { regionBehaviors: { RegionBehaviorType: class {} }, fields: new Proxy({}, { get: () => class {} }) },
-  applications: {
-    api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => Base },
-    ux: { DragDrop: { implementation: class { bind() {} } } },
-    handlebars: { renderTemplate: async (_path, data) => { cards.push({ data }); return ""; } },
-  },
-};
 const worldActors = new Coll();
-globalThis.game = {
-  items: new Coll(),
+influenceWorld({
+  randomID: () => `r${++serial}`,
+  ApplicationV2: MockApplication,
+  targets: () => targets,
   actors: worldActors,
-  scenes: [],
-  packs: [],
-  user: { isGM: true, id: "gm", get targets() { return targets; } },
-  users: { get: () => null, filter: () => [], find: () => null, activeGM: null },
-  i18n: { localize: (k) => k, format: (k) => k },
-  settings: { get: () => true },
-};
+  items: new Coll(),
+  renderTemplate: async (_path, data) => { cards.push({ data }); return ""; },
+});
 globalThis.acksExtras.lib = { resolveLevelValue: () => 0 };
 
-function makeItem(data, parent) {
-  const src = structuredClone(data);
-  src._id ??= `i${++serial}`;
-  src.flags ??= {};
-  const doc = {
-    get id() { return src._id; },
-    get _id() { return src._id; },
-    get name() { return src.name; },
-    get type() { return src.type; },
-    get img() { return src.img; },
-    get system() { return src.system; },
-    get flags() { return src.flags; },
-    parent,
-    getFlag: (scope, key) => src.flags?.[scope]?.[key],
-    toObject: () => structuredClone(src),
-    update: async (changes) => {
-      parent.writes++;
-      for (const [key, value] of Object.entries(changes)) setProperty(src, key, value);
-      return doc;
-    },
-    delete: async () => {
-      parent.writes++;
-      parent.items.delete(src._id);
-      return doc;
-    },
-  };
-  return doc;
-}
+const makeItem = (data, parent) => embeddedItem(data, parent, `i${++serial}`);
 
 function makeActor({ id, name = id, items = [] }) {
   const actor = { id, name, type: "character", documentName: "Actor", uuid: `Actor.${id}`, isToken: false, system: {}, flags: {}, items: new Coll(), writes: 0 };
   actor.testUserPermission = () => true;
   Object.defineProperty(actor, "isOwner", { get: () => Boolean(game.user.isGM) || actor.owned === true });
-  const add = (data) => {
-    const doc = makeItem(data, actor);
-    actor.items.set(doc.id, doc);
-    return doc;
-  };
-  actor.createEmbeddedDocuments = async (_kind, datas) => { actor.writes++; return datas.map(add); };
-  actor.updateEmbeddedDocuments = async (_kind, updates) => {
-    const before = actor.writes;
-    for (const { _id, ...changes } of updates) await actor.items.get(_id).update(changes);
-    actor.writes = before + 1;
-    return updates;
-  };
-  actor.deleteEmbeddedDocuments = async (_kind, ids) => { actor.writes++; for (const itemId of ids) actor.items.delete(itemId); };
-  actor.getFlag = (scope, key) => actor.flags?.[scope]?.[key];
+  const add = embedding(actor, makeItem);
   for (const data of items) add(data);
   worldActors.set(actor.id, actor);
   return actor;

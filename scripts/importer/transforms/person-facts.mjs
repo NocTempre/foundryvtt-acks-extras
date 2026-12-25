@@ -37,7 +37,7 @@ const STATED = new Set([
   "ax3.npc80", "ax3.npc81", "ax3.npc82", "ax3.npc83", "ax3.npc84", "ax3.npc85", "ax3.npc86", "ax3.npc87", "ax3.npc88",
   "ax3.npc89", "ax3.npc90", "ax3.npc91", "ax3.npc92", "ax3.npc93", "ax3.npc94", "ax3.npc95", "ax3.npc96", "ax3.npc97",
   "ax3.npc98", "ax3.npc99", "ax3.npc100", "ax3.npc101", "ax3.npc102", "ax3.npc103", "ax3.npc104", "ax3.npc105",
-  "ax3.npc106", "ax3.npc107", "ax3.npc108", "ax3.npc109", "ax3.npc110",
+  "ax3.npc106", "ax3.npc107", "ax3.npc108", "ax3.npc109",
   "ax4.npc1", "ax4.npc2", "ax4.npc3", "ax4.npc4", "ax4.npc5", "ax4.npc6", "ax4.npc7",
   "ax5.npc1", "ax5.npc2", "ax5.npc3", "ax5.npc4", "ax5.npc5", "ax5.npc6", "ax5.npc7", "ax5.npc8", "ax5.npc9", "ax5.npc10",
   "ax6.npc1", "ax6.npc2",

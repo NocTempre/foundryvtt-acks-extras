@@ -12,7 +12,9 @@
  * reading, name no creature, say so on a card, and leave the scene's assignments
  * and the window usable. A
  * player's party sheet has no encounter control and a player's write to the
- * scene is refused. Every document is the test's own and is swept at its end.
+ * scene is refused. In a city the check is the street's own throw: its board
+ * keeps the list on the city's map, a hit offers the creature it names, and the street's
+ * card opens the board again. Every document is the test's own and is swept at its end.
  */
 import * as fixtures from "../fixtures.mjs";
 
@@ -32,6 +34,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, text: string) => Promise<Locator>} card
  * @property {(page: Page, uuid: string, at: string) => Asked} stored
+ * @property {(page: Page, sceneId: string) => Promise<void>} viewScene
  * @property {(page: Page, uuid: string) => Promise<string>} wholeOf
  * @property {(page: Page, uuid: string) => Promise<void>} removeDoc
  * @property {(page: Page, uuid: string, data: object) => Promise<string>} refusedWrite
@@ -40,7 +43,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect, OWNER } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, opens, shut, card, stored, wholeOf, removeDoc, refusedWrite, sidebarTab, playerIds } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, opens, shut, card, stored, viewScene, wholeOf, removeDoc, refusedWrite, sidebarTab, playerIds } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -246,6 +249,38 @@ for (const { name, key, data = {}, rows = 0, how = {}, lost } of STOPS) {
     await shut(board);
   });
 }
+
+test("a city's check opens the board on the city's own list, and its creature is offered for the map", { annotation: { type: "replaces", description: "none: new surface" } }, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const thief = await ledger.create("Actor", { name: `Quay lurker ${tag}`, type: "monster" });
+  const crab = await ledger.create("Actor", { name: `Quay crab ${tag}`, type: "monster" });
+  const list = await makeTable(ledger, `Quayside ${tag}`, [{ text: thief.name, link: thief.uuid }]);
+  const other = await makeTable(ledger, `Low tide ${tag}`, [{ text: crab.name, link: crab.uuid }]);
+  const scene = await ledger.create("Scene", { name: `Quay map ${tag}`, width: 1000, height: 1000 });
+  await viewScene(judge, scene.id);
+  await judge.locator(`#scene-navigation [data-scene-id="${scene.id}"] button[data-system]`).click();
+  await judge.locator("#context-menu li").filter({ hasText: label("ACKS-BATTLEMAP.system.settlement") }).click();
+  await stored(judge, scene.uuid, `${FLAG}.mapSystem`).toBe("settlement");
+  const party = await ledger.create("Actor", { name: `Quay party ${tag}`, type: "acks-extras.party" });
+  await ledger.create("Token", { name: party.name, actorId: party.id, x: 500, y: 500 }, { parent: scene.uuid });
+  const sheet = await openSheet(judge, party.uuid);
+  const first = await opens(encounter(sheet), "right");
+  await choose(first, list.name);
+  await first.locator('select[name="met"]').selectOption("1");
+  await first.locator('button[data-action="save"]').click();
+  await stored(judge, scene.uuid, `${FLAG}.incidents.tableUuid`).toBe(list.uuid);
+  await expect((await card(judge, thief.name)).locator('[data-action="acks-extras-met-place"]')).toBeVisible();
+
+  // The street's card opens the board again; another table answers once and is not kept.
+  const said = await card(judge, label("ACKS-FORMATION.settlement.card.checkTitle"));
+  const again = await opens(said.getByRole("button", { name: label("ACKS-FORMATION.settlement.card.choose") }));
+  await expect(socket(again)).toContainText(list.name);
+  await expect(again).toContainText(U("from.scene", { name: scene.name }));
+  await choose(again, other.name);
+  await again.locator('button[data-action="once"]').click();
+  await expect((await card(judge, crab.name)).locator('[data-action="acks-extras-met-place"]')).toBeVisible();
+  await stored(judge, scene.uuid, `${FLAG}.incidents.tableUuid`).toBe(list.uuid);
+});
 
 test("a table that leads back to itself stops, and says so", { annotation: { type: "replaces", description: "none: new surface" } }, async ({ judge, ledger }) => {
   const tag = tagOf();

@@ -24,7 +24,7 @@ import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, norma
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { slotGridSource, slotRowAt } from "./casting.mjs";
-import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, rungsTaken, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
+import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, grantDependents, grantFixed, learnedBy, rungsTaken, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { grantRepertoire, owedRepertoire, repertoireHtml } from "./order-repertoire.mjs";
 import { closesRung, comingWith, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
@@ -622,7 +622,7 @@ async function applyClassNow(
     // A pick is granted as the proficiency type of the list its rung draws from.
     const rungOf = new Map(awardsThrough(actor, classItem, clamped, [], comingWith(Object.values(given))).choices.map((c) => [c.key, c.choice]));
     for (const [key, ref] of Object.entries(given)) {
-      if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), again: rungOf.get(key)?.repeats === true, unattended });
+      if (grantsFrom(ref)) await grantAbility(actor, ref, grants, { proficiencyType: rungProficiencyType(rungOf.get(key)), again: rungOf.get(key)?.repeats === true, learned: learnedBy(classItem, rungOf.get(key)), unattended });
     }
     await grantDependents(actor, classItem, clamped, grants, { unattended });
     // Tongues ride the same path: the class's list and the bound race's ADD,

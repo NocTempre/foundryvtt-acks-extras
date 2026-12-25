@@ -28,6 +28,7 @@
     "styles/lib-follower-card.css",
     "styles/lib-org-chart.css",
     "styles/lib-bucket.css",
+    "styles/lib-people.css",
     "styles/abilities.css",
     "styles/battlemap.css",
     "styles/character-sheet.css",
@@ -37,6 +38,7 @@
     "styles/equipment-item-sheet.css",
     "styles/factions.css",
     "styles/formation.css",
+    "styles/formation-fight.css",
     "styles/henchmen.css",
     "styles/importer.css",
     "styles/influence.css",
@@ -50,6 +52,7 @@
     "styles/merchandise.css",
     "styles/monsters.css",
     "styles/scene-search.css",
+    "styles/trade-routes.css",
     "styles/treasure.css",
     "styles/vehicles.css",
     "styles/sludge.css"
@@ -143,7 +146,13 @@
           "description"
         ]
       },
+      "fight": {
+        "htmlFields": [
+          "notes"
+        ]
+      },
       "structure": {},
+      "spellPiece": {},
       "variation": {
         "htmlFields": [
           "description"

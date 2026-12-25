@@ -1,5 +1,5 @@
 // @ts-check
-/* global foundry, ChatMessage, Roll, Actor */
+/* global game, foundry, ChatMessage, Roll, Actor */
 /**
  * What is done at a gladiator school, on a Judge's seat whoever presses: a
  * fighter taken in, trained, rented out, sent to a place's games or let go,
@@ -8,6 +8,8 @@
  * from a Judge, and one the terms leave blank is a Judge's to say.
  */
 import { LANG_PREFIX } from "../constants.mjs";
+import { FACTION_LEDGER, moneyRow, storedPurse, wagesDue, whatText } from "../../factions/money.mjs";
+import { sumOf } from "../../factions/people-logic.mjs";
 import { getManager, isInService } from "../../henchmen/acks-adapter.mjs";
 import { JUDGE_PICK_CLASS } from "../../henchmen/rules/candidates.mjs";
 import { employerOwnership } from "../../henchmen/engine/hire.mjs";
@@ -20,14 +22,14 @@ import { registerHandler, relayToGM, senderOwns } from "../../lib/sockets.mjs";
 import { isNotImported } from "../../lib/table-not-imported.mjs";
 import { actorFolder, makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { monthStart, monthsBetween, monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
+import { monthStart, monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
 import { enterFighter, storedGames } from "../games/acts.mjs";
 import { countFight, fighterAt } from "../games/record.mjs";
 import { WAGES, failsAt, fateOf, feeOf, kept, monthCost, monthPurse, prizeOf, throwsFate } from "./logic.mjs";
-import { SCHOOL_LEDGER, act, awaits, coinLines, isVeteran, holdsCoin, logged, move, movesCoin, nowTime, schoolAt, settle, storedSchool, unbooked, withFighter, writeSchool } from "./store.mjs";
+import { act, allSchools, awaits, bodyOf, coinLines, isVeteran, holdsCoin, living, logged, move, movesCoin, nowTime, placeAt, schoolAt, settle, storedSchool, unbooked, withFighter, writeSchool } from "./store.mjs";
 
 /** @typedef {import("./fields.mjs").School} School */
-/** @typedef {import("./fields.mjs").SchoolPlace} SchoolPlace */
+/** @typedef {import("./fields.mjs").SchoolHouse} SchoolHouse */
 /** @typedef {import("./fields.mjs").Fighter} Fighter */
 /** @typedef {import("./fields.mjs").Staff} Staff */
 /** @typedef {import("./logic.mjs").Fate} Fate */
@@ -39,30 +41,31 @@ import { SCHOOL_LEDGER, act, awaits, coinLines, isVeteran, holdsCoin, logged, mo
 /** @typedef {{id: string, at: string, listId?: string, foe?: string, death?: boolean, rent?: number | null, prize?: number | null}} Sending */
 /** @typedef {{id: string, gp?: number}} Leaving */
 /** @typedef {{upkeep?: number, wages?: number, healer?: number}} Month */
-/** @typedef {{place: SchoolPlace, school: School, judge: boolean}} Desk what an act works at */
-/** @typedef {{placeUuid: string, what: string, said: object, requestUserId?: string | null}} Ask */
+/** @typedef {{house: SchoolHouse, school: School, judge: boolean}} Desk what an act works at */
+/** @typedef {{houseUuid: string, what: string, said: object, requestUserId?: string | null}} Ask */
 
 const SCHOOL_PREFIX = `${LANG_PREFIX}.school`;
 const loc = makeLoc(SCHOOL_PREFIX);
+const MONEY_PREFIX = "ACKS-FACTIONS.money";
 const no = (/** @type {string} */ reason) => ({ ok: false, reason });
 const DONE = Object.freeze({ ok: true });
 
 /**
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {object} card what the school's card says
  * @param {Roll[]} [rolls]
  */
-const post = (place, card, rolls = []) => ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: { alias: place.name }, rolls, content: renderRollCard({ title: place.name, ...card }) }));
+const post = (house, card, rolls = []) => ChatMessage.create(/** @type {ChatMessage.CreateData} */ ({ speaker: { alias: house.name }, rolls, content: renderRollCard({ title: house.name, ...card }) }));
 
 /**
  * The card of a press that threw, or whose result a Judge named.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {object} head
  * @param {Roll | null} roll null where a Judge named it
  * @param {object} row what the throw's row says beside its total
  * @param {string[]} lines
  */
-const postThrown = (place, head, roll, row, lines) => post(place, { ...head, ...(roll ? { sections: [{ rows: [{ ...row, total: roll.total }] }], lines } : { lines: [loc("named"), ...lines] }) }, roll ? [roll] : []);
+const postThrown = (house, head, roll, row, lines) => post(house, { ...head, ...(roll ? { sections: [{ rows: [{ ...row, total: roll.total }] }], lines } : { lines: [loc("named"), ...lines] }) }, roll ? [roll] : []);
 
 /**
  * What is asked for a newcomer before a Judge says otherwise, or null where the terms are blank.
@@ -76,39 +79,53 @@ export function askingPrice({ terms: { worth, candidate, kit } }, trained) {
 
 /**
  * The town a place stands in, with its urban families, or null.
- * @param {SchoolPlace} place
+ * @param {GamesPlace | null} place
  */
 export function townOf(place) {
   /** @type {Set<string>} */
   const seen = new Set();
-  for (let at = /** @type {SchoolPlace | null} */ (place); at && !seen.has(at.uuid);) {
+  for (let at = place; at && !seen.has(at.uuid);) {
     const { market = null, parentUuid = "" } = /** @type {{parentUuid?: string, market?: {urbanFamilies: number | null} | null}} */ (/** @type {unknown} */ (at.system));
     if (market?.urbanFamilies) return { uuid: at.uuid, families: market.urbanFamilies };
     seen.add(at.uuid);
-    at = schoolAt(parentUuid);
+    at = placeAt(parentUuid);
   }
   return null;
 }
 
 /**
- * What the town's games still pay this school this month, or null where that is not known.
- * @param {SchoolPlace} place
+ * The place a school stands on, or null.
+ * @param {SchoolHouse} house
+ */
+export const seatOf = ({ system }) => placeAt(system.seatUuid);
+
+/**
+ * What a month of the town's games pays this school: the town's whole sum, the school's part of it, what it took this month, and what is left. Null where that is not known.
+ * @param {SchoolHouse} house
  * @param {School} school
  */
-export function purseLeft(place, school) {
-  const purse = monthPurse(kept(school.fighters).length, school.terms, townOf(place)?.families ?? null);
-  if (purse === null) return null;
+export function townPurse(house, school) {
+  const town = townOf(seatOf(house));
+  const share = monthPurse(living(school.fighters).filter(({ state }) => state === "ready").length, school.terms, town?.families ?? null);
+  if (share === null) return null;
   const from = monthStart(nowTime()) ?? 0;
-  const earned = moneyRows(place, school).filter(({ what, time }) => what === "rent" && time >= from).reduce((sum, { gp }) => sum + gp, 0);
-  return Math.max(0, purse - earned);
+  const taken = moneyRows(house, school).filter(({ what, time }) => what === "rent" && time >= from).reduce((sum, { gp }) => sum + gp, 0);
+  return { town: (school.terms.fund ?? 0) * (town?.families ?? 0), share, taken, left: Math.max(0, share - taken) };
 }
 
 /**
- * A school's money, oldest first.
- * @param {SchoolPlace} place
+ * What the town's games still pay this school this month, or null where that is not known.
+ * @param {SchoolHouse} house
  * @param {School} school
  */
-export const moneyRows = (place, school) => /** @type {School["log"]} */ (ledgerRows(SCHOOL_LEDGER, place.uuid, school.log));
+export const purseLeft = (house, school) => townPurse(house, school)?.left ?? null;
+
+/**
+ * A school's money, oldest first.
+ * @param {SchoolHouse} house
+ * @param {School} school
+ */
+export const moneyRows = (house, school) => /** @type {School["log"]} */ (ledgerRows(FACTION_LEDGER, house.uuid, school.log));
 
 /**
  * What a contest of a fighter is rented and paid at before anybody changes it.
@@ -164,7 +181,9 @@ export async function newcomer({ keeper }, actor, name) {
 function unfitToTake(school, { actorUuid = "", name = "" }, user) {
   const held = fighterAt(actorUuid);
   if (actorUuid ? !held || !senderOwns(user, held) : !name.trim()) return "nobody";
-  return held && kept(school.fighters).some(({ uuid }) => uuid === held.uuid) ? "already" : "";
+  const holds = (/** @type {School} */ { fighters }) => held !== null && kept(fighters).some(({ uuid }) => uuid === held.uuid);
+  if (holds(school)) return "already";
+  return allSchools().some((house) => holds(storedSchool(house))) ? "elsewhere" : "";
 }
 
 /** @param {School} school */
@@ -189,7 +208,7 @@ function enrolled(uuid, style, { trained, unfit, span }) {
  * @param {string | null} user
  * @returns {Promise<Answer>}
  */
-async function take({ place, school, judge }, said, user) {
+async function take({ house, school, judge }, said, user) {
   const { trained = false, unfit = false, months = null, gp = null } = said;
   const [actorUuid, name, style] = [said.actorUuid, said.name, said.style].map((text) => (text ?? "").trim());
   const refused = unfitToTake(school, said, user);
@@ -201,12 +220,12 @@ async function take({ place, school, judge }, said, user) {
   // Made before the coin moves: a price is never paid for nobody.
   const actor = await newcomer(school, fighterAt(actorUuid ?? ""), name ?? "");
   if (!actor) return no("nobody");
-  if (!(await move(school, -price, loc("takeNote", { place: place.name })))) return no("purse");
+  if (!(await move(school, -price, loc("takeNote", { place: house.name })))) return no("purse");
   const fighter = enrolled(actor.uuid, style ?? "", { trained, unfit, span });
   // Read again: the money or the making of an actor may have taken a while.
-  const now = storedSchool(place);
-  await writeSchool(place, { fighters: [...now.fighters.filter(({ uuid }) => uuid !== actor.uuid), fighter], paidTo: now.paidTo ?? nowTime(), log: logged(now, [{ what: "taken", who: actor.name, gp: -price }]) });
-  await post(place, { subtitle: actor.name, flavor: loc(trained ? "takenTrained" : "takenToTrain"), lines: [...(price ? [loc("paidOut", { gp: gpText(price) })] : []), ...handLine(school)] });
+  const now = storedSchool(house);
+  await writeSchool(house, { fighters: [...now.fighters.filter(({ uuid }) => uuid !== actor.uuid), fighter], paidTo: now.paidTo ?? nowTime(), log: logged(now, [{ what: "taken", who: actor.name, gp: -price }]) });
+  await post(house, { subtitle: actor.name, flavor: loc(trained ? "takenTrained" : "takenToTrain"), lines: [...(price ? [loc("paidOut", { gp: gpText(price) })] : []), ...handLine(school)] });
   return DONE;
 }
 
@@ -216,7 +235,7 @@ async function take({ place, school, judge }, said, user) {
  * @param {Finishing} said
  * @returns {Promise<Answer>}
  */
-async function finish({ place, school, judge }, { id, passed }) {
+async function finish({ house, school, judge }, { id, passed }) {
   const fighter = school.fighters.find((one) => one.id === id && one.state === "training");
   if (!fighter) return no("gone");
   if (!judge && (fighter.ready ?? 0) > nowTime()) return no("notDue");
@@ -225,10 +244,10 @@ async function finish({ place, school, judge }, { id, passed }) {
   if (named === undefined && (fails === null || !movesCoin())) return no("askJudge");
   const roll = named === undefined ? await new Roll(school.terms.gradRoll).evaluate() : null;
   const through = named ?? (roll?.total ?? 0) > (fails ?? 0);
-  await writeSchool(place, { fighters: withFighter(school, id, { state: through ? "ready" : "out", ready: null }) });
+  await writeSchool(house, { fighters: withFighter(school, id, { state: through ? "ready" : "out", ready: null }) });
   const outcome = loc(through ? "passed" : "failed");
   const row = { name: loc("training"), target: (fails ?? 0) + 1, targetSuffix: "+", outcome, emphasis: through ? "success" : "failure" };
-  await postThrown(place, { subtitle: fighterAt(fighter.uuid)?.name ?? "", flavor: outcome, labels: { total: loc("rolled"), target: loc("orMore") } }, roll, row, []);
+  await postThrown(house, { subtitle: fighterAt(fighter.uuid)?.name ?? "", flavor: outcome, labels: { total: loc("rolled"), target: loc("orMore") } }, roll, row, []);
   return DONE;
 }
 
@@ -243,48 +262,60 @@ async function throwFate({ terms }, death) {
 }
 
 /**
+ * Whether a fighter's body keeps them from a contest: the dead always, one in bed unless a Judge sends them.
+ * @param {Fighter} fighter
+ * @param {boolean} judge
+ */
+function keepsFrom({ uuid }, judge) {
+  const body = bodyOf(uuid);
+  return body === "dead" || (body === "bed" && !judge);
+}
+
+/**
  * Rent a fighter out for one contest elsewhere, and learn how it went.
  * @param {Desk} desk
  * @param {Renting} said
  * @returns {Promise<Answer>}
  */
 async function rent(desk, said) {
-  const { place, school, judge } = desk;
+  const { house, school, judge } = desk;
   const { id, death = false } = said;
   const fighter = school.fighters.find((one) => one.id === id && one.state === "ready");
   if (!fighter) return no("gone");
   if (awaits(fighter)) return no("booked");
+  if (keepsFrom(fighter, judge)) return no("unable");
   // Pressed on a row that has fought since it was drawn: a second press, or another seat's.
   if (said.seen !== undefined && said.seen !== fighter.fights.length) return no("fought");
   const coin = agreed(desk, fighter, said);
   const named = judge ? /** @type {Fate | ""} */ (said.fate ?? "") : "";
   const { fate, roll } = named ? { fate: named, roll: null } : await throwFate(school, death);
   if (!coin || !fate) return no("askJudge");
-  const left = purseLeft(place, school);
+  const left = purseLeft(house, school);
   const pastPurse = left !== null && coin.rent > left ? [loc("pastPurse", { gp: gpText(coin.rent - Math.max(0, left)) })] : [];
-  const paid = await settle(place, school, fighter, { fate, ...coin });
+  const paid = await settle(house, school, fighter, { fate, ...coin });
   await countFight(fighter.uuid, fate === "won");
   const bands = death ? loc("deathBand", { slain: school.terms.slainDeath }) : loc("contestBands", { slain: school.terms.slain, lost: school.terms.lost });
   const row = { name: loc(death ? "toTheDeath" : "contest"), detail: bands, outcome: loc(`fateWord.${fate}`), emphasis: fate === "won" ? "success" : "failure" };
-  await postThrown(place, { subtitle: fighterAt(fighter.uuid)?.name ?? "", flavor: loc(`fate.${fate}`), labels: { total: loc("rolled") } }, roll, row, [...coinLines(school, paid), ...pastPurse]);
+  await postThrown(house, { subtitle: fighterAt(fighter.uuid)?.name ?? "", flavor: loc(`fate.${fate}`), labels: { total: loc("rolled") } }, roll, row, [...coinLines(school, paid), ...pastPurse]);
   return DONE;
 }
 
 /**
  * Put a fighter on the card of a place's games. The rent and prize are paid once that contest is decided.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {Sending} said
  * @param {string | null} user
  * @returns {Promise<Answer>}
  */
-async function send(place, said, user) {
+async function send(house, said, user) {
   const { id, at, listId = "", foe = "" } = said;
-  const school = storedSchool(place);
+  const school = storedSchool(house);
   const fighter = school.fighters.find((one) => one.id === id && one.state === "ready");
   const actor = fighterAt(fighter?.uuid ?? "");
-  const games = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (schoolAt(at)));
+  const games = placeAt(at);
   if (!fighter || !actor || !games) return no("gone");
   if (awaits(fighter)) return no("booked");
+  if (keepsFrom(fighter, !user)) return no("unable");
   // A way to end that is to the death is so whatever the sender said of it.
   const death = said.death === true || storedGames(games).lists.some((list) => list.id === listId && list.ends === "death");
   const coin = agreed({ school, judge: !user }, fighter, { ...said, death });
@@ -293,7 +324,7 @@ async function send(place, said, user) {
   const entered = await enterFighter(games, actor, { listId, foe: foe.trim(), ends: death ? "death" : "crowd", worth: fighter.worth ?? (isVeteran(fighter.uuid) ? null : school.terms.worth) });
   if (!entered.ok || !entered.boutId) return no(entered.reason === "entered" ? "booked" : "closed");
   const booked = { place: games.uuid, bout: entered.boutId, ...coin, death };
-  await act(place, (now) => writeSchool(place, { fighters: withFighter(now, id, { booked }) }));
+  await act(house, (now) => writeSchool(house, { fighters: withFighter(now, id, { booked }) }));
   return DONE;
 }
 
@@ -303,13 +334,13 @@ async function send(place, said, user) {
  * @param {Leaving} said
  * @returns {Promise<Answer>}
  */
-async function letGo({ place, school, judge }, { id, gp = 0 }) {
+async function letGo({ house, school, judge }, { id, gp = 0 }) {
   const fighter = school.fighters.find((one) => one.id === id);
   if (!fighter) return no("gone");
   if (awaits(fighter)) return no("booked");
   const sum = judge ? gp : 0;
   const who = fighterAt(fighter.uuid)?.name ?? "";
-  await writeSchool(place, { fighters: school.fighters.filter((one) => one.id !== id), log: logged(school, [{ what: "sold", who, gp: sum }]) });
+  await writeSchool(house, { fighters: school.fighters.filter((one) => one.id !== id), log: logged(school, [{ what: "sold", who, gp: sum }]) });
   await move(school, sum, loc("sellNote", { name: who }));
   return DONE;
 }
@@ -330,13 +361,13 @@ export const onPayroll = ({ keeper }) => ({ uuid }) => {
  * @param {Staff} said
  * @returns {Promise<Answer>}
  */
-async function hire({ place, school, judge }, said) {
+async function hire({ house, school, judge }, said) {
   const held = school.staff.some(({ id }) => id === said.id);
   if (!judge && held) return no("askJudge");
   const wage = judge ? said.wage : school.terms[/** @type {"wageTrainer"} */ (WAGES[/** @type {"trainer"} */ (said.role)])] ?? null;
   if (!judge && wage === null && !onPayroll(school)(said)) return no("askJudge");
   const member = { ...said, id: said.id || foundry.utils.randomID(), count: Math.max(1, Math.round(said.count || 1)), wage };
-  await writeSchool(place, { staff: held ? school.staff.map((one) => (one.id === member.id ? member : one)) : [...school.staff, member], paidTo: school.paidTo ?? nowTime() });
+  await writeSchool(house, { staff: held ? school.staff.map((one) => (one.id === member.id ? member : one)) : [...school.staff, member], paidTo: school.paidTo ?? nowTime() });
   return DONE;
 }
 
@@ -346,18 +377,21 @@ async function hire({ place, school, judge }, said) {
  * @param {{id: string}} said
  * @returns {Promise<Answer>}
  */
-async function dismiss({ place, school }, { id }) {
-  await writeSchool(place, { staff: school.staff.filter((one) => one.id !== id) });
+async function dismiss({ house, school }, { id }) {
+  await writeSchool(house, { staff: school.staff.filter((one) => one.id !== id) });
   return DONE;
 }
 
 /**
- * What a school owes now: the months since it was last paid up, and each part of their cost.
+ * What a school owes now: the months since it was last paid up, and each part of their cost. The faction's own posts are paid with the staff.
+ * @param {SchoolHouse} house
  * @param {School} school
+ * @param {boolean} [judge] whether the posts of those the players were never told of are counted
  */
-export function owing(school) {
-  const months = school.paidTo === null ? 0 : monthsBetween(school.paidTo, nowTime());
-  const { upkeep, wages, healer } = monthCost(school, onPayroll(school));
+export function owing(house, school, judge = game.user.isGM) {
+  const { open, secret, months } = wagesDue(storedPurse(house), judge);
+  const { upkeep, wages: staff, healer } = monthCost({ ...school, fighters: living(school.fighters) }, onPayroll(school));
+  const wages = staff + sumOf([...open, ...secret]);
   return { months, upkeep: upkeep * months, wages: wages * months, healer: healer * months, monthly: upkeep + wages + healer };
 }
 
@@ -367,18 +401,21 @@ export function owing(school) {
  * @param {Month} said the parts a Judge changed
  * @returns {Promise<Answer>}
  */
-async function pay({ place, school, judge }, said) {
-  const due = owing(school);
+async function pay({ house, school, judge }, said) {
+  const due = owing(house, school, judge);
+  const { untold } = wagesDue(storedPurse(house), judge);
   const parts = { upkeep: due.upkeep, wages: due.wages, healer: due.healer, ...(judge ? said : {}) };
   const sum = parts.upkeep + parts.wages + parts.healer;
   if (due.months === 0) return no("notDue");
-  if (!(await move(school, -sum, loc("monthNote", { place: place.name })))) return no("purse");
+  if (!(await move(school, -sum, loc("monthNote", { place: house.name })))) return no("purse");
   const rows = /** @type {const} */ (["upkeep", "wages", "healer"]).map((what) => ({ what, who: "", gp: -parts[what] }));
-  await writeSchool(place, { paidTo: nowTime(), log: logged(school, rows) });
-  await post(place, {
+  // The Judge finds a row about the posts the player was never told of.
+  const unpaid = untold > 0 ? [moneyRow({ what: "unpaid", who: makeLoc(MONEY_PREFIX)("untold", { gp: gpText(untold * due.months) }), hidden: true })] : [];
+  await writeSchool(house, { paidTo: nowTime(), log: [...logged(school, rows), ...unpaid] });
+  await post(house, {
     flavor: loc("monthPaid", { months: due.months }),
     labels: { name: loc("col.what"), total: loc("col.gp") },
-    sections: [{ rows: rows.filter(({ gp }) => gp !== 0).map(({ what, gp }) => ({ name: loc(`money.${what}`), total: gpText(-gp) })) }],
+    sections: [{ rows: rows.filter(({ gp }) => gp !== 0).map(({ what, gp }) => ({ name: whatText(what), total: gpText(-gp) })) }],
     lines: [loc("monthTotal", { gp: gpText(sum) }), ...handLine(school)],
   });
   return DONE;
@@ -392,23 +429,23 @@ const ACTS = /** @type {Readonly<Record<string, (desk: Desk, said: never, user: 
  * @param {Ask} ask
  * @returns {Promise<Answer>}
  */
-async function doHere({ placeUuid, what, said, requestUserId = null }) {
-  const place = schoolAt(placeUuid);
-  const master = place && fighterAt(storedSchool(place).keeper);
-  if (!place || (requestUserId && (!master || !senderOwns(requestUserId, master)))) return no("gone");
-  if (what === "send") return send(place, /** @type {Sending} */ (said), requestUserId);
+async function doHere({ houseUuid, what, said, requestUserId = null }) {
+  const house = schoolAt(houseUuid);
+  const master = house && fighterAt(storedSchool(house).keeper);
+  if (!house || (requestUserId && (!master || !senderOwns(requestUserId, master)))) return no("gone");
+  if (what === "send") return send(house, /** @type {Sending} */ (said), requestUserId);
   const work = Object.hasOwn(ACTS, what) ? ACTS[what] : null;
-  return work ? act(place, (school) => work({ place, school, judge: !requestUserId }, /** @type {never} */ (said), requestUserId)) : no("gone");
+  return work ? act(house, (school) => work({ house, school, judge: !requestUserId }, /** @type {never} */ (said), requestUserId)) : no("gone");
 }
 
 /**
  * Ask the Judge's seat for one of the school's acts, and say why where it was refused.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {string} what
  * @param {object} said
  */
-export async function ask(place, what, said) {
-  const { ok, reason = "gone" } = /** @type {Answer} */ (await relayToGM("schoolDo", { placeUuid: place.uuid, what, said }, /** @type {never} */ (doHere)));
+export async function ask(house, what, said) {
+  const { ok, reason = "gone" } = /** @type {Answer} */ (await relayToGM("schoolDo", { houseUuid: house.uuid, what, said }, /** @type {never} */ (doHere)));
   if (!ok && reason !== "relay") notifyGuidance("warn", loc(`refused.${reason}`));
   return ok;
 }

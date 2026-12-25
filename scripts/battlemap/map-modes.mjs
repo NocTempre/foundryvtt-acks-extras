@@ -18,6 +18,7 @@
  *
  * See docs/battlemap/DECISIONS.md, "The map shows one mode at a time".
  */
+import { actOn, drawPainted, isPainted, panelOf } from "./painted-mode.mjs";
 import { MODULE_ID, LANG_PREFIX, MAP_MODES_ID, PALETTE_ID } from "./constants.mjs";
 import { openBeside } from "../lib/open-window.mjs";
 import {
@@ -51,6 +52,19 @@ const BORDER_INSET = 0.08;
 /** The range a mode's side weight is held to: thinner than this does not read, thicker eats the hex. */
 const WEIGHT_RANGE = Object.freeze([0.4, 2]);
 
+/** The dark edge along both sides of an edged mode's lines, as a fraction of the grid size. */
+const EDGE_WIDTH = 0.015;
+const EDGE_COLOR = "#000000";
+
+/** @type {Readonly<Record<string, number>>} */
+const TERRITORY_WEIGHTS = Object.freeze({ civilized: 0.75, borderlands: 0.75, outlands: 1.15, unsettled: 1.6 });
+
+/**
+ * A territory's border weight: heavier the wilder the land, so the classes read apart without their colours.
+ * @param {string} value
+ */
+const territoryWeight = (value) => TERRITORY_WEIGHTS[value] ?? 1;
+
 /** A stripe's spacing and width, as fractions of the grid size. */
 const STRIPE_SPACING = 0.14;
 const STRIPE_WIDTH = 0.025;
@@ -68,25 +82,26 @@ let legendWindow = null;
  * paint layer whose palette pill shows the mode; `plan(scene)` lists the hexes
  * it draws, `[{key, value, color, stripe?}]` by offset key, `stripe` the colour
  * a hex is striped in or null; `legend(scene)` returns `{rows: [{color,
- * label}], unpainted, stripes?}`, `unpainted` the label of what a hex the mode
+ * label, weight?}], unpainted, stripes?}`, `unpainted` the label of what a hex the mode
  * has not painted reads as, or null, and `stripes` what a striped hex means,
  * or null; `weights(scene)`, where given, returns `(value, across) => number`,
  * the weight of a side between a hex of `value` and its neighbour's (null
- * where the neighbour holds none), asked once per drawing. Throws, naming the
+ * where the neighbour holds none), asked once per drawing; `edged` draws a
+ * dark edge along each line, for colours the terrain can swallow. Throws, naming the
  * mode, on a key already taken (Terrain's included) or a missing function.
  *
  * @param {{key: string, label: string, layer?: string|null, plan: Function, legend: Function,
- *   weights?: Function|null}} spec
+ *   weights?: Function|null, edged?: boolean}} spec
  * @returns {() => void} a handle that takes the mode out again
  */
-export function registerMapMode({ key, label, layer = null, plan, legend, weights = null }) {
+export function registerMapMode({ key, label, layer = null, plan, legend, weights = null, edged = false }) {
   if (typeof key !== "string" || !key) throw new Error(`${MODULE_ID} | a map mode needs a key`);
   if (key === TERRAIN_MODE || modes.has(key)) throw new Error(`${MODULE_ID} | map mode "${key}" is already registered`);
   if (typeof plan !== "function" || typeof legend !== "function") {
     throw new Error(`${MODULE_ID} | map mode "${key}" needs a plan and a legend`);
   }
   if (weights != null && typeof weights !== "function") throw new Error(`${MODULE_ID} | map mode "${key}" has weights that are no function`);
-  const entry = { key, label: label ?? `${LANG_PREFIX}.mapMode.${key}`, layer, plan, legend, weights };
+  const entry = { key, label: label ?? `${LANG_PREFIX}.mapMode.${key}`, layer, plan, legend, weights, edged };
   modes.set(key, entry);
   refreshMapView();
   return () => {
@@ -183,10 +198,11 @@ function heldWeight(w) {
  * centre mirrors this one's across the side's midpoint, which holds on any hex
  * grid, stretched or not. `weightOf(value, across)` weighs the side, 1 where
  * it is not given; the corners are pulled `inset` times the weight, so a
- * heavier line keeps its outer edge on the side.
+ * heavier line keeps its outer edge on the side, and by `gap` more, the room
+ * an edge along the line takes.
  * @returns {Array<{color: string, weight: number, from: {x: number, y: number}, to: {x: number, y: number}}>}
  */
-export function borderSegments(scene, plan, inset = BORDER_INSET, weightOf = null) {
+export function borderSegments(scene, plan, inset = BORDER_INSET, weightOf = null, gap = 0) {
   const valueAt = new Map(plan.map((h) => [h.key, h.value]));
   const segments = [];
   for (const hex of plan) {
@@ -199,7 +215,8 @@ export function borderSegments(scene, plan, inset = BORDER_INSET, weightOf = nul
       const across = valueAt.get(hexKeyOf(scene.grid.getOffset({ x: a.x + b.x - centre.x, y: a.y + b.y - centre.y }))) ?? null;
       if (across !== null && across === hex.value) continue;
       const weight = weightOf ? heldWeight(weightOf(hex.value, across)) : 1;
-      segments.push({ color: hex.color, weight, from: pulled(a, centre, inset * weight), to: pulled(b, centre, inset * weight) });
+      const pull = inset * weight + gap;
+      segments.push({ color: hex.color, weight, from: pulled(a, centre, pull), to: pulled(b, centre, pull) });
     }
   }
   return segments;
@@ -303,6 +320,7 @@ function drawMapView() {
   container.removeChildren().forEach((c) => c.destroy({ children: true }));
   const scene = board.scene;
   const view = mapView();
+  drawPainted(/** @type {import("./painted-mode.mjs").Board} */ (board), view);
   const mode = modes.get(view.mode);
   if (!game.user?.isGM || !mode || view.handout || !isHexScene(scene)) return;
   container.alpha = view.opacity;
@@ -312,7 +330,10 @@ function drawMapView() {
   const g = container.addChild(new PIXI.Graphics());
   // The stripes first, so the borders are drawn over their ends.
   stroke(g, stripeSegments(scene, plan), () => Math.max(1, size * STRIPE_WIDTH));
-  stroke(g, borderSegments(scene, plan, BORDER_INSET, mode.weights?.(scene) ?? null), (s) => width * s.weight);
+  const edge = mode.edged ? Math.max(1, size * EDGE_WIDTH) : 0;
+  const borders = borderSegments(scene, plan, BORDER_INSET, mode.weights?.(scene) ?? null, (2 * edge) / size);
+  if (edge) stroke(g, borders.map((s) => ({ ...s, color: EDGE_COLOR })), (s) => width * s.weight + 2 * edge);
+  stroke(g, borders, (s) => width * s.weight);
 }
 
 /** Draw segments on one Graphics, one line style per colour and width. */
@@ -410,10 +431,12 @@ registerMapMode({
   label: `${LANG_PREFIX}.mapMode.territory`,
   layer: "territory",
   plan: territoryPlan,
+  weights: () => territoryWeight,
+  edged: true,
   legend: (scene) => {
     const unpainted = sceneCountry(scene).territory;
     return {
-      rows: paintableValues("territory").map((v) => ({ color: layerColorFor(v, "territory"), label: layerLabelFor(v, "territory") })),
+      rows: paintableValues("territory").map((v) => ({ color: layerColorFor(v, "territory"), label: layerLabelFor(v, "territory"), weight: territoryWeight(v) })),
       unpainted: unpainted ? layerLabelFor(unpainted, "territory") : null,
       stripes: territoryPlan(scene).some((h) => h.stripe) ? game.i18n.localize(`${LANG_PREFIX}.mapMode.stripes`) : null,
     };
@@ -444,7 +467,7 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { title: `${LANG_PREFIX}.mapMode.title`, icon: "fa-solid fa-layer-group" },
     tag: "form",
     form: { handler: MapModesApp.#onForm, submitOnChange: true, closeOnSubmit: false },
-    actions: { pickMode: MapModesApp.#pickMode },
+    actions: { pickMode: MapModesApp.#pickMode, modeAct: (_event, /** @type {HTMLElement} */ target) => actOn(mapView().mode, target) },
   };
 
   static PARTS = {
@@ -458,16 +481,18 @@ export class MapModesApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const legend = mode && scene ? mode.legend(scene) : null;
     const climate = scene ? sceneCountry(scene).climate : null;
     return {
-      modes: mapModes().map((m) => ({ key: m.key, label: game.i18n.localize(m.label), active: m.key === view.mode })),
+      modes: mapModes().map((m) => ({ key: m.key, label: game.i18n.localize(String(m.label)), active: m.key === view.mode })),
       terrain: view.mode === TERRAIN_MODE,
       rows: legend?.rows ?? [],
+      edged: mode?.edged ?? false,
       unpainted: legend?.unpainted ?? null,
       stripes: legend?.stripes ?? null,
       climate: climate ? climateLabelFor(climate) : null,
       opacity: Math.round(view.opacity * 100),
       opacityFloor: Math.round(OPACITY_FLOOR * 100),
       handout: view.handout,
-      hexScene: isHexScene(scene),
+      hexScene: isHexScene(scene) || isPainted(view.mode),
+      panel: panelOf(view.mode, /** @type {Scene | null} */ (scene)),
     };
   }
 

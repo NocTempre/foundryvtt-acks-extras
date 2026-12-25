@@ -56,7 +56,8 @@
     "meta": {
       "space": "ax3.special69u",
       "parent": "ax3.special69u"
-    }
+    },
+    "things": [{"kind": "trap", "name": [165, 173], "hidden": true, "trap": {"text": [118, 215], "trigger": [189, 215]}}]
   },
   {
     "id": "ax3.special69u-2",

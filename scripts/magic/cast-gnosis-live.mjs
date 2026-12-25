@@ -16,14 +16,14 @@ import { wordGnosis, wordCard } from "./cast-gnosis-words.mjs";
 import { PREFIX } from "./gnosis-parts.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
+import { abilitiesNamed } from "../lib/capabilities.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { magicSets, refuseUnloaded, REFUSED_PERFORM } from "./rules.mjs";
 
 /** The ability that lets an invoker perform an extemporaneous invocation. */
-const IMPROVISES = "def.power.extemporaneousInvocations";
+const IMPROVISES = "Extemporaneous Invocations";
 
 /** A full lang key, formatted. */
 const loc = (key, data = {}) => game.i18n.format(key, data);
@@ -70,7 +70,7 @@ export function registerGnosis({ capAt = null, classFor = null } = {}) {
     capAt,
     classFor,
     abilityParts: (/** @type {{actor: object, spell: object}} */ ctx) => castAbilitiesOf(ctx.actor, ctx.spell).ceremony,
-    improvises: (/** @type {import("../lib/capabilities.mjs").AbilityHolder} */ actor) => hasCapability(actor, IMPROVISES),
+    improvises: (/** @type {import("../lib/capabilities.mjs").AbilityHolder} */ actor) => abilitiesNamed(actor, IMPROVISES).length > 0,
     resolve: (uuid) => fromUuidSync(uuid) ?? null,
     loc,
     // The loss can run on a seat that is not the caster's: the card is spoken for the caster, and its sections are put in words here.

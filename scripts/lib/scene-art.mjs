@@ -5,7 +5,7 @@
  * another the Judge names in the module's settings, and a thing's own picture.
  * With neither, a window draws without one.
  */
-import { BOOK_ART_DOC, treasureArt } from "./book-art.mjs";
+import { BOOK_ART_DOC, texturesUnder, treasureArt } from "./book-art.mjs";
 import { LANG_PREFIX, MINTED_ITEM_IMG, MODULE_ID } from "./constants.mjs";
 import { ensure } from "./tables.mjs";
 import { askPicture } from "./ask.mjs";
@@ -26,6 +26,15 @@ export const loadArt = () => ensure(BOOK_ART_DOC);
  * @returns {string} an imported picture's path, "" where the import has none
  */
 export const artOf = (kind) => treasureArt({ side: "texture", kind })?.src ?? "";
+
+/** What the kind of every general picture opens with. */
+const GENERAL = "players-";
+
+/**
+ * The pictures of the imported books that show nobody and no place in particular.
+ * @returns {{key: string, src: string}[]} `key` is the word that names the picture
+ */
+export const generalArt = () => texturesUnder(GENERAL).map(({ kind, src }) => ({ key: kind.slice(GENERAL.length), src }));
 
 /** Register the settings that name another picture for a scene. */
 export function registerSceneSettings() {
@@ -61,23 +70,25 @@ const bannerOf = ({ system }) => ("banner" in system && typeof system.banner ===
  */
 export const abstractHead = (actor) => ({ abstract: true, headScene: bannerOf(actor) });
 
-/** Put the scene of an abstract actor in its sheet's menu, for a seat that may edit it. Called once, at `init`. */
+/** Put the scene of an abstract actor, or of a fight, in its sheet's menu, for a seat that may edit it. Called once, at `init`. */
 export function installHeadScene() {
-  Hooks.on("getHeaderControlsActorSheetV2", (app, entries) => {
-    const actor = /** @type {Abstract} */ (/** @type {unknown} */ (app.document));
-    if (!("banner" in actor.system) || !app.isEditable) return;
+  for (const hook of /** @type {const} */ (["getHeaderControlsActorSheetV2", "getHeaderControlsItemSheetV2"])) {
+    Hooks.on(/** @type {"getHeaderControlsActorSheetV2"} */ (hook), (app, entries) => {
+      const actor = /** @type {Abstract} */ (/** @type {unknown} */ (app.document));
+      if (!("banner" in actor.system) || !app.isEditable) return;
 
-    const list = /** @type {unknown[]} */ (/** @type {unknown} */ (entries));
-    list.push({
-      action: "acksExtrasHeadScene",
-      icon: "fa-solid fa-panorama",
-      label: `${LANG_PREFIX}.windowHead.scene`,
-      onClick: async () => {
-        const banner = await askPicture({ title: game.i18n.format(`${LANG_PREFIX}.windowHead.sceneTitle`, { name: actor.name }), label: game.i18n.localize(`${LANG_PREFIX}.windowHead.scene`), value: bannerOf(actor), hint: game.i18n.localize(`${LANG_PREFIX}.windowHead.sceneHint`) });
-        if (banner !== null) await actor.update({ "system.banner": banner });
-      },
+      const list = /** @type {unknown[]} */ (/** @type {unknown} */ (entries));
+      list.push({
+        action: "acksExtrasHeadScene",
+        icon: "fa-solid fa-panorama",
+        label: `${LANG_PREFIX}.windowHead.scene`,
+        onClick: async () => {
+          const banner = await askPicture({ title: game.i18n.format(`${LANG_PREFIX}.windowHead.sceneTitle`, { name: actor.name }), label: game.i18n.localize(`${LANG_PREFIX}.windowHead.scene`), value: bannerOf(actor), hint: game.i18n.localize(`${LANG_PREFIX}.windowHead.sceneHint`) });
+          if (banner !== null) await actor.update({ "system.banner": banner });
+        },
+      });
     });
-  });
+  }
 }
 
 /** @typedef {{getDefaultArtwork?: (data: {type?: string | undefined}) => {img?: string | null} | null | undefined, DEFAULT_ICON?: string | null}} ArtClass */

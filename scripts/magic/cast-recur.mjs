@@ -609,7 +609,7 @@ export async function pressRecurSave(message, { target, row }) {
         bearerToken: doc.documentName === "Token" ? doc : null,
         damage: resistedDamage([keyed]),
         // The caster's abilities join this save as they joined the cast's own.
-        parts: castSaveParts(castAbilitiesOf(caster, spell, lookups)),
+        parts: castSaveParts(castAbilitiesOf(caster, spell, lookups, card.mode)),
         // The spell's own save rows join this throw as they joined the cast's, for this bearer.
         ownRows: ownSaveRows(kept, { level, label: card.spellName, cite: card.cite }),
         gate: targetGate({ actor, extras: castGateExtrasOf(spell, lookups, castAt(card)), level }),

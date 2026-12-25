@@ -114,7 +114,7 @@ await ta("a Judge's cast with the level's slots used is warned, goes on, and rai
   const { result, calls } = await run(owned([["alpha", 2]]), {}, { isGM: true, pools: poolsOf(["alpha", 2, 2, 2]) });
   assert.deepEqual(result, { ok: true });
   assert.equal(calls.spends, 1);
-  assert.deepEqual(calls.pools, [["alpha", "s2"]]);
+  assert.deepEqual(calls.pools, [["alpha", "s2", 1]]);
   assert.deepEqual(calls.notices, [["warn", "verdict.noSlot"]]);
 });
 
@@ -123,7 +123,7 @@ await ta("an ordinary cast with a slot free gives no notice, spends once and rai
     const { result, calls } = await run(owned([["alpha", 2]]), {}, { isGM, pools: poolsOf(["alpha", 2, 2, 1]) });
     assert.deepEqual(result, { ok: true });
     assert.equal(calls.spends, 1);
-    assert.deepEqual(calls.pools, [["alpha", "s2"]]);
+    assert.deepEqual(calls.pools, [["alpha", "s2", 1]]);
     assert.deepEqual(calls.notices, []);
   }
 });
@@ -132,14 +132,14 @@ await ta("a spell on two lists reads the first where the cast names none, and th
   const pools = poolsOf(["alpha", 2, 2, 1], ["beta", 3, 1, 0]);
   const spell = owned([["alpha", 2], ["beta", 3]]);
   const unnamed = await run(spell, {}, { pools });
-  assert.deepEqual(unnamed.calls.pools, [["alpha", "s2"]]);
+  assert.deepEqual(unnamed.calls.pools, [["alpha", "s2", 1]]);
   const named = await run(spell, { tradition: "beta" }, { pools });
-  assert.deepEqual(named.calls.pools, [["beta", "s3"]]);
+  assert.deepEqual(named.calls.pools, [["beta", "s3", 1]]);
   assert.deepEqual(named.calls.notices, []);
   const full = await run(spell, { tradition: "beta" }, { pools: poolsOf(["alpha", 2, 2, 0], ["beta", 3, 1, 1]) });
   assert.deepEqual(full.result, { ok: false, reason: "noSlot" }, "the named list's slots decide, not the first's");
   const stray = await run(spell, { tradition: "delta" }, { pools });
-  assert.deepEqual(stray.calls.pools, [["alpha", "s2"]], "a list the spell is not on is ignored");
+  assert.deepEqual(stray.calls.pools, [["alpha", "s2", 1]], "a list the spell is not on is ignored");
 });
 
 await ta("with no slot maximum known nothing blocks and no pool is raised", async () => {
@@ -195,7 +195,7 @@ await ta("the claimant answers for the gate's key, claims through the lookup and
   assert.equal(claimant.claims(spell), true);
   await claimant.cast(spell, {}, made.spend);
   assert.equal(made.calls.spends, 1);
-  assert.deepEqual(made.calls.pools, [["alpha", "s2"]]);
+  assert.deepEqual(made.calls.pools, [["alpha", "s2", 1]]);
   assert.equal(castGateClaimant(made.deps).claims(spell), true, "the lookup rides the deps where the claim gives none");
 });
 

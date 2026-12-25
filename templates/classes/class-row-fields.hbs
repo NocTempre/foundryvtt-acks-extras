@@ -6,7 +6,12 @@
 {{#if award}}
   <label>{{localize "ACKS-CLASSES.sheet.atLevel"}} <input name="system.awards.{{index}}.atLevel" type="number" value="{{atLevel}}"></label>
   <label data-tooltip="{{localize "ACKS-CLASSES.sheet.awardRow.needs"}}">{{localize "ACKS-CLASSES.sheet.awardRow.needsShort"}} <select name="system.awards.{{index}}.needs">{{#each needs}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  {{#if spell}}
+  <label data-tooltip="{{localize "ACKS-CLASSES.sheet.awardRow.listHint"}}">{{localize "ACKS-CLASSES.sheet.awardRow.list"}} <select name="system.awards.{{index}}.list">{{#each spell.lists}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
+  <label data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.listedLevelHint"}}">{{localize "ACKS-CLASSES.sheet.awardRow.spellLevel"}} <input name="system.awards.{{index}}.spellLevel" type="number" min="0" step="1" value="{{spell.level}}" placeholder="{{spell.own}}"></label>
+  {{else}}
   <label data-tooltip="{{localize "ACKS-CLASSES.sheet.awardRow.addsHint"}}"><input name="system.awards.{{index}}.adds" type="checkbox" {{checked adds}}> {{localize "ACKS-CLASSES.sheet.awardRow.adds"}}</label>
+  {{/if}}
   <label>{{localize "ACKS-CLASSES.sheet.note"}} <input name="system.awards.{{index}}.note" type="text" value="{{note}}"></label>
 {{/if}}
 {{#if listed}}

@@ -35,8 +35,7 @@ questions, ruled"): 2 and 4a before 1b.
   gaps are in [its ROADMAP](../magic-items/ROADMAP.md).
 - **1b — Foundation: the math.** The Build tab prices a custom spell from the
   Judges Journal's charts (`magic/spell-cost.mjs`). A row's piece
-  (`magic/spell-pieces.mjs`) writes its effect rows. Not built: pieces for the charts
-  of the types but Blast, Death, Detection, Enchantment, Healing, Illusion, Movement, Protection and Summoning; in the cast itself, slowed movement, a speed doubled, one more attack, a token moved or teleported, the weight
+  (`magic/spell-pieces.mjs`) writes its effect rows, for every type. Not built, in the cast itself: slowed movement, a speed doubled, one more attack, a token moved or teleported, the weight
   a spell may move, a throw against the unwilling alone, a target changed while it lasts, gusts, damage to
   structures, a delayed trigger, an area that scatters or stands round a creature hit,
   a throw as a fighter, in pairs or on a natural 20, earshot, an area that spares some,
@@ -47,7 +46,7 @@ questions, ruled"): 2 and 4a before 1b.
   an illusion that attacks, how many duplicates stand, a spell ended when its bearer speaks or moves or when an illusion is struck or touched, two ranges in one spell,
   two effects held to different kinds of creature, a save against being detected, a limit of casts
   a day or week, a cap on special abilities, a summoned creature's own save, an invisible creature shown to the caster alone, blows and missiles turned aside, a spell held off or ended
-  as it reaches a warded place, a caster who must stand still, a guard spent by its first use, and an immunity against evil alone; AXIOMS 18 as a second producer of the
+  as it reaches a warded place, a caster who must stand still, a guard spent by its first use, an immunity against evil alone, a new form read from its creature, dice added to a blow, a bonus held to each of several weapons, and a wall that harms who passes it later; AXIOMS 18 as a second producer of the
   charts; HFH ch. 8's eldritch source column; a magic type's source factors
   offered beside the printed sources; the printed worked builds imported onto
   their spells.
@@ -169,9 +168,8 @@ questions, ruled"): 2 and 4a before 1b.
   adds the deltas (`castAbilityLevel`), so a pale throw can read at a lower level than the cast would use.
 - **The creature-kind pick offers no dragon kind,** since no module kind key exists.
 - **Caster abilities the cast does not read** (ruling 111): a caster level that counts only for dispelling or against magic
-  resistance; `spellLike` as a source of casts; a summoned creature's hit points; a damage type tied to a selection; a swap of
-  attack progression; a concentration save; and buffs from places and items. A missing register entry for one lore proficiency
-  leaves its power's combined row and that row's progression unauthored.
+  resistance; a summoned creature's hit points; a damage type tied to a selection; a swap of
+  attack progression; a concentration save; and buffs from places and items.
 - **A card that stores an inventory answer.** A declared cast drops an item that leaves its holder; no chat card stores a bucket
   answer yet, so nothing drops one from a card. A value set by hand in a bucket is not in the stored answer, so re-reading a
   stored answer loses it.
@@ -189,3 +187,5 @@ questions, ruled"): 2 and 4a before 1b.
   Eldritch Magic supplements or AXIOMS add component rules that rulings 209 onward leave out.
 - **The system's own sheet has no row gate.** The Magic tab's rows show the cast's verdict before the press; on the system's sheet a Player learns of a refused cast from the notification (`cast-gate.mjs`) or the cast window's foot.
 - **The cast window reads the system's one slot grid where no list's slot row answers.** A spell with effect rows that names no list, or whose list has no slot row at the character's level, is judged in the cast window by the system's count at its level (`castCapacity`'s `core` source), which on a class with two lists is the first list's maxima against every list's casts. The Magic tab's row and the gate claimant no longer read it (`listGate`).
+- **Forgetful for one spell.** A studious caster whose formula for a spell is lost is forgetful of that spell alone until it is back (RR p. 181); the condition reaches every spell of a list.
+- **Casting in armor.** No cast asks whether the caster may cast in the armor worn (RR pp. 90, 107), so neither a warning nor a block is given.

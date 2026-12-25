@@ -81,6 +81,7 @@ export const CHASSIS_KEYS = Object.freeze(Object.keys(PROGRESSION_CLASSES));
 export const CASTING_KINDS = worded("ACKS-CLASSES.enum.castingKind.", {
   vancian: {},
   points: {},
+  formulas: {}, // a repertoire of formulas to make things from, cast from no slot
   ritual: {},
   ceremonial: {},
   gnosis: {},

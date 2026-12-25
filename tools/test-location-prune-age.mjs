@@ -6,10 +6,8 @@
  * `sparedByAge` is the decision; both are pure.
  */
 import assert from "node:assert/strict";
+import { passed, testThat as ok } from "./suite.mjs";
 import { launchTimeOf, sparedByAge } from "../scripts/location/prune-age.mjs";
-
-let passed = 0;
-const ok = (fn, label) => { fn(); passed++; console.log(`  ok  ${label}`); };
 
 // The server stamps lastPlayed with `(new Date).toString()` at launch.
 const launchedAt = new Date("2026-11-25T10:00:00Z");

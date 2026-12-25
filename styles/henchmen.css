@@ -878,6 +878,11 @@
   margin-block: var(--acks-sp-2);
 }
 
+.acks-extras-living__list.acks-table :is(th, td) {
+  padding-inline: var(--acks-sp-2);
+  white-space: normal;
+}
+
 .acks-extras-living__list .acks-extras-frame__row-line {
   display: block;
 }

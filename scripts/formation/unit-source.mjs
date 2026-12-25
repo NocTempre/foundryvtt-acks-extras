@@ -1,6 +1,6 @@
 // @ts-check
 /* global foundry, fromUuid */
-/** What a unit of a battle or a foray reads off the creature or the group it stands for. */
+/** What a unit of a battle or a platoon of a fight reads off the creature or the group it stands for. */
 import { castsKind } from "../magic/sacrifice-record-live.mjs";
 import { commandRungs } from "../henchmen/rules/wages.mjs";
 import { henchmenSets } from "../henchmen/rules.mjs";
@@ -9,12 +9,12 @@ import { isGroupActor } from "../lib/group-logic.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { countsLarge } from "./battle-army.mjs";
 import { battleSet, battleTables, ratingRows } from "./battle.mjs";
-import { monsterLevel } from "./foray-logic.mjs";
+import { monsterLevel } from "./fight-logic.mjs";
 import { foraySet, tablesNow } from "./foray.mjs";
 
-/** @typedef {import("./foray-logic.mjs").Unit} ForayUnit */
+/** @typedef {import("./fight-logic.mjs").Platoon} Platoon */
 /** @typedef {{type?: string, flags?: object, system?: {ac?: {value?: number | null}, saves?: {death?: {value?: number | null}}}}} Sheet an actor, or what a group kept of one */
-/** @typedef {{template: {label: string, snapshot: Sheet}, size: {current: number}, mounted?: boolean, service?: {type?: string, people?: string}}} Stack */
+/** @typedef {{template: {label: string, snapshot: Sheet}, size: {current: number}, mounted?: boolean, key?: string, service?: {type?: string, people?: string}}} Stack */
 /** @typedef {Sheet & {name: string, uuid: string, system: {stacks?: Stack[]}}} Source */
 
 /**
@@ -51,29 +51,32 @@ function platoon() {
  * The platoons a body of troops makes: as many full ones as stand, and one for the rest.
  * @param {number} troops
  * @param {number | null} size
- * @returns {number[]} the percent of each that stands
+ * @returns {number[]} how many stand in each
  */
-const platoonsOf = (troops, size) => (size ? Array.from({ length: Math.ceil(troops / size) }, (_, at) => Math.round((Math.min(size, troops - at * size) * 100) / size)) : [100]);
+const platoonsOf = (troops, size) => (size ? Array.from({ length: Math.ceil(troops / size) }, (_, at) => Math.min(size, troops - at * size)) : [troops]);
 
 /**
- * The units a group or a creature brings on a foray: the platoons of a group's troops, rated from the imported table (JJ 282).
+ * The platoons a group or a creature brings to a fight, rated from the imported table (JJ 282).
  * @param {string} uuid
- * @returns {Promise<ForayUnit[]>}
+ * @returns {Promise<Platoon[]>}
  */
-export async function forayUnitsOf(uuid) {
+export async function platoonsFrom(uuid) {
   const source = /** @type {Source | null} */ (/** @type {unknown} */ (await fromUuid(/** @type {never} */ (uuid))));
   if (!source) return [];
-  const unit = (/** @type {Sheet} */ sheet, /** @type {Pick<ForayUnit, "name" | "br" | "level" | "strength">} */ said) => ({ id: foundry.utils.randomID(), uuid, ...said, save: sheet.system?.saves?.death?.value ?? null });
+  const unit = (/** @type {Sheet} */ sheet, /** @type {Omit<Platoon, "id" | "uuid" | "save">} */ said) => ({ id: foundry.utils.randomID(), uuid, ...said, save: sheet.system?.saves?.death?.value ?? null });
   await Promise.all([battleSet.load(), foraySet.load(), henchmenSets["wages"]?.load()]);
-  if (!isGroupActor(/** @type {never} */ (source))) return [unit(source, { name: source.name, br: null, level: armyLevel(source), strength: 100 })];
+  if (!isGroupActor(/** @type {never} */ (source))) return [unit(source, { name: source.name, groupUuid: "", stackKey: "", br: null, level: armyLevel(source), men: 1, whole: 1 })];
   const { infantry, cavalry } = platoon();
   const bodies = (source.system.stacks ?? []).filter(({ size }) => size.current > 0);
-  return bodies.flatMap(({ template, size, mounted = false, service: { type, people = "human" } = {} }) => {
+  return bodies.flatMap(({ template, size, mounted = false, key = "", service: { type, people = "human" } = {} }) => {
     const said = {
       name: bodies.length === 1 ? source.name : `${template.label} (${source.name})`,
+      groupUuid: source.uuid,
+      stackKey: key,
       br: ratingRows().find(({ id }) => id === type)?.[people] ?? null,
       level: armyLevel(template.snapshot, type ? people : ""),
+      whole: countsLarge({ people, mounted }) ? cavalry : infantry,
     };
-    return platoonsOf(size.current, countsLarge({ people, mounted }) ? cavalry : infantry).map((strength) => unit(template.snapshot, { ...said, strength }));
+    return platoonsOf(size.current, said.whole).map((men) => unit(template.snapshot, { ...said, men }));
   });
 }

@@ -6,18 +6,18 @@
     "name": "Section O Map",
     "pages": [184],
     "scene": {
-      "note": "The complete map, the only drawing of this area, printed sideways. Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; paint follows the corners drawn dashed.",
+      "note": "The complete map, the only drawing of this area, printed sideways. Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; paint follows the corners drawn dashed. Regions are the drawn floor.",
       "crop": { "x": 111, "y": 455, "w": 130, "h": 97 },
       "place": "ax2.loc",
       "part": 20,
       "turn": 3,
       "travel": "delve",
       "places": [
-        { "id": "ax2.locO1", "at": [177, 473] },
-        { "id": "ax2.locO2", "at": [134, 503] },
-        { "id": "ax2.locO3", "at": [172, 498] },
-        { "id": "ax2.locO4", "at": [178, 532] },
-        { "id": "ax2.locO5", "at": [222.5, 502] }
+        { "id": "ax2.locO1", "at": [177, 473], "outline": [[148.8, 465.3, 129, 465.8, 128.9, 483, 139.4, 482.1, 139.7, 475.8, 150.3, 474.8, 158.7, 475.8, 158.9, 477.7, 161.5, 477.9, 166, 477.9, 166, 476.8, 167.1, 476.6, 217.7, 478.6, 218, 490.7, 227.5, 490.6, 228.8, 469.1, 201.7, 468, 186.7, 466.5, 185.6, 466.5, 185.3, 467.7, 183.7, 467.7]] },
+        { "id": "ax2.locO2", "at": [134, 503], "outline": [[138.5, 482.5, 120.7, 483.9, 120, 488, 120.6, 519.1, 145.5, 519.3, 145.3, 513.5, 146.8, 513.3, 146.4, 482.6]] },
+        { "id": "ax2.locO3", "at": [172, 498], "outline": [[158.9, 478.5, 158.9, 480.8, 156.9, 481, 157.6, 514, 176.7, 513.7, 177, 516.6, 183.8, 516.6, 183.9, 513.7, 188.3, 513, 188.6, 485.4, 168.3, 484.2, 166.1, 478.6]] },
+        { "id": "ax2.locO4", "at": [178, 532], "outline": [[183.8, 517.3, 177, 517.3, 176.7, 519.7, 168.3, 520, 169.5, 544.3, 182.2, 544.6, 189.3, 543.6, 187.7, 520.5, 184, 520.1]] },
+        { "id": "ax2.locO5", "at": [222.5, 502], "outline": [[226.9, 491.4, 218.7, 491.4, 219.2, 493.5, 213.2, 493.3, 214.1, 509.6, 226.8, 510.1, 233.6, 509.2, 232.9, 493.2, 226.8, 493.3]] }
       ],
       "grid": { "family": "square", "box": { "w": 10.076, "h": 10.05 }, "centre": [176.74, 503.02], "distance": 10, "units": "ft", "pixels": 140 },
       "doors": [

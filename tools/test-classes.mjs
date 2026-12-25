@@ -5,6 +5,7 @@
  */
 import { isDeepStrictEqual } from "node:util";
 import assert from "node:assert/strict";
+import { passed, test, testAsync as atest } from "./suite.mjs";
 import { Semaphore } from "./semaphore-mock.mjs";
 import {
   BUILDER_DOC_ID,
@@ -61,17 +62,6 @@ import { isOffer, offerKey } from "../scripts/classes/pending-choices.mjs";
 import { TRAINING_KEYS, normalizeTraining, trainingChanges, trainingOf, withTraining, classTrainingEffect, trainingIsBlank, planTrainingSync } from "../scripts/classes/training-logic.mjs";
 import { readFileSync } from "node:fs";
 import { LITERACY, languageGrant, languagesFromAbilities, wordPrefixMatch } from "../scripts/classes/languages.mjs";
-
-let passed = 0;
-const test = (name, fn) => {
-  try {
-    fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
 
 /* ---------------------------- fixtures ---------------------------- */
 
@@ -1061,16 +1051,6 @@ const atLevel = async (conMod, faces, level = 1) => {
   return (await rebuildHitPoints({ system: { scores: { con: { mod: conMod } } } }, cls, level)).max;
 };
 const atLevelOne = (conMod, faces) => atLevel(conMod, faces, 1);
-
-const atest = async (name, fn) => {
-  try {
-    await fn();
-    passed++;
-  } catch (error) {
-    console.error(`FAIL ${name}`);
-    throw error;
-  }
-};
 
 // Nothing is registered in this block, so these are the totals a world that
 // has imported no book still gets: no floor above the per-die one.
@@ -2435,7 +2415,7 @@ test("an award stops one point short of the level after next", () => {
   assert.deepEqual(capXpGain(0, 1000, null), { value: 1000, lost: 0 });
 });
 
-test("a class with no level cap has none: nothing clamps a level and no figure stands in", async () => {
+await atest("a class with no level cap has none: nothing clamps a level and no figure stands in", async () => {
   // The cap is an integer from 1 up, and anything else is no cap.
   for (const bad of [null, undefined, 0, -1, 2.5, "7", NaN]) assert.equal(levelCap({ maximumLevel: bad }), null, `${bad} is no cap`);
   assert.equal(levelCap(undefined), null);
@@ -2758,6 +2738,104 @@ await atest("a rung's pick is granted as the type of the list it was picked from
   }
 });
 
+await atest("a caster who studies one list and prays for another is given each spell for its own list", async () => {
+  const { grantAbility, learnedBy, ownsPick } = await import("../scripts/classes/grants.mjs");
+  const { owedRepertoire, grantRepertoire } = await import("../scripts/classes/order-repertoire.mjs");
+  /** @typedef {{uuid: string, name: string, documentName: string, type: string, system: object, flags: object, toObject: () => object}} DualSpell */
+  /** @typedef {{name: string, flags: {"acks-extras": {heldFor: string[]}}, id: string, update: (patch: Record<string, string[]>) => Promise<void>}} DualItem */
+  /** @typedef {{items: DualItem[], createEmbeddedDocuments: (type: string, data: DualItem[]) => Promise<void>, updateEmbeddedDocuments: (type: string, rows: (Record<string, string[]> & {_id: string})[]) => Promise<void>}} Holder */
+  /** @type {(id: string, ...sources: string[]) => DualSpell} */
+  const dualSpell = (id, ...sources) => ({
+    documentName: "Item", uuid: `Item.${id}`, name: id, type: "spell", system: { lvl: 1, class: "" }, flags: { "acks-extras": { spell: { lists: sources.map((source) => ({ source, level: 1 })) } } },
+    toObject() { return structuredClone({ _id: id, name: id, type: "spell", system: this.system, flags: this.flags }); },
+  });
+  /** @type {Record<string, object>} */
+  const world = {};
+  for (const s of [dualSpell("Ash Veil", "arcane"), dualSpell("Cold Lamp", "arcane", "divine"), dualSpell("Ember Psalm", "divine")]) world[s.uuid] = s;
+  const slots = [{ atLevel: 1, s1: 1 }];
+  const casting = [
+    { key: "arcane", label: "Arcane", repertoire: "arcaneInt", spellList: [], slots },
+    { key: "divine", label: "Divine", repertoire: "order", spellList: ["uuid:Item.Cold Lamp", "uuid:Item.Ember Psalm"], slots },
+  ];
+  const cls = { system: { casting } };
+  /** @type {(item: DualItem) => string[]} */
+  const heldFor = (item) => item.flags["acks-extras"].heldFor;
+  /** @type {(item: DualItem, patch: Record<string, string[]>) => Promise<void>} */
+  const change = (item, patch) => {
+    item.flags["acks-extras"].heldFor = patch["flags.acks-extras.heldFor"];
+    return Promise.resolve();
+  };
+  /** @type {() => Holder} */
+  const holder = () => {
+    /** @type {DualItem[]} */
+    const items = [];
+    return {
+      items,
+      createEmbeddedDocuments: (_type, data) => {
+        for (const d of data) {
+          const item = { ...d, id: `held${items.length}`, update: (/** @type {Record<string, string[]>} */ patch) => change(item, patch) };
+          items.push(item);
+        }
+        return Promise.resolve();
+      },
+      updateEmbeddedDocuments: async (_type, rows) => {
+        for (const r of rows) await change(items.find((i) => i.id === r._id), r);
+      },
+    };
+  };
+  const prior = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = (uuid) => world[uuid] ?? null;
+  try {
+    /** @type {(choice: {from: string, list?: string}) => string[]} */
+    const offered = (choice) => choosableSpells(cls, { level: 1, spells: Object.values(world), casting: learnedBy(cls, choice).keys.map((key) => casting.find((list) => list.key === key)) }).map((s) => String(s.name));
+    assert.deepEqual(offered({ from: "spellList" }), ["Ash Veil", "Cold Lamp"], "a free pick never offers the prayed list");
+    assert.deepEqual(offered({ from: "spellList", list: "divine" }), ["Cold Lamp", "Ember Psalm"], "a pick that names a list keeps to it");
+
+    const prays = holder();
+    await grantRepertoire(prays, await owedRepertoire(prays, cls, 1));
+    assert.deepEqual(prays.items.map((i) => [i.name, heldFor(i)]), [["Cold Lamp", ["divine"]], ["Ember Psalm", ["divine"]]]);
+    const learned = learnedBy(cls, { from: "spellList" });
+    assert.equal(ownsPick(prays, "uuid:Item.Cold Lamp", learned), false, "a prayed spell can still be studied");
+    await grantAbility(prays, "uuid:Item.Cold Lamp", [], { learned });
+    assert.deepEqual([prays.items.length, heldFor(prays.items[0])], [2, ["divine", "arcane"]], "studied, it is one item held for both");
+    assert.equal(ownsPick(prays, "uuid:Item.Cold Lamp", learned), true);
+
+    const studies = holder();
+    await grantAbility(studies, "uuid:Item.Cold Lamp", [], { learned });
+    await grantRepertoire(studies, await owedRepertoire(studies, cls, 1));
+    assert.deepEqual(studies.items.map((i) => [i.name, heldFor(i)]), [["Cold Lamp", ["arcane", "divine"]], ["Ember Psalm", ["divine"]]]);
+    assert.equal((await owedRepertoire(studies, cls, 1)).spells.length, 0, "nothing is owed twice");
+    assert.equal(learnedBy({ system: { casting: [casting[1]] } }, null), null, "a class with one list marks nothing");
+
+    const { keepSpell, replaceable } = await import("../scripts/magic/research-books.mjs");
+    world["Item.dual"] = { documentName: "Item", type: "acks-extras.class", uuid: "Item.dual", name: "Dual", ...cls };
+    const researcher = Object.assign(holder(), { uuid: "Actor.dual", name: "Dual", documentName: "Actor", system: { details: { level: 1 } }, getFlag: (_scope, key) => (key === "classes" ? { uuid: "Item.dual" } : undefined) });
+    world["Actor.dual"] = researcher;
+    const project = (id) => ({ kind: "practice", researcher: "Actor.dual", level: 1, subject: { uuid: `Item.${id}` } });
+    await grantRepertoire(researcher, await owedRepertoire(researcher, cls, 1));
+    assert.deepEqual(replaceable(project("Ash Veil")).map((s) => s.name), [], "a prayed spell is never pushed out by a studied one");
+    await keepSpell(project("Cold Lamp"), world["Item.Cold Lamp"]);
+    assert.deepEqual(heldFor(researcher.items[0]).toSorted((a, b) => a.localeCompare(b)), ["arcane", "divine"], "researched, a prayed spell is studied as well");
+    assert.deepEqual(replaceable(project("Ash Veil")).map((s) => s.name), ["Cold Lamp"]);
+  } finally {
+    globalThis.fromUuidSync = prior;
+  }
+});
+
+await atest("a bonus past the assumed one owes a spell a point on each list studied from 1st level", async () => {
+  const idle = () => undefined;
+  globalThis.Hooks ??= { on: idle, once: idle, off: idle, call: idle, callAll: idle };
+  /** @type {(key: string) => string} */
+  const same = (key) => key;
+  globalThis.game = { ...globalThis.game, i18n: { localize: same, format: same, ...globalThis.game?.i18n } };
+  const { bonusSpellOffers } = await import("../scripts/classes/chargen.mjs");
+  /** @type {(key: string, repertoire: string, s1?: number) => object} */
+  const list = (key, repertoire, s1 = 1) => ({ key, label: key, repertoire, slots: [{ atLevel: 1, s1 }] });
+  const both = { system: { casting: [list("arcane", "arcaneInt"), list("divine", "studious"), list("late", "studious", 0), list("prayed", "order")] } };
+  assert.deepEqual(bonusSpellOffers(both, 2).map((o) => o.choice.key), ["bonus:arcane:1", "bonus:arcane:2", "bonus:divine:1", "bonus:divine:2"]);
+  assert.deepEqual(bonusSpellOffers(both, 0), []);
+});
+
 /* A character from a page holds its class's fixed awards (`grantFixedAwards`). */
 await atest("fixed awards through the held level are granted at the copies owed, and nothing else is written", async () => {
   const world = {
@@ -2814,6 +2892,31 @@ await atest("fixed awards through the held level are granted at the copies owed,
   } finally {
     globalThis.fromUuidSync = prior;
   }
+});
+
+/* A spell on the ladder is held under the list its row names, though the spell names another. */
+await atest("an awarded spell is held under the row's list at the row's level, once", async () => {
+  const { listsHeldUnder, spellRead } = await import("../scripts/magic/cast-capacity.mjs");
+  const spell = { name: "Reed Whisper", type: "spell", system: { lvl: 4 }, flags: { "acks-extras": { spell: { lists: [{ source: "arcane", level: 4 }] } } } };
+  const source = { documentName: "Item", uuid: "Item.whisper", ...spell, toObject: () => structuredClone(spell) };
+  const cls = { system: { awards: [{ atLevel: 1, kind: "fixed", ref: "uuid:Item.whisper", list: "divine", spellLevel: 2 }] } };
+  /** @type {{flags: {"acks-extras": {spell: {lists: object[]}}}}[]} */
+  const items = [];
+  const actor = { items, createEmbeddedDocuments: (/** @type {string} */ _type, /** @type {typeof items} */ data) => Promise.resolve(items.push(...data)) };
+  const prior = globalThis.fromUuidSync;
+  globalThis.fromUuidSync = /** @type {typeof prior} */ (/** @type {unknown} */ ((/** @type {string} */ uuid) => (uuid === "Item.whisper" ? source : null)));
+  try {
+    await grantFixedAwards(actor, cls, 1);
+    await grantFixedAwards(actor, cls, 1);
+  } finally {
+    globalThis.fromUuidSync = prior;
+  }
+  assert.equal(items.length, 1);
+  const [held] = items;
+  assert.ok(held);
+  assert.deepEqual(held.flags["acks-extras"].spell.lists, [{ source: "arcane", level: 4 }, { source: "divine", level: 2 }]);
+  const casting = [{ key: "arcane", label: "Arcane" }, { key: "divine", label: "Divine" }];
+  assert.deepEqual(listsHeldUnder(casting, spellRead(held)).map(({ key }) => key), ["divine"]);
 });
 
 /* An award that stands for several ranks is bound as several rungs of one ref at one level. */

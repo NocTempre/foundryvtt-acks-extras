@@ -20,8 +20,8 @@ import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 import vm from "node:vm";
+import { closing, runCases, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const LEDGER = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "e2e", "ledger.mjs"));
 const { fixtureLedger } = await import(url.pathToFileURL(LEDGER).href);
 const { markSeat } = await import(url.pathToFileURL(path.join(TEMPLATE_ROOT, "tools", "e2e", "seat.mjs")).href);
@@ -332,19 +332,5 @@ const CASES = [
   },
 ];
 
-let failures = 0;
-for (const testCase of CASES) {
-  const problems = [];
-  try {
-    await testCase.run(problems);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  if (problems.length) {
-    failures++;
-    console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}`);
-  } else console.log(`ok   ${testCase.name}`);
-}
-const shown = path.relative(TEMPLATE_ROOT, LEDGER);
-console.log(`test-e2e-ledger: ${CASES.length} cases against ${shown.startsWith("..") ? LEDGER : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+const results = await runCases(CASES, (testCase, problems) => testCase.run(problems), Infinity);
+closing("test-e2e-ledger", results, LEDGER);

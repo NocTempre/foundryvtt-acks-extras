@@ -1,0 +1,2 @@
+- A class can cast from points: class window → Casting → Spell Points, with what a spell of each level costs. Cast takes the points and warns when too few are left. "Formulas only, none cast" is for a class that keeps a repertoire to make items from.
+- A spell list, and a magic type of your own, can wear the color and icon of any kind of magic: class window → Casting → Color and icon, or the magic type's window → Casting.

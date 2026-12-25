@@ -17,6 +17,7 @@
  */
 import { allocate, wholeSplit } from "./cast-instances.mjs";
 import { throwLanded } from "./cast-rows.mjs";
+import { isSpared } from "./cast-spared.mjs";
 
 /** What a throw answers when its token is not on the scene in view: the instance stays at Throw. */
 export const OFF_SCENE = Object.freeze({ offScene: true });
@@ -99,6 +100,7 @@ export function splitFor(count, targetKeys, typed = null, ids = targetKeys.map((
  * @returns {{rowKey: string, instances: Array<{rolled: number, critical: boolean}>}|{rowKey: string, rolled: number, critical: boolean}}
  */
 export function requestOf(rowKey, entry, card) {
+  if (isSpared({ row: card.rows?.[rowKey], entry })) return { rowKey, despite: true };
   if (Array.isArray(entry?.instances)) {
     return { rowKey, instances: entry.instances.filter((i) => i.state === "pending").map((i) => ({ rolled: i.rolled, critical: i.critical === true })) };
   }

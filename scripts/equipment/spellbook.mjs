@@ -7,9 +7,9 @@
  * Recognition is by name, or by an already-stored spell list.
  *
  * A book's pages fill by spell level, and its weight is the item's own whatever
- * it holds (RR p. 145). Its spells are stored as DATA on the book (name +
- * level), not as links to spell documents, so a looted book's formulae appear
- * on nobody's Spells tab until learned.
+ * it holds (RR p. 145). Its spells are stored as DATA on the book (name, level
+ * and the library's document where one is known), never as spell items, so a
+ * looted book's formulae appear on nobody's Magic tab until learned.
  *
  * A book's worth is its blank cost plus the scribing value of every spell in
  * it, by level (RR p. 391).
@@ -91,7 +91,7 @@ export function isSpellbook(item) {
   return SPELLBOOK_NAME.test(item.name ?? "") || Boolean(spellbookOf(item));
 }
 
-/** The spells recorded in the book: [{name, lvl}], always an array. */
+/** The spells recorded in the book: [{name, lvl, uuid?}], always an array. */
 export function spellbookSpells(item) {
   const s = spellbookOf(item)?.spells;
   return Array.isArray(s) ? s : [];
@@ -132,35 +132,23 @@ export function spellbookValue(item) {
 }
 
 /**
- * Parse a free-text spell list — one spell per line, level as a trailing number
- * or "(N)" ("Fireball, 3" / "Fireball (3)" / "Fireball 3"). A line with no level
- * defaults to 1. Blank lines are ignored.
- * @returns {{name:string, lvl:number}[]}
+ * A spell as a book's row: its name, the pages it fills and, where it has one, the library's document.
+ * @param {{name: string, uuid?: string, parent?: unknown, system?: {lvl?: number|string}, _stats?: {compendiumSource?: string|null}}} spell
+ * @param {number} [level]  the level it is written at; the spell's own when left out
+ * @returns {{name: string, lvl: number, uuid?: string}}
  */
-export function parseSpellList(text) {
-  const out = [];
-  for (const raw of String(text ?? "").split(/\r?\n/)) {
-    const line = raw.trim();
-    if (!line) continue;
-    const m = /^(.*?)[\s,(]*(\d+)\)?\s*$/.exec(line);
-    if (m && m[1].trim()) out.push({ name: m[1].trim().replace(/[,(]\s*$/, "").trim(), lvl: parseInt(m[2], 10) });
-    else out.push({ name: line, lvl: 1 });
-  }
-  return out;
+export function spellRowOf(spell, level = Number(spell.system?.lvl) || 0) {
+  const uuid = spell._stats?.compendiumSource ?? (spell.parent ? "" : spell.uuid);
+  return { name: spell.name, lvl: level, ...(uuid ? { uuid } : {}) };
 }
 
-/** Render a spell list back to editable text ("Fireball, 3"). */
-export function formatSpellList(spells) {
-  return (spells ?? []).map((sp) => `${sp.name}, ${sp.lvl}`).join("\n");
-}
-
-/** Replace a book's spell list (validated to {name, lvl}); warns if over pages. */
+/** Replace a book's spell list (validated to {name, lvl, uuid}); warns if over pages. Its `key` tells it from another of its name, whoever bears it. */
 async function writeSpellbookSpells(item, spells) {
   const rec = spellbookOf(item) ?? {};
   const clean = (spells ?? [])
-    .map((sp) => ({ name: String(sp.name ?? "").trim(), lvl: Math.max(0, parseInt(sp.lvl, 10) || 0) }))
+    .map((sp) => ({ name: String(sp.name ?? "").trim(), lvl: Math.max(0, parseInt(sp.lvl, 10) || 0), ...(sp.uuid ? { uuid: String(sp.uuid) } : {}) }))
     .filter((sp) => sp.name);
-  await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SPELLBOOK, { ...rec, spells: clean });
+  await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SPELLBOOK, { key: foundry.utils.randomID(), ...rec, spells: clean });
   if (overCapacity(item) && game?.i18n) {
     notifyGuidance("warn",
       game.i18n.format("ACKS-EQUIPMENT.spellbook.over", { name: item.name, used: pagesUsed(item), cap: pagesCapacity(item) }),

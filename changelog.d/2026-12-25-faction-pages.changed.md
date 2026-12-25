@@ -1,0 +1,1 @@
+- A faction's **Treasury** moved from **Schemes → Syndicate** to **People → Money**, and its **Strength** table from **People → Members** to a tab of its own beside it (Actors tab → the faction).

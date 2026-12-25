@@ -206,9 +206,9 @@ A good with no key is on no market's list.
 
 ## Demand
 
-A market's demand modifier per good is three layers: the **base** the Demand
-Generator or a book wrote, a derived layer reserved for trade routes, and the
-Judge's **pins**, which win. **Players see demand** (Settings tab) is the Judge
+A market's demand modifier per good is the **base** the Demand Generator or a
+book wrote, and what each trade route moves it by, kept apart so that a route
+taken away takes only its own part. The Judge's **pins** win over both. **Players see demand** (Settings tab) is the Judge
 switch that shows players the true modifiers rather than only what their party
 believes.
 
@@ -230,6 +230,43 @@ peoples (JJ Ch6 Step 7 A–D), with the imported tables. Every good's roll and
 total is shown before anything is written; Apply replaces the base and leaves
 pins alone, and a base you typed or a book imported asks before it is replaced.
 The inputs and rolls are kept for the next visit.
+
+### Draw a trade route
+
+A trade route between two markets draws their demand together (JJ 203). It
+follows the road or river drawn between their tokens, and its miles are read
+along the bends. On the sheet of a market with Old harbor on the same map and a
+road between them:
+
+1. Open the **Trade → Ventures** tab. Press **Demand**. Press **New route**.
+   You see **Trade routes**.
+2. Drag **Old harbor** from the sidebar onto **Drop a market**. You see
+   **Ways between them**.
+3. Press **Add route**. You see **Shift**.
+
+A way is offered for each road and river that joins the two. One that passes
+another market can be taken as a route for each stretch. Where nothing is drawn
+the line is dotted and straight, and the miles are typed.
+
+**The window warns and the Judge decides.** A route longer than either market's
+range is added by **Add anyway**; one that is out of range later, because a class
+changed, moves nothing until **Keep it anyway**. A route that is already there
+can be opened or made again.
+
+**Demand** has a good on each row: the market's own figure, what this route
+moves it by, and what it comes to. The Judge can type over the first two, and a
+figure typed over shows gold hands, which put the worked one back. **Traffic** shows who
+trades over the route this month and how much each covenant moves.
+
+**Steady route** makes a trader's own (RR 41): the trader, two markets they have
+been in, and a good for each. Its line shows the trader's picture on every
+stretch it uses. The number of routes and the impact come from the trader's level,
+the price steps from the book, and the Judge can type over each.
+
+The same routes are on the map: **Trade routes** in the
+[Map modes](battlemap.md#map-modes) window. A player opens their trader's window
+from **Trade → Holdings** on the character's sheet, and sees the markets the trader has
+been in and the demand their own reports tell of.
 
 ## Market research
 
@@ -373,8 +410,8 @@ buy, load, leave, travel, enter, deliver and sell.
 
 **The steady route is the venturer's own.** On the character's sheet, **Trade tab
 → Holdings** lists the **Steady trade routes**. Each names its two markets and
-the goods it carries (RR 41), and its goods show a **Route** mark in Goods at
-both ends. The Judge can give one to any character; a player's needs the power.
+the good it carries at each (RR 41), and a good shows a **Route** mark in Goods
+at its own market. The Judge can give one to any character; a player's needs the power.
 
 **Goods are handled before they leave.** A purchase, a sale and a shipper's cargo
 each take time to load or unload (RR 377, 382), and a player cannot leave the
@@ -393,8 +430,9 @@ whole caravan. Shippers' cargo pays no tariff at the gate. Passengers can be
 bought food for the days of travel as they come aboard. The rest is paid on
 **Deliver**, once the carrier has entered the market the trip goes to. The next
 trip opens filled in from the last one, the other way about, or from the steady
-route. Miles come from the Judge's trade route between the two markets, or from
-the straight line between their markers on one map, and can be typed over.
+route. Miles come from the Judge's trade route between the two markets, or from the
+road or river drawn between their markers on one map, or from the straight line,
+and can be typed over.
 
 ### Announce a trip
 

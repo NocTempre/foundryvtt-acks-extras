@@ -58,7 +58,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-20 — [The attack seam rides the system's labelled modifiers](DECISIONS-through-v11.14.5.md#the-attack-seam-rides-the-systems-labelled-modifiers-2026-10-20) — qualified by "2026-12-09 — A Player's attack or cast a condition rules out is refused; a Judge's is warned" (below): a contributor may also refuse an attack, and a bar is told on the card; and by "2026-11-24 — A multiple of a weapon's dice rides the formula seam" (below): a multiple of the dice is applied, not told
 - 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)"), qualified 2026-11-28: [the attack dialog reads the side from the map](#2026-11-28--the-attack-dialog-reads-the-side-from-the-map-t-0288--superseded-2026-11-30-in-part), and 2026-11-30: [a flank or rear is picked only where the target's facing is held](#2026-11-30--a-flank-or-rear-is-picked-only-where-the-targets-facing-is-held-and-a-user-may-opt-out-t-1060)
 - 2026-10-30 — [Automated Animations is told what a card cannot say](DECISIONS-through-v11.14.5.md#2026-10-30--automated-animations-is-told-what-a-card-cannot-say)
-- 2026-11-01 — [The drag corner is asked for once](DECISIONS-through-v11.14.5.md#2026-11-01--the-drag-corner-is-asked-for-once)
+- 2026-11-01 — [The drag corner is asked for once](DECISIONS-through-v11.14.5.md#2026-11-01--the-drag-corner-is-asked-for-once), for a window with a frame (2026-12-25)
 - 2026-11-01 — [A monster's Roll writes at once, and the token says what the Judge lets it](DECISIONS-through-v11.14.5.md#2026-11-01--a-monsters-roll-writes-at-once-and-the-token-says-what-the-judge-lets-it)
 - 2026-11-01 — [A stack is one row, and its grip deploys on the map](DECISIONS-through-v11.14.5.md#2026-11-01--a-stack-is-one-row-and-its-grip-deploys-on-the-map) — superseded in part by "2026-11-01 — A row's drag takes the whole stack"; "2026-11-01 — A row moves between groups, and the seat owns both"
 - 2026-11-01 — [A row's drag takes the whole stack](DECISIONS-through-v11.14.5.md#2026-11-01--a-rows-drag-takes-the-whole-stack)
@@ -5875,6 +5875,8 @@ The owner: "Across the module, I hate the frame above a header that says the sam
 
 **Built here.** The head a template draws moves into Foundry's title bar after each render of any window (`lib/header-band.mjs`), so a sheet asks for nothing. The picture and the name leave the page, from a door's sheet to the shop's. A party, a place, a faction and a domain have the thick bar, with **Header scene** in the window's menu.
 
+**What a reference is.** The owner: "references are literal, like the rules lookups of the JJ tables", and "Not a status board which should be built in to wherever it is used". Three windows are only a status board: the skill audit, the edited rules tables and the missing rules tables. Each wears `acks-extras-holder` and so keeps its frame until it moves into a page.
+
 **Chosen in the building with an advisor, not by the owner.** The thicker frame over the frameless header, since Foundry's bar keeps the drag, the menu and the close. The two heights, and the shade the name stands on (superseded by the next entry). A counted group of creatures keeps the plain bar: it is those creatures, and shows them. A party shows no other thing's scene, the place it stands in included. The rest and market pictures the owner picked lie in the bar the same way.
 
 **Superseded.** The faction's banner under the title bar, and the strip of a scene at the head of a page.
@@ -5886,3 +5888,19 @@ The owner: "Across the module, I hate the frame above a header that says the sam
 The owner, of a picture of the scene bar: "legibility, should keep the color?" That comment is the new evidence against the see-through dark shade of the entry above. The strip and the menu and close buttons take the plain bar's fill, solid, so a faction's keeps the faction's color.
 
 **Rejected.** A see-through strip in the window's color: its contrast would hang on the picture, and a light faction color wears dark words.
+
+## 2026-12-25 — Only an object, or a holder of objects in play, has a frame
+
+The owner chose "Yes, start now" for the rule both modules share: "if it is a non-object, it gets no frame". Of the work it takes: "It should only be the frame, which should already be managed by the style manager, so if it needed individually touched besides flipping a setting it was already in need of a revision".
+
+**Built here.** A window's kind is read once, as it first opens (`lib/window-frame.mjs`), and three lines of the style control board say which kinds have a frame. No window's content changes. A document's sheet is an object by its kind; a window that holds objects in play names `acks-extras-holder`.
+
+**Chosen in the building with an advisor, not by the owner.** The holders: the hiring board, the roster, a place's occupants, storage, games, school and unrest, the scene search, a legacy, the vagaries, a congregation and the sludge's victims. The one-row editors have no frame, since what they edit is part of the object behind them. An activity keeps its scene, with the name on paper. A window that named a height takes it as its least and grows to its page.
+
+**Qualified.** "The drag corner is asked for once" (2026-11-01) and the entry above on one header, for a window without a frame.
+
+## 2026-12-25 — A locked control is the same control, greyed out
+
+The owner, of a toggle drawn as a plain word where it could not be changed: "locked answer is greyed out on toggle, not different design", "and gm right click can override", "that's a global rule". The short reason beside it was the rule already standing; that an override is marked as changed by hand, and that an automation's right click stays its board of values, are the session's reading.
+
+**Not built yet.** The shared part, and the windows that still swap a locked control for words.

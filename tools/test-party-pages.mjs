@@ -7,6 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { framePartIds, frameTabs, MODE_PAGES, TAB_IDS } from "../scripts/formation/frame-view.mjs";
+import { hasTabIcon } from "../scripts/lib/compact-tabs.mjs";
 import { RulesMixin } from "../scripts/lib/rules/rules-mixin.mjs";
 import { CountedApplication } from "./app-mock.mjs";
 import { langText } from "./lang-mock.mjs";
@@ -32,6 +33,7 @@ const seats = ["delve", "journey", "settlement", "sea"].flatMap((mode) => [true,
 
 test("every tab stands in one group", () => {
   eq([groups.flat().length, new Set(groups.flat())], [TAB_IDS.length, new Set(TAB_IDS)], "the groups name each tab once");
+  eq(TAB_IDS.filter((id) => !hasTabIcon(id)), [], "every tab has an icon");
 });
 
 test("a seat's row is the parts its render asks for, each with a name, and no group is over one row", () => {

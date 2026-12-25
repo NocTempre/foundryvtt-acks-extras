@@ -14,6 +14,17 @@ test("Switch the sheet and fold it", { annotation: { type: "replaces", descripti
   await expect(win.locator('[data-action="tab"][data-tab="rolls"]')).toBeVisible();
 });
 
+test("Choose what the board counts", { annotation: { type: "replaces", description: "guide:character-sheet#choose-what-the-board-counts" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const rope = await ledger.create("Item", { name: "Rope", type: "item", system: { quantity: 4 } }, { parent: uuid });
+  const win = await openSheet(judge, uuid);
+  await walkGuide(judge, "character-sheet", "choose-what-the-board-counts");
+  const cell = win.locator(`[data-cell="item-${rope.id}"]`);
+  await expect(cell).toContainText("4");
+  await cell.click();
+  await expect(cell).toHaveCount(0);
+});
+
 test("Set a pack down, take from it and mount", { annotation: { type: "replaces", description: "guide:character-sheet#set-a-pack-down-and-take-from-it, #mount-an-animal" } }, async ({ judge, ledger }) => {
   const actor = await ledger.create("Actor", { name: "Marcus", type: "character" });
   await ledger.create("Item", { name: "Backpack", type: "item" }, { parent: actor.uuid });

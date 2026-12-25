@@ -34,6 +34,9 @@ import { holds as ok, passed as pass } from "../suite.mjs";
 /* --- an invented book that counts its page reads ------------------------------------------ */
 
 const H = 792;
+/** @type {Set<unknown>} The books known by name whose file is not here. */
+const withoutFile = new Set();
+
 /**
  * A book of `numPages` one-run pages. `reads` counts `getTextContent` per page
  * since the last `settle()`; `failOnce` makes the next read of that page throw.
@@ -53,6 +56,7 @@ function countingBook(numPages) {
             doc.failOnce = null;
             throw new Error("read failed");
           }
+          if (withoutFile.has(doc)) throw Object.assign(new Error("no file to open"), { kind: "nopdf" });
           return { items: [{ str: `page ${n}`, transform: [1, 0, 0, 1, 100, H - 100], width: 40, height: 10, fontName: "F1" }] };
         },
         getOperatorList: async () => ({ fnArray: [], argsArray: [] }),
@@ -117,6 +121,11 @@ const most = (doc) => Math.max(0, ...doc.reads.values());
   const failed = await importTables({ only: [docId] });
   ok("a failed read lands in the report", failed.missingTables.some((m) => /read failed/.test(m)), failed.missingTables.join("|"));
   ok("and is retried by the next extraction, then cached", doc.reads.get(1) === 2 && doc.reads.get(2) === 1, `page 1 ${doc.reads.get(1)}, page 2 ${doc.reads.get(2)}`);
+
+  // A book known by name with no file here counts as not open, and the documents after it are still read.
+  withoutFile.add(bookDocs.get("bta"));
+  const without = /** @type {{optionalBooks: string[], missingTables: string[]}} */ (await importTables({ only: ["people", "monsters"] }));
+  ok("a book with no file is left out and the rest of the import goes on", without.optionalBooks.length === 1 && without.missingTables.some((m) => m.startsWith("monsters.")), JSON.stringify(without).slice(0, 400));
   ok("a document nothing was found for is never handed to the store", !imported.length, imported.join());
 }
 

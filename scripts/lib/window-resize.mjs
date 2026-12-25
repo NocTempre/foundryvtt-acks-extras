@@ -1,13 +1,14 @@
 // @ts-check
 /**
- * Every window this module opens has a drag corner. Core gives one only to a
- * window that asks, and `DialogV2.prompt` and `.confirm` do not, so the ask is
- * made here once. A window is this module's by a class it declares, the
+ * Every window this module opens with a frame has a drag corner. Core gives one only to a
+ * window that asks, so the ask is made here once, with the frame itself
+ * (`window-frame.mjs`). A window is this module's by a class it declares, the
  * declaration that also joins it to a scroll contract (styles/lib.css). See
  * docs/lib/DECISIONS.md, "The drag corner is asked for once". Core's compendium
  * window, which asks for none, gets one here too.
  *
- * A window of this module that grows stays on the screen, asked for here once too.
+ * A window of this module that grows stays on the screen, asked for here once too, and
+ * one opens clear of the sidebar's tabs.
  *
  * A window names its opening size by class (`acks-extras-win--form`); the px
  * of each name are the style control board's (styles/lib-parts.css). One that
@@ -16,6 +17,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { atTypeScale } from "./util.mjs";
+import { isLoose, moveByPage, takeFrame } from "./window-frame.mjs";
 
 /** The class that names a size, its name captured. */
 const SIZE_CLASS = /^acks-extras-win--(?<size>[a-z]+)$/u;
@@ -104,7 +106,7 @@ function widenToNamed(app) {
 }
 
 /**
- * Open a window at the size its classes name. A size given to this render, by
+ * Open a window at the size its classes name; without a frame its height is its page's, and the named one its least. A size given to this render, by
  * a caller or by a module that remembers windows, is kept.
  *
  * @param {foundry.applications.api.ApplicationV2.Any} app
@@ -113,6 +115,7 @@ function widenToNamed(app) {
 function openAtSize(app, options) {
   const names = sizeNames(app);
   for (const edge of /** @type {const} */ (["width", "height"])) {
+    if (edge === "height" && isLoose(app)) continue;
     const px = names[edge] && windowSize(names[edge]);
     const stated = app.options.position[edge];
     if (!px || !options.position || (typeof options.position[edge] === "number" && options.position[edge] !== stated)) continue;
@@ -135,13 +138,27 @@ export function installWindowResize() {
 /**
  * @param {foundry.applications.api.ApplicationV2.Any} app
  * @param {unknown} _context
- * @param {{isFirstRender?: boolean, window?: {resizable?: boolean}, position?: {width?: number | "auto", height?: number | "auto"}} | undefined} options  the render options; core's type lacks the frame's `resizable`
+ * @param {{isFirstRender?: boolean, window?: {resizable?: boolean, minimizable?: boolean}, position?: {width?: number | "auto", height?: number | "auto"}} | undefined} options  the render options; core's type lacks the frame's `resizable`
  */
 function askForCorner(app, _context, options) {
   if (!options?.isFirstRender || !app.hasFrame || !(isModuleWindow(app) || isCompendiumWindow(app))) return;
-  app.options.window.resizable = true;
-  if (options.window) options.window.resizable = true;
+  if (isModuleWindow(app)) takeFrame(app, options);
+  else for (const its of [app.options.window, options.window]) if (its) its.resizable = true;
   openAtSize(app, options);
+}
+
+/**
+ * Open a window left of the sidebar's tabs where the screen has the room: core centers it, and a wide one would lie
+ * over them. A place a caller states for this render is kept.
+ *
+ * @param {foundry.applications.api.ApplicationV2.Any} app
+ * @param {number | "auto" | null | undefined} stated
+ */
+function clearOfSidebar(app, stated) {
+  const tabs = document.querySelector("#sidebar-tabs")?.getBoundingClientRect();
+  if (!tabs?.width || typeof stated === "number") return;
+  const { left, right, width } = app.element.getBoundingClientRect();
+  if (right > tabs.left && left < tabs.left && width <= tabs.left) app.setPosition({ left: tabs.left - width });
 }
 
 /** What a window's edge can pass the screen's by, in px, from rounding and not from growth. */
@@ -157,12 +174,18 @@ const ROUNDING = 0.5;
  * @param {foundry.applications.api.ApplicationV2.Any} app
  * @param {unknown} _element
  * @param {unknown} _context
- * @param {{isFirstRender?: boolean} | undefined} options
+ * @param {{isFirstRender?: boolean, position?: {left?: number | "auto" | null}} | undefined} options
  */
 function stayOnScreen(app, _element, _context, options) {
   if (!options?.isFirstRender || !app.hasFrame || !isModuleWindow(app)) return;
   widenToNamed(app);
+  clearOfSidebar(app, options.position?.left);
   const root = app.element;
+  if (isLoose(app)) {
+    moveByPage(app);
+    const { height } = sizeNames(app);
+    if (height) root.style.minHeight = `min(${windowSize(height)}px, var(--acks-extras-win-cap))`;
+  }
   new ResizeObserver(() => {
     if (!root.isConnected || root.ownerDocument !== document || root.matches(".minimized, .minimizing, .maximizing")) return;
     const { bottom, right } = root.getBoundingClientRect();

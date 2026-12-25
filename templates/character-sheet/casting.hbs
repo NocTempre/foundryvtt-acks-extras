@@ -1,0 +1,38 @@
+{{!-- What a caster has beside its lists: rest, the powers strip (mounted from the classes feature) and the look
+      of its magic. Context: panels.casting (`buildMagicTab`). --}}
+{{#with panels.casting as |mg|}}
+<div class="acks-extras-columns">
+  <div class="acks-extras-page__column">
+    <div class="acks-extras-frame__rule">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.magic.powers"}}</span>
+    </div>
+    {{#if mg.owns}}
+    <div class="acks-extras-magic__bar">
+      <button type="button" class="acks-extras-frame__chip" data-action="rest" data-tooltip="{{localize 'ACKS-CLASSES.casting.restTip'}}"><i class="fa-solid fa-bed" inert></i>{{localize "ACKS-CHARACTER.magic.rest"}}</button>
+      {{#unless mg.byList}}<button type="button" class="acks-extras-frame__chip" data-action="spellReset"><i class="fa-solid fa-rotate" inert></i>{{localize "ACKS-CHARACTER.magic.resetSlots"}}</button>{{/unless}}
+    </div>
+    {{/if}}
+    <div data-mount="casting"></div>
+    {{#unless mg.byList}}{{#unless mg.pools}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.magic.noPools"}}</div>{{/unless}}{{/unless}}
+  </div>
+  {{#if (or mg.editing mg.signature.look mg.signature.order)}}
+  <div class="acks-extras-page__column" data-signature>
+    <div class="acks-extras-frame__rule">
+      <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.magic.signature"}}</span>
+      <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.magic.signatureNote"}}</span>
+    </div>
+    {{#if mg.editing}}
+    <div class="acks-extras-classes-signature">
+      <label class="acks-extras-classes-signature-field"><span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.magic.signatureLook"}}</span>
+        <textarea class="acks-input" rows="2" name="flags.acks-extras.signature.look">{{mg.signature.look}}</textarea></label>
+      <label class="acks-extras-classes-signature-field"><span class="acks-extras-frame__fact-label" data-tooltip="ACKS-CHARACTER.magic.signatureOrderTip">{{localize "ACKS-CHARACTER.magic.signatureOrder"}}</span>
+        <input class="acks-input" type="text" name="flags.acks-extras.signature.order" value="{{mg.signature.order}}"></label>
+    </div>
+    {{else}}
+    {{#if mg.signature.look}}<p>{{mg.signature.look}}</p>{{/if}}
+    {{#if mg.signature.order}}<p><span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.magic.signatureOrder"}}</span> {{mg.signature.order}}</p>{{/if}}
+    {{/if}}
+  </div>
+  {{/if}}
+</div>
+{{/with}}

@@ -27,6 +27,7 @@ import { escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
 /** @typedef {import("../games/fields.mjs").GameList} GameList */
 /** @typedef {import("../games/fields.mjs").GameRow} GameRow */
 /** @typedef {import("../games/fields.mjs").Member} Member */
+/** @typedef {import("../games/fields.mjs").Pair} Pair */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderContext} RenderContext */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderOptions} RenderOptions */
 
@@ -35,6 +36,8 @@ const GAMES_PREFIX = `${LANG_PREFIX}.games`;
 const loc = makeLoc(GAMES_PREFIX);
 /** How many of its people a side's row has room for beyond those it holds. */
 const SPARE = 1;
+/** Which part of a new picture shows, in percent from its left edge. */
+const MIDDLE = 50;
 
 /** @param {Member[]} members */
 const namesOf = async (members) => {
@@ -109,20 +112,24 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-games-setup", "acks-extras-win--board", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-games-setup", "acks-extras-win--sheet", "acks-extras-win--tall"],
     window: { icon: "fa-solid fa-gear", resizable: true, contentClasses: ["standard-form"] },
     form: { handler: GamesSetup.#onSubmit, submitOnChange: true, closeOnSubmit: false },
     actions: {
       addList: GamesSetup.#addList,
       removeList: GamesSetup.#removeList,
       editRow: GamesSetup.#editRow,
+      addPair: GamesSetup.#addPair,
+      removePair: GamesSetup.#removePair,
+      addMark: GamesSetup.#addMark,
+      removeMark: GamesSetup.#removeMark,
     },
   };
 
   /** @override */
   static TABS = {
     primary: {
-      tabs: [{ id: "bill", icon: "fa-solid fa-scroll" }, { id: "day", icon: "fa-solid fa-calendar-day" }, { id: "lists", icon: "fa-solid fa-hand-fist" }, { id: "crowd", icon: "fa-solid fa-people-group" }, { id: "sponsor", icon: "fa-solid fa-crown" }],
+      tabs: [{ id: "bill", icon: "fa-solid fa-scroll" }, { id: "pictures", icon: "fa-solid fa-image" }, { id: "pairs", icon: "fa-solid fa-images" }, { id: "day", icon: "fa-solid fa-calendar-day" }, { id: "lists", icon: "fa-solid fa-hand-fist" }, { id: "crowd", icon: "fa-solid fa-people-group" }, { id: "sponsor", icon: "fa-solid fa-crown" }],
       initial: "bill",
       labelPrefix: `${GAMES_PREFIX}.setupTab`,
     },
@@ -157,7 +164,10 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
       xpByChoices: { "": loc("xpByDice"), [BY_WORTH]: loc("xpByWorth") },
       endsChoices: Object.fromEntries(ENDS.map((one) => [one, loc(`endsIs.${one || "none"}`)])),
       sponsorFigures: SPONSOR_FIGURES.map((key) => ({ key, label: loc(`sponsorTerm.${key}`), hint: loc(`sponsorHint.${key}`), value: games.sponsoring[key] })),
-      shift: socketView({ key: "shift", legend: loc("shiftTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: games.shiftUuid }), pictures: ["paper", "mark", "left", "right"].map((key) => ({ key, label: loc(`picture.${key}`), value: games[/** @type {"paper"} */ (key)] })), lists: await Promise.all(games.lists.map((list, i) => listView(games, list, i))) });
+      shift: socketView({ key: "shift", legend: loc("shiftTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: games.shiftUuid }), pictures: ["paper", "mark", "left", "right"].map((key) => ({ key, label: loc(`picture.${key}`), value: games[/** @type {"paper"} */ (key)] })),
+      level: socketView({ key: "level", legend: loc("levelTable"), icon: "fa-table-list", hint: loc("dropTable"), uuid: games.levelUuid }),
+      listChoices: { "": loc("anyContest"), ...Object.fromEntries(games.lists.map(({ id, name }) => [id, name])) },
+      lists: await Promise.all(games.lists.map((list, i) => listView(games, list, i))) });
   }
 
   /**
@@ -178,8 +188,10 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
    */
   _attachPartListeners(partId, element, options) {
     super._attachPartListeners(partId, element, options);
+    for (const picture of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("img[data-at]"))) picture.style.setProperty("--acks-extras-games-at", `${picture.dataset["at"]}%`);
     const lists = Object.fromEntries(storedGames(this.#place).lists.map((list) => [`list-${list.id}`, { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => this.#writeList(list.id, { tableUuid: uuid }) }]));
     bindSockets(element, { ...lists, shift: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { shiftUuid: uuid }) },
+      level: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { levelUuid: uuid }) },
       crowd: { takes: isRollTable, refusal: loc("dropTable"), write: (/** @type {string} */ uuid) => writeGames(this.#place, { crowd: { ...storedGames(this.#place).crowd, tableUuid: uuid, map: [] } }) } });
   }
 
@@ -209,11 +221,11 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSubmit(_event, _form, typedIn) {
     const { object } = typedIn;
     if (!game.user.isGM) return;
-    const { lists: typed = {}, meant = {}, ...rest } = /** @type {Partial<Games> & {lists?: Record<string, Partial<GameList>>, meant?: Record<string, string>}} */ (foundry.utils.expandObject(object));
+    const { lists: typed = {}, meant = {}, pairs = {}, marks = {}, ...rest } = /** @type {Omit<Partial<Games>, "pairs" | "marks"> & {lists?: Record<string, Partial<GameList>>, meant?: Record<string, string>, pairs?: Record<string, Partial<Pair>>, marks?: Record<string, string>}} */ (foundry.utils.expandObject(object));
     const byIndex = /** @type {Record<string, Partial<GameList>>} */ (typed);
     const held = storedGames(this.#place);
     const map = Object.entries(meant).map(([at, verdict]) => ({ at: Number(at), verdict }));
-    await writeGames(this.#place, { ...rest, crowd: { ...held.crowd, ...rest.crowd, map: map.length > 0 ? map : held.crowd.map }, lists: storedGames(this.#place).lists.map((list, i) => ({ ...list, ...byIndex[i] })) });
+    await writeGames(this.#place, { ...rest, marks: Object.values(marks), pairs: held.pairs.map((pair, i) => ({ ...pair, ...pairs[i] })), crowd: { ...held.crowd, ...rest.crowd, map: map.length > 0 ? map : held.crowd.map }, lists: storedGames(this.#place).lists.map((list, i) => ({ ...list, ...byIndex[i] })) });
   }
 
   /** @this {GamesSetup} */
@@ -231,6 +243,34 @@ class GamesSetup extends HandlebarsApplicationMixin(ApplicationV2) {
     const { lists, rows } = storedGames(this.#place);
     const list = lists.find((one) => one.id === listIn(target));
     if (list && (await confirmDelete({ text: loc("removeListAsk", { name: list.name }) }))) await writeGames(this.#place, { lists: lists.filter((one) => one.id !== list.id), rows: rows.filter((one) => one.list !== list.id) });
+  }
+
+  /** @this {GamesSetup} */
+  static async #addPair() {
+    await writeGames(this.#place, { pairs: [...storedGames(this.#place).pairs, { id: foundry.utils.randomID(), list: "", left: "", right: "", leftAt: MIDDLE, rightAt: MIDDLE }] });
+  }
+
+  /**
+   * @this {GamesSetup}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #removePair(_event, target) {
+    await writeGames(this.#place, { pairs: storedGames(this.#place).pairs.filter((pair) => pair.id !== target.dataset["pair"]) });
+  }
+
+  /** @this {GamesSetup} */
+  static async #addMark() {
+    await writeGames(this.#place, { marks: [...storedGames(this.#place).marks, ""] });
+  }
+
+  /**
+   * @this {GamesSetup}
+   * @param {Event} _event
+   * @param {HTMLElement} target
+   */
+  static async #removeMark(_event, target) {
+    await writeGames(this.#place, { marks: storedGames(this.#place).marks.filter((_mark, i) => i !== Number(target.dataset["mark"])) });
   }
 
   /**

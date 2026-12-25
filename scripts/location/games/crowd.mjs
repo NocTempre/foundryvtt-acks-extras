@@ -21,7 +21,7 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { labelledTerm } from "../../lib/roll-dialog.mjs";
 import { registerHandler, relayToGM, senderOwns } from "../../lib/sockets.mjs";
 import { makeLoc } from "../../lib/util.mjs";
-import { condemned, isVeteran, movesCoin, schoolAt } from "../school/store.mjs";
+import { condemned, isVeteran, movesCoin, placeAt } from "../school/store.mjs";
 import { act, fall, storedGames, writeGames } from "./acts.mjs";
 import { SAID, crowdParts, isDeath, isOpen, nicknameFrom, resultAt, secondSaid, sumOf } from "./crowd-logic.mjs";
 import { tableOf } from "./draw.mjs";
@@ -171,7 +171,7 @@ export const judge = (place, boutId, loserId, ruling = {}) => act(place, async (
  * @param {Say} asked
  */
 async function sayHere({ placeUuid, boutId, loserId, say, requestUserId = null }) {
-  const place = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (schoolAt(placeUuid)));
+  const place = placeAt(placeUuid);
   const bout = place && storedGames(place).card.find((one) => one.id === boutId);
   const sponsor = bout && playerSponsor(bout);
   const open = bout?.losers.some((one) => one.id === loserId && one.verdict === "open");

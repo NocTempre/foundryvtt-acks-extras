@@ -13,7 +13,7 @@
  * alone. Classes and characters are the test's and are swept at its end; the
  * priced class is read from the world's import and never written.
  */
-import { test, expect, live, label, indexRows, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER, pickFrom } from "../fixtures.mjs";
+import { test, expect, live, label, indexRows, opens, tab, shut, sidebarTab, stored, playerIds, tagOf, blocked, OWNER, pickFrom, editing } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -213,6 +213,8 @@ test("what a class, a race and a magic type hold by reference are inventories of
   const bring = async (/** @type {Doc} */ doc, /** @type {Locator} */ onto) => {
     const directory = await sidebarTab(judge, "items");
     await directory.getByRole("searchbox").fill(doc.name);
+    // The list filters after a pause, and a row dragged before that is the wrong one.
+    await expect(directory.locator("[data-entry-id]:visible")).toHaveCount(1);
     await directory.locator(`[data-entry-id="${doc.id}"]`).dragTo(onto);
   };
 
@@ -279,7 +281,7 @@ test("a class reaches a character through the picker's Apply alone, by its uuid 
   await expect(sheet.locator('[data-action="classOpen"]')).toHaveCount(0);
 
   // The picker's Apply writes the class: by its uuid and its key, and the head becomes a link that opens the class.
-  const picker = await opens(sheet.locator('[data-action="classPick"]'));
+  const picker = await opens(sheet.locator('[data-action="classPick"]:visible'));
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
   await pickFrom(picker.locator('select[name="acks-class"]'), first.uuid);
   await picker.getByRole("button", { name: label("ACKS-CLASSES.pick.apply"), exact: true }).click();
@@ -300,6 +302,7 @@ test("a class reaches a character through the picker's Apply alone, by its uuid 
   const second = await ledger.create("Item", { ...classOf(tag, { key, levels: [row(1), row(2)] }), name: `Bound second ${tag}` });
   sheet = await classTab(judge, actor);
   await expect(sheet.locator('[data-action="classOpen"]')).toBeVisible();
+  await editing(sheet);
   await expect(field(sheet, "system.details.class")).toHaveAttribute("data-tooltip-text", C("nameTip", { name: second.name }));
   await expect(sheet.getByText(C("unboundNote"))).toHaveCount(0);
 
@@ -322,12 +325,14 @@ test("a class found only by the typed name is not bound and still shows its name
 
   const found = await classTab(judge, typed);
   await expect(found.getByText(head(cls.name), { exact: true })).toBeVisible();
+  await editing(found);
   await expect(found.getByText(C("unboundNote"))).toBeVisible();
   await expect(found.locator('[data-action="classOpen"]')).toHaveCount(0);
   await expect(found.getByText(C("changes", { n: 2 }), { exact: true })).toBeVisible();
 
   const none = await classTab(judge, unknown);
   await expect(none.getByText(head(`Nameless ${tag}`), { exact: true })).toBeVisible();
+  await editing(none);
   await expect(none.getByText(C("unboundNote"))).toBeVisible();
   await expect(none.getByText(C("changes", { n: 2 }), { exact: true })).toHaveCount(0);
 
@@ -341,11 +346,13 @@ test("the Class tab's Choose class control and its fields are live for the chara
   const ids = await playerIds(judge);
   const mine = await ledger.create("Actor", { name: `Seat mine ${tag}`, type: "character", system: { details: { level: 1 } }, ownership: { default: OBSERVER, [ids.player]: OWNER } });
   const theirs = await ledger.create("Actor", { name: `Seat theirs ${tag}`, type: "character", system: { details: { level: 1 } }, ownership: { default: OBSERVER } });
-  const pick = '[data-action="classPick"]';
+  const pick = '[data-action="classPick"]:visible';
 
   // The player's own character: the control and the fields answer.
   const own = await classTab(player, mine);
   await expect(own.locator(pick)).toBeVisible();
+  await expect(field(own, "system.details.class")).toHaveCount(0);
+  await editing(own);
   await expect(field(own, "system.details.class")).toBeEnabled();
   await expect(field(own, "system.details.level")).toBeEnabled();
   await shut(own);
@@ -354,11 +361,13 @@ test("the Class tab's Choose class control and its fields are live for the chara
   const seen = await classTab(player, theirs);
   await expect(seen.getByText(head(C("none")), { exact: true })).toBeVisible();
   await expect(seen.locator(pick)).toHaveCount(0);
-  await expect(field(seen, "system.details.class")).toBeDisabled();
-  await expect(field(seen, "system.details.level")).toBeDisabled();
+  await expect(seen.locator('[data-action="editMode"]')).toHaveCount(0);
+  await expect(field(seen, "system.details.class")).toHaveCount(0);
+  await expect(field(seen, "system.details.level")).toHaveCount(0);
 
   // The Judge owns every character, and is offered the control on the same one.
   const judged = await classTab(judge, theirs);
   await expect(judged.locator(pick)).toBeVisible();
+  await editing(judged);
   await expect(field(judged, "system.details.class")).toBeEnabled();
 });

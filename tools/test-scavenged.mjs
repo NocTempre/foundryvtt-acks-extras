@@ -7,29 +7,14 @@
  *
  * Run: npm test
  */
-import { CountedApplication } from "./app-mock.mjs";
-import { echoWords } from "./foundry-mock.mjs";
+import { overlayWorld, writtenDoc } from "./foundry-mock.mjs";
 import { holds as check, passed as pass } from "./suite.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { overlayScavenged: true };
-globalThis.game = {
-  settings: { get: (_m, k) => SETTINGS_STATE[k] },
-  i18n: echoWords,
-  modules: { get: () => ({ active: false }) },
-  users: { activeGM: null },
-};
 const warned = [];
 globalThis.ui = { notifications: { warn: (m) => warned.push(m), info: () => {} } };
-globalThis.foundry = {
-  utils: { deepClone: (x) => JSON.parse(JSON.stringify(x)), randomID: () => "rand0000", mergeObject: (a, b) => ({ ...a, ...b }) },
-  data: { operators: { ForcedDeletion: class ForcedDeletion {} } },
-  applications: {
-    api: { ApplicationV2: CountedApplication, HandlebarsApplicationMixin: (Base) => class extends Base {}, DialogV2: class DialogV2 {} },
-    handlebars: { loadTemplates: () => {} },
-    instances: new Map(),
-  },
-};
+overlayWorld(SETTINGS_STATE, class DialogV2 {});
 
 const scav = await import("../scripts/equipment/overlays/scavenged.mjs");
 const { scavengeItem, scavengedOptions, setScavengedRow, clearScavenged } = await import("../scripts/equipment/actions.mjs");
@@ -38,26 +23,7 @@ const { judgeEdit, undoJudgeEdit } = await import("./judge-edit-mock.mjs");
 
 /** An item that records its writes, the way the sheet's own writers see one. */
 let writes = 0;
-const doc = (name, type, system) => {
-  const flags = {};
-  return {
-    id: name, name, type, system, _flags: flags, effects: [],
-    getFlag(_m, k) { return this._flags[k]; },
-    async setFlag(_m, k, v) { writes++; this._flags[k] = v; },
-    async unsetFlag(_m, k) { writes++; delete this._flags[k]; },
-    async update(u) {
-      writes++;
-      for (const [path, v] of Object.entries(u)) {
-        if (path.startsWith("flags.acks-extras.")) this._flags[path.slice("flags.acks-extras.".length)] = v;
-        else if (path === "system.ac.value") this.system.ac.value = v;
-        else if (path === "system.weight6") this.system.weight6 = v;
-        else if (path === "system.cost") this.system.cost = v;
-        else if (path === "system.bonus.attack") this.system.bonus.attack = v;
-        else if (path === "system.bonus.damage") this.system.bonus.damage = v;
-      }
-    },
-  };
-};
+const doc = (name, type, system) => writtenDoc({ name, type, system }, {}, () => writes++);
 const armour = () => doc("Mail", "armor", { cost: 60, weight6: 30, quantity: 1, ac: { value: 6 }, type: "heavy", equipped: false });
 const blade = () => doc("Blade", "weapon", { cost: 10, weight6: 6, quantity: 1, damage: { base: { formula: "1d6" } }, bonus: { attack: 0, damage: 0 }, melee: true });
 

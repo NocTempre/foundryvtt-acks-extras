@@ -50,7 +50,7 @@ const L = (key, data) => label(`ACKS-MARKETS.treasure.${key}`, data);
  */
 async function ground(judge, ledger) {
   const tag = tagOf();
-  const market = await ledger.create("Actor", { name: `Reed market ${tag}`, type: "acks-extras.location", system: { market: { marketLog: [] } } });
+  const market = await ledger.create("Actor", { name: `Reed market ${tag}`, type: "acks-extras.location", system: { market: { marketClassOverride: 1, marketLog: [] } } });
   const seller = await ledger.create("Actor", { name: `Wren ${tag}`, type: "character" });
   const idols = [];
   for (const name of ["Reed idol", "Sedge idol"]) idols.push(await ledger.create("Item", { name, type: "item", system: { cost: WORTH } }, { parent: seller.uuid }));

@@ -12,7 +12,7 @@
         {{#if eq.hands.clause}}<span class="acks-extras-frame__badge-k">{{eq.hands.clause}}</span>{{/if}}
       </span>
       {{#if eq.hands.untrained}}<span class="acks-tag acks-tag--danger">{{localize "ACKS-EQUIPMENT.wear.untrained"}}</span>{{/if}}
-      {{#if eq.editable}}
+      {{#if eq.editing}}
       <button type="button" class="acks-extras-frame__chip" data-action="annotateAll" data-tooltip="{{localize 'ACKS-EQUIPMENT.container.annotateAll'}}">
         <i class="fa-solid fa-tags" inert></i>{{localize "ACKS-CHARACTER.equipment.annotate"}}
       </button>
@@ -34,8 +34,9 @@
         <span class="acks-extras-wset__title">{{ws.label}}</span>
         {{#if ws.active}}<span class="acks-tag acks-tag--solid"><i class="fa-solid fa-diamond" inert></i> {{localize "ACKS-EQUIPMENT.weaponSwitch.inHand"}}</span>{{/if}}
       </div>
+      {{#if eq.editing}}
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.main"}}</span>
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main" aria-label="{{ws.aria.main}}"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="main" aria-label="{{ws.aria.main}}">
           {{#each ws.main.options}}<option value="{{id}}" data-uuid="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
       </label>
@@ -43,20 +44,23 @@
         {{#if ws.off.both}}
         <select class="acks-input" aria-label="{{ws.aria.off}}" disabled><option selected>{{localize "ACKS-EQUIPMENT.weaponSwitch.bothHands"}}</option></select>
         {{else}}
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off" aria-label="{{ws.aria.off}}"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="off" aria-label="{{ws.aria.off}}">
           {{#each ws.off.options}}<option value="{{id}}" data-uuid="{{uuid}}"{{#if selected}} selected{{/if}}>{{name}}</option>{{/each}}
         </select>
         {{/if}}
       </label>
       {{#if ws.grip}}
       <label class="acks-field"><span class="acks-label">{{localize "ACKS-EQUIPMENT.weaponSwitch.grip"}}</span>
-        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="grip" aria-label="{{ws.aria.grip}}"{{#unless eq.editable}} disabled{{/unless}}>
+        <select class="acks-input" data-weapon-set-slot data-set="{{ws.key}}" data-slot="grip" aria-label="{{ws.aria.grip}}">
           {{#each ws.grip.options}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
         </select>
       </label>
       {{/if}}
+      {{else}}
+      <span class="acks-extras-wset__holds">{{ws.holds}}</span>
+      {{/if}}
       <span class="acks-extras-wset__acts">
-        <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="weaponSetRemember" data-set="{{ws.key}}" aria-label="{{ws.rememberAria}}" data-tooltip-text="{{ws.rememberTip}}"{{#unless eq.editable}} disabled{{/unless}}>{{localize "ACKS-EQUIPMENT.weaponSwitch.remember"}}</button>
+        {{#if eq.editing}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="weaponSetRemember" data-set="{{ws.key}}" aria-label="{{ws.rememberAria}}" data-tooltip-text="{{ws.rememberTip}}">{{localize "ACKS-EQUIPMENT.weaponSwitch.remember"}}</button>{{/if}}
         {{#each ws.gestures}}
         <button type="button" class="acks-btn acks-btn--secondary" data-action="weaponSetSwitch" data-set="{{ws.key}}" data-gesture="{{gesture}}" aria-label="{{aria}}" data-tooltip-text="{{tip}}"{{#unless eq.editable}} disabled{{/unless}}>{{label}}{{#if total}} <span class="acks-tag acks-nums">{{total}}</span>{{/if}}</button>
         {{/each}}
@@ -106,7 +110,7 @@
       {{#each kind.rows}}{{> "modules/acks-extras/templates/equipment/gear-row.hbs" this}}{{/each}}
       {{/each}}
       {{#unless eq.carriedCount}}<div class="acks-extras-frame__hint">{{#if eq.creature}}{{localize "ACKS-MONSTERS.gear.empty"}}{{else}}{{localize "ACKS-CHARACTER.equipment.nothingLoose"}}{{/if}}</div>{{/unless}}
-      {{#if eq.editable}}
+      {{#if eq.editing}}
       <div class="acks-extras-frame__actions">
         <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="weapon"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Weapons"}}</button>
         <button type="button" class="acks-extras-frame__chip" data-action="gearCreate" data-type="armor"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS.items.Armors"}}</button>
@@ -143,7 +147,7 @@
           <button type="button" class="acks-extras-ctl" data-action="companionChoose" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.choose'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.choose'}}"><i class="fa-solid fa-plus" inert></i></button>
           {{else}}
           <button type="button" class="acks-extras-ctl" data-action="companionOpen" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.open'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.open'}}"><i class="fa-solid fa-paw" inert></i></button>
-          <button type="button" class="acks-extras-ctl" data-action="companionRelease" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.release'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.release'}}"><i class="fa-solid fa-link-slash" inert></i></button>
+          {{#if eq.editing}}<button type="button" class="acks-extras-ctl" data-action="companionRelease" data-tooltip="{{localize 'ACKS-EQUIPMENT.companion.release'}}" aria-label="{{localize 'ACKS-EQUIPMENT.companion.release'}}"><i class="fa-solid fa-link-slash" inert></i></button>{{/if}}
           {{/if}}
         </span></span>
         {{/if}}

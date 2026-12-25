@@ -855,7 +855,26 @@ export function nearestOnGraph(graph, point) {
 }
 
 /**
- * How far it is ALONG the network from one point to another.
+ * The bends of a walk along the network: where it joins the lines, each node it passes, where it leaves them.
+ *
+ * @param {Graph<unknown>} graph
+ * @param {Point} from  on the first edge
+ * @param {Point} to  on the last edge
+ * @param {number[]} edges  in the order they are followed
+ * @returns {Point[]}
+ */
+function bendsOf(graph, from, to, edges) {
+  const bends = edges.slice(1).flatMap((e, i) => {
+    const [before, next] = [graph.edges[edges[i] ?? -1], graph.edges[e]];
+    const node = before && next && [before.a, before.b].find((n) => n === next.a || n === next.b);
+    const at = node === undefined ? undefined : graph.nodes[node];
+    return at ? [{ x: at.x, y: at.y }] : [];
+  });
+  return [{ x: from.x, y: from.y }, ...bends, { x: to.x, y: to.y }];
+}
+
+/**
+ * How far it is ALONG the network from one point to another, and the bends of that walk.
  *
  * Neither end need be on the lines. Each is attached at its nearest projection
  * and the legs to those projections are reported separately (`offRoadFrom`,
@@ -872,7 +891,7 @@ export function nearestOnGraph(graph, point) {
  * @param {Point} ends.to
  * @param {number} [ends.reach] how far off the lines still counts as on them
  * @returns {{along: number, offRoadFrom: number, offRoadTo: number,
- *   edges: number[]}|null}
+ *   edges: number[], points: Point[]}|null}
  */
 export function pathLengthAlong(graph, { from, to, reach = 0 }) {
   const a = nearestOnGraph(graph, from);
@@ -892,6 +911,7 @@ export function pathLengthAlong(graph, { from, to, reach = 0 }) {
     offRoadFrom: a.distance,
     offRoadTo: b.distance,
     edges,
+    points: bendsOf(graph, a, b, edges),
   });
 
   // Both ends part-way along the SAME edge: the walk between them never

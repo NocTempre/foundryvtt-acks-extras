@@ -19,6 +19,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { sheetWorld, spellRecords } from "./foundry-mock.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const ROOT = "ACKS-ABILITIES";
@@ -28,61 +29,19 @@ const OWN = {
   [`${ROOT}.roll.grantedAt`]: "Read at level {level}.",
 };
 const textOf = (key) => OWN[key] ?? LANG[key] ?? key;
-const format = (key, data = {}) => String(textOf(key)).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
-class Stub {}
 const posted = [];
-globalThis.game = {
-  user: { id: "u1", isGM: true },
-  i18n: { localize: textOf, format, has: () => true },
-  settings: { get: () => ({}) },
-  actors: new Map(),
-  items: [],
-  packs: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async (_t, data) => JSON.stringify(data.result) } },
-};
 /** A die that always lands on `natural`, so a success reads from the target alone. */
 let natural = 10;
-globalThis.Roll = class {
-  constructor(formula) { this.formula = formula; }
-  static validate() { return true; }
-  async evaluate() { this.total = natural; return this; }
-  async render() { return "dice"; }
-  async toMessage(data, options) { posted.push({ roll: this, data, options }); }
-};
-globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data, options) => { posted.push({ data, options }); } };
+sheetWorld({ textOf, posted, total: () => natural, create: (data, options) => posted.push({ data, options }), setting: () => ({}) });
 
 const rolls = await import("../scripts/abilities/ability-rolls.mjs");
 const { throwOutcome, throwText, throwModifiers, evaluateThrow, grantedThrows, rollGrantedThrow, throwProvenance, autoText } = rolls;
 
 /* --- fixtures ---------------------------------------------------------------- */
 let serial = 0;
-const SHARED = "kw:spellrecord";
-/** An ability: its name, cookbook id, what it provides and its throws. */
-function item(name, { id = "", provides = [], rolls: list = [], cite = "" } = {}) {
-  const flags = { "acks-extras": { extras: { rolls: list, effects: [], provides }, cookbook: id || cite ? { id, cite } : undefined } };
-  return { id: `i${++serial}`, type: "ability", name, system: {}, flags, getFlag: (scope, key) => flags[scope]?.[key] };
-}
-/** A throw: the key, the type and a target. */
-const throwOf = (key, target, over = {}) => ({ key, label: "", formula: "1d20", rollType: "above", scale: "level", condition: "", target, ...over });
-const flat = (n) => ({ kind: "flat", flat: n });
+const { item, throwOf, flat, part, record } = spellRecords(() => ++serial);
 const ladder = (...rungs) => ({ kind: "breakpoints", breakpoints: rungs.map(([atLevel, value]) => ({ atLevel, value })) });
-/** A record's part. */
-const part = (on, value, over = {}) => ({ key: `${on}${value}${serial++}`, on, value, provides: [SHARED], ...over });
-/** An Active Effect carrying one spell record. */
-const record = (label, parts, cite = "XX p.1") => ({
-  id: `fx${++serial}`,
-  disabled: false,
-  statuses: [],
-  flags: { "acks-extras": { rollMods: { id: `def.spell.${label.toLowerCase().replaceAll(/\s+/g, "")}`, label, cite, sourceAlignment: "lawful", parts } } },
-});
 /** A character at `level` holding `items`, under `effects`. */
 function actor(items, effects = [], level = 3) {
   const a = { id: `a${++serial}`, name: "Tester", img: "a.png", system: { details: { level } }, items, effects, appliedEffects: effects, statuses: new Set() };

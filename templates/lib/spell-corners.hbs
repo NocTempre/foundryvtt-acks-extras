@@ -1,0 +1,4 @@
+{{!-- A spell's type and level in the corners of its picture, as a stack wears its count. Context: `mark`
+      {source, icon, tip, level, levelTip} (`lib/magic-sources.mjs`); a spell of unknown level wears its type alone. --}}
+<span class="acks-extras-corner is-start" data-magic-source="{{source}}" role="img" aria-label="{{tip}}" data-tooltip=""><i class="fa-solid {{icon}}" inert></i></span>
+{{#if level}}<span class="acks-extras-corner acks-nums" role="img" aria-label="{{levelTip}}" data-tooltip="">{{level}}</span>{{/if}}

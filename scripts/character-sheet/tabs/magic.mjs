@@ -1,32 +1,30 @@
 /* global game */
 /**
- * The Magic tab's data. Where the bound class casts from a list, the spells
- * stand under a heading per list with that list's slot row per level
- * (`spellStanding`), and the rest under "Other spells"; otherwise the system's
- * spell repertoire by level with the slot pair core stores
+ * The Magic group's data. Where the bound class casts from a list, each list has
+ * a tab of its own with that list's slot row per level (`spellStanding`), and a
+ * spell on none of them stands on the Spell book tab; otherwise one tab holds the system's
+ * spells by level with the slot pair core stores
  * (`system.spells.<n>`). One row builder serves both. Under a list whose caster
  * chooses its repertoire, each level with a slot also counts the spells in the
  * repertoire against its places, and each row carries the toggle that keeps the
  * spell in the spell book only (`FLAG_BOOK_ONLY`). The pools are the
- * classes feature's, derived from the class document; the rest control and the
- * power section stay on the strip it mounts. Present only for a caster. A summoning spell's row also carries how
+ * classes feature's, derived from the class document; the
+ * power section stays on the strip the Casting tab mounts. Present only for a caster. A summoning spell's row also carries how
  * many of its creatures stand on the scene the party cell counts on, and how
  * many of those ride in a party (`summonRowOf`), and any
  * spell's row carries a cast declared in a fight and still waiting for the
  * caster's turn (`declaredRowOf`).
  */
 import { LANG } from "../constants.mjs";
-import { countKey, makeLoc, toNum as num } from "../../lib/util.mjs";
+import { countKey, makeLoc } from "../../lib/util.mjs";
+import { deityView, knownMarks } from "../../magic/spell-known-live.mjs";
 import { sourcePageOf } from "../../lib/source-stamp.mjs";
 import { poolState } from "../../classes/casting.mjs";
-import { slotsOfClass } from "../../magic/repertoire.mjs";
 import { repertoireParts } from "../../magic/repertoire-parts.mjs";
 import { classForActor } from "../../classes/registry.mjs";
-import { LANG_PREFIX as CLASSES_LANG } from "../../classes/constants.mjs";
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX as MAGIC_LANG } from "../../magic/constants.mjs";
-import { repertoireMods, spellStanding, spellCapacity, isBookOnly } from "../../magic/cast-capacity.mjs";
+import { repertoireMods, spellStanding, spellCapacity, spellRead } from "../../magic/cast-capacity.mjs";
 import { signatureKept } from "../../magic/signature.mjs";
-import { cookbookId } from "../../lib/library.mjs";
 import { listGate } from "../../magic/cast-plan.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { formulaList } from "../../magic/formula-list.mjs";
@@ -35,9 +33,9 @@ import { spellEffectOf } from "../../magic/spell-effect.mjs";
 import { declarationShown, fightPhrase } from "../../magic/declared-fight.mjs";
 import { storedSystem, standingBySpell } from "../view-model.mjs";
 import { summonsOnScene, currentScene } from "../snapshot.mjs";
+import { magicPages } from "./magic-pages.mjs";
 
 const loc = makeLoc(LANG);
-const classesLoc = makeLoc(CLASSES_LANG);
 
 /**
  * What a spell's row shows of a cast declared in a fight and waiting for the
@@ -113,23 +111,6 @@ export function listsLineOf(entry, cite = "") {
 }
 
 /**
- * The hand pips of one slot row, one per slot: the first `used` filled, each
- * named for a keyboard and a screen reader (give back for a filled one, spend
- * for an empty one) and carrying the slot key the write takes.
- *
- * @param {{used: number, max: number}} slot
- * @param {{label: string, level: number}} of  the list's label and the spell level
- * @returns {{slot: string, spent: boolean, label: string}[]}
- */
-export function pipsOf({ used, max }, { label, level }) {
-  return Array.from({ length: Math.max(0, max) }, (_, i) => ({
-    slot: `s${level}`,
-    spent: i < used,
-    label: classesLoc(i < used ? "casting.pipGive" : "casting.pipSpend", { list: label, level }),
-  }));
-}
-
-/**
  * What the Magic tab reads of a caster before it draws a row, shared with every
  * surface that offers a spell by the tab's own words: the class the caster is
  * bound to, its pools, where each spell stands (`spellStanding`), and the
@@ -161,12 +142,8 @@ export function magicStanding(actor, { isGM = false } = {}) {
     spells: spells.map((spell) => ({
       ref: spell,
       name: spell.name,
-      lvl: spell.system?.lvl,
-      class: spell.system?.class,
       cast: spell.system?.cast,
-      extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {},
-      cookbook: cookbookId(spell),
-      bookOnly: isBookOnly(spell),
+      ...spellRead(spell),
     })),
     coreSpells: stored.spells,
     ...repertoireMods(sys.scores),
@@ -190,7 +167,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
       pools,
       coreSpells: sys.spells,
       castsAt,
-      spell: { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell), bookOnly: isBookOnly(spell) },
+      spell: spellRead(spell),
       prefer: tradition,
     });
     const found = listGate({ capacity, offList, bookOnly, isGM });
@@ -213,6 +190,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
   return {
     sys,
     spells,
+    casting,
     records,
     combatOf,
     classItem,
@@ -261,124 +239,20 @@ function signatureRow(doc, inherited) {
   return { look, shown: look || inherited, own: look !== "", label: loc(look ? "magic.signatureOwn" : "magic.signatureInherited", { spell: spell.name }) };
 }
 
-/** Build the tab's data. */
-export function buildMagicTab(actor) {
-  const { sys, spells, classItem, classLevel, className, pools, places, stands, gateFor, declaredOf, provenance, slotTip } = magicStanding(actor, { isGM: game.user?.isGM === true });
-  // In levels mode the stored maximum is read against the figure the bound class's slot row gives that level.
-  const classSlots = stands.mode === "levels" ? slotsOfClass(classItem, classLevel) : null;
-  /**
-   * A level's slot tooltips: the figure's own where the class's row gives the
-   * stored maximum, a typed mark (and the class's figure) where it gives another,
-   * and the section reference alone where the class gives none for this level.
-   */
-  const levelSlotOf = (l) => {
-    const given = classSlots?.[l.level];
-    if (given === undefined) return { tip: loc("magic.slotsUnbound", { used: l.used, max: l.max }), typed: false };
-    if (given === l.max) return { tip: slotTip({ used: l.used, max: l.max }), typed: false };
-    return { tip: loc("magic.slotsUsed", { used: l.used, max: l.max }), typed: true, typedTip: provenance("slotsTyped", { class: className, level: classLevel, classMax: given }) };
-  };
+/**
+ * Build the data of the Magic group's tabs: a page for each list tab, by the tab's key, and the Casting and Spell book tabs.
+ */
+export function buildMagicTab(actor, { editable = actor.isOwner, editing = false, levels = new Map() } = {}) {
   const scene = currentScene();
   const standing = standingBySpell(summonsOnScene(actor, scene));
-  const summonOf = (spell) => (isSummonSpell(spell) ? summonRowOf(standing.get(spell.id) ?? [], { scene }) : null);
   const signature = signatureKept(actor);
-  /**
-   * One spell row, for either mode: `entry` is what `spellStanding` gave for its
-   * appearance, `tradition` the key of the list it stands under (none under
-   * "Other spells" and in levels mode) and `chooses` whether that list's caster
-   * chooses its repertoire, where the row carries the repertoire toggle and, for
-   * a spell kept in the spell book, its tag.
-   */
-  const rowOf = (entry, tradition = null, chooses = false) => {
-    const spell = entry.ref;
-    const lists = entry.lists ? listsLineOf(entry, spell.flags?.[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "") : null;
-    const declared = declaredOf(spell);
-    return {
-      id: spell.id,
-      name: spell.name,
-      img: spell.img,
-      cast: num(spell.system?.cast),
-      memorized: num(spell.system?.memorized),
-      // The lists line names the list and its level, so the row line drops core's class string where one is drawn.
-      line: [lists ? "" : spell.system?.class, spell.system?.range, spell.system?.duration].filter(Boolean).join(" · "),
-      save: spell.system?.save ?? "",
-      summon: summonOf(spell),
-      declared,
-      lists,
-      offList: entry.offList === true,
-      tradition: tradition ?? "",
-      gate: gateFor(entry, tradition, declared),
-      book: chooses && entry.bookOnly ? { tag: loc("magic.bookTag"), tip: loc("magic.bookTagTip", { spell: spell.name }) } : null,
-      repertoire: chooses ? { pressed: !entry.bookOnly, label: loc(entry.bookOnly ? "magic.repertoireOut" : "magic.repertoireIn", { spell: spell.name }) } : null,
-      countTip: loc("magic.castTip", { spell: spell.name }),
-      signature: signatureRow(spell, signature.look),
-    };
-  };
-  /**
-   * A chosen repertoire's figure at one level: the spells in it against its
-   * places, the excess named where the spells outnumber them (nothing refuses
-   * it), and a tooltip naming the parts and the page. Null where the list's
-   * caster does not choose or the level has no slot.
-   */
-  const repertoireOf = (r) => {
-    if (!r) return null;
-    const over = Math.max(0, r.used - r.max);
-    return {
-      used: r.used,
-      max: r.max,
-      over,
-      text: loc(over ? "magic.repertoireOver" : "magic.repertoire", { used: r.used, max: r.max, over }),
-      tip: loc(r.inherited ? "magic.inheritedTip" : "magic.repertoireTip", { used: r.used, max: r.max, slots: r.slots, intellect: r.intellect, class: className, level: classLevel }) + places.map((part) => ` · ${loc("magic.repertoirePart", { value: part.value, name: part.label, cite: part.cite })}`).join(""),
-    };
-  };
-  return {
-    enabled: Boolean(sys.spells?.enabled) || pools.length > 0,
-    mode: stands.mode,
-    byList: stands.mode === "lists",
-    levels: stands.levels.map((l) => {
-      const slot = levelSlotOf(l);
-      return {
-        n: l.level,
-        used: l.used,
-        max: l.max,
-        maxPath: `system.spells.${l.level}.max`,
-        usedTip: slot.tip,
-        typed: slot.typed,
-        maxTip: slot.typed ? slot.typedTip : slot.tip,
-        rows: l.spells.map((entry) => rowOf(entry)),
-      };
-    }),
-    groups: stands.groups.map((g) => ({
-      key: g.key,
-      label: g.label,
-      className,
-      kind: g.kind,
-      note: g.note,
-      noteTip: g.note ? provenance("ladderTip", { class: className, level: classLevel }) : "",
-      points: g.pool
-        ? { used: g.pool.used, max: g.pool.max, tip: provenance("poolTip", { used: g.pool.used, max: g.pool.max, class: className, level: classLevel }) }
-        : null,
-      levels: g.levels.map((l) => ({
-        n: l.level,
-        rows: l.spells.map((entry) => rowOf(entry, g.key, g.chooses)),
-        repertoire: repertoireOf(l.repertoire),
-        slot: l.slot
-          ? {
-              used: l.slot.used,
-              max: l.slot.max,
-              tip: slotTip(l.slot),
-              pips: pipsOf(l.slot, { label: g.label, level: l.level }),
-              groupLabel: classesLoc("casting.pipsGroup", { list: g.label, level: l.level }),
-            }
-          : null,
-      })),
-    })),
-    other: stands.other.map((l) => ({ n: l.level, rows: l.spells.map((entry) => rowOf(entry)) })),
-    hasSpells: spells.length > 0,
-    formulas: formulaList(actor),
+  return magicPages(actor, magicStanding(actor, { isGM: game.user?.isGM === true }), { editable, editing, levels }, {
+    summonOf: (spell) => (isSummonSpell(spell) ? summonRowOf(standing.get(spell.id) ?? [], { scene }) : null),
     signature,
-    pools: pools.length,
-    editable: actor.isOwner,
-    emptyHint: loc("magic.empty"),
-    resetLabel: game.i18n.localize("ACKS.spells.ResetSlots"),
-  };
+    signatureOf: (spell) => signatureRow(spell, signature.look),
+    listsLineOf,
+    formulas: formulaList(actor),
+    knownAs: knownMarks(actor, { editing }),
+    deityOf: (key) => deityView(actor, key, { editing }),
+  });
 }

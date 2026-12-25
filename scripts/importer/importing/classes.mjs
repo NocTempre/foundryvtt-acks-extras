@@ -298,6 +298,7 @@ const NO_FACTS = Object.freeze({
  * rows' bands and castes, and the training box's text. `opts.recipe` null is a class that
  * states nothing. An import never calls this with a null node (`readForImport` passes the
  * entry over).
+ * `listsOf` holds the printed lists of the classes a tradition's `listOf` names.
  * A template's `items`, `spells`, coin and encumbrance leave blank: a class's
  * Starting Equipment is written by `setTemplateGear`.
  */
@@ -305,7 +306,7 @@ export function bindClass(
   entry,
   node,
   id,
-  { commonName = null, spellTitles = null, printedRepertoire = null, recipe = null } = {},
+  { commonName = null, spellTitles = null, printedRepertoire = null, listsOf = {}, recipe = null } = {},
 ) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
@@ -361,7 +362,8 @@ export function bindClass(
       label: t.label ?? "",
       kind: t.kind ?? "vancian",
       repertoire: t.repertoire ?? "",
-      spellList: repertoireRefs(printedRepertoire, spellTitles, { key, label: t.label ?? "" }, (entry.casting ?? []).length === 1, id),
+      // `listOf` names the class whose printed list this tradition casts from, where its own pages print none.
+      spellList: repertoireRefs(t.listOf ? listsOf[t.listOf] : printedRepertoire, spellTitles, { key, label: t.label ?? "" }, (entry.casting ?? []).length === 1, id),
       slots,
       pool: [],
       casterLevel: t.casterLevel ?? "",
@@ -779,6 +781,7 @@ async function classBuilder() {
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");
   const spellTitles = spellTitleIndex();
   const helpers = { buildXp, intFrom, capFirst };
+  const listsFor = (name) => [...classRepertoireFor(repertoires, name), ...classInvocationsFor(invocations, name)];
   return async (id, entry, node) => {
     let recipe = null;
     if (entry.classTables && node) {
@@ -806,7 +809,8 @@ async function classBuilder() {
     const built = bindClass(entry, gearRows ? withoutGearCells(forBinder) : forBinder, id, {
       commonName,
       spellTitles,
-      printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
+      printedRepertoire: listsFor(entry.name),
+      listsOf: Object.fromEntries((entry.casting ?? []).flatMap((t) => (t.listOf ? [[t.listOf, listsFor(cookbookEntry(t.listOf)?.entry?.name)]] : []))),
       recipe,
     });
     if (profRows) setTemplateAbilities(built, profRows);

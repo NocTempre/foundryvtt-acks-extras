@@ -135,10 +135,10 @@ export default class SpellExtras extends foundry.abstract.DataModel {
       corruption: choice(CORRUPTION_KINDS),
       // The executable rows — the lib effect vocabulary, spell kinds included.
       effects: effectsField(),
-      // What a custom spell was built from (`spell-cost.mjs`): each chosen row a copy, its words and figure the sheet's to edit; `to` names the effect row a multiplying effect row works on, `piece`, `numbers` and `kind` say what it does at the cast (`spell-pieces.mjs`), and `bonus` the points a breakthrough gave.
+      // What a custom spell was built from (`spell-cost.mjs`): each chosen row a copy, its words and figure the sheet's to edit; `to` names the effect row a multiplying effect row works on, `piece`, `numbers` and `kind` say what it does at the cast (`spell-pieces.mjs`), `effects` are rows of its own where no piece does, `from` is the library's piece it was taken from, and `bonus` the points a breakthrough gave.
       build: new SchemaField({
         school: str(),
-        rows: new ArrayField(new SchemaField({ key: str(), part: str(), label: str(), figure: num(), times: bool(), to: str(), piece: str(), numbers: str(), kind: str() })),
+        rows: new ArrayField(new SchemaField({ key: str(), part: str(), label: str(), figure: num(), times: bool(), to: str(), piece: str(), numbers: str(), kind: str(), from: str(), effects: effectsField() })),
         bonus: num({ integer: true }),
       }),
       // Keys of register rows a Judge deleted; a repair does not write them back.

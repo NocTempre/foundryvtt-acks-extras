@@ -9,23 +9,12 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, test as t, testAsync as ta } from "./suite.mjs";
-import { FakeItem } from "./foundry-mock.mjs";
+import { FakeItem, castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
 const made = [];
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-    made.push(formula);
-  }
-
-  async evaluate() {
-    this.total = 7;
-    this.result = "3 + 4";
-    return this;
-  }
-};
+globalThis.Roll = sevens("3 + 4", { made });
 globalThis.CONFIG = { Item: { documentClass: FakeItem } };
 
 const { instanceCount, scaledRoll, instanceRow, thrownRow, allocate, wholeSplit, assignedOf, instancesTip } = await import("../scripts/magic/cast-instances.mjs");
@@ -377,7 +366,6 @@ const spell = (rows, extra = {}) => ({
   flags: { "acks-extras": { spell: { effects: rows, cite: "p. 1", ...extra } } },
   parent: { isOwner: true, type: "character", uuid: "Actor.c1", name: "Caster", getRollData: () => ({}) },
 });
-const NO_TWIN = { byCookbookId: () => null, fromUuidSync: () => null };
 const folk = (n) => Array.from({ length: n }, (_, i) => ({ uuid: `Scene.s.Token.k${i + 1}`, name: `Folk ${i + 1}`, id: `k${i + 1}`, actor: { name: `Folk ${i + 1}` } }));
 
 function runDeps({ answer, tokens = folk(2), isGM = false, outcomes = [], level = { matched: true, classLevel: 3 } } = {}) {
@@ -385,25 +373,18 @@ function runDeps({ answer, tokens = folk(2), isGM = false, outcomes = [], level 
   let thrown = 0;
   return {
     calls,
-    deps: {
-      lookups: NO_TWIN,
+    deps: castDeps(calls, {
       read: async () => ({ actor: {}, tokens, casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level }),
       ask: async () => answer,
       notify: (lvl, key) => calls.notices.push([lvl, key]),
-      adjustPool: async () => {},
-      castId: () => "castX",
-      roll: () => 1,
-      post: async (c) => (calls.posts.push(c), { id: "m1", flags: { "acks-extras": { castCard: c } } }),
       apply: async (...args) => (calls.applied.push(args), { ok: true }),
-      record: async () => {},
       throwRow: async (caster, carrier, skip, token) => {
         calls.throws.push(token?.uuid ?? null);
         const outcome = outcomes[thrown++];
         return outcome === undefined ? miss() : outcome;
       },
-      now: () => 10,
       isGM: () => isGM,
-    },
+    }),
   };
 }
 const THREE_BOLTS = bolt({ value: flat(3) });

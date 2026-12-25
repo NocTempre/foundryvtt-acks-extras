@@ -15,7 +15,7 @@ import { RARITY_TIERS } from "../config.mjs";
 import { boardAt, boardName, mayUse, playerOf, reachOf, searchesOf } from "../engine/boards.mjs";
 import { artOfKind, familyOf, isFamily } from "../kind-art.mjs";
 import { henchmanLevels, offerableClasses, searchFeeFormula } from "../rules/availability.mjs";
-import { refusalOf } from "../rules/board-reach.mjs";
+import { printedRanks, refusalOf } from "../rules/board-reach.mjs";
 import { classOffer, localOffers, offerOf } from "../rules/offers.mjs";
 import { awaitsThrow, beganAt, boardOf, countHere, paidUntil, payerOf, searchKey } from "../rules/searches.mjs";
 import { specLabel, troopLabel } from "../spec-label.mjs";
@@ -41,9 +41,8 @@ function rarityLine(/** @type {ReturnType<typeof classOffer>} */ { seenOff, seen
 /** A class's name as two spellings of it compare. */
 export const folded = (/** @type {string} */ name) => name.trim().toLowerCase();
 
-/** How many ranks a proficiency's row has buttons for: this picker's own limit. */
+/** How many ranks a class proficiency's row has buttons for, and a general one's with no rarities imported: this picker's own limit. */
 const MOST_RANKS = 3;
-const RANKS = Object.freeze(Array.from({ length: MOST_RANKS }, (_, at) => at + 1));
 
 /** One draw of one board: what stands on it, and each button's search by its key. */
 export class BoardView {
@@ -188,11 +187,12 @@ export class BoardView {
 
   /** The proficiencies this board lists, general ones and those of a class. */
   proficiencies() {
+    const general = printedRanks() || MOST_RANKS;
     const rows = this.board.profs.map((prof) => ({
       ofClass: prof.ofClass,
       ...this.row({
         name: prof.name, uuid: prof.uuid, art: artOfKind("proficiency"), prof, plain: "",
-        buttons: RANKS.map((rank) => this.button({
+        buttons: Array.from({ length: prof.ofClass ? MOST_RANKS : general }, (_, at) => at + 1).map((rank) => this.button({
           kind: prof.ofClass ? "henchmanByClassProficiency" : "henchmanByProficiency", proficiencyName: prof.name, proficiencyRanks: rank,
           ...(prof.ofClass ? { classKey: prof.classKey } : {}),
         }, String(rank))),

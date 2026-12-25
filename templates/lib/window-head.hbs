@@ -1,7 +1,7 @@
 {{!-- A window's one header: the picture and the name, moved into Foundry's title bar (`lib/header-band.mjs`). Nothing else
       stands over the tabs (`acks/above-tabs`), and no window draws a second head under it (`acks/one-head`).
       `abstract` makes the bar thick, for what is no single body: a party, a place, a faction, a domain. `headScene` lies across it.
-      `headed` ({name, img, icon}) heads a window over no document of its own, or one only read; `switch` ({action, icon, label}) is a sheet's edit switch.
+      `headed` ({name, img, icon}) heads a window over no document of its own, or one only read; `switch` ({action, on}) is a sheet's edit switch.
       `pictureBelow` is for a page that holds the picture's own control: a form takes one `img` field. --}}
 <header class="acks-extras-window-head{{#if abstract}} is-abstract{{/if}}">
   {{#if headScene}}<img class="acks-extras-scene-strip" src="{{headScene}}" alt="">{{/if}}
@@ -12,5 +12,5 @@
   <img class="acks-extras-window-head__picture" src="{{document.img}}" {{#unless pictureBelow}}data-edit="img" data-action="editImage"{{/unless}} alt="{{document.name}}">
   <input class="acks-extras-window-head__name" name="name" type="text" value="{{document.name}}" placeholder="{{localize "ACKS-LIB.windowHead.name"}}" aria-label="{{localize "ACKS-LIB.windowHead.name"}}">
   {{/if}}
-  {{#if switch}}<button type="button" class="acks-extras-window-head__switch" data-action="{{switch.action}}"><i class="{{switch.icon}}" inert></i> {{localize switch.label}}</button>{{/if}}
+  {{#if switch}}{{> "modules/acks-extras/templates/lib/edit-switch.hbs" switch}}{{/if}}
 </header>

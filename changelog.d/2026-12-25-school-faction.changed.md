@@ -1,0 +1,1 @@
+- **A gladiator school is a faction.** Its window has a yard of portraits, where one stands is how that fighter is doing, and pages for staff, money and terms (a place's sheet → People → Games → Schools here, or the Actors sidebar). Schools already kept on a place, and the three AX3 imports, move into factions by themselves when a Judge opens the world.

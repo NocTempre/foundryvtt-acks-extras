@@ -261,8 +261,8 @@ async function countedRows(bookId, row, node, entries, run) {
   const stated = /** @type {import("../transforms/place-occupants.mjs").TextOccupantRow[]|undefined} */ (row.occupantsInText);
   /** @type {{uuid: string}[]} */
   const rows = [];
-  for (const { of, index, quantity, formula, note } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
-    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((of ? await pressedRow(bookId, of, entries[of]) : null) ?? {});
+  for (const { of, index, name, quantity, formula, note } of textOccupants(stated, descriptionText(fields.description ?? [])).occupants) {
+    const { node: printing } = /** @type {{node?: {fields?: import("../transforms/place-rooms.mjs").EntryFields}}} */ ((of && !name ? await pressedRow(bookId, of, entries[of]) : null) ?? {});
     const occupants = roomOccupants(of, { occupants: [{ index }] }, printing?.fields ?? {}).map((occupant) => ({ ...occupant, quantity, formula, note }));
     if (printing) rows.push(...(await run.roomRows(bookId, of, occupants, printing)));
   }

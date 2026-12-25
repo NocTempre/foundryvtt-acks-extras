@@ -1,0 +1,1 @@
+- **Importing the rules tables no longer stops at a book whose file is missing.** It names that book and reads every table the other books print (Settings tab → Game Settings → ACKS Extras → Open the import manager → Import tab).

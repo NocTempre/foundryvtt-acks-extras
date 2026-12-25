@@ -21,6 +21,8 @@ export const BUILD_PARTS = Object.freeze({ effect: "Effects", target: "Targeting
  * @property {string} piece what it does when the spell is cast (`spell-pieces.mjs`); blank leaves its words to the table
  * @property {string} numbers the numbers its words print, a comma between each
  * @property {string} kind the damage types, conditions or elements it names
+ * @property {string} [from] the library's piece it was taken from, by its imported id or its uuid; blank on one typed
+ * @property {Record<string, unknown>[]} [effects] effect rows of its own, where no piece says what it does
  * @property {string} to the one effect a multiplying row works on, by `key`; blank is all of them
  */
 

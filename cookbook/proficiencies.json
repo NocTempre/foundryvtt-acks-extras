@@ -2623,6 +2623,51 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "progressionAs",
+              "as": "crusader",
+              "from": {
+                "into": "atLevel",
+                "pattern": "crusader\\s*of\\s*(one\\s*half)\\s*his\\s*class\\s*level"
+              }
+            },
+            {
+              "type": "modifier",
+              "target": "research",
+              "mode": "add",
+              "condition": "situational (RR p.108)",
+              "from": {
+                "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*on\\s*magic\\s*research"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "casterLevel",
+              "schools": [
+                "death",
+                "necromancy"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class|caster)\\s*levels?\\s*higher"
+              }
+            },
+            {
+              "type": "spellcastingMod",
+              "target": "save",
+              "schools": [
+                "death"
+              ],
+              "onMiss": "blank",
+              "from": {
+                "pattern": "death\\s*spells,\\s*his\\s*targets\\s*suffer\\s*a\\s*(-\\d+)\\s*penalty"
+              }
+            }
+          ]
         }
       }
     },
@@ -9953,7 +9998,11 @@
             {
               "type": "spellLike",
               "spell": "augury",
+              "spellRef": {
+                "cookbookId": "def.spell.augury"
+              },
               "frequency": "printedFreq2",
+              "castingTime": "round",
               "waitUnit": "hours",
               "from": {
                 "into": "wait",

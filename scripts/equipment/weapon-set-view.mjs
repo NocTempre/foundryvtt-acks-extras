@@ -154,12 +154,14 @@ export function setRows(actor, { t = say, planner = planSwitch } = {}) {
     const choices = slotChoices(actor, key);
     const empty = !set.main && !set.off;
     const label = t(w(`set.${key}`));
+    const names = [set.main, set.off].map((id) => (id ? actor.items.get(id)?.name : null)).filter(Boolean).join(" · ");
     const gestures = active === key || empty ? [] : Object.keys(GESTURES).map((g) => gestureView(planner(actor, key, g), g, t, cite)).filter(Boolean);
     return {
       key,
       label,
       active: active === key,
       empty,
+      holds: !names ? t(w("emptySlot")) : choices.offBoth ? t(w("heldBoth"), { names }) : names,
       main: { options: optionsOf(choices.main, set.main, t) },
       off: choices.offBoth ? { both: true, options: [] } : { both: false, options: optionsOf(choices.off, set.off, t) },
       grip: choices.gripOffered
@@ -189,12 +191,7 @@ export function setRows(actor, { t = say, planner = planSwitch } = {}) {
 export function stripRows(actor, { t = say, planner = planSwitch } = {}) {
   const rows = setRows(actor, { t, planner });
   if (rows.every((r) => r.empty)) return null;
-  const sets = weaponSets(actor);
-  return rows.map((r) => {
-    const names = [sets[r.key].main, sets[r.key].off].map((id) => (id ? actor.items.get(id)?.name : null)).filter(Boolean).join(" · ");
-    const holds = !names ? t(w("emptySlot")) : r.off.both ? t(w("heldBoth"), { names }) : names;
-    return { key: r.key, label: r.label, active: r.active, inHand: t(w("inHand")), holds, gestures: r.gestures };
-  });
+  return rows.map((r) => ({ key: r.key, label: r.label, active: r.active, inHand: t(w("inHand")), holds: r.holds, gestures: r.gestures }));
 }
 
 /** The names a switch brings to hand: the incoming items, else the ones already there, main hand first. */

@@ -66,7 +66,8 @@
     "name": "Part 1 7",
     "anchor": {"number": "7.", "as": "runin"},
     "pages": [15],
-    "meta": {"space": "ax4.part1", "parent": "ax4.part1"}
+    "meta": {"space": "ax4.part1", "parent": "ax4.part1"},
+    "things": [{"kind": "floor", "hidden": true, "name": [188, 193], "holds": [{"good": [296, 304]}, {"good": [306, 312]}, {"good": [320, 358]}]}]
   },
   {
     "id": "ax4.part1-8",
@@ -124,7 +125,8 @@
     "name": "Part 1 13",
     "anchor": {"number": "13.", "as": "runin"},
     "pages": [16, 17],
-    "meta": {"space": "ax4.part1", "parent": "ax4.part1"}
+    "meta": {"space": "ax4.part1", "parent": "ax4.part1"},
+    "things": [{"kind": "container", "hidden": true, "name": [1108, 1116], "holds": [{"good": [1122, 1135], "magic": true}]}]
   },
   {
     "id": "ax4.part1-14",

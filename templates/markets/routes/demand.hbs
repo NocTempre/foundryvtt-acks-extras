@@ -1,0 +1,32 @@
+{{!-- One route's demand: the figures themselves for the Judge, a trader's reports for a player. --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="demand">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side" data-subject="{{uuid}}">
+    {{> "modules/acks-extras/templates/markets/routes/head.hbs" head}}
+    <div class="acks-extras-frame__rule is-wrapped"><h3 class="acks-extras-frame__rule-title">{{title}}</h3>{{#if cite}}<span class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</span>{{/if}}
+      <span class="acks-extras-routes__toggle is-end" role="group" aria-label="{{localize 'ACKS-MARKETS.routes.readAt'}}">{{#each sides}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="readAt" data-uuid="{{uuid}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{name}}</button>{{/each}}</span></div>
+    <table class="acks-table acks-table--compact acks-extras-routes__demand">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.goods"}}</th><th scope="col" class="acks-nums" data-tooltip-text="{{localize 'ACKS-MARKETS.routes.mateTip' name=mate}}">{{localize "ACKS-MARKETS.routes.there"}}</th><th scope="col" class="acks-nums" data-tooltip="ACKS-MARKETS.routes.ownTip">{{localize "ACKS-MARKETS.routes.own"}}</th><th scope="col" class="acks-nums" data-tooltip="ACKS-MARKETS.routes.shiftTip">{{localize "ACKS-MARKETS.routes.shift"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.routes.now"}}</th></tr></thead>
+      <tbody>
+        {{#each rows}}
+        <tr><th scope="row" data-tooltip-text="{{label}}">{{> "modules/acks-extras/templates/lib/glyph.hbs" glyph}} {{label}}</th><td class="acks-nums">{{#if mate}}{{mate}}{{else}}{{> "modules/acks-extras/templates/markets/routes/unseen.hbs"}}{{/if}}</td>
+          {{#if ../judge}}
+          <td class="acks-nums"><input type="number" step="1" value="{{own}}" data-figure="own" data-key="{{key}}" aria-label="{{localize 'ACKS-MARKETS.routes.ownOf' good=label}}"></td>
+          <td class="acks-nums">{{#if byHand}}<button type="button" class="acks-extras-ctl acks-extras-routes__hand" data-action="ownFigure" data-name="shift" data-key="{{key}}" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-hands-holding" inert></i></button>{{/if}}<input type="number" step="1" value="{{shift}}" data-figure="shift" data-key="{{key}}" aria-label="{{localize 'ACKS-MARKETS.routes.shiftOf' good=label}}" {{#if pinned}}disabled{{/if}}></td>
+          <td class="acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if pinned}}<i class="fa-solid fa-thumbtack" inert></i> {{/if}}{{#if elsewhere}}<i class="fa-solid fa-route" role="img" aria-label="{{tip}}"></i> {{/if}}<strong>{{now}}</strong></td>
+          {{else}}<td class="acks-nums">{{#if own}}{{own}}{{else}}{{> "modules/acks-extras/templates/markets/routes/unseen.hbs"}}{{/if}}</td><td class="acks-nums">{{#if shift}}{{shift}}{{else}}{{> "modules/acks-extras/templates/markets/routes/unseen.hbs"}}{{/if}}</td><td class="acks-nums">{{#if now}}{{now}}{{else}}{{> "modules/acks-extras/templates/markets/routes/unseen.hbs"}}{{/if}}</td>{{/if}}
+        </tr>
+        {{else}}<tr><td colspan="5">{{localize (ifThen unknown "ACKS-MARKETS.routes.nothingLearned" "ACKS-MARKETS.routes.noGoods")}}</td></tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{#if unknown}}<p class="is-quiet"><i class="fa-solid fa-eye-slash" inert></i> {{unknown}}</p>{{/if}}
+    {{#if pager}}<div class="acks-extras-routes__pager"><button type="button" class="acks-extras-ctl" data-action="turnGoods" data-first="{{pager.back}}" aria-label="{{localize 'ACKS-MARKETS.routes.back'}}" {{#if pager.first}}disabled{{/if}}><i class="fa-solid fa-chevron-left" inert></i></button><span class="acks-nums">{{pager.text}}</span><button type="button" class="acks-extras-ctl" data-action="turnGoods" data-first="{{pager.on}}" aria-label="{{localize 'ACKS-MARKETS.routes.onward'}}" {{#if pager.last}}disabled{{/if}}><i class="fa-solid fa-chevron-right" inert></i></button></div>{{/if}}
+    {{#if sources}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.sources"}}</h3></div>
+    <dl class="acks-extras-routes__sources">{{#each sources}}<dt>{{name}}</dt><dd>{{text}}</dd>{{/each}}</dl>
+    {{/if}}
+  </div>
+  {{/if}}
+</section>

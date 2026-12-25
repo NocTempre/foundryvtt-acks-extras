@@ -17,6 +17,7 @@ import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } fro
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { regainHtml, wireRegain } from "./regain.mjs";
+import { costsByLevel, gridOfRow, isFormulaList, namedList } from "./pool-entry.mjs";
 
 /**
  * The tradition whose vancian grid stands for the class's slots: the sole
@@ -95,7 +96,9 @@ const spentFor = (actor) => actor.getFlag(MODULE_ID, FLAG_CLASSES)?.pools ?? {};
 /**
  * The live pool state a sheet renders: per tradition, per spell level, max
  * from the class document and used from the actor. Empty when the actor has
- * no bound class or the class has no casting.
+ * no bound class or the class has no casting. A list that spends no slots still
+ * gives its slot rows as `grid`, which its repertoire is counted by, and a points
+ * pool the `costs` its class states for each spell level.
  */
 export function poolState(actor) {
   const classItem = classForActor(actor);
@@ -116,9 +119,16 @@ export function poolState(actor) {
       if (slots.length) out.push({ key: t.key, label: t.label || t.key, kind: t.kind, slots });
       continue;
     }
+    const grid = gridOfRow(slotRowAt(t, level));
     const max = poolValueAt(t, level);
     if (typeof max === "number" && max > 0) {
-      out.push({ key: t.key, label: t.label || t.key, kind: t.kind, pool: { max, used: Math.min(Number(used.points) || 0, max) } });
+      const { key, label, kind } = namedList(t);
+      out.push({ key, label, kind, pool: { max, used: Math.min(Number(used.points) || 0, max) }, grid, costs: costsByLevel(t) });
+      continue;
+    }
+    if (isFormulaList(t)) {
+      const { key, label, kind } = namedList(t);
+      if (grid.length) out.push({ key, label, kind, grid });
       continue;
     }
     // No slots and no pool schedule: a tradition whose capacity is a LADDER
@@ -275,13 +285,14 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
         <a class="acks-extras-classes-ptbtn" data-tradition="${t.key}" data-delta="1" data-tooltip="${game.i18n.localize(`${LANG_PREFIX}.casting.spendTip`)}"><i class="fa-solid fa-plus"></i></a>
       </span></div>`;
     }
+    if (!t.capacity) return "";
     // Capacity-only (the gnostic invocation level): shown, never spent. Its tooltip is assembled
     // at render, so it goes in `data-tooltip-text`, which core writes as text.
     return `<div class="acks-extras-classes-tradition"><label>${foundry.utils.escapeHTML(t.label)}</label><span class="acks-extras-classes-slotgroup" data-tooltip-text="${foundry.utils.escapeHTML(capacityTipOf(t))}">${foundry.utils.escapeHTML(t.capacity ?? "")}</span></div>`;
   });
   // The rest control is drawn for a seat that owns the character; any other seat reads the strip.
   const restTip = foundry.utils.escapeHTML(restTipOf(actor));
-  const rest = actor.isOwner === true ? `<a class="acks-extras-classes-rest" aria-label="${restTip}" data-tooltip-text="${restTip}"><i class="fa-solid fa-bed"></i></a>` : "";
+  const rest = traditions && actor.isOwner === true ? `<a class="acks-extras-classes-rest" aria-label="${restTip}" data-tooltip-text="${restTip}"><i class="fa-solid fa-bed"></i></a>` : "";
   return `<div class="acks-extras-classes-strip">${parts.join("")}${rest}${regainHtml(actor, state)}${ceremony}${power}</div>`;
 }
 
@@ -295,8 +306,8 @@ export function stripHtml(actor, switches, { traditions = true } = {}) {
  * open, the typed amounts, the panel ids), which each render of the strip reads
  * back (`power-chip.mjs`). With `traditions: false` the strip draws no
  * per-tradition pips or points pair, which a host that groups spells under
- * each tradition's heading draws there instead; the rest control and the
- * power section stay.
+ * each tradition's heading draws there instead, with a rest control of its own;
+ * the power section stays.
  */
 export function castingStripElement(actor, app, { traditions = true } = {}) {
   const switches = powerSwitchOf(app);

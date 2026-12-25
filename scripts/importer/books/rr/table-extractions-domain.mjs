@@ -36,6 +36,9 @@ export const domainExtractions = {
           { key: "loanGp", find: "demands a loan equal to", take: "gp", span: 8 },
           { key: "giftGp", find: "value at least equal to", take: "gp", span: 8 },
           { key: "troopsGp", find: "equal to at least", take: "gp", span: 8 },
+          // What a monopoly does to its holder's trade: how many times the volume, and the steps of price.
+          { key: "monopolyVolume", find: "buy or sell", take: "times", span: 10 },
+          { key: "monopolySteps", findRe: "prices are adjusted by (\\d+) price step", group: 1, take: "int" },
           { key: "revokeFavor", findRe: "favor \\((\\d+)\\) or duty \\(\\d+\\s*[–-]\\s*(\\d+)\\)", group: 1, take: "int" },
           { key: "revokeMax", findRe: "favor \\((\\d+)\\) or duty \\(\\d+\\s*[–-]\\s*(\\d+)\\)", group: 2, take: "int" },
         ],

@@ -15,13 +15,14 @@
  * (`classes/regain.mjs`) is a `resource` row and none of this file's.
  */
 import { itemCite } from "../lib/library.mjs";
-import { printedFrequencyText } from "../lib/magic-vocab.mjs";
+import { printedFrequencyText, useKey } from "../lib/magic-vocab.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { askBoard, asksBoard, keepEntry, savedChange } from "../lib/throw-dialog.mjs";
 import { modifierValue } from "../lib/typed-modifiers.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { slug } from "../lib/vocab.mjs";
+import { abilityPowers } from "../magic/item-power.mjs";
+import { automationOn } from "../lib/automations.mjs";
 import { currentCalendar, dayOfWorldTime, isSpanUnit, monthStart, passageSeconds, spanSeconds } from "../lib/world-time.mjs";
 import { FLAG_EXTRAS, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 
@@ -123,6 +124,13 @@ function allowedBy(actor, item, row) {
 }
 
 /**
+ * An ability's effect rows.
+ * @param {AbilityItem} item
+ * @returns {LimitedRow[]}
+ */
+const rowsOf = (item) => [.../** @type {{effects?: LimitedRow[]} | undefined} */ (item.getFlag(MODULE_ID, FLAG_EXTRAS))?.effects ?? []];
+
+/**
  * The counts an ability keeps, one for each limited row.
  * @param {unknown} actor
  * @param {unknown} ability
@@ -130,15 +138,14 @@ function allowedBy(actor, item, row) {
  */
 export function useCounts(actor, ability) {
   const item = /** @type {AbilityItem} */ (ability);
-  const extras = /** @type {{effects?: LimitedRow[]} | undefined} */ (item.getFlag(MODULE_ID, FLAG_EXTRAS));
   const stored = /** @type {Record<string, number[] | undefined> | undefined} */ (item.getFlag(MODULE_ID, USES_FLAG));
   /** @type {Map<string, UseCount>} */
   const counts = new Map();
-  for (const row of extras?.effects ?? []) {
+  for (const row of rowsOf(item)) {
     const { frequency = "", spell = "" } = row;
     const stillSpent = STILL_SPENT[frequency];
     if (!stillSpent || !COUNTED_TYPES.has(row.type ?? "")) continue;
-    const key = `${frequency}${slug(spell)}`;
+    const key = useKey(row);
     if (counts.has(key)) continue;
     const now = worldNow();
     const worked = allowedBy(actor, item, row);
@@ -168,16 +175,26 @@ export function countText({ allowed, used, frequency }) {
 export function useChips(actor, ability) {
   const item = /** @type {AbilityItem} */ (ability);
   const cite = itemCite(/** @type {never} */ (item));
-  return useCounts(actor, item).map((count) => {
+  const casting = new Map((automationOn("automatePowerSpells") ? abilityPowers(/** @type {object} */ (ability)) : []).map((power) => [power.key, power]));
+  const pressFor = (/** @type {string} */ key, /** @type {string} */ name) => loc(casting.has(key) ? "cast" : "press", { ability: name });
+  const counts = useCounts(actor, item);
+  // A spell nothing counts, such as one cast at will, has its press all the same.
+  const free = /** @type {LimitedRow[]} */ (rowsOf(item)).filter((row) => casting.has(useKey(row)) && counts.every(({ key }) => key !== useKey(row)));
+  const chips = counts.map((count) => {
     const used = count.spent.length;
     return {
       key: count.key,
       text: countText({ ...count, used }),
       tip: [count.spell, count.often, cite].filter(Boolean).join(" · "),
-      press: loc("press", { ability: count.spell || item.name }),
+      press: pressFor(count.key, count.spell || item.name),
       out: count.allowed !== null && used >= count.allowed,
     };
   });
+  return [...chips, ...free.map((row) => {
+    const { spell = "", frequency = "", frequencyText } = row;
+    const [key, text] = [useKey(row), spell === "" ? item.name : spell];
+    return { key, text, tip: [printedFrequencyText(frequency, frequencyText), cite].filter(Boolean).join(" · "), press: pressFor(key, text), out: false };
+  })];
 }
 
 /**

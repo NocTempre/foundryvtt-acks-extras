@@ -44,8 +44,7 @@
   --acks-extras-cell: calc(32px * var(--acks-extras-k));
   --acks-extras-rail-left: calc(38px * var(--acks-extras-k));
   --acks-extras-rail-right: calc(40px * var(--acks-extras-k));
-  --acks-extras-rail-tools: calc(32px * var(--acks-extras-k));
-  --acks-extras-art: calc(202px * var(--acks-extras-k));
+  --acks-extras-art: calc(100px * var(--acks-extras-k));
   --acks-extras-fill: 0%;
 }
 
@@ -139,38 +138,35 @@
 
 .acks-extras-frame__art-row {
   display: flex;
-  align-items: flex-start;
-  padding: var(--acks-sp-5);
+  align-items: stretch;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4) var(--acks-sp-5);
 }
 
 .acks-extras-frame__rail {
   position: relative;
   display: grid;
-  grid-template-rows: repeat(6, var(--acks-extras-cell));
+  grid-template-rows: repeat(3, var(--acks-extras-cell));
   gap: var(--acks-sp-1);
   flex: none;
   align-content: start;
 }
 
-.acks-extras-frame__rail--left {
-  width: var(--acks-extras-rail-left);
+.acks-extras-frame__rail--saves {
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, var(--acks-extras-rail-left));
 }
 
-.acks-extras-frame__rail--right {
-  width: var(--acks-extras-rail-right);
-  margin-inline-start: var(--acks-sp-2);
+.acks-extras-frame__rail--figures {
+  grid-template-columns: repeat(2, var(--acks-extras-rail-right));
 }
 
-/* The casters' column: the right rail's size, beside it. Its menu opens
-   toward the prose, as the right rail's does. */
 .acks-extras-frame__rail--cast {
-  width: var(--acks-extras-rail-right);
-  margin-inline-start: var(--acks-sp-1);
+  grid-template-columns: var(--acks-extras-rail-right);
 }
 
-.acks-extras-frame__rail--tools {
-  width: var(--acks-extras-rail-tools);
-  margin-inline-start: auto;
+.acks-extras-frame__cell.is-wide {
+  grid-column: 1 / -1;
 }
 
 .acks-extras-frame__art {
@@ -179,9 +175,9 @@
   width: var(--acks-extras-art);
   height: var(--acks-extras-art);
   border: var(--acks-rule-hair) solid var(--acks-spot);
-  border-inline-start: none;
   background: var(--acks-tint);
   display: grid;
+  grid-template: 100% / 100%;
   place-items: center;
   overflow: hidden;
 }
@@ -195,6 +191,16 @@
 }
 
 .acks-extras-frame__img[data-action] {
+  cursor: pointer;
+}
+
+.acks-extras-frame__portrait {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  padding: 0;
+  border: none;
+  background: none;
   cursor: pointer;
 }
 
@@ -259,7 +265,7 @@
   place-items: center;
   align-content: center;
   gap: var(--acks-sp-1);
-  height: var(--acks-extras-cell);
+  height: var(--acks-extras-cell-height, var(--acks-extras-cell));
   min-height: 0;
   width: 100%;
   padding: 0;
@@ -301,6 +307,129 @@
   color: var(--acks-ink-soft);
 }
 
+/* --- The resource board --------------------------------------------------- */
+
+.acks-extras-frame__board {
+  flex: 1 1 0;
+  display: grid;
+  gap: var(--acks-sp-1);
+  min-width: 0;
+  padding-inline-start: var(--acks-sp-4);
+  border-inline-start: var(--acks-rule-hair) solid var(--acks-spot);
+  container: acks-extras-board / inline-size;
+}
+
+.acks-extras-frame__board-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 6fr);
+  gap: var(--acks-sp-1);
+  min-height: var(--acks-extras-cell);
+}
+
+.acks-extras-frame__board-row.is-slots {
+  min-height: calc(24px * var(--acks-extras-k));
+}
+
+.acks-extras-frame__board-row.is-heads {
+  align-items: center;
+  min-height: 0;
+  color: var(--acks-ink-soft);
+  font: var(--acks-weight-medium) var(--acks-extras-fs-small) / 1.2 var(--acks-font-ui);
+  white-space: nowrap;
+}
+
+.acks-extras-frame__board-cells {
+  --acks-extras-cell-height: clamp(calc(24px * var(--acks-extras-k)), 100%, calc(1.5 * var(--acks-extras-cell)));
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--acks-sp-1);
+  min-width: 0;
+}
+
+.acks-extras-frame__board-row.is-heads > .acks-extras-frame__board-cells {
+  text-align: center;
+}
+
+.acks-extras-frame__board-label {
+  display: flex;
+  max-height: calc(1.5 * var(--acks-extras-cell));
+  align-items: center;
+  gap: var(--acks-sp-2);
+  min-width: 0;
+  color: var(--acks-spot);
+}
+
+.acks-extras-frame__board-label > .acks-extras-source {
+  width: calc(18px * var(--acks-extras-k));
+  height: calc(18px * var(--acks-extras-k));
+  min-width: 0;
+  font-size: var(--acks-fs-micro);
+}
+
+.acks-extras-frame__board-label > i {
+  width: calc(18px * var(--acks-extras-k));
+  text-align: center;
+}
+
+.acks-extras-frame__board-label > .acks-extras-frame__cell-sub,
+.acks-extras-frame__board-cells .acks-extras-frame__cell-sub {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The words of a filled cell stand on its fill, so they are plain ink. */
+.acks-extras-frame__board-cells .acks-extras-frame__cell > :is(.acks-extras-frame__cell-sub, .acks-extras-frame__figure) {
+  color: var(--acks-ink);
+}
+
+.acks-extras-frame__board-row[data-magic-source] .acks-extras-frame__cell {
+  border-color: var(--acks-extras-source);
+  background: linear-gradient(to top, var(--acks-extras-left) var(--acks-extras-fill), var(--acks-paper-pure) var(--acks-extras-fill));
+}
+
+.acks-extras-frame__cell.is-lit {
+  background: linear-gradient(to top, var(--acks-extras-left) var(--acks-extras-fill), var(--acks-paper-pure) var(--acks-extras-fill));
+}
+
+/* A narrow board keeps its words and drops the pictures beside the figures. */
+@container acks-extras-board (max-width: 32em) {
+  .acks-extras-frame__board-row {
+    grid-template-columns: calc(72px * var(--acks-extras-k)) minmax(0, 1fr);
+  }
+
+  .acks-extras-frame__board-cells .acks-extras-frame__figure {
+    gap: var(--acks-sp-1);
+  }
+
+  .acks-extras-frame__board-cells .acks-extras-frame__cell.is-wide > .acks-extras-frame__figure > b {
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-frame__figure > i {
+    display: none;
+  }
+
+  .acks-extras-frame__board-cells :is(.acks-extras-frame__cell-sub, .acks-extras-frame__figure > span) {
+    letter-spacing: 0;
+  }
+}
+
+/* The narrowest keeps a row's icon alone; the word is its tooltip and its name. */
+@container acks-extras-board (max-width: 23em) {
+  .acks-extras-frame__board-row {
+    grid-template-columns: calc(20px * var(--acks-extras-k)) minmax(0, 1fr);
+  }
+
+  .acks-extras-frame__board-label > .acks-extras-frame__cell-sub,
+  .acks-extras-frame__board-row.is-heads > span {
+    visibility: hidden;
+  }
+}
+
 .acks-extras-frame__cell-corner {
   position: absolute;
   inset-inline-end: 1px;
@@ -323,6 +452,34 @@
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-micro);
   font-weight: var(--acks-weight-bold);
+}
+
+.acks-extras-frame__cell-off {
+  position: absolute;
+  inset-inline-end: calc(3px * var(--acks-extras-k));
+  inset-block-start: calc(2px * var(--acks-extras-k));
+  font-size: var(--acks-fs-micro);
+  color: var(--acks-spot);
+}
+
+/* A figure on one line: what is left, of how many, in what. */
+.acks-extras-frame__figure {
+  display: flex;
+  align-items: baseline;
+  gap: var(--acks-sp-1);
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-extras-fs-row);
+  white-space: nowrap;
+}
+
+.acks-extras-frame__figure > i {
+  flex: none;
+  align-self: center;
+  font-size: var(--acks-fs-label);
+}
+
+.acks-extras-frame__figure > span {
+  font-size: var(--acks-extras-fs-small);
 }
 
 /* A figure set inside its glyph: the heart holds the HP, the shield the AC. */
@@ -431,7 +588,7 @@
 }
 
 .acks-extras-frame__cell.is-warn .acks-extras-frame__cell-sub {
-  color: var(--acks-warning-ink);
+  color: var(--acks-ink);
 }
 
 .acks-extras-frame__cell.is-bad {
@@ -480,6 +637,16 @@
   color: var(--acks-extras-magic-ink);
 }
 
+/* With no slots over it a row is tall enough for a name of two lines. */
+.acks-extras-frame__board:not(:has(.is-slots)) .acks-extras-frame__board-cells .acks-extras-frame__cell-sub {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.1;
+  text-align: center;
+  white-space: normal;
+}
+
 .acks-extras-frame__cell.is-split {
   border-color: var(--acks-danger);
   background: linear-gradient(135deg, var(--acks-success-tint) 0 50%, var(--acks-danger-tint) 50% 100%);
@@ -495,10 +662,6 @@
   border: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-paper-pure);
   box-shadow: 0 calc(2px * var(--acks-extras-k)) 0 var(--acks-tint-2);
-}
-
-.acks-extras-frame__rail--left .acks-extras-frame__menu {
-  inset-inline-start: calc(100% + calc(4px * var(--acks-extras-k)));
 }
 
 /* A menu hung from the window root under a control in the header: the script sets its top, left and
@@ -1336,21 +1499,6 @@ span.acks-extras-disguise__tile-btn {
   flex: none;
 }
 
-/* How many the row holds, in the picture's corner and never in the name. */
-.acks-extras-frame__gear-count {
-  position: absolute;
-  inset-block-end: calc(-3px * var(--acks-extras-k));
-  inset-inline-end: calc(-3px * var(--acks-extras-k));
-  padding-inline: var(--acks-sp-1);
-  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
-  background: var(--acks-paper);
-  font-family: var(--acks-font-ui);
-  font-size: var(--acks-extras-fs-small);
-  font-weight: var(--acks-weight-medium);
-  line-height: 1.2;
-  color: var(--acks-ink);
-}
-
 .acks-extras-frame__gear-img {
   flex: none;
   display: grid;
@@ -1364,7 +1512,7 @@ span.acks-extras-disguise__tile-btn {
   color: var(--acks-ink);
 }
 
-button.acks-extras-frame__gear-count {
+button.acks-extras-corner {
   width: auto;
   min-height: 0;
   height: auto;
@@ -1473,6 +1621,7 @@ button.acks-extras-frame__gear-count {
 }
 
 .acks-extras-frame .acks-attribute-value.acks-extras-frame__score.acks-extras-frame__score {
+  display: block;
   width: 100%;
   min-height: 0;
   padding: var(--acks-sp-3) var(--acks-sp-2) var(--acks-sp-1);
@@ -1635,13 +1784,18 @@ button.acks-extras-frame__pill:not(:disabled) {
   width: 5ch;
   min-height: 0;
   height: calc(22px * var(--acks-extras-k));
-  padding: var(--acks-sp-1) var(--acks-sp-2);
+  padding: var(--acks-sp-1);
   font-size: var(--acks-fs-label);
   text-align: center;
 }
 
 .acks-extras-frame .acks-input.acks-extras-frame__fact-input.acks-extras-frame__fact-input.is-wide {
   width: 9ch;
+}
+
+/* The browser's stepper takes room beside the figure even while unseen. */
+.acks-extras-frame input:is(.acks-extras-frame__fact-input, .acks-extras-frame__score)::-webkit-inner-spin-button {
+  display: none;
 }
 
 /* A word or a name takes the room its label leaves. */

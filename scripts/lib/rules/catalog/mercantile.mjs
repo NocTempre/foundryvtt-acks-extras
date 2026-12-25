@@ -13,6 +13,7 @@ const catalog = {
     marketCharacteristics: { shape: "gridRows", keyField: "marketClass", columns: ["marketClass:number", "baselineCargo:string", "toll:string", "tariff:string", "consignments:string", "passengers:string"] },
     scarceDemandProse: { shape: "record", columns: ["sellFrom:number", "buyTo:number"] },
     steadyRouteProse: { shape: "record", columns: ["levelShare:number", "overCap:number"] },
+    steadyRouteLevels: { shape: "record", columns: ["level1:number", "level2:number", "level3:number"] },
     guildhouseProse: { shape: "record", columns: ["leastGp:number", "followers:string", "weeks:string"] },
     monthlyXpThreshold: { shape: "gridRows", keyField: "id", columns: ["id:string", "level:number", "gp:number"] },
     ventureProfitProse: { shape: "record", columns: ["ownersPct:number", "operatorsPct:number"] },

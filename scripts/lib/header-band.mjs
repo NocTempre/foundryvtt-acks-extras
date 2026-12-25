@@ -14,8 +14,8 @@
  * minimizes it on a double click.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { dropHook, heldField, isElement, restoreField, swallow } from "./typing-kept.mjs";
-import { elementOf } from "./util.mjs";
+import { dropHook, heldField, restoreField, swallow } from "./typing-kept.mjs";
+import { elementOf, isElement } from "./util.mjs";
 
 /** The head, wherever a template draws it. */
 const HEAD = `.${MODULE_ID}-window-head`;
@@ -51,8 +51,8 @@ export function moveHeadIntoHeader(root) {
   const head = heads.find((each) => each.parentElement !== header) ?? heads[0];
   if (!header || !head) return;
   header.classList.add(HEADER_CLASS);
-  // The header is a dark ground on either seat, so what stands on it reads the dark palette.
-  head.classList.add("themed", "theme-dark");
+  // A frame's header is a dark ground on either seat, so what stands on it reads the dark palette; without one it is the page's paper.
+  if (!element?.classList.contains(`${MODULE_ID}-loose`)) head.classList.add("themed", "theme-dark");
   // The stale head's blur hook must not fire when that head is removed below.
   dropHook(header);
   const stale = heads.filter((each) => each !== head);

@@ -11354,7 +11354,8 @@
           "key": "divine",
           "label": "Divine",
           "kind": "vancian",
-          "repertoire": "order"
+          "repertoire": "order",
+          "listOf": "def.class.crusader"
         }
       ],
       "training": {
@@ -12133,7 +12134,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "conjure hellion",
+        "spellRef": {
+          "cookbookId": "def.spell.conjureHellion"
+        },
+        "frequency": "perDay"
+      }
+    ]
   },
   {
     "id": "def.power.speakWithDead",
@@ -12149,7 +12160,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "speak with dead",
+        "spellRef": {
+          "cookbookId": "def.spell.speakWithDead"
+        },
+        "frequency": "perDay"
+      }
+    ]
   },
   {
     "id": "def.power.skinchange",
@@ -12165,7 +12186,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "skinchange",
+        "spellRef": {
+          "cookbookId": "def.spell.skinchange"
+        },
+        "frequency": "perDay"
+      }
+    ]
   },
   {
     "id": "def.power.traditionalMedicine",

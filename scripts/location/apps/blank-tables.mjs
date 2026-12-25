@@ -78,7 +78,7 @@ export class MissingTables extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     id: "acks-extras-missing-tables",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-missing-tables", "acks-extras-win--form", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-missing-tables", "acks-extras-win--form", "acks-extras-win--tall"],
     window: { title: `${LANG_PREFIX}.missing.title`, resizable: true, icon: "fa-solid fa-table-list" },
     actions: { createTable: MissingTables.#onCreate },
   };

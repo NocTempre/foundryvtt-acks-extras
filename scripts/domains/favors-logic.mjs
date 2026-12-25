@@ -6,8 +6,8 @@
  * `favorsDuties` table handed in.
  */
 
-/** @typedef {{name: string, min: number, max: number, side: "duty" | "favor" | "revoke", pays: string, gpPerFamily: number | null, capPerHexGp: number | null, garrison: boolean, arrives?: string, lasts: boolean, single: boolean, favorUpTo: number | null, sides: number | null}} FavorEntry  One row of the table. */
-/** @typedef {{id: string, label: string, note: string, gp: number | null, pays: string, garrison: boolean, arrives: string, lasts: boolean, capGp: number | null, paidGp: number, at: number | null}} Bond  A favor held or a duty owed. */
+/** @typedef {{name: string, min: number, max: number, side: "duty" | "favor" | "revoke", pays: string, gpPerFamily: number | null, capPerHexGp: number | null, garrison: boolean, arrives?: string, lasts: boolean, single: boolean, charter?: boolean, favorUpTo: number | null, sides: number | null}} FavorEntry  One row of the table. */
+/** @typedef {{id: string, label: string, note: string, gp: number | null, pays: string, garrison: boolean, arrives: string, lasts: boolean, capGp: number | null, paidGp: number, at: number | null, charter?: import("./charter-logic.mjs").Charter}} Bond  A favor held or a duty owed. */
 /** @typedef {{id: string, label: string, gp: number}} Due  What one duty costs this month. */
 
 /**

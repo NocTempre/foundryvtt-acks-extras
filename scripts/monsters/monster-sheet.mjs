@@ -79,6 +79,7 @@ import { boardOptions, pressWeapon } from "../lib/attack-board.mjs";
 import { pressAppearing, pressFormula, pressHitDice, pressInitiative, pressSave, pressSurprise, rollHasBoard } from "../lib/sheet-throws.mjs";
 import { onOpenLedger } from "../lib/ledger.mjs";
 import { TabGroupsMixin } from "../lib/tab-groups.mjs";
+import { BOARD_ACTIONS, boardContext } from "../character-sheet/board-actions.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const loc = makeLoc("ACKS-MONSTERS");
@@ -299,6 +300,7 @@ export function createFullMonsterSheet(Base) {
         }),
         serviceEmployer: FullMonsterSheet.#onEmployer,
         toggleCompensated: FullMonsterSheet.#onToggleCompensated,
+        ...BOARD_ACTIONS,
         changeArt: FullMonsterSheet.#onChangeArt,
         editTags: FullMonsterSheet.#onEditTags,
         ...monsterSets.experience.actions({ workOutXp: rollAction(FullMonsterSheet.#onWorkOutXp) }),
@@ -313,7 +315,7 @@ export function createFullMonsterSheet(Base) {
     };
 
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
-    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
+    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, ...GEAR_TAB_VIEW_ACTIONS, "roll", "boardCell", "showPortraitArtwork", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
     /** The title band, then the art row, the tab strip and one part for each tab: siblings in the window content. */
     static PARTS = {
@@ -488,7 +490,6 @@ export function createFullMonsterSheet(Base) {
         band: this.#bandContext(extras, editable, folded),
         foldTitle: folded ? frameLoc("fold.open") : frameLoc("fold.close"),
         tabsLabel: loc("frame.tabsLabel"),
-        sheetTools: TOOLS.filter((t) => !t.judge || game.user.isGM).map((t) => ({ key: t.key, action: t.action, icon: t.icon, title: loc(`frame.tools.${t.title ?? t.key}`) })),
       };
     }
 
@@ -673,8 +674,25 @@ export function createFullMonsterSheet(Base) {
     #artPart(ctx, { snap }) {
       return Object.assign(ctx, {
         cells: this.#railCells(snap),
-        art: { img: this.actor.img, alt: this.actor.name, changeTitle: loc("frame.tools.changeArt") },
+        art: { img: this.actor.img, alt: this.actor.name, showTitle: loc("frame.tools.showArt") },
+        ...(this.folded ? {} : boardContext(this.actor, {})),
       });
+    }
+
+    /** @override */
+    _sheetControls() {
+      return TOOLS.map(({ key, action = key, icon, judge = false }) => ({ icon, action, label: loc(`frame.tools.${key}`), visible: () => this.isEditable && (!judge || game.user.isGM) }));
+    }
+
+    /**
+     * The page a cell of the board is about, opened.
+     * @param {import("../character-sheet/board.mjs").BoardCell} cell
+     */
+    _openBoardCell(cell) {
+      const list = ["slot", "points", "rung", "stored"].includes(cell.kind);
+      const own = cell.kind === "power" ? "abilities" : "inventory";
+      this.changeTab(list ? "spells" : own, "primary");
+      return true;
     }
 
     /**
@@ -843,7 +861,6 @@ export function createFullMonsterSheet(Base) {
     #railCells(snap) {
       const saves = saveCells({ saves: snap.saves });
       const left = [
-        { key: "reaction", action: "roll", attrs: attr({ roll: "reaction" }), cls: "is-btn", icon: "fa-solid fa-comments", title: loc("frame.rail.reaction") },
         ...saves.map((c) => ({
           key: `save-${c.key}`,
           action: "roll",
@@ -853,6 +870,7 @@ export function createFullMonsterSheet(Base) {
           icon: c.icon,
           big: true,
         })),
+        { key: "reaction", action: "roll", attrs: attr({ roll: "reaction" }), cls: "is-btn", icon: "fa-solid fa-comments", title: loc("frame.rail.reaction") },
       ];
       const hp = hpCell(snap.hp);
       const owner = this.actor.isOwner;

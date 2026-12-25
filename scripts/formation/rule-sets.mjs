@@ -13,7 +13,7 @@
  * throw), entered only when a throw is due, so a party command that throws none
  * loads none of them; `stock` is a hex's stocking (the lairs and the encounter
  * chain's rarity and monster draws); `forays` a dungeon or an encounter settled
- * by one roll; `npcs` a party of adventurers made for the Judge. `rooms` what a
+ * by one roll, whose creatures are ranked by their experience; `npcs` a party of adventurers made for the Judge. `rooms` what a
  * dungeon's rooms are stocked from and when it is full, `buildings` a settlement's,
  * `towns` the settlement itself, `battles` two armies, `sieges` a stronghold
  * closed off and the throws of an assault. `rules.mjs` builds the sets.
@@ -22,7 +22,7 @@ export default {
   encounters: { docs: ["encounters", "travel", "delveEncounters", "weather"] },
   evasion: { docs: ["encounters", "travel", "formation", "survival", "monsters", "conditions", "weather", "voyages", "light", "senses", "throws"] },
   stock: { docs: ["encounters"] },
-  forays: { docs: ["forays"] },
+  forays: { docs: ["forays", "experience"] },
   npcs: { docs: ["npcs"] },
   buildings: { docs: ["buildings"] },
   battles: { docs: ["battles", "sieges", "wages"] },

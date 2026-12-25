@@ -531,10 +531,97 @@
   background: var(--acks-paper);
 }
 
+.acks-extras-unrest-page.active.is-warband {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.acks-extras-unrest-page.is-warband > .acks-extras-unrest-main {
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-unrest-sides.is-warband {
+  grid-template-columns: minmax(0, 9fr) minmax(0, 10fr);
+}
+
+.acks-extras-unrest-tiles .acks-extras-bucket__rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.acks-extras-unrest .acks-extras-bucket__row {
+  flex-wrap: nowrap;
+  min-inline-size: 0;
+}
+
+.acks-extras-unrest .acks-extras-bucket__main {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+
+.acks-extras-unrest-none {
+  margin: 0;
+  color: var(--acks-extras-empty-ink);
+}
+
+
+.acks-extras-unrest-page.active.is-altars {
+  grid-template-columns: minmax(0, 11fr) minmax(0, 13fr) minmax(0, 25fr);
+}
+
+.acks-extras-unrest-main.is-list {
+  padding-inline-end: 0;
+}
+
+/* A list with no natural end scrolls by itself, under a head that stays. */
+.acks-extras-unrest-main > .acks-extras-unrest-long {
+  flex: 0 1 auto;
+  min-block-size: 8em;
+  overflow: auto;
+}
+
+.acks-extras-unrest-long > table {
+  margin: 0;
+}
+
+.acks-extras-unrest-long thead {
+  position: sticky;
+  inset-block-start: 0;
+}
+
+.acks-extras-unrest-long .is-grip {
+  inline-size: 2em;
+  cursor: grab;
+}
+
+.acks-extras-unrest-long .is-acts {
+  inline-size: 7em;
+}
+
+.acks-extras-unrest-altars,
+.acks-extras-unrest-stack {
+  display: grid;
+  gap: var(--acks-sp-2);
+  align-content: start;
+}
+
+.acks-extras-unrest .acks-extras-unrest-altars > .acks-extras-unrest-choice {
+  justify-content: start;
+  min-block-size: 2em;
+}
+
+.acks-extras-unrest .acks-extras-unrest-altars > .acks-extras-unrest-choice.is-on {
+  background: var(--acks-extras-pick-fill);
+}
+
+.acks-extras-unrest-altars strong {
+  margin-inline-start: auto;
+}
+
 /* What the clock says, on the dark under the picture. */
 .acks-extras-unrest-art__when {
   position: absolute;
   inset: auto 0 0;
+  max-inline-size: none;
   margin: 0;
   padding: var(--acks-sp-4) var(--acks-sp-5);
   background: color-mix(in srgb, var(--acks-burgundy-deep) 70%, black);
@@ -768,7 +855,7 @@
   gap: var(--acks-sp-3);
 }
 
-.acks-extras-unrest-sides .acks-table {
+.acks-extras-unrest-sides:not(.is-warband) .acks-table {
   table-layout: fixed;
 }
 
@@ -1556,6 +1643,26 @@ button.acks-extras-place-scene:disabled {
   background-color: color-mix(in srgb, var(--acks-burgundy-deep) 30%, black);
 }
 
+/* What a named picture shows, beside its path in the games' setup. */
+.acks-extras-games-thumb {
+  flex: none;
+  inline-size: var(--acks-sp-7);
+  block-size: var(--acks-sp-7);
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  object-fit: cover;
+}
+
+.acks-extras-games-thumb.is-large {
+  display: block;
+  object-position: var(--acks-extras-games-at, 50%) 10%;
+  inline-size: 100%;
+  block-size: 6rem;
+}
+
+.acks-extras-games-setup td > select {
+  min-inline-size: 9rem;
+}
+
 .acks-extras-games-fighter {
   position: relative;
   display: grid;
@@ -1627,6 +1734,11 @@ button.acks-extras-place-scene:disabled {
   inset-inline-end: -15%;
   inline-size: 80%;
   opacity: var(--acks-extras-under-words);
+}
+
+/* A mark cut with the white of its page lies on the paper as ink. */
+.acks-extras-games-poster > .acks-extras-games-mark {
+  mix-blend-mode: multiply;
 }
 
 .acks-extras-games-poster :is(.acks-extras-games-line, .acks-extras-games-against, .acks-extras-games-record) {
@@ -1794,6 +1906,26 @@ button.acks-extras-place-scene:disabled {
 }
 
 /* --- Games put on by a sponsor: each contest's two sides stand beside one another --- */
+
+/* The fields and the sums stand side by side where both fit, else one over the other. */
+.acks-extras-sponsor .acks-extras-frame__cols.is-2 {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.acks-extras-sponsor .acks-extras-frame__cols.is-2 > * {
+  flex: 1 1 14em;
+}
+
+.acks-extras-sponsor .acks-extras-frame__cols.is-2 > table {
+  flex-basis: auto;
+  inline-size: auto;
+}
+
+.acks-extras-sponsor td > input[type="number"] {
+  inline-size: 5em;
+}
+
 .acks-extras-sponsor-match {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1847,34 +1979,6 @@ button.acks-extras-place-scene:disabled {
 }
 
 .acks-extras-sponsor-side li > img {
-  inline-size: 2.4em;
-  block-size: 2.4em;
-  border: 1px solid var(--acks-spot);
-  object-fit: cover;
-  object-position: 50% 10%;
-}
-
-/* --- The gladiator school's window --- */
-
-.acks-extras-school-page.active {
-  display: grid;
-  gap: var(--acks-sp-4);
-  align-content: start;
-  padding-block: var(--acks-sp-3) var(--acks-sp-4);
-}
-
-.acks-extras-school-page > * {
-  margin: 0;
-}
-
-.acks-extras-school-who {
-  display: flex;
-  gap: var(--acks-sp-2);
-  align-items: center;
-}
-
-.acks-extras-school-who > img {
-  flex: 0 0 auto;
   inline-size: 2.4em;
   block-size: 2.4em;
   border: 1px solid var(--acks-spot);

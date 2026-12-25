@@ -20,6 +20,7 @@ import { normalizeTraining } from "./training-logic.mjs";
 import { choiceSpecField } from "../lib/choice-spec.mjs";
 import { RUNG_OUTCOMES } from "../lib/vocab.mjs";
 import { KEY_ATTRIBUTES, REQUIREMENT_ATTRIBUTES } from "./attributes.mjs";
+import { MAGIC_SOURCES } from "../lib/magic-vocab.mjs";
 import { CASTING_KINDS, CLASS_SCHEMA_VERSION, REPERTOIRE_KINDS } from "./constants.mjs";
 import { atLevelCap } from "./level-cap.mjs";
 import { worded } from "../lib/words.mjs";
@@ -81,7 +82,9 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       new SchemaField({
         atLevel: int(1, { min: 0 }),
         kind: choice(AWARD_KINDS, { initial: "fixed" }),
-        ref: str(), // fixed: the granted ability (cookbook id or uuid:…)
+        ref: str(), // fixed: the granted ability or spell (cookbook id or uuid:…)
+        list: str(), // fixed, a spell: the casting row it is held under ("" = as the spell itself says)
+        spellLevel: num({ integer: true, min: 0 }), // fixed, a spell: its level on that list (blank = its own)
         needs: str(), // fixed: owed only while the character holds this ability ("" = always)
         name: str(), // display fallback while the ref is unresolved
         choice: choiceSpecField(), // choice: the offer
@@ -96,6 +99,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         key: str(), // "arcane" / "divine" — stable within the class
         label: str(),
         kind: choice(CASTING_KINDS, { initial: "vancian" }),
+        look: choice(MAGIC_SOURCES), // the source whose colour and icon it wears; blank goes by its name
         repertoire: choice(REPERTOIRE_KINDS),
         spellList: refList(),
         // The level this class's own list prints for a listed spell, which may
@@ -115,6 +119,7 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
         ),
         // non-vancian capacity (points, gnosis…): one number per class level
         pool: new ArrayField(new SchemaField({ atLevel: int(1, { min: 0 }), value: num() })),
+        costs: new SchemaField({ s1: num(), s2: num(), s3: num(), s4: num(), s5: num(), s6: num() }), // the points a spell of each level takes
         casterLevel: str(), // ladder key when caster level lags class level ("" = class level)
         // Ladder key whose rung at the class level caps what this tradition
         // can perform (the gnostic maximum invocation level). A cap is a

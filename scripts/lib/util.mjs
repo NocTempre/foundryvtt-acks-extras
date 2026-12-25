@@ -562,6 +562,13 @@ export function findActor(target) {
 }
 
 /**
+ * An element node, told by `nodeType` since a detached window builds its own.
+ * @param {unknown} node
+ * @returns {node is HTMLElement}
+ */
+export const isElement = (node) => typeof node === "object" && node !== null && "nodeType" in node && node.nodeType === 1;
+
+/**
  * A plain roll to chat as `actor`: the formula evaluated against `data`, posted
  * with `flavor`, no threshold stated. Resolves to the evaluated Roll.
  *

@@ -34,19 +34,11 @@ import {
   seatView,
 } from "../scripts/scene-search/scene-logic.mjs";
 import { partOfOption, partOption, partRefusal, partsOf, withPartEdit } from "../scripts/scene-search/harvest-logic.mjs";
+import { holdsThat as ok, passed, sameAs as eq } from "./suite.mjs";
 
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
 const throwsIt = (fn, msg) => {
   assert.throws(fn, undefined, msg);
-  checks++;
+  ok(true, msg);
 };
 const freeze = (value) => {
   if (value && typeof value === "object") for (const v of Object.values(value)) freeze(v);
@@ -159,7 +151,7 @@ const figures = { hastyTarget: 31, methodicalTarget: 29, searchBonus: 6, skillTa
   off.forEach((fn) => fn());
   eq(kindsAccepting({ documentName: "Item", type: "trap" }), [], "unregistering empties the table");
   registerThingKind(THING_KINDS.TRAP, { accepts: () => true })();
-  checks++;
+  ok(true);
 }
 
 /* ---------------- Layers and defaults ---------------- */
@@ -481,4 +473,4 @@ const ctxOf = (entries, extra = {}) => ({ entries, figures, ...extra });
   eq(partOfOption(partOption("body:x", "p1")), { key: "body:x", partId: "p1" }, "an option names its body and part");
 }
 
-console.log(`test-scene-search: OK (${checks} checks — the thing list and its drops, add, remove and reset, the kind registry, layer defaults, entries, seat view, the GUMSHOE mark, assignment and refusals, the hasty lock, reach, outcomes and the hint's kinds)`);
+console.log(`test-scene-search: OK (${passed} checks — the thing list and its drops, add, remove and reset, the kind registry, layer defaults, entries, seat view, the GUMSHOE mark, assignment and refusals, the hasty lock, reach, outcomes and the hint's kinds)`);

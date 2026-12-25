@@ -39,17 +39,18 @@ const loc = makeLoc(UNREST_PREFIX);
 export const PRESS = Object.freeze({
   join: "acksExtrasUnrestJoin", meet: "acksExtrasUnrestMeet", scrape: "acksExtrasUnrestScrape", beaten: "acksExtrasUnrestBeaten",
   react: "acksExtrasUnrestReact", dawn: "acksExtrasUnrestDawn",
+  clear: "acksExtrasUnrestClear", arrive: "acksExtrasUnrestArrive", pool: "acksExtrasUnrestPool",
 });
 
 /** What a throw came to; nothing thrown is 0. */
-const sumOf = (/** @type {Roll | null | undefined} */ roll) => roll?.total ?? 0;
+export const sumOf = (/** @type {Roll | null | undefined} */ roll) => roll?.total ?? 0;
 
 /**
  * A dice formula thrown; null where there is none or it is no formula.
  * @param {string} formula
  * @returns {Promise<Roll | null>}
  */
-async function dice(formula) {
+export async function dice(formula) {
   return formula && Roll.validate(formula) ? new Roll(formula).evaluate() : null;
 }
 
@@ -66,7 +67,7 @@ export const timeText = (n, unit) => (String(n) === "1" ? loc(`time.one${(unit |
  * @param {Parameters<typeof renderRollCard>[0]} card
  * @param {(Roll | null)[]} rolls
  */
-const tell = (place, card, rolls) => postToJudges({ speaker: { alias: place.name }, rolls: rolls.filter((roll) => roll !== null), content: renderRollCard({ subtitle: place.name, ...card }) });
+export const tell = (place, card, rolls) => postToJudges({ speaker: { alias: place.name }, rolls: rolls.filter((roll) => roll !== null), content: renderRollCard({ subtitle: place.name, ...card }) });
 
 /**
  * The party on a place's map, null where none stands there.

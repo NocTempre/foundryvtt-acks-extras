@@ -1,10 +1,10 @@
 {{!-- Who the actor is, at the head of its Notes or Description tab: a line, the
-      description and the tags. Context: about {overline, prose, proseSource, proseField, tags}, a tag a string or
+      description and the tags. Context: about {overline, prose, proseSource, proseField, tags, closed}, `closed` where the prose is only read, a tag a string or
       {label, tip, cls?, icon?, srNote?, action?} (tip as data-tooltip-text, srNote read aloud, an `action` makes the
       tag a button pressing it); editable; actor.uuid. --}}
 <div class="acks-extras-frame__prose acks-extras-frame__prose-body">
   <div class="acks-extras-frame__overline">{{about.overline}}</div>
-  {{#if editable}}
+  {{#if (and editable (not about.closed))}}
   <prose-mirror class="acks-extras-frame__editor" name="{{about.proseField}}" value="{{about.proseSource}}" toggled
                 data-document-uuid="{{actor.uuid}}">{{{about.prose}}}</prose-mirror>
   {{else}}

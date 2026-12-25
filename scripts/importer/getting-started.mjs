@@ -20,6 +20,7 @@ import { importStartingAge } from "./importing/starting-age.mjs";
 import { importHazards } from "./importing/hazards.mjs";
 import { importDoorTypes } from "./importing/door-types.mjs";
 import { importStructures } from "./importing/structures.mjs";
+import { importSpellPieces } from "./importing/spell-pieces.mjs";
 import { nameSummonRows } from "./importing/variations.mjs";
 import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 import { notice } from "./notice.mjs";
@@ -151,6 +152,8 @@ export const GM_STEPS = [
     await nameSummonRows();
     return api.cookbookFillCompanions();
   }],
+  // The pieces of a custom spell are the rows of the charts the tables apply wrote; some name a creature or take a figure from a spell, so both come first.
+  ["stepSpellPieces", (/** @type {unknown} */ _api, /** @type {{quiet?: boolean}|undefined} */ o) => importSpellPieces({ quiet: Boolean(o?.quiet) })],
   // The second argument is the chain's `{quiet: true}`: a step with nothing to
   // write says nothing inside the chain, and warns when it is run on its own.
   ["stepJournals", (api, o) => api.cookbookImportJournals(o)],
@@ -191,7 +194,7 @@ export async function runImportStep(key) {
  */
 const REPAIR_CLOSING_STEPS = new Set([
   "stepHazards", "stepDoorTypes", "stepTemplatePackages", "stepCommunityClasses", "stepEditionUpdates", "stepStartingAge", "stepCommunityMonsters", "stepCompanions",
-  "stepBookArt",
+  "stepSpellPieces", "stepBookArt",
 ]);
 
 /**

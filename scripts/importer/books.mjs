@@ -319,6 +319,15 @@ export const REGISTRY = {
     judge: true,
     typography: { footless: true },
   },
+  // An article sold as one loose PDF. It prints no footer.
+  sks: {
+    label: "Skirmish Scale in ACKS II",
+    short: "SKS",
+    pages: 9,
+    titleRe: /Skirmish\s*Scale/iu,
+    printedOffset: 0,
+    typography: { footless: true },
+  },
   // The loose pages of the Judge's screen, landscape and with no printed folio: a page is
   // cited by the file's own label, which counts from the page after the cover. It prints no footer, and its tables run to the trim.
   jsi: {

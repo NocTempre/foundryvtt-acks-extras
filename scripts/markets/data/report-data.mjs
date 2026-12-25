@@ -45,6 +45,8 @@ export default class MarketReportData extends foundry.abstract.TypeDataModel {
         new fields.SchemaField({
           category: new fields.StringField({ required: true, blank: false }),
           dm: new fields.NumberField({ required: true, nullable: true, integer: true, initial: null }),
+          /** The market's own part of it, before any trade route moved it; null where the trader has not learned the two apart. */
+          own: new fields.NumberField({ required: false, nullable: true, integer: true, initial: null }),
           /** The good's catalogue label when the belief was written; blank on a belief written before labels were stored. */
           label: new fields.StringField({ required: false, blank: true, initial: "" }),
         }),

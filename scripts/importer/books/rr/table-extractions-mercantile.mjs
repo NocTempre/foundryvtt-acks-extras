@@ -42,6 +42,17 @@ export const mercantileExtractions = {
           { key: "overCap", find: "reduce the market impact by", take: "int", span: 6 },
         ],
       },
+      // The class levels each steady route is won at, the second and the third overleaf.
+      steadyRouteLevels: {
+        shape: "proseValues",
+        book: "rr",
+        printedPage: 41,
+        pageSpan: 3,
+        locate: "Steady Trade Route",
+        values: ["through long", "the venturer establishes a second", "the venturer establishes a third"].map((opens, at) => (
+          { key: `level${at + 1}`, findRe: `steady trade route \\(\\s*(\\d+)\\s*\\w*\\s*level\\s*\\)\\s*:\\s*${opens}`, group: 1, take: "int" }
+        )),
+      },
       routePriceProse: {
         shape: "proseValues",
         book: "rr",

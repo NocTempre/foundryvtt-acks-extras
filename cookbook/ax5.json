@@ -4729,7 +4729,31 @@
             }
           ]
         }
-      }
+      },
+      "things": [
+        {
+          "kind": "trap",
+          "name": [
+            186,
+            199
+          ],
+          "trap": {
+            "text": [
+              222,
+              879
+            ],
+            "rider": [
+              682,
+              827
+            ],
+            "trigger": [
+              236,
+              262
+            ],
+            "underfoot": true
+          }
+        }
+      ]
     },
     "ax5.map1-A6": {
       "kind": "kind.location",
@@ -17669,7 +17693,19 @@
             }
           ]
         }
-      }
+      },
+      "occupantsInText": [
+        {
+          "named": [
+            480,
+            486
+          ],
+          "note": [
+            1308,
+            1364
+          ]
+        }
+      ]
     },
     "ax5.map3-C8": {
       "kind": "kind.location",
@@ -19047,6 +19083,17 @@
               }
             }
           ]
+        },
+        "art": {
+          "op": "art",
+          "page": 45,
+          "name": "img_p44_1",
+          "box": {
+            "x": 32,
+            "y": 470.9,
+            "w": 258.9,
+            "h": 260.6
+          }
         }
       }
     },
@@ -23007,6 +23054,17 @@
               }
             }
           ]
+        },
+        "art": {
+          "op": "art",
+          "page": 49,
+          "name": "img_p48_1",
+          "box": {
+            "x": 305.3,
+            "y": 502.6,
+            "w": 247.7,
+            "h": 247.7
+          }
         }
       },
       "defenseCells": {
@@ -28349,6 +28407,114 @@
               "y1": 432
             },
             "pattern": "countWord"
+          }
+        }
+      }
+    },
+    "ax5.zone3": {
+      "kind": "kind.sceneZone",
+      "name": "Zone 3",
+      "cite": "AX5 p.25",
+      "pages": [
+        27
+      ],
+      "zone": {
+        "scene": "ax5.plate3",
+        "table": "ax5.explorationEncounters",
+        "outline": [
+          46,
+          58,
+          572,
+          58,
+          572,
+          688,
+          46,
+          688
+        ],
+        "cadence": "",
+        "fields": {
+          "target": {
+            "op": "value",
+            "page": 27,
+            "box": {
+              "x0": 34,
+              "x1": 292,
+              "y0": 450,
+              "y1": 460
+            },
+            "pattern": "throw"
+          }
+        }
+      }
+    },
+    "ax5.zone4": {
+      "kind": "kind.sceneZone",
+      "name": "Zone 4",
+      "cite": "AX5 p.41",
+      "pages": [
+        43
+      ],
+      "zone": {
+        "scene": "ax5.plate3",
+        "table": "ax5.map3-C8Encounters",
+        "place": "ax5.map3-C8",
+        "outline": [
+          356,
+          535,
+          356,
+          610,
+          375,
+          628,
+          420,
+          652,
+          470,
+          655,
+          503,
+          683,
+          530,
+          655,
+          549,
+          610,
+          556,
+          500,
+          546,
+          440,
+          520,
+          402,
+          480,
+          395,
+          440,
+          395,
+          400,
+          405,
+          342,
+          420,
+          344,
+          505
+        ],
+        "cadence": "",
+        "fields": {
+          "target": {
+            "op": "value",
+            "page": 43,
+            "box": {
+              "x0": 34,
+              "x1": 292,
+              "y0": 691,
+              "y1": 701
+            },
+            "pattern": "perUnit"
+          },
+          "every": {
+            "op": "value",
+            "page": 43,
+            "box": {
+              "x0": 34,
+              "x1": 292,
+              "y0": 691,
+              "y1": 701
+            },
+            "pattern": "perUnit"
           }
         }
       }

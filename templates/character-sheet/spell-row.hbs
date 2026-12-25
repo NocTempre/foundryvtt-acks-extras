@@ -1,49 +1,49 @@
-{{!-- One spell on the Magic tab, under a level or a list's level. The caller passes
-      `spell` (a row from `buildMagicTab`), `owns` (the seat owns the character:
-      Dismiss) and `sheetEditable` (the sheet takes edits: the count, show, edit
-      and delete). A row's `gate` (`buildMagicTab`) is the reason the cast would be
-      stopped or warned: a blocked one turns Cast off, and either shows its sentence
-      on a line of its own under the row. A row under a list's heading carries that
-      list's key as `data-tradition`, which Cast sends. Under a list whose caster
-      chooses its repertoire, `repertoire` is the toggle that keeps the spell in
-      the spell book only, and `book` the tag such a spell carries. --}}
-<div class="acks-extras-frame__row is-spell draggable{{#if spell.book}} is-book{{/if}}" data-item-id="{{spell.id}}"{{#if spell.tradition}} data-tradition="{{spell.tradition}}"{{/if}}>
-  <img class="acks-extras-frame__gear-img" src="{{spell.img}}" alt="" inert>
-  <span class="acks-extras-frame__row-text">
-    <a class="acks-extras-frame__row-name" data-action="itemEdit">{{spell.name}}</a>
-    {{#if spell.line}}<span class="acks-extras-frame__row-line">{{spell.line}}</span>{{/if}}
-    {{#if spell.lists}}<span class="acks-extras-frame__row-line" data-spell-lists data-tooltip-text="{{spell.lists.tip}}">{{spell.lists.text}}</span>{{/if}}
-    {{#if spell.declared}}<span class="acks-extras-frame__row-line">{{spell.declared.line}}</span>{{/if}}
-    {{#if spell.signature.shown}}<span class="acks-extras-frame__row-line is-signature{{#if spell.signature.own}} is-own{{/if}}" data-spell-signature>{{spell.signature.shown}}</span>{{/if}}
-  </span>
-  {{#if spell.declared}}<span class="acks-tag acks-tag--solid" data-tooltip-text="{{spell.declared.tip}}">{{spell.declared.tag}}</span>{{/if}}
-  {{#if spell.book}}<span class="acks-tag" data-spell-book data-tooltip-text="{{spell.book.tip}}">{{spell.book.tag}}</span>{{/if}}
+{{!-- One spell of an inventory on the Magic tabs, a row of `buildMagicTab`'s, which says itself what the seat may
+      do (`owns`, `editable`) and whether the sheet is in edit mode (`editing`). A row's `gate` is the reason the cast would be stopped or warned: a blocked one turns
+      Cast off, and either shows a warning sign that says its sentence, unless the inventory already says it (`gate.said`). A row on a list's tab carries that list's key as
+      `data-tradition`, which Cast sends. `mark` is its type and level in the picture's corners, and `cycle` words the arrows that send it to another list it stands on. `forget` words the X of a spell held for another list too, which takes it
+      off this one; without it the trash deletes the spell. --}}
+<li class="acks-extras-bucket__row is-spell draggable{{#if book}} is-book{{/if}}" data-item-id="{{id}}"{{#if tradition}} data-tradition="{{tradition}}"{{/if}}>
+  <div class="acks-extras-bucket__main">
+    <span class="acks-extras-bucket__art"><img src="{{img}}" alt="" inert>{{> "modules/acks-extras/templates/lib/spell-corners.hbs" mark}}</span>
+    <span class="acks-extras-bucket__text">
+      <span class="acks-extras-bucket__name"><button type="button" class="acks-extras-bucket__open" data-action="itemEdit">{{name}}</button></span>
+      {{#if line}}<span class="acks-extras-bucket__line">{{line}}</span>{{/if}}
+      {{#if lists}}<span class="acks-extras-bucket__line" data-spell-lists data-tooltip-text="{{lists.tip}}">{{lists.text}}</span>{{/if}}
+      {{#if declared}}<span class="acks-extras-bucket__line">{{declared.line}}</span>{{/if}}
+      {{#if signature.own}}<span class="acks-extras-bucket__line is-signature is-own" data-spell-signature>{{signature.shown}}</span>{{/if}}
+    </span>
+  </div>
+  {{#if declared}}<span class="acks-tag acks-tag--solid" data-tooltip-text="{{declared.tip}}">{{declared.tag}}</span>{{/if}}
+  {{#if counts}}
   <span class="acks-extras-frame__fact-label">{{localize "ACKS.spells.Cast"}}</span>
-  <input class="acks-input acks-extras-frame__fact-input is-xs acks-nums" type="number" data-item-field="system.cast" value="{{spell.cast}}" aria-label="{{spell.countTip}}" data-tooltip-text="{{spell.countTip}}" {{disabled (not sheetEditable)}}>
-  {{#if spell.summon}}
-  <span class="acks-extras-frame__fact-label acks-nums" data-summon="standing" data-tooltip-text="{{spell.summon.tip}}">{{spell.summon.label}}</span>
-  {{#if spell.summon.joined}}<span class="acks-extras-frame__fact-label acks-nums" data-summon="joined" data-tooltip-text="{{spell.summon.joined.tip}}">{{spell.summon.joined.label}}</span>{{/if}}
+  <input class="acks-input acks-extras-frame__fact-input is-xs acks-nums" type="number" data-item-field="system.cast" value="{{cast}}" aria-label="{{countTip}}" data-tooltip-text="{{countTip}}" {{disabled (not editable)}}>
   {{/if}}
+  {{#if summon}}
+  <span class="acks-extras-frame__fact-label acks-nums" data-summon="standing" data-tooltip-text="{{summon.tip}}">{{summon.label}}</span>
+  {{#if summon.joined}}<span class="acks-extras-frame__fact-label acks-nums" data-summon="joined" data-tooltip-text="{{summon.joined.tip}}">{{summon.joined.label}}</span>{{/if}}
+  {{/if}}
+  {{#if known}}{{> "modules/acks-extras/templates/character-sheet/spell-known.hbs" known}}{{/if}}
+  {{#if gate}}{{#unless gate.said}}<span class="acks-extras-bucket__reason" data-gate="{{gate.key}}" role="img" tabindex="0" aria-label="{{gate.text}}" data-tooltip=""><i class="fa-solid fa-triangle-exclamation" inert></i></span>{{/unless}}{{/if}}
   <span class="acks-extras-ctls">
-    <span class="acks-extras-frame__grp">
-      {{#if sheetEditable}}{{#if spell.repertoire}}
-      <button type="button" class="acks-extras-frame__mini" data-action="spellRepertoire" aria-pressed="{{spell.repertoire.pressed}}" aria-label="{{spell.repertoire.label}}" data-tooltip=""><i class="fa-{{#if spell.repertoire.pressed}}solid{{else}}regular{{/if}} fa-bookmark" inert></i></button>
-      {{/if}}{{/if}}
-      <button type="button" class="acks-extras-frame__mini" data-action="spellCast" aria-label="{{localize 'ACKS-CHARACTER.magic.cast'}}" data-tooltip="{{localize 'ACKS-CHARACTER.magic.cast'}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}"{{#if spell.gate.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-magic-sparkles" inert></i></button>
-      {{#if owns}}{{#if spell.summon.standing}}
-      <button type="button" class="acks-extras-frame__mini" data-action="spellDismiss" aria-label="{{localize 'ACKS-CHARACTER.magic.dismiss'}}" data-tooltip=""><i class="fa-solid fa-ghost" inert></i></button>
-      {{/if}}{{/if}}
-    </span>
-    {{#if sheetEditable}}
-    <span class="acks-extras-frame__grp">
-      <button type="button" class="acks-extras-ctl{{#if spell.signature.own}} is-on{{/if}}" data-action="spellSignature" aria-expanded="false" aria-label="{{spell.signature.label}}" data-tooltip=""><i class="fa-solid fa-pen-fancy" inert></i></button>
-      <button type="button" class="acks-extras-ctl" data-action="itemShow" data-tooltip="{{localize 'ACKS.Show'}}" aria-label="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-eye" inert></i></button>
-      <button type="button" class="acks-extras-ctl" data-action="itemEdit" data-tooltip="{{localize 'ACKS.Edit'}}" aria-label="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen" inert></i></button>
-      <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
-    </span>
+    {{#if editing}}{{#if cycle}}<button type="button" class="acks-extras-ctl" data-action="spellCycle" aria-label="{{cycle}}" data-tooltip=""><i class="fa-solid fa-arrows-rotate" inert></i></button>{{else if moves}}<span class="acks-extras-ctl" aria-hidden="true"></span>{{/if}}{{/if}}
+    <button type="button" class="acks-extras-frame__mini is-post" data-action="spellCast" aria-label="{{localize 'ACKS-CHARACTER.magic.cast'}}" data-tooltip="{{localize 'ACKS-CHARACTER.magic.cast'}}. {{localize 'ACKS-LIB.throwDialog.boardTip'}}"{{#if gate.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-magic-sparkles" inert></i></button>
+    {{#if owns}}{{#if summon.standing}}
+    <button type="button" class="acks-extras-ctl" data-action="spellDismiss" aria-label="{{localize 'ACKS-CHARACTER.magic.dismiss'}}" data-tooltip=""><i class="fa-solid fa-ghost" inert></i></button>
+    {{/if}}{{/if}}
+    {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="itemShow" data-tooltip="{{localize 'ACKS.Show'}}" aria-label="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-eye" inert></i></button>{{/if}}
+    {{#if editing}}
+    {{#if repertoire}}
+    <button type="button" class="acks-extras-ctl{{#if repertoire.pressed}} is-on{{/if}}" data-action="spellRepertoire" aria-pressed="{{repertoire.pressed}}" aria-label="{{repertoire.label}}" data-tooltip=""><i class="fa-solid fa-bookmark" inert></i></button>
+    {{/if}}
+    <button type="button" class="acks-extras-ctl{{#if signature.own}} is-on{{/if}}" data-action="spellSignature" aria-expanded="false" aria-label="{{signature.label}}" data-tooltip=""><i class="fa-solid fa-pen-fancy" inert></i></button>
+    {{#if forget}}
+    <button type="button" class="acks-extras-ctl" data-action="spellForget" aria-label="{{forget}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+    {{else}}
+    <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="itemDelete" data-tooltip="{{localize 'ACKS.Delete'}}" aria-label="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+    {{/if}}
     {{/if}}
   </span>
-  {{#if sheetEditable}}<label class="acks-extras-classes-signature-own" data-signature-own hidden><span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.magic.signatureHint"}}</span>
-    <input class="acks-input" type="text" data-item-field="flags.acks-extras.signature.look" value="{{spell.signature.look}}"></label>{{/if}}
-  {{#if spell.gate}}<span class="acks-extras-frame__gate" data-gate="{{spell.gate.key}}" role="note"><span aria-hidden="true">&#9830; </span>{{spell.gate.text}}</span>{{/if}}
-</div>
+  {{#if editing}}<label class="acks-extras-classes-signature-own" data-signature-own hidden><span class="acks-extras-frame__fact-label">{{localize "ACKS-CHARACTER.magic.signatureHint"}}</span>
+    <input class="acks-input" type="text" data-item-field="flags.acks-extras.signature.look" value="{{signature.look}}"></label>{{/if}}
+</li>

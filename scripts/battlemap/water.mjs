@@ -13,6 +13,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
 import {
   armWallPreset,
+  blocksMovement,
   controlledWalls,
   currentWallPreset,
   hasWallLayer,
@@ -23,6 +24,7 @@ import {
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { wallGraph } from "./wall-graph.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -60,6 +62,12 @@ export const isWaterWall = (wall) => hasWallLayer(wall, WATER_FLAG);
 export function waterWallsOf(scene) {
   return wallsFlagged(scene, WATER_FLAG);
 }
+
+/** The water a boat can follow on a scene, as a graph, the roads' twin. */
+export const waterGraph = wallGraph((scene) =>
+  waterWallsOf(scene)
+    .filter((wall) => wallWater(wall).navigable && !blocksMovement(wall))
+    .map((wall) => ({ c: wall.c, water: wallWater(wall) })));
 
 /**
  * The whole shape of a fresh water line: a wall that obstructs nothing,

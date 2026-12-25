@@ -14,7 +14,8 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { makeLoc, locOr } from "../lib/util.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
-import { joinSegments, pathLengthAlong } from "../lib/wall-geometry.mjs";
+import { pathLengthAlong } from "../lib/wall-geometry.mjs";
+import { forgetWallGraphs, registerWallGraphHooks, wallGraph } from "./wall-graph.mjs";
 import {
   armWallPreset,
   blocksMovement,
@@ -127,43 +128,18 @@ export function defaultStreet(scene) {
 /* -------------------------------------------- */
 
 /**
- * How close two road ends must be to count as joined, in pixels — a DRAWING
- * tolerance, not a rule. Grows with the grid size, since a free hand is
- * further out on a large-scale map than a small one.
+ * The road network of a scene, as a graph (`wall-graph.mjs`). Excludes a road
+ * that still restricts movement — the party cannot cross it, so measuring along
+ * it would credit travel it cannot perform; the overlay still draws it so the
+ * Judge can find and open it up.
  */
-export function joinTolerance(scene) {
-  return Math.max(8, Math.round((scene?.grid?.size ?? 100) / 10));
-}
-
-/** Built networks by scene id, dropped whole when any wall on that scene changes. */
-const graphs = new Map();
-
-/**
- * The road network of a scene, as a graph. Memoised per scene (any wall
- * change drops the cache, including a non-road wall — flagging one is such a
- * change). Excludes a road that still restricts movement — the party cannot
- * cross it, so measuring along it would credit travel it cannot perform; the
- * overlay still draws it so the Judge can find and open it up.
- */
-export function roadGraph(scene) {
-  if (!scene?.id) return joinSegments([], 8);
-  const cached = graphs.get(scene.id);
-  if (cached) return cached;
-  const graph = joinSegments(
-    roadWallsOf(scene)
-      .filter((wall) => !blocksMovement(wall))
-      .map((wall) => ({ c: wall.c, road: wallRoad(wall), wallId: wall.id })),
-    joinTolerance(scene),
-  );
-  graphs.set(scene.id, graph);
-  return graph;
-}
+export const roadGraph = wallGraph((scene) =>
+  roadWallsOf(scene)
+    .filter((wall) => !blocksMovement(wall))
+    .map((wall) => ({ c: wall.c, road: wallRoad(wall), wallId: wall.id })));
 
 /** Forget a scene's built network, or every scene's. */
-export function invalidateRoadGraph(sceneId = null) {
-  if (sceneId) graphs.delete(sceneId);
-  else graphs.clear();
-}
+export const invalidateRoadGraph = forgetWallGraphs;
 
 /**
  * A graph's roads as the LINES they were drawn as — one entry per drawn
@@ -331,18 +307,9 @@ export async function roadFromSelection({ surface = ROAD_SURFACES[0], street = u
 /*  Keeping the network current                 */
 /* -------------------------------------------- */
 
-/**
- * Drop the built network whenever a wall changes, and tell the wall sheet a
- * road is what it is editing. Keyed on the wall's own scene, not the viewed
- * one — a Judge may edit walls on a scene they are not looking at.
- */
+/** Keep the built networks current, and tell the wall sheet a road is what it is editing. */
 export function registerRoadHooks() {
-  for (const hook of ["createWall", "updateWall", "deleteWall"]) {
-    Hooks.on(hook, (doc) => invalidateRoadGraph(doc?.parent?.id ?? null));
-  }
-  // A scene's walls are replaced wholesale by an import or a reset, and the
-  // canvas is redrawn for it without a per-wall hook firing.
-  Hooks.on("canvasReady", () => invalidateRoadGraph());
+  registerWallGraphHooks();
   Hooks.on("renderApplicationV2", (app, element) => installRoadRow(app, element));
 }
 

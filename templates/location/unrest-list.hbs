@@ -2,7 +2,7 @@
 <section class="acks-extras-bucket" data-bucket="{{key}}">
   <header class="acks-extras-bucket__head">
     <h3 class="acks-extras-bucket__legend"><i class="fa-solid {{icon}}" inert></i> {{legend}}</h3>
-    {{#if adds}}<button type="button" class="acks-extras-ctl" data-action="addRiser" data-tooltip="ACKS-LOCATION.unrest.addRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.addRiser'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+    {{#if adds}}<button type="button" class="acks-extras-ctl" data-action="{{adds}}" data-tooltip="ACKS-LOCATION.unrest.addRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.addRiser'}}"><i class="fa-solid fa-plus" inert></i></button>{{/if}}
     {{#if listLabel}}<button type="button" class="acks-extras-ctl" data-action="socketList" data-tooltip="" aria-label="{{listLabel}}"><i class="fa-solid fa-list" inert></i></button>{{/if}}
   </header>
   {{#if rows.length}}
@@ -16,7 +16,7 @@
           <span class="acks-extras-bucket__line">{{line}}</span>
         </span>
       </div>
-      {{#if ../adds}}<button type="button" class="acks-extras-ctl" data-action="editRiser" data-tooltip="ACKS-LOCATION.unrest.editRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.editRiser'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+      {{#if ../edits}}<button type="button" class="acks-extras-ctl" data-action="{{../edits}}" data-tooltip="ACKS-LOCATION.unrest.editRiser" aria-label="{{localize 'ACKS-LOCATION.unrest.editRiser'}}"><i class="fa-solid fa-pen" inert></i></button>{{/if}}
       <button type="button" class="acks-extras-ctl" data-action="socketClear" data-tooltip="" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button>
     </li>
     {{/each}}

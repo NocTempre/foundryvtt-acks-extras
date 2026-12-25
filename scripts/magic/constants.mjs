@@ -1,3 +1,5 @@
+import { MODULE_ID } from "../lib/constants.mjs";
+
 export { FLAG_SPELL_EFFECT, MODULE_ID } from "../lib/constants.mjs";
 
 /** Lang root for this feature's own keys. */
@@ -5,15 +7,23 @@ export const LANG_PREFIX = "ACKS-MAGIC";
 
 /** The core `spell` item type this feature extends. */
 export const SPELL_TYPE = "spell";
+/** The Item sub-type of one priced piece a custom spell is built from (`piece-library.mjs`). */
+export const SPELL_PIECE_TYPE = `${MODULE_ID}.spellPiece`;
 /** Flag key under flags["acks-extras"] holding the spell primitive. */
 export const FLAG_SPELL = "spell";
 /**
  * Flag key under flags["acks-extras"] on a character's spell item: true where the
- * spell is kept in the spell book and stands outside the repertoire. Absent
- * reads as in the repertoire, so a spell nobody marked casts as it always has
- * (`cast-capacity.mjs` `isBookOnly`). A rest and Reset slots never touch it.
+ * spell is kept in the spell book and stands outside the repertoire, or the keys of
+ * the lists it stands outside of. Absent reads as in the repertoire, so a spell nobody
+ * marked casts as it always has (`cast-capacity.mjs` `isBookOnly`). A rest and Reset slots never touch it.
  */
 export const FLAG_BOOK_ONLY = "bookOnly";
+/**
+ * Flag key under flags["acks-extras"] on a character's spell item: the keys of the
+ * class's lists it was learned or granted for, where it stands on several
+ * (`cast-capacity.mjs` `listsHeldUnder`). Absent reads as every list it stands on.
+ */
+export const FLAG_HELD_FOR = "heldFor";
 /**
  * Flag key under flags["acks-extras"] holding how a caster's magic looks (`signature.mjs`):
  * `{look, order}` on a caster, `{look}` on a spell item whose look is its own.

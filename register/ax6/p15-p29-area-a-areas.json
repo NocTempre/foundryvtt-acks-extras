@@ -264,7 +264,7 @@
     "meta": {"space": "ax6.area", "parent": "ax6.area"},
     "occupantRefs": {"0": "mm.venousSentinel"},
     "occupantNotes": {"0": [769, 843]},
-    "things": [{"kind": "exit", "name": [1984, 1988], "hidden": true}, {"kind": "fixture", "name": [2039, 2043], "use": [2068, 2153]}, {"kind": "trap", "name": [2530, 2545], "hidden": true, "trap": {"text": [2437, 2859], "save": "paralysis", "damage": [2768, 2771], "rider": [2652, 2683], "trigger": [2455, 2514]}}, {"kind": "fixture", "name": [3618, 3622], "use": [3624, 3710]}, {"kind": "floor", "holds": [{"good": [4272, 4282], "cost": {"gp": [4284, 4287]}, "weight": {"at": [4291, 4294], "unit": [4295, 4297]}}]}, {"kind": "fixture", "name": [385, 390], "holds": [{"good": [4302, 4315], "cost": {"gp": [4401, 4404]}, "weight": {"at": [4408, 4411], "unit": [4412, 4414]}}]}, {"kind": "floor", "holds": [{"good": [2259, 2269]}]}]
+    "things": [{"kind": "exit", "name": [1984, 1988], "hidden": true}, {"kind": "fixture", "name": [2039, 2043], "use": [2068, 2153]}, {"kind": "trap", "name": [2530, 2545], "hidden": true, "trap": {"text": [2437, 2859], "save": "paralysis", "damage": [2768, 2771], "next": [2809, 2812], "rider": [2652, 2683], "trigger": [2455, 2514]}}, {"kind": "fixture", "name": [3618, 3622], "use": [3624, 3710]}, {"kind": "floor", "holds": [{"good": [4272, 4282], "cost": {"gp": [4284, 4287]}, "weight": {"at": [4291, 4294], "unit": [4295, 4297]}}]}, {"kind": "fixture", "name": [385, 390], "holds": [{"good": [4302, 4315], "cost": {"gp": [4401, 4404]}, "weight": {"at": [4408, 4411], "unit": [4412, 4414]}}]}, {"kind": "floor", "holds": [{"good": [2259, 2269]}]}]
   },
   {
     "id": "ax6.areaA25",
@@ -316,6 +316,6 @@
     "anchor": {"number": "A29."},
     "pages": [29],
     "meta": {"space": "ax6.area", "parent": "ax6.area"},
-    "things": [{"kind": "fixture", "name": [279, 303], "use": [979, 1030]}]
+    "things": [{"kind": "fixture", "name": [279, 303], "use": [979, 1030], "holds": [{"good": [552, 582], "magic": true}]}]
   }
 ]

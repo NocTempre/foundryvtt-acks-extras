@@ -8,9 +8,8 @@
  * and the save through Foundry are the live recipe's.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { LooseItem, dieDialog } from "./foundry-mock.mjs";
+import { passed, tally, test as ok } from "./suite.mjs";
 
 const { needsDamageFormula, damageAnswer, DAMAGE_FIELD } = await import("../scripts/equipment/damage-blank.mjs");
 const { recomputeItemFields } = await import("../scripts/equipment/properties.mjs");
@@ -52,8 +51,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(DAMAGE_FIELD in update, false, "no layer writes the formula");
     assert.equal(update["system.bonus.damage"], 1, "the scavenged penalty and the two named rungs sum into the bonus");
   }
-  passed++;
-  console.log("ok   a layer's damage over a blank or a stated formula goes to the damage bonus and writes no die");
+  tally("a layer's damage over a blank or a stated formula goes to the damage bonus and writes no die");
 }
 // A spell carrier is built per cast and is never asked. A stored weapon asks as
 // it did. The unarmed strike has a window of its own: it keeps what is typed on
@@ -66,39 +64,7 @@ ok("an answer is kept only when the roller accepts it", () => {
   let keepFails = false;
   let mayModify = true;
 
-  /** A DialogV2 stand-in: the config it was built with, the nodes the code queries, and its listeners. */
-  class FakeDialog {
-    static async prompt() { prompts.push(1); return null; }
-    constructor(config) {
-      this.config = config;
-      this.closed = false;
-      this.listeners = {};
-      this.face = { textContent: "" };
-      this.button = { nodeType: 1, attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
-      this.error = { nodeType: 1, hidden: true, textContent: "" };
-      this.field = { nodeType: 1, attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
-      this.keep = config.content.includes('name="keep"') ? { nodeType: 1, matches: () => true, checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
-      const nodes = { 'button[data-action="attack"]': this.button, "[data-strike-error]": this.error, 'input[name="formula"]': this.field, 'input[name="keep"]': this.keep };
-      this.element = { querySelector: (sel) => nodes[sel] ?? null };
-      shown.push(this);
-    }
-
-    addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
-    render() { for (const fn of this.listeners.render ?? []) fn(); return this; }
-    async close() {
-      if (this.closed) return;
-      this.closed = true;
-      for (const fn of this.listeners.close ?? []) fn();
-    }
-
-    /** What a press of Attack does: the button's callback reads the form, then the dialog's own submit runs. */
-    async press(formula, { keep } = {}) {
-      if (this.keep && keep !== undefined) { this.keep.checked = keep; this.keep.onChange(); }
-      const elements = { formula: { value: formula }, keep: this.keep ? { checked: this.keep.checked } : undefined };
-      const answer = await this.config.buttons[0].callback(null, { form: { elements } });
-      await this.config.submit(answer, this);
-    }
-  }
+  const FakeDialog = Object.assign(dieDialog("[data-strike-error]", shown), { prompt: async () => { prompts.push(1); return null; } });
   const tick = () => new Promise((r) => setTimeout(r, 0));
   const pending = Symbol("pending");
   const settled = async (promise) => Promise.race([promise, tick().then(() => pending)]);
@@ -121,21 +87,7 @@ ok("an answer is kept only when the roller accepts it", () => {
       },
     },
   };
-  globalThis.CONFIG = {
-    Item: {
-      documentClass: class {
-        constructor(data, options = {}) { Object.assign(this, data); this.parent = options.parent ?? null; }
-        updateSource(patch) {
-          for (const [path, value] of Object.entries(patch)) {
-            const parts = path.split(".");
-            let node = this;
-            for (const part of parts.slice(0, -1)) node = node[part];
-            node[parts.at(-1)] = value;
-          }
-        }
-      },
-    },
-  };
+  globalThis.CONFIG = { Item: { documentClass: LooseItem } };
   const { prepareDamageFormula } = await import("../scripts/equipment/damage-prompt.mjs");
   const { rollUnarmed, isUnarmedStrike } = await import("../scripts/equipment/actions.mjs");
   const { asUnarmedDie } = await import("../scripts/equipment/attack-mods.mjs");
@@ -195,11 +147,11 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.deepEqual(kept, [], "nothing is written");
 
     w.keep.checked = true;
-    w.keep.onChange();
+    w.changed();
     assert.equal(w.face.textContent, "ACKS-EQUIPMENT.damagePrompt.save", "ticked, the button says it will save");
     assert.ok(w.button.attrs["data-tooltip-text"].startsWith("ACKS-EQUIPMENT.damagePrompt.saveTip"));
     w.keep.checked = false;
-    w.keep.onChange();
+    w.changed();
     assert.equal(w.face.textContent, "ACKS-EQUIPMENT.damagePrompt.attack", "unticked, it reads Attack again");
 
     await w.press("1d3", { keep: false });
@@ -207,8 +159,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(strike.system.damage.base.formula, "1d3", "with the typed die on this throw's weapon");
     assert.deepEqual(kept, [], "and nothing kept for the world");
     assert.equal(w.closed, true);
-    passed++;
-    console.log("ok   a seat that may modify world settings: the strike asks, refuses a non-die on the window, attacks once without keeping");
+    tally("a seat that may modify world settings: the strike asks, refuses a non-die on the window, attacks once without keeping");
   }
   {
     const second = newStrike();
@@ -219,8 +170,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(await run, true);
     assert.deepEqual(kept, [["equipment", "unarmedStrike", { damage: "2d4" }]], "ticked: the die is written as the world's own unarmed strike table");
     assert.equal(second.system.damage.base.formula, "2d4");
-    passed++;
-    console.log("ok   ticked: the die is kept as the world's table and carried on the throw");
+    tally("ticked: the die is kept as the world's table and carried on the throw");
   }
   {
     keepFails = true;
@@ -233,8 +183,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.deepEqual(warned, ["ACKS-EQUIPMENT.damagePrompt.keepFailed"], "and is said on the screen");
     keepFails = false;
     warned.length = 0;
-    passed++;
-    console.log("ok   a refused write is said on the screen and the attack goes ahead");
+    tally("a refused write is said on the screen and the attack goes ahead");
   }
   {
     const fourth = newStrike();
@@ -243,8 +192,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     await shown.at(-1).close();
     assert.equal(await run, false, "closing the window cancels the attack");
     assert.equal(fourth.system.damage.base.formula, "", "and writes nothing");
-    passed++;
-    console.log("ok   closing the window cancels the attack");
+    tally("closing the window cancels the attack");
   }
 
   // A seat without it: the field and Attack alone; nothing can be kept.
@@ -267,8 +215,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(fifth.system.damage.base.formula, "1d6");
     assert.equal(kept.length, before, "and even an answer that claims to keep writes nothing");
     mayModify = true;
-    passed++;
-    console.log("ok   a seat without the permission: field and Attack only, nothing kept");
+    tally("a seat without the permission: field and Attack only, nothing kept");
   }
 
   // An owner without world-settings permission: the box keeps the die on the character, and the Judge is offered it.
@@ -287,7 +234,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.ok(w.config.content.includes("Hero"), "with the character's name");
     assert.equal(w.button.attrs["data-tooltip-text"], "ACKS-EQUIPMENT.damagePrompt.attackTip");
     w.keep.checked = true;
-    w.keep.onChange();
+    w.changed();
     assert.ok(w.button.attrs["data-tooltip-text"].includes("saveCharacterTip"), "ticked, the button's tooltip says it saves on the character");
     await w.press("2d4", { keep: true });
     assert.equal(await run, true);
@@ -299,8 +246,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.ok(cards[0].content.includes("Hero") && cards[0].content.includes("2d4"), "naming the character and the die");
     assert.equal(cards[0].flags["acks-extras"].unarmedOffer.die, "2d4");
     assert.ok(cards[0].content.includes("data-unarmed-offer-save"), "with the one press");
-    passed++;
-    console.log("ok   an owner keeps the die on the character and the Judge is whispered the offer");
+    tally("an owner keeps the die on the character and the Judge is whispered the offer");
 
     // Unticked: nothing is kept and nothing is sent.
     delete flags.unarmedDie;
@@ -312,8 +258,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(await run2, true);
     assert.equal(flags.unarmedDie, undefined, "attacked once: nothing on the character");
     assert.equal(cards.length, 0, "and no card");
-    passed++;
-    console.log("ok   an owner who does not tick keeps nothing and sends nothing");
+    tally("an owner who does not tick keeps nothing and sends nothing");
 
     // A refused write: said on the screen, no offer, the attack goes ahead.
     flagFails = true;
@@ -326,8 +271,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(cards.length, 0, "no offer for a die that was not kept");
     assert.ok(warned.some((m) => m.includes("keepCharacterFailed")), "the refusal is said on the screen");
     flagFails = false;
-    passed++;
-    console.log("ok   a refused character write is said and sends no offer");
+    tally("a refused character write is said and sends no offer");
 
     // With no Judge seated there is no one to whisper to.
     judgesSeated = false;
@@ -343,8 +287,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     delete flags.unarmedDie;
     canWrite = false;
     mayModify = true;
-    passed++;
-    console.log("ok   with no Judge to tell, the character's die is still kept");
+    tally("with no Judge to tell, the character's die is still kept");
   }
 
   // Which die the strike rolls.
@@ -360,8 +303,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     flags.unarmedDie = "a lot";
     assert.equal(characterUnarmedDie(character), null, "a flag that is not one die counts as none");
     delete flags.unarmedDie;
-    passed++;
-    console.log("ok   the strike rolls the character's own die first, and a garbage flag is none");
+    tally("the strike rolls the character's own die first, and a garbage flag is none");
   }
 
   // The card as it is drawn.
@@ -421,8 +363,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     // A card with no offer flag is left alone.
     d = drawCard(null, { getFlag: () => null });
     assert.equal(d.parts["[data-unarmed-offer-save]"].hidden, false);
-    passed++;
-    console.log("ok   the offer card shows its press to a seat that can save, a line to one that cannot, and writes the table once");
+    tally("the offer card shows its press to a seat that can save, a line to one that cannot, and writes the table once");
   }
 
   // The spell carrier is never asked, and a stored weapon asks as before.
@@ -434,8 +375,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     assert.equal(await prepareDamageFormula({ weapon: carrier }), true, "the attack goes ahead");
     assert.equal(shown.length, windows, "and no window opens");
     assert.deepEqual(prompts, [], "a carrier is not asked");
-    passed++;
-    console.log("ok   a spell carrier is never asked for a formula");
+    tally("a spell carrier is never asked for a formula");
 
     const plain = new CONFIG.Item.documentClass({ type: "weapon", name: "blank", system: { damage: { base: { formula: "" } } } });
     assert.equal(isUnarmedStrike(plain), false);
@@ -445,8 +385,7 @@ ok("an answer is kept only when the roller accepts it", () => {
     const copy = new CONFIG.Item.documentClass({ ...strike });
     assert.equal(isUnarmedStrike(copy), false, "a copy of the strike is an ordinary unsaved weapon and asks as one");
     assert.equal(isUnarmedStrike(null), false);
-    passed++;
-    console.log("ok   an ordinary blank weapon, a saved or an unsaved one, still asks as before");
+    tally("an ordinary blank weapon, a saved or an unsaved one, still asks as before");
   }
 }
 

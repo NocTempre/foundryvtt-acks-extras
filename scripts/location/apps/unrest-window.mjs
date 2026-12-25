@@ -3,25 +3,23 @@
 /**
  * The window over what stirs in a place, a tab for each tool: a noise and whom
  * it wakes, the encounter table that keeps itself, the one who may rise at
- * dawn, and the figures behind them. A tool's tab stands while its switch is
+ * dawn, the rooms cleared a day at a time and who clears them, the altars and
+ * pools, and the figures behind them. A tool's tab stands while its switch is
  * on. It is a Judge's, and draws again with the place, its table and the clock.
  */
-import { LOCATION_TYPE, MODULE_ID } from "../constants.mjs";
-import { getPartyToken } from "../../formation/formation-model.mjs";
+import { MODULE_ID } from "../constants.mjs";
 import { cadenceStated, getEncounterParams } from "../../formation/turn-engine.mjs";
 import { doorTypeRows } from "../../formation/door-types.mjs";
 import { automationOn, unswitched } from "../../lib/automations.mjs";
 import { bindSockets, isRollTable, socketView } from "../../lib/document-socket.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
-import { allPlaces } from "../../lib/place.mjs";
-import { descendantUuids } from "../../lib/place-logic.mjs";
 import { pickPoint } from "../../lib/point-pick.mjs";
 import { SCALE_TEMPLATE, scaleOf } from "../../lib/scale.mjs";
 import { rollAction } from "../../lib/throw-dialog.mjs";
-import { docOf, makeLoc, numOrNull } from "../../lib/util.mjs";
-import { tokenCentre } from "../../lib/token-centre.mjs";
+import { docOf, makeLoc } from "../../lib/util.mjs";
 import { untilNextDawn } from "../../lib/world-time.mjs";
 import { SECONDS_PER_HOUR } from "../../lib/time-unit.mjs";
+import { noiseNow } from "../unrest/spot.mjs";
 import { openDoors, partyIn, timeText } from "../unrest/acts.mjs";
 import { LAIR } from "../unrest/fields.mjs";
 import { mindsOf, mindsUp, sleepAgain, thinkersIn } from "../unrest/groups.mjs";
@@ -29,8 +27,12 @@ import { measureLairs, noiseScene, wayOf } from "../unrest/ground.mjs";
 import { chanceAtDawn, heardAt, restsNext, thrownFor } from "../unrest/logic.mjs";
 import { UNREST_PREFIX, act, addGroup, addRow, dayOf, keepTable, keptTable, nameOf, nowTime, patchLair, rowsOf, storedUnrest, takeOff, whoIn, writeRow, writeUnrest } from "../unrest/store.mjs";
 import { askGroup, askLair, askRiser, askWay, editArt, pressDawn, pressEncounter, pressNoise, riserLine } from "./unrest-boards.mjs";
-import { mapView, pointOnMap } from "./unrest-map.mjs";
+import { pointOnMap } from "../../battlemap/map-pane.mjs";
+import { ALTAR_ACTIONS, altarField, altarSockets, altarsContext, noPicks } from "./unrest-altars.mjs";
+import { CLEARING_ACTIONS, bindOrder, clearingContext, clearingField, clearingSockets, warbandContext } from "./unrest-clearing.mjs";
+import { mapView, shortName } from "./unrest-map.mjs";
 import { openMeeting } from "./unrest-meet.mjs";
+import { blankLair, idAt, imgOf, isActor, isPlace, number, roomsIn } from "./unrest-parts.mjs";
 
 /** @typedef {import("../unrest/fields.mjs").Unrest} Unrest */
 /** @typedef {import("../unrest/fields.mjs").UnrestPlace} UnrestPlace */
@@ -41,7 +43,8 @@ import { openMeeting } from "./unrest-meet.mjs";
 /** @typedef {foundry.applications.api.ApplicationV2.RenderContext} RenderContext */
 /** @typedef {foundry.applications.api.ApplicationV2.RenderOptions} RenderOptions */
 /** @typedef {{handler: (this: UnrestWindow, event: Event, target: HTMLElement) => Promise<void>, buttons: number[]}} RollPress */
-/** @typedef {{documentName?: string, type?: string, name?: string, uuid?: string}} Dropped */
+/** @typedef {import("./unrest-parts.mjs").Dropped} Dropped */
+/** @typedef {import("./unrest-parts.mjs").FieldName} FieldName */
 /** @typedef {"wakes" | "doors"} RiserList */
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -50,35 +53,14 @@ const PARTS_FOLDER = `modules/${MODULE_ID}/templates/location`;
 const BUCKET = `modules/${MODULE_ID}/templates/lib/bucket.hbs`;
 const ART = `${PARTS_FOLDER}/unrest-art.hbs`;
 const LIST = `${PARTS_FOLDER}/unrest-list.hbs`;
-const MAIN = [".acks-extras-unrest-main"];
+const MAP = `${PARTS_FOLDER}/unrest-map.hbs`;
+const MAIN = [".acks-extras-unrest-main", ".acks-extras-unrest-long"];
 /** How many distances a loudness has room for. */
 const STEPS = 3;
 /** The longest field name: the list, the row, its part, which of them, the figure. */
 const NAME_PARTS = 5;
 /** The switch each tool's tab stands by. */
-const SWITCH_OF = /** @type {const} */ ({ noise: "automateNoise", encounters: "automateKeptEncounters", sleeper: "automateDawn" });
-
-const isActor = (/** @type {object} */ doc) => /** @type {Dropped} */ (doc).documentName === "Actor";
-const isPlace = (/** @type {object} */ doc) => /** @type {Dropped} */ (doc).type === LOCATION_TYPE;
-const number = (/** @type {unknown} */ value) => {
-  const n = numOrNull(value);
-  return n === null ? null : Math.max(0, n);
-};
-
-/**
- * The noise as it is measured: from the spot picked, else from where the party stands.
- * @param {UnrestPlace} place
- * @param {Unrest} unrest
- */
-function noiseNow(place, { noise }) {
-  if (noise.spot.scene) return noise;
-  const party = partyIn(place);
-  const token = /** @type {TokenDocument.Stored | null} */ (party ? getPartyToken(party) : null);
-  return token?.parent ? { ...noise, spot: { scene: token.parent.id ?? "", ...rounded(tokenCentre(token, token.parent)) } } : noise;
-}
-
-/** @param {{x: number, y: number}} point */
-const rounded = ({ x, y }) => ({ x: Math.round(x), y: Math.round(y) });
+const SWITCH_OF = /** @type {const} */ ({ noise: "automateNoise", encounters: "automateKeptEncounters", sleeper: "automateDawn", clearing: "automateClearing", warband: "automateClearing", altars: "automateAltars" });
 
 /**
  * One lair as the noise tab draws it.
@@ -95,6 +77,16 @@ function lairView(noise, scene, { lair, feet, needs, worked, far }) {
     ways: noise.ways.map(({ id, name }) => ({ value: id, label: name, on: id === way?.id })),
     throws: asleep && needs !== null, state: asleep ? "" : loc(`state.${lair.state}`),
   };
+}
+
+/**
+ * A lair as the noise's map marks it: one that may wake with the number it wakes on.
+ * @param {Heard} heard
+ */
+function markOf({ lair: { uuid, name, state }, needs }) {
+  const asleep = state === LAIR.asleep;
+  const hears = asleep && needs !== null;
+  return { uuid, hears, up: !asleep, label: hears ? loc("mapNeeds", { name: shortName(name), needs }) : shortName(name) };
 }
 
 /**
@@ -134,8 +126,8 @@ function dawnText() {
  * @param {Riser[]} risers
  */
 const riserList = (key, risers) => ({
-  key, icon: key === "wakes" ? "fa-sun" : "fa-door-open", legend: loc(`list.${key}`), hint: loc("dropRiser"), adds: true,
-  rows: risers.map((riser) => ({ id: riser.id, uuid: riser.uuid, name: riser.name || nameOf(riser.uuid) || loc("somebody"), line: riserLine(riser), img: /** @type {{img?: string} | null} */ (docOf(riser.uuid))?.img ?? "" })),
+  key, icon: key === "wakes" ? "fa-sun" : "fa-door-open", legend: loc(`list.${key}`), hint: loc("dropRiser"), adds: "addRiser", edits: "editRiser",
+  rows: risers.map((riser) => ({ id: riser.id, uuid: riser.uuid, name: riser.name || nameOf(riser.uuid) || loc("somebody"), line: riserLine(riser), img: imgOf(riser.uuid) })),
 });
 
 /** The window over one place's unrest. */
@@ -143,7 +135,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   static DEFAULT_OPTIONS = {
     tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-panes", "acks-extras-flush", "acks-extras-unrest", "acks-extras-win--wide"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-panes", "acks-extras-flush", "acks-extras-unrest", "acks-extras-win--wide"],
     window: { icon: "fa-solid fa-bell", resizable: true },
     form: { handler: UnrestWindow.#onSubmit, submitOnChange: true, closeOnSubmit: false },
     actions: {
@@ -174,22 +166,27 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       dropSetup: UnrestWindow.#dropSetup,
       editWay: UnrestWindow.#editWay,
       editArt: UnrestWindow.#editArt,
+      ...CLEARING_ACTIONS,
+      ...ALTAR_ACTIONS,
     },
   };
 
   /** @override */
   static PARTS = {
     tabs: { template: "templates/generic/tab-navigation.hbs" },
-    noise: { template: `${PARTS_FOLDER}/unrest-noise.hbs`, templates: [SCALE_TEMPLATE, BUCKET], scrollable: MAIN },
+    noise: { template: `${PARTS_FOLDER}/unrest-noise.hbs`, templates: [SCALE_TEMPLATE, BUCKET, MAP], scrollable: MAIN },
     encounters: { template: `${PARTS_FOLDER}/unrest-encounters.hbs`, templates: [BUCKET, ART], scrollable: MAIN },
     sleeper: { template: `${PARTS_FOLDER}/unrest-sleeper.hbs`, templates: [BUCKET, ART, LIST], scrollable: MAIN },
+    clearing: { template: `${PARTS_FOLDER}/unrest-clearing.hbs`, templates: [BUCKET, MAP], scrollable: MAIN },
+    warband: { template: `${PARTS_FOLDER}/unrest-warband.hbs`, templates: [BUCKET], scrollable: MAIN },
+    altars: { template: `${PARTS_FOLDER}/unrest-altars.hbs`, templates: [SCALE_TEMPLATE, BUCKET, ART, LIST], scrollable: MAIN },
     setup: { template: `${PARTS_FOLDER}/unrest-setup.hbs`, templates: [BUCKET, ART, LIST], scrollable: MAIN },
   };
 
   /** @override */
   static TABS = {
     primary: {
-      tabs: [{ id: "noise", icon: "fa-solid fa-ear-listen" }, { id: "encounters", icon: "fa-solid fa-list-ol" }, { id: "sleeper", icon: "fa-solid fa-bed" }, { id: "setup", icon: "fa-solid fa-gear" }],
+      tabs: [{ id: "noise", icon: "fa-solid fa-ear-listen" }, { id: "encounters", icon: "fa-solid fa-list-ol" }, { id: "sleeper", icon: "fa-solid fa-bed" }, { id: "clearing", icon: "fa-solid fa-broom" }, { id: "warband", icon: "fa-solid fa-people-group" }, { id: "altars", icon: "fa-solid fa-monument" }, { id: "setup", icon: "fa-solid fa-gear" }],
       initial: "noise",
       labelPrefix: `${UNREST_PREFIX}.tab`,
     },
@@ -203,11 +200,18 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   #clock = null;
   /** @type {Heard[]} the lairs as last drawn */
   #heard = [];
+  /** What a hand picked on the page of the altars. */
+  picks = noPicks();
 
   /** @param {UnrestPlace} place */
   constructor(place) {
     super({ id: `acks-extras-unrest-${place.id}` });
     this.#place = place;
+  }
+
+  /** The place this window is over. */
+  get place() {
+    return this.#place;
   }
 
   /** @override */
@@ -246,7 +250,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     const place = this.#place;
     const unrest = storedUnrest(place);
-    return Object.assign(context, { tabs: this._prepareTabs("primary"), unrest, cites: unrest.cites, pictures: unrest.pictures, ...this.#noiseContext(unrest), ...encounterContext(place, unrest), ...sleeperContext(place, unrest), ...setupContext(unrest) });
+    return Object.assign(context, { tabs: this._prepareTabs("primary"), unrest, cites: unrest.cites, pictures: unrest.pictures, ...this.#noiseContext(unrest), ...encounterContext(place, unrest), ...sleeperContext(place, unrest), ...clearingContext(place, unrest), ...warbandContext(place, unrest), ...altarsContext(place, unrest, this.picks), ...setupContext(unrest) });
   }
 
   /**
@@ -267,7 +271,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       causes: noise.causes.length ? noise.levels.map(({ id, name }) => ({ name, causes: noise.causes.filter(({ level }) => level === id).map((cause) => ({ ...cause, on: cause.id === noise.cause })) })) : [],
       near: rows.filter(({ far }) => !far), far: rows.filter(({ far }) => far),
       thrown: thrownFor(heard, noise.nearest).length,
-      map: mapView(place, heard, noise.spot),
+      map: mapView(place, heard.map(markOf), noise.spot),
       hasMap: Boolean(scene),
       addLair: socketView({ key: "lair", legend: loc("addLairHead"), icon: "fa-plus", hint: loc("dropRoom"), listed: true }),
     };
@@ -297,6 +301,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     await super._onRender(context, options);
     const table = keptTable(this.#place);
     this.#watch([this.#place, ...(table ? [table] : [])]);
+    this.element.querySelector(".acks-extras-unrest-altars > .is-on")?.scrollIntoView({ block: "nearest" });
   }
 
   /**
@@ -345,7 +350,10 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
         remove: (/** @type {number} */ at) => writeUnrest(place, { sleeper: { picked: true, rests: restsNow(place).map(({ id }) => id).toSpliced(at, 1) } }),
       },
       minds: { takes: isActor, refusal: loc("dropMind"), write: (/** @type {string} */ uuid, /** @type {{name?: string} | null} */ doc) => writeUnrest(place, { waking: { minds: [...storedUnrest(place).waking.minds, { uuid, name: doc?.name ?? "" }] } }), remove: (/** @type {number} */ at) => writeUnrest(place, { waking: { minds: storedUnrest(place).waking.minds.toSpliced(at, 1) } }) },
+      ...clearingSockets(place),
+      ...altarSockets(this),
     });
+    if (partId === "clearing") bindOrder(element, place);
     if (partId === "encounters") for (const row of /** @type {NodeListOf<HTMLElement>} */ (element.querySelectorAll("[data-row]"))) this.#takeDrops(row);
   }
 
@@ -399,7 +407,7 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const value = object[name];
     const place = this.#place;
     await act(place, async (unrest) => {
-      const patch = part === "lair" ? this.#lairPatch(unrest, at, key, value) : fieldPatch(unrest, { part, at, key, index, sub }, value);
+      const patch = part === "lair" ? this.#lairPatch(unrest, at, key, value) : pagePatch(unrest, { part, at, key, index, sub }, value);
       if (patch) await writeUnrest(place, patch);
     });
   }
@@ -678,8 +686,6 @@ class UnrestWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 /** Whether a tab stands: a tool's does while its switch is on. */
 const stands = (/** @type {string} */ id) => !(id in SWITCH_OF) || automationOn(SWITCH_OF[/** @type {"noise"} */ (id)]);
 
-/** The id of the row a control stands in. */
-const idAt = (/** @type {HTMLElement} */ target) => /** @type {HTMLElement | null} */ (target.closest("[data-id]"))?.dataset["id"] ?? "";
 /** The table's row a control stands in. */
 const rowAt = (/** @type {HTMLElement} */ target) => Number(/** @type {HTMLElement | null} */ (target.closest("[data-row]"))?.dataset["row"]);
 /** @type {(table: import("../unrest/store.mjs").TableLike | null, at: number) => Group[]} */
@@ -696,13 +702,6 @@ const restsNow = (place) => restsNext(rowsOf(keptTable(place)), storedUnrest(pla
 const writeRisers = (place, list, change) => writeUnrest(place, { sleeper: { [list]: change(storedUnrest(place).sleeper[list]) } });
 
 /**
- * A lair nothing is stated of.
- * @param {string} uuid
- * @returns {Lair}
- */
-const blankLair = (uuid) => ({ id: foundry.utils.randomID(), uuid, name: "", who: "", minds: null, way: "", feet: null, needs: null, needsFor: "", state: LAIR.asleep });
-
-/**
  * List a room as a lair.
  * @param {UnrestPlace} place
  * @param {string} uuid
@@ -714,16 +713,6 @@ async function addPlace(place, uuid) {
 }
 
 /**
- * The rooms of a place that hold somebody, for the list a lair is picked from.
- * @param {UnrestPlace} place
- */
-const roomsIn = (place) => [...descendantUuids(place.uuid, /** @type {Parameters<typeof descendantUuids>[1]} */ (/** @type {unknown} */ (allPlaces())))].flatMap((uuid) => {
-  const room = /** @type {{name: string, img?: string} | null} */ (docOf(uuid));
-  const caption = room ? whoIn(blankLair(uuid)) : "";
-  return room && caption ? [{ uuid, name: room.name, img: room.img ?? "", caption }] : [];
-}).toSorted((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-
-/**
  * What a loudness picked sets: itself, the cause it came by, and whether an encounter throw follows.
  * @param {Unrest} unrest
  * @param {string} level
@@ -731,7 +720,11 @@ const roomsIn = (place) => [...descendantUuids(place.uuid, /** @type {Parameters
  */
 const levelPatch = ({ noise }, level, cause) => ({ level, cause, then: Boolean(noise.levels.find(({ id }) => id === level)?.draws) });
 
-/** @typedef {{part: string, at: string, key: string, index: string, sub: string}} FieldName */
+/**
+ * What a change to a field keeps, whichever page it stands on.
+ * @type {(unrest: Unrest, name: FieldName, value: unknown) => import("../unrest/store.mjs").Patch | null}
+ */
+const pagePatch = (unrest, name, value) => clearingField(unrest, name, value) ?? altarField(name, value) ?? fieldPatch(unrest, name, value);
 
 /**
  * What a change to one of the other fields keeps, by the parts of its name.
@@ -789,7 +782,7 @@ function sleeperContext(place, unrest) {
     worked: chanceAtDawn({ ...sleeper, chance: null }, counted),
     wakes: riserList("wakes", sleeper.wakes),
     doors: riserList("doors", sleeper.doors),
-    rests: { ...riserList("wakes", []), key: "rests", icon: "fa-moon", legend: loc("list.rests"), hint: "", adds: false, listLabel: loc("pickRests"), none: loc("nobodyRests"), rows: restsNext(rows, sleeper).map(({ id, text, from }) => ({ id, uuid: "", name: text, line: from ? loc("from", { from }) : loc("onTable"), img: "" })) },
+    rests: { ...riserList("wakes", []), key: "rests", icon: "fa-moon", legend: loc("list.rests"), hint: "", adds: "", edits: "", listLabel: loc("pickRests"), none: loc("nobodyRests"), rows: restsNext(rows, sleeper).map(({ id, text, from }) => ({ id, uuid: "", name: text, line: from ? loc("from", { from }) : loc("onTable"), img: "" })) },
     day: { big: loc("day", { n: dayOf(unrest, nowTime()) }), small: dawnText() },
   };
 }
@@ -800,7 +793,7 @@ function setupContext({ noise, waking }) {
     levels: noise.levels.map((level) => ({ ...level, steps: stepsWith(level.steps, -1, "", null) })),
     setCauses: noise.causes.map((cause) => ({ ...cause, levels: noise.levels.map(({ id, name }) => ({ value: id, label: name, on: id === cause.level })) })),
     ways: noise.ways.map((way) => ({ ...way, takes: way.time ? timeText(way.time, way.unit) : loc("atOnce"), type: docOf(way.door)?.name ?? "" })),
-    minds: { ...riserList("wakes", []), key: "minds", icon: "fa-brain", legend: loc("list.minds"), hint: loc("dropMind"), adds: false, rows: waking.minds.map(({ uuid, name }) => ({ id: "", uuid, name: docOf(uuid)?.name ?? name, line: "", img: /** @type {{img?: string} | null} */ (docOf(uuid))?.img ?? "" })) },
+    minds: { ...riserList("wakes", []), key: "minds", icon: "fa-brain", legend: loc("list.minds"), hint: loc("dropMind"), adds: "", edits: "", rows: waking.minds.map(({ uuid, name }) => ({ id: "", uuid, name: docOf(uuid)?.name ?? name, line: "", img: imgOf(uuid) })) },
   };
 }
 
@@ -810,8 +803,8 @@ function setupContext({ noise, waking }) {
  */
 export function unrestView(place) {
   if (!game.user.isGM) return null;
-  const { noise, kept, sleeper } = storedUnrest(place);
-  return { held: Boolean(noise.lairs.length || kept.uuid || sleeper.uuid), lairs: noise.lairs.length };
+  const { noise, kept, sleeper, clearing, altars } = storedUnrest(place);
+  return { held: Boolean(noise.lairs.length || kept.uuid || sleeper.uuid || clearing.rooms.length || altars.list.length), lairs: noise.lairs.length };
 }
 
 /**

@@ -6,6 +6,8 @@
  * Usage: node tools/test-cast-seal.mjs
  */
 import assert from "node:assert/strict";
+import { castDeps, sevens } from "./foundry-mock.mjs";
+import { passed, test as t, testAsync as ta } from "./suite.mjs";
 
 const {
   SEAL_REFUSED,
@@ -21,13 +23,6 @@ const {
   hasRange,
   doorConstants,
 } = await import("../scripts/magic/cast-seal.mjs");
-
-let n = 0;
-const t = (name, fn) => {
-  fn();
-  n++;
-  console.log(`ok - ${name}`);
-};
 
 const K = doorConstants();
 const DOOR = { door: K.DOOR };
@@ -265,25 +260,9 @@ t("the seal kind's step is run from the cast's own dependencies", () => {
 
 globalThis.foundry = { utils: { escapeHTML: (x) => String(x) } };
 globalThis.game = { i18n: { format: (key, data) => (data && Object.keys(data).length ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key } };
-globalThis.Roll = class {
-  constructor(formula) {
-    this.formula = formula;
-  }
-
-  async evaluate() {
-    this.total = 7;
-    return this;
-  }
-};
+globalThis.Roll = sevens();
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 const { castSpellRun } = await import("../scripts/magic/cast-spell.mjs");
-
-let na = 0;
-const ta = async (name, fn) => {
-  await fn();
-  na++;
-  console.log(`ok - ${name}`);
-};
 
 const SEAL_ROW = { key: "shut", type: "seal", lasts: "duration" };
 const CASTER_TOKEN = { id: "tok1", uuid: "Scene.s1.Token.tok1" };
@@ -305,25 +284,20 @@ const makeSpell = ({ rows = [SEAL_ROW], extra = {} } = {}) => {
 function runDeps({ door, sealed = { ok: true }, isGM = false } = {}) {
   const calls = { picks: [], seals: [], records: [], posts: [], texts: [], spends: 0 };
   const order = [];
-  const deps = {
-    lookups: { byCookbookId: () => null, fromUuidSync: () => null },
+  const deps = castDeps(calls, {
     read: async () => ({ actor: {}, tokens: [], casterToken: CASTER_TOKEN, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false }, cap: null, tradition: null, classItem: null }),
     ask: async () => (order.push("ask"), { mode: "normal", picks: {} }),
-    notify: () => {},
     notifyText: (level, text) => calls.texts.push([level, text]),
     castId: () => (order.push("castId"), "castX"),
-    roll: () => 1,
     post: async (card) => (order.push("post"), calls.posts.push(card), { id: "m1", flags: { "acks-extras": { castCard: card } } }),
     apply: async () => {},
     record: async (_caster, data) => (order.push("record"), calls.records.push(data)),
-    throwRow: async () => null,
-    now: () => 10,
     isGM: () => isGM,
     endHeld: async () => void order.push("endHeld"),
     declare: { declare: async () => ({ castId: "d1" }), finish: async () => {}, clearHand: async () => {} },
     declaredTargets: async () => ({ tokens: [], gaps: {}, gone: [] }),
     seal: async (ctx) => (order.push("seal"), calls.seals.push(ctx.request), typeof sealed === "function" ? sealed(ctx) : sealed),
-  };
+  });
   if (door !== undefined) {
     deps.pickDoor = async (o) => {
       order.push("pickDoor");
@@ -447,4 +421,4 @@ await ta("a spell with no seal row asks for no door", async () => {
   assert.equal(r.calls.seals.length, 0);
 });
 
-console.log(`\n${n + na} tests passed`);
+console.log(`\n${passed} tests passed`);

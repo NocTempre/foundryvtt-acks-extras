@@ -2,7 +2,8 @@
 /* global foundry, game, Hooks */
 /**
  * The buttons of the unrest cards, on a Judge's seat, and the clock's word at
- * dawn: where somebody may wake, a dawn that passes posts a card with the throw.
+ * dawn: where somebody may wake or rooms are cleared, a dawn that passes posts
+ * a card with the throw, and a pool's quiet ends when its time is up.
  */
 import { runTool } from "../../judge-screen/tools.mjs";
 import { automated, unswitched } from "../../lib/automations.mjs";
@@ -11,9 +12,11 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { docOf, isPrimaryGM, makeLoc } from "../../lib/util.mjs";
 import { clockReading, dawnWithin, onWorldTimeAdvanced, secondsPerDay } from "../../lib/world-time.mjs";
 import { openMeeting } from "../apps/unrest-meet.mjs";
-import { pressDawn } from "../apps/unrest-boards.mjs";
+import { pressClear, pressDawn } from "../apps/unrest-boards.mjs";
 import { LOCATION_TYPE } from "../constants.mjs";
 import { PRESS, metAtDoor, rollReaction, tellDawn } from "./acts.mjs";
+import { springPool, wakePools } from "./altars.mjs";
+import { letJoin, tellClearing } from "./clearing.mjs";
 import { joinTable, mindsUp } from "./groups.mjs";
 import { chanceAtDawn } from "./logic.mjs";
 import { UNREST_PREFIX, keptTable, ownsTable, settleTable, storedUnrest, takeOff } from "./store.mjs";
@@ -74,6 +77,9 @@ const PRESSES = {
   [PRESS.beaten]: { run: onPlace((place, button) => takeOff(place, (button.dataset["groups"] ?? "").split(" "))), spent: Boolean },
   [PRESS.react]: { board: true, run: (/** @type {HTMLElement} */ button, /** @type {Event} */ event) => rollReaction(rowsOn(button), event) },
   [PRESS.dawn]: { board: true, run: onPlace((place, _button, event) => pressDawn(place, event)) },
+  [PRESS.clear]: { board: true, run: onPlace((place, _button, event) => pressClear(place, event)) },
+  [PRESS.arrive]: { run: onPlace((place) => letJoin(place)) },
+  [PRESS.pool]: { run: onPlace((place, { dataset: { pool = "", givers = "" } }) => springPool(place, pool, givers.split(" ").filter(Boolean))) },
 };
 
 /** @param {{type: string}} actor */
@@ -86,15 +92,32 @@ const mayWake = () => places().filter((place) => {
   return !sleeper.up && (sleeper.uuid || sleeper.wakes.length) && Boolean(chanceAtDawn(sleeper, mindsUp(place)));
 });
 
+/** How many dawns a step of the clock passed. */
+const dawnsIn = (/** @type {number} */ dt) => (dawnWithin(clockReading(), dt) ? Math.max(1, Math.floor(dt / secondsPerDay())) : 0);
+
 /**
  * Tell the Judges of the dawns a step of the clock passed.
  * @param {number} _time
  * @param {number} dt
  */
 function atDawn(_time, dt) {
-  if (!dawnWithin(clockReading(), dt)) return;
-  const dawns = Math.max(1, Math.floor(dt / secondsPerDay()));
-  for (const place of mayWake()) tellDawn(place, dawns).catch(console.error);
+  const dawns = dawnsIn(dt);
+  if (dawns) for (const place of mayWake()) tellDawn(place, dawns).catch(console.error);
+}
+
+/**
+ * Offer the day's clearing at a dawn, and the newcomers due.
+ * @param {number} _time
+ * @param {number} dt
+ */
+function clearAtDawn(_time, dt) {
+  const dawns = dawnsIn(dt);
+  if (dawns) for (const place of places()) tellClearing(place, dawns)?.catch(console.error);
+}
+
+/** End the quiet of the pools whose time is up. */
+function poolsWake() {
+  for (const place of places()) if (storedUnrest(place).altars.list.some(({ until }) => until !== null)) wakePools(place).catch(console.error);
 }
 
 /** Give every place that names a table it does not own a copy of its own. */
@@ -124,4 +147,6 @@ export function installUnrest() {
   Hooks.once("ready", unswitched(settleAll));
   Hooks.on("importAdventure", unswitched(settleAll));
   onWorldTimeAdvanced(automated("automateDawn", atDawn));
+  onWorldTimeAdvanced(automated("automateClearing", clearAtDawn));
+  onWorldTimeAdvanced(automated("automateAltars", poolsWake));
 }

@@ -1,6 +1,7 @@
-{{!-- The rows of a list as buttons, the one shown beside them marked (scripts/lib/shown-rows.mjs). --}}
+{{!-- The rows of a list as buttons, the one shown beside them marked (scripts/lib/shown-rows.mjs).
+    `action` names another press than the default. --}}
 <ul class="acks-extras-master__list">
   {{#each rows}}
-    <li><button type="button" class="acks-extras-master__row acks-extras-pick{{#if shown}} is-on{{/if}}" data-action="showRow" data-list-of="{{../array}}" data-index="{{index}}" aria-current="{{#if shown}}true{{else}}false{{/if}}">{{caption}}</button></li>
+    <li><button type="button" class="acks-extras-master__row acks-extras-pick{{#if shown}} is-on{{/if}}" data-action="{{#if ../action}}{{../action}}{{else}}showRow{{/if}}" data-list-of="{{../array}}" data-index="{{index}}" aria-current="{{#if shown}}true{{else}}false{{/if}}">{{caption}}</button></li>
   {{/each}}
 </ul>

@@ -23,8 +23,8 @@ import { MODULE_ID } from "./constants.mjs";
  *    printed page reference and the module version that last wrote it (`run`).
  *  - `optional`  `merged` (ids a merged entry absorbed), `edition`, `url`.
  *  - `record`    what repair compares a Judge's edit against: block digests,
- *    the figures the page gave, the printed name and who printed it, and the
- *    assembled Adventure's own record.
+ *    the figures the page gave, the printed name and who printed it, the
+ *    assembled Adventure's own record, and the rows a faction was given once.
  *  - `relations` ids of the documents this one points at.
  *  - `scene`     a scene's own part keys (a zone, its sludge, a link, a light and its ordinal).
  *  - `row`       `part`, the key a table row carries: its engine key or ordinal.
@@ -35,7 +35,7 @@ import { MODULE_ID } from "./constants.mjs";
 export const STAMP_KEYS = Object.freeze({
   identity: Object.freeze(["id", "book", "kind", "cite", "run"]),
   optional: Object.freeze(["merged", "edition", "url"]),
-  record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash"]),
+  record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash", "given"]),
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
   scene: Object.freeze(["zone", "sludge", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
   row: Object.freeze(["part", "added"]),

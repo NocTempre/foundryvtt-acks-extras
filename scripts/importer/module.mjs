@@ -2384,7 +2384,8 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
             await rememberFile(bookId, file); // may be a different copy than last time
             settle(bookId, true, L("reconnectOpened"));
           } catch (err) {
-            console.error(`${MODULE_ID} | connect ${bookId}`, err);
+            // The wrong file is the user's pick, told on the row, and no fault to log.
+            if (!err.wrongBook) console.error(`${MODULE_ID} | connect ${bookId}`, err);
             settle(bookId, false, err.wrongBook ? err.message : L("reconnectFailed"));
           } finally {
             // Emptied, so picking the same file again is a change: that is how a book whose journal was deleted saves its text again.
@@ -2806,7 +2807,7 @@ Hooks.once("init", () => {
     name: `${LANG_PREFIX}.manager.menuName`,
     label: `${LANG_PREFIX}.manager.menuLabel`,
     hint: `${LANG_PREFIX}.manager.menuHint`,
-    icon: "fa-solid fa-hanging-sign",
+    icon: "fa-solid fa-sign-hanging",
     type: ImportManagerMenu,
     restricted: true,
   });

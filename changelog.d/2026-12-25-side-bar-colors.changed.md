@@ -1,0 +1,1 @@
+- In a window's side bar the icon of a Magic page is violet, and the triangle on a page that misses something is orange. See the Magic page of a character (Actors tab) or of a class (Items tab).

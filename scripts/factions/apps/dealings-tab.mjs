@@ -23,7 +23,7 @@ import { fieldHtml } from "../../lib/roll-dialog.mjs";
 import { askBoard, askThrow, asksBoard, rollAction } from "../../lib/throw-dialog.mjs";
 import { docOf, escape as esc, makeLoc, numOrNull } from "../../lib/util.mjs";
 import { ALIGNMENTS, ATTRIBUTES } from "../../lib/vocab.mjs";
-import { daysUntil, spanSeconds } from "../../lib/world-time.mjs";
+import { daysUntil, secondsPerDay, spanSeconds } from "../../lib/world-time.mjs";
 
 /** @typedef {import("../dealings.mjs").Dealer} Dealer */
 /** @typedef {import("../dealings-logic.mjs").Dealings} Dealings */
@@ -44,6 +44,12 @@ const named = (/** @type {readonly string[]} */ keys, /** @type {string} */ at) 
 const characters = () => /** @type {Actor.Stored[]} */ (/** @type {unknown} */ (actingActors())).filter((actor) => /** @type {string} */ (actor.type) === "character");
 
 const actorOf = (/** @type {string} */ uuid) => /** @type {Actor.Stored | null} */ (/** @type {unknown} */ (docOf(uuid)));
+
+/**
+ * What the passing of time changes on a faction's pages: the day it is, and the days each applicant still waits.
+ * @param {Dealer} faction
+ */
+export const waitsClock = (faction) => [Math.floor(game.time.worldTime / secondsPerDay()), ...storedDealings(faction).applicants.map(({ readyAt }) => (readyAt === null ? "" : daysUntil(readyAt)))].join();
 
 /* ------------------------- what is drawn ------------------------- */
 

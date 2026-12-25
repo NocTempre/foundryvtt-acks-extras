@@ -20,6 +20,7 @@ import {
 import { FactionData } from "./data/faction-data.mjs";
 import { FactionSheet, registerFactionSheet, districtRegionOptions } from "./apps/faction-sheet.mjs";
 import { hijinkIncome } from "./hijinks.mjs";
+import { installFactionMoney } from "./money.mjs";
 import * as services from "../lib/services.mjs";
 import { installFactionInfluence } from "./influence-listener.mjs";
 import { addStanding, editStanding, removeStanding, turnStanding } from "./ledger.mjs";
@@ -38,7 +39,8 @@ import {
 /** The picture a faction is made with when its maker names none: core's own hanging sign. */
 const FACTION_IMG = "icons/svg/hanging-sign.svg";
 
-const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/dealings-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, "templates/generic/tab-navigation.hbs"];
+const LIB_PARTS = ["portrait-board", "record-strip", "bucket", "bucket-row", "ledger-link"].map((part) => `modules/${MODULE_ID}/templates/lib/${part}.hbs`);
+const TEMPLATES = [...LIB_PARTS, `modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, `modules/${MODULE_ID}/templates/factions/members-tab.hbs`, `modules/${MODULE_ID}/templates/factions/staff-money.hbs`, `modules/${MODULE_ID}/templates/factions/hijinks-tab.hbs`, `modules/${MODULE_ID}/templates/factions/senate-tab.hbs`, `modules/${MODULE_ID}/templates/factions/dealings-tab.hbs`, `modules/${MODULE_ID}/templates/factions/judge-only.hbs`, ...["yard", "terms", "staff-edit"].map((page) => `modules/${MODULE_ID}/templates/location/school-${page}.hbs`), "templates/generic/tab-navigation.hbs"];
 
 Hooks.once("init", () => {
   // The one place the data model and the sheet register; this feature owns the
@@ -58,6 +60,7 @@ Hooks.once("init", () => {
 
   installFactionInfluence();
   installHiddenStanding();
+  installFactionMoney();
 
   foundry.applications.handlebars
     .loadTemplates(TEMPLATES)

@@ -689,3 +689,49 @@ A Mortal Wounds card's **Bed rest** writes the ordinary timed condition (`lib/ti
 - **One table for every damage type.** The six Mortal Wounds pages state the same rests, so `bedRest` is read from the acid page alone. A page that differed would need its own row.
 - **Healing is held, not refused.** `lib/hp.mjs` cuts a heal to the imported figure (`bedRestHeal`), which the condition carries from its start, while it stands; setting the hit points by hand still goes through.
 - **Left to the Judge:** travelling in a wagon under care.
+
+## 2026-12-25 — A tab for each spell list, and a color for each source of magic
+
+The owner: "I'm anticipating dual casters might end up with two spell tabs. That is a preapproved option"; "each
+casting source should have it's own color on the style board"; "maybe it's a arrow wheel that only appears when in edit
+mode", "and it automatically sorts to the right board"; "level and school should probably be an icon in a box like qty?"
+
+The rest is the session's. The lists are tabs of one Magic group, not a switch inside a tab, which would have been a
+second row of tabs. What the lists share has two tabs of its own. A list
+shows every level in order until one is picked.
+
+The owner, of the first pictures: "Things like "not needed" are the kind of thing that should only be open in edit mode";
+"I don't like that you can't see spell level on the spell nor are they sorted", with "corner boxes with school and level".
+So the sheet has an edit mode, closed when it opens, whose switch stands where Foundry's table sheet
+has its own (`lib/edit-mode.mjs`), and it reaches the Magic tabs first.
+
+A spell keeps the lists it is held for (`heldFor`), and which of them keep it out of the repertoire (`bookOnly`). The
+first list held is the one a cast from outside the sheet uses. A studied divine list that is neglected sets
+Disfavored and not Forgetful, since that is the condition whose throw reaches divine casts.
+
+## 2026-12-25 — Edit mode reaches every tab of the character sheet
+
+The owner, asked whether edit mode should also hide the set-up controls on the other tabs, "typing and generating
+scores, picking a class, and adding or deleting abilities, effects and regard": "Yes."
+
+Which control is which is the session's. Off, a typed figure reads as words (`templates/lib/frame/set-value.hbs`), and
+the sheet keeps what play changes: hit points, experience, switches, favorites, equipping and stowing, fate points,
+favors, the month's settling, and any pick the character still owes. The switch brings the rest, the living expenses'
+entries, the weapon sets' lists and Annotate gear included. It took the place of the training's own pencil, so the
+sheet has one. A character shows Generate scores while it has no scores and Choose class while it has no class, with
+the switch off and on its opening tab too. The Adjustments show in play only where one was moved, and the throw
+targets not at all, since Rolls reads them out.
+A list wears the color of its name, or of the source picked for it (`look`), and never a free color: every color of the
+board is measured against the others. Divine is teal, since its first blue stood close to the one that marks errata.
+
+## 2026-12-25 — A resource board in a lower portrait row
+
+The owner, of the slots beside a list's spells: "This side by side is too busy. Maybe a resource board combined with
+food and water?" Asked whether the half-empty portrait row could be redesigned to leave room for more spells: "Yes".
+Of the drawing: "Yes, as drawn".
+
+What the board counts is the session's. It holds what runs down and nothing else, so a creature's attacks, which are
+throws, stay off it. The board's own picks need no set-up: torches, oil, ammunition, limited powers and fate points. The
+Effects tab's Resources list is gone, since the board says the same on every tab, and its stars keep their ids. The
+row gave up four running casts of the cast column, which the Effects tab lists, and the tools' rail, whose rows are in
+the title bar's menu.

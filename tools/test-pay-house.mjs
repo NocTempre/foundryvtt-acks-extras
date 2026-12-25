@@ -11,15 +11,10 @@
  * Every name and figure is invented.
  */
 import assert from "node:assert/strict";
+import { passed, testThat as ok } from "./suite.mjs";
 import fs from "node:fs";
 import Handlebars from "handlebars";
 
-let passed = 0;
-const ok = (fn, label) => {
-  fn();
-  passed++;
-  console.log(`  ok  ${label}`);
-};
 const read = (file) => fs.readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
 globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k) => k } };

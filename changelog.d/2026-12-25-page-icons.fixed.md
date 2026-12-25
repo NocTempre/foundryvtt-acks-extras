@@ -1,0 +1,2 @@
+- Every page in the side bar of the Class and Party windows has an icon, and so does every tab of the Race, Magic type, Trap, Rewards, Make a group and hiring board windows while Compact tabs is on (Settings tab → Game Settings → ACKS II — Extras). Open a class from the Items tab or a party from the Actors tab.
+- The importer shows its icon at `Settings tab → Game Settings → ACKS II — Extras` and in its title bar.

@@ -7,6 +7,7 @@
  * vocabulary the survival ladder consumes.
  */
 import assert from "node:assert/strict";
+import { passed, testAsync } from "./suite.mjs";
 import {
   SHARE_POLICIES, dealProvisions, provisionDay, provisionForecast, daysCarried, unsizedProvisions, provisionOf, isFoundWater,
 } from "../scripts/formation/provisions.mjs";
@@ -16,20 +17,10 @@ import {
 import { goodsForRow } from "../scripts/lib/bundles-logic.mjs";
 import { RATION_LEVELS, advanceSurvival, freshSurvival } from "../scripts/lib/survival.mjs";
 
-let passed = 0;
 // A check may be async: the checks run one after another, and the first failure stops the run.
 let chain = Promise.resolve();
-const ok = (name, fn) => {
-  chain = chain.then(async () => {
-    try {
-      await fn();
-    } catch (error) {
-      console.error(`FAIL ${name}`);
-      throw error;
-    }
-    passed++;
-    console.log(`ok   ${name}`);
-  });
+const ok = (/** @type {string} */ name, /** @type {() => unknown} */ fn) => {
+  chain = chain.then(() => testAsync(name, fn));
 };
 
 ok("the policies are structural and the levels are survival's own", () => {

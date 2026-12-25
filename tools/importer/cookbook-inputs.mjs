@@ -54,6 +54,7 @@ import { isDeepStrictEqual } from "node:util";
 import { citeFor } from "../../scripts/importer/books.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { gatedTree } from "./book-checks.mjs";
+import { powerSpecs } from "./item-powers.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -368,7 +369,8 @@ function staleField(field, row, entry) {
 /**
  * Where a compiled entry is not what its register row compiles to, as far as
  * the row alone says it: the figures' locators and the menu it copies. A magic
- * item's come from its powers, and an alias's effects may be its target's.
+ * item's come from its powers and its kind's, so are left to the compiler; an
+ * adventure item's powers are its own, and an alias's effects may be its target's.
  * @param {string} id
  * @param {SourceRow | undefined} row
  * @param {unknown} compiled the entry, as its file holds it
@@ -377,7 +379,9 @@ function staleField(field, row, entry) {
 export function staleProblems(id, row, compiled) {
   if (!row || row.kind === "kind.magicItem") return [];
   const entry = /** @type {CompiledEntry} */ (compiled);
-  const out = COPIED.map((field) => staleField(field, row, entry));
+  const powers = powerSpecs({ row, rows: [], kindRow: {} }).specs;
+  const stated = powers.length ? { ...row, effects: [.../** @type {Spec[]} */ (row.effects ?? []), ...powers] } : row;
+  const out = COPIED.map((field) => staleField(field, stated, entry));
   const order = Object.keys(entry.fields ?? {}).filter((field) => COPIED.includes(field));
   if (!isDeepStrictEqual(order, COPIED.filter((field) => order.includes(field)))) out.push(`${order.join(", ")} stand in another order than the compiler writes them`);
   if (row.template?.menu && !isDeepStrictEqual(row.template.menu, entry.template?.menu)) out.push("the menu is not what its register row compiles to");

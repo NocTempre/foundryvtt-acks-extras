@@ -15,25 +15,16 @@
  *         (defaults to the copy in this repository; pass a modified copy to
  *         confirm a case fails when the behaviour it guards is broken)
  */
-import { spawnSync } from "node:child_process";
 import path from "node:path";
-import url from "node:url";
+import { closing, decided, jsonOf, node, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const arg = process.argv[2] === "--hook" ? process.argv[3] : process.argv[2];
 const HOOK = path.resolve(arg ?? path.join(TEMPLATE_ROOT, ".claude/hooks/full-gate-guard.mjs"));
 
 /** Runs the hook on a payload and reports whether it denied, and what it said. */
 function run(command, { tool_name = "Bash", raw = null } = {}) {
-  const r = spawnSync(process.execPath, [HOOK], { encoding: "utf8", input: raw ?? JSON.stringify({ tool_name, tool_input: { command } }) });
-  let json = null;
-  try {
-    json = r.stdout ? JSON.parse(r.stdout) : null;
-  } catch {
-    /* a non-JSON stdout is a failure the checks below report */
-  }
-  const out = json?.hookSpecificOutput;
-  return { status: r.status, stdout: r.stdout, denied: out?.permissionDecision === "deny", reason: out?.permissionDecisionReason ?? "", event: out?.hookEventName };
+  const r = node(HOOK, [], { input: raw ?? JSON.stringify({ tool_name, tool_input: { command } }) });
+  return { status: r.status, stdout: r.stdout, ...decided(jsonOf(r.stdout)) };
 }
 
 const results = [];
@@ -183,6 +174,4 @@ passes("", { raw: "{}" });
 passes("", { raw: JSON.stringify({ tool_input: {} }) });
 passes("", { raw: JSON.stringify({ tool_input: { command: 42 } }) });
 
-const failures = results.filter((ok) => !ok).length;
-console.log(`test-full-gate-guard: ${results.length} cases, ${failures} failed`);
-if (failures) process.exit(1);
+closing("test-full-gate-guard", results);

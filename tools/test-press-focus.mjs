@@ -93,14 +93,14 @@ ok("a pill is told from its siblings by its whole data set, not its action alone
 ok("a press on a child of the control (a glyph inside the button) names the control", () => {
   const doc = makeDocument();
   const glyph = node("I", {}, [], doc);
-  const chip = button(doc, { action: "trainingEdit" });
+  const chip = button(doc, { action: "editMode" });
   chip.children = [glyph];
   glyph.parent = chip;
   const root = makeWindow(doc, [chip]);
   const state = new PressFocus();
   doc.activeElement = chip;
   state.note(glyph, root, 0);
-  const next = makeWindow(doc, [button(doc, { action: "trainingEdit" })]);
+  const next = makeWindow(doc, [button(doc, { action: "editMode" })]);
   doc.activeElement = doc.body;
   assert.equal(state.restore(next, 10), next.children[0]);
 });

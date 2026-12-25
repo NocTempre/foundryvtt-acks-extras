@@ -1,0 +1,18 @@
+{{!-- The terms a gladiator school is run on, a Judge's: plain fields the sheet's own form saves (scripts/location/apps/school-pages.mjs). --}}
+<section class="tab faction-tab faction-page {{tabs.terms.cssClass}}" data-group="primary" data-tab="terms">
+  {{#each school.terms}}
+  <div class="faction-terms">
+    {{#each this}}
+    <h3>{{legend}}</h3>
+    {{#each fields}}
+    {{#if text}}
+    <label{{#if hint}} data-tooltip-text="{{hint}}"{{/if}}><span>{{label}}</span><input type="text" name="system.school.terms.{{key}}" value="{{value}}"></label>
+    {{else}}
+    <label{{#if hint}} data-tooltip-text="{{hint}}"{{/if}}><span>{{label}}</span><input type="number" min="0" step="any" name="system.school.terms.{{key}}" value="{{value}}"></label>
+    {{/if}}
+    {{/each}}
+    {{/each}}
+    {{#if @first}}<p data-cited="{{localize 'ACKS-LOCATION.school.terms'}}">{{localize "ACKS-LOCATION.school.terms"}}</p>{{/if}}
+  </div>
+  {{/each}}
+</section>

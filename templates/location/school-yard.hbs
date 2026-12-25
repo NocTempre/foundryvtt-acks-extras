@@ -1,0 +1,29 @@
+{{!-- A gladiator school's yard: its fighters as portraits by how they stand, with the one picked beside them. school-pages.mjs draws it. --}}
+<section class="tab faction-tab faction-page {{tabs.yard.cssClass}}" data-group="primary" data-tab="yard" data-school>
+  <div class="faction-page__main">{{> "modules/acks-extras/templates/lib/portrait-board.hbs" school.yard.board}}</div>
+  {{#with school.yard.who}}
+  <aside class="faction-who acks-extras-people-side" data-uuid="{{uuid}}" data-fighter="{{id}}">
+    <div class="faction-who__head">
+      <img class="acks-extras-figure" src="{{img}}" alt="">
+      <div>
+        {{#if held}}<a class="faction-link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</a>{{else}}<strong>{{name}}</strong>{{/if}}
+        {{#if nickname}}<em>{{nickname}}</em>{{/if}}
+        {{#if style}}<span>{{style}}</span>{{/if}}
+        <span>{{where}}</span>
+      </div>
+    </div>
+    {{> "modules/acks-extras/templates/lib/scale.hbs" scale}}
+    {{#each warnings}}<span class="acks-tag is-warn" tabindex="0" data-tooltip-text="{{tip}}"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</span>{{/each}}
+    <dl class="faction-figures">{{#each figures}}<div><dt>{{label}}</dt><dd class="acks-nums">{{value}}</dd></div>{{/each}}</dl>
+    <div class="faction-who__acts">
+      {{#if training}}<button type="button" class="acks-btn acks-btn--roll{{#if trainingLocked}} is-locked{{/if}}" data-action="finishTraining" {{#if trainingLocked}}data-tooltip-text="{{trainingLocked.why}}" {{#if trainingLocked.held}}disabled{{/if}}{{else}}data-tooltip="ACKS-LOCATION.school.finishTip"{{/if}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.school.finish"}}</button>{{/if}}
+      <button type="button" class="acks-btn{{#if training}} acks-btn--secondary acks-btn--sm{{/if}}{{#if locked}} is-locked{{/if}}" data-action="sendToGames" {{#if locked}}data-tooltip-text="{{locked.why}}" {{#if locked.held}}disabled{{/if}}{{/if}}><i class="fa-solid fa-hand-fist" inert></i> {{localize "ACKS-LOCATION.school.sendToGames"}}</button>
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm acks-btn--roll{{#if locked}} is-locked{{/if}}" data-action="rentOut" {{#if locked}}data-tooltip-text="{{locked.why}}" {{#if locked.held}}disabled{{/if}}{{else}}data-tooltip="ACKS-LOCATION.school.rentTip"{{/if}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.school.rentOut"}}</button>
+      <span class="acks-extras-ctls">
+        {{#if @root.school.yard.judge}}<button type="button" class="acks-extras-ctl" data-action="editFighter" aria-label="{{localize 'ACKS-LOCATION.school.editFighter'}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>{{/if}}
+        <button type="button" class="acks-extras-ctl" data-action="letGo" aria-label="{{localize 'ACKS-LOCATION.school.letGo'}}" data-tooltip=""><i class="fa-solid fa-xmark" inert></i></button>
+      </span>
+    </div>
+  </aside>
+  {{else}}<p class="acks-empty">{{localize "ACKS-LOCATION.school.none"}}</p>{{/with}}
+</section>

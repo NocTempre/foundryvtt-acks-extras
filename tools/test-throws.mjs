@@ -13,20 +13,15 @@
  * read as nothing.
  */
 import assert from "node:assert/strict";
+import { passed, testAround } from "./suite.mjs";
 import * as T from "../scripts/lib/tables.mjs";
 import { THROWS_DOC, THROW_TABLE, declareThrowTables, dieFloor, isAutoFail, isAutoSucceed, throwFigures, throwsCite } from "../scripts/lib/throws.mjs";
 import { reportProblem } from "../scripts/lib/report-data.mjs";
 import { asksBoard } from "../scripts/lib/throw-dialog.mjs";
 import { judgeEdit } from "./judge-edit-mock.mjs";
 
-let passed = 0;
-const t = (name, fn) => {
-  T.unregisterTable(THROWS_DOC);
-  fn();
-  T.unregisterTable(THROWS_DOC);
-  passed++;
-  console.log(`ok - ${name}`);
-};
+const clear = () => T.unregisterTable(THROWS_DOC);
+const t = testAround(clear, clear);
 
 /** Invented edges, registered the way an import registers them. */
 const importThrows = (cells = { autoFailMax: 3, autoSucceedMin: 18 }, priority = T.PRIORITY.WORLD, pages = "ZZ p. 4") =>

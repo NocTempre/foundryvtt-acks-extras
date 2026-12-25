@@ -542,8 +542,7 @@
 .acks-extras-terrain-sizes,
 .acks-extras-map-modes-pills {
   display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--acks-sp-2);
 }
 
@@ -653,8 +652,13 @@
   flex: 0 0 auto;
   width: calc(18px * var(--acks-extras-k));
   height: calc(14px * var(--acks-extras-k));
-  border: calc(3px * var(--acks-extras-k)) solid var(--acks-ink-soft);
+  border: calc(3px * var(--acks-extras-k) * var(--acks-extras-map-weight, 1)) solid var(--acks-ink-soft);
   background: var(--acks-field);
+}
+
+/* The dark edge an edged mode draws along its lines, black on either paper as on the map. */
+.acks-extras-map-legend-chip--edged {
+  outline: 1px solid #000;
 }
 
 /* What a stripe means, under the legend: its chip is striped as the hex is. */

@@ -21,29 +21,11 @@
  * on it that is kept in the spell book (`isBookOnly`) stands outside the
  * repertoire: a verdict of its own at the cast (`spellCapacity`'s `bookOnly`).
  */
-import { MODULE_ID, FLAG_BOOK_ONLY, FLAG_SPELL } from "./constants.mjs";
+import { bookOnlyUnder, CAPACITY, choosesRepertoire, costAt, INHERITED, listsHeldUnder, namesOf, placesByLevel, pointsCapacity, spellRead } from "./held-lists.mjs";
 import { foldKey, spellTraditions, traditionLabel, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder } from "./spell-names.mjs";
 
-/** The verdicts a capacity gives. */
-export const CAPACITY = Object.freeze({ ok: "ok", none: "none", unknown: "unknown" });
-
-/** The repertoire a caster is born with, whose places Charisma adds to where a studious one's take Intellect. */
-const INHERITED = "inherited";
-
-/**
- * The class casting row's `repertoire` kinds (`classes/constants.mjs`
- * `REPERTOIRE_KINDS`) whose caster picks the repertoire from the formulas held,
- * up to a count of places: the studious kinds, arcane and divine (RR ch. 5,
- * p. 181), and the one a caster is born with (JJ p. 378). An `order` repertoire is the class's own list and has nothing to pick.
- */
-const CHOSEN_REPERTOIRES = new Set(["studious", "arcaneInt", INHERITED]);
-
-/** Does this casting row's caster choose its repertoire (`CHOSEN_REPERTOIRES`)? False for a blank kind, which reads as neither. */
-export const choosesRepertoire = (tradition) => CHOSEN_REPERTOIRES.has(tradition?.repertoire);
-
-/** Is this spell item kept in the spell book, outside the repertoire (`FLAG_BOOK_ONLY`)? */
-export const isBookOnly = (item) => item?.flags?.[MODULE_ID]?.[FLAG_BOOK_ONLY] === true;
+export { bookOnlyToggled, CAPACITY, choosesRepertoire, cycledList, failKindOf, isBookOnly, learnedMarks, listsHeldUnder, nextList, spellRead, spendsFromPool, spentBy } from "./held-lists.mjs";
 
 /**
  * The places a chosen repertoire has at one spell level: the level's slots,
@@ -78,18 +60,12 @@ export function repertoireMods(scores) {
  * the spell prints on (core's `class` string where it prints none).
  *
  * @param {object[]} casting  the class's `system.casting`
- * @param {object} spell  `{extras, lvl, class, cookbook}`: the spell flag, core's level, core's class string and the spell's cookbook id, which a class's own list is matched by
+ * @param {object} spell  as `spellRead` gives it; its cookbook id is what a class's own list is matched by
  * @returns {{tradition: object, spellLevel: number|null}|null}
  */
-export function traditionFor(casting, { extras: flag, lvl, class: systemClass, cookbook } = {}) {
-  const extras = extrasUnder(casting, flag, cookbook);
-  const sources = new Set(spellTraditions(extras, systemClass));
-  for (const tradition of casting ?? []) {
-    const keys = new Set([foldKey(tradition?.key), foldKey(tradition?.label)].filter(Boolean));
-    if ([...keys].every((k) => !sources.has(k))) continue;
-    return { tradition, spellLevel: levelUnder(extras, lvl, keys) };
-  }
-  return null;
+export function traditionFor(casting, spell = {}) {
+  const [tradition] = listsHeldUnder(casting, spell);
+  return tradition ? { tradition, spellLevel: levelUnder(extrasUnder(casting, spell.extras, spell.cookbook), spell.lvl, namesOf(tradition)) } : null;
 }
 
 /**
@@ -102,7 +78,7 @@ export function traditionFor(casting, { extras: flag, lvl, class: systemClass, c
 export const listTraditions = (casting) => (casting ?? []).filter((t) => t?.key);
 
 /** The folded key and label sets of the class's traditions that have a key: the lists the class casts from. */
-const castFrom = (casting) => (casting ?? []).filter((t) => t?.key).map((t) => new Set([foldKey(t.key), foldKey(t.label)].filter(Boolean)));
+const castFrom = (casting) => (casting ?? []).filter((t) => t?.key).map(namesOf);
 
 /**
  * Is this spell on no list the class casts from? True only where the class's
@@ -140,7 +116,7 @@ export function isOffList(casting, { extras: flag, cookbook } = {}) {
  * @param {object[]} [from.pools]  `poolState`'s answer
  * @param {Record<string, {max?: number}>|null} [from.coreSpells]  core's `system.spells`
  * @param {(level: number|null) => number} [from.castsAt]  the sum of `system.cast` over the actor's spells of a level
- * @param {{extras: object, lvl: *, class: string, cookbook?: string, bookOnly?: boolean}} from.spell  the spell flag, core's level, core's class string, the spell's cookbook id and whether it is kept in the spell book (`isBookOnly`)
+ * @param {{extras: object, lvl: *, class: string, cookbook?: string, bookOnly?: boolean|string[], heldFor?: string[]}} from.spell  as `spellRead` gives it
  * @param {string|null} [from.prefer]  the tradition key the cast goes through
  * @returns {{found: {tradition: object, spellLevel: number|null}|null, spellLevel: number|null, offList: boolean, bookOnly: boolean, capacity: ReturnType<typeof castCapacity>}}
  *   `bookOnly` is true only where the spell is kept in the spell book and the tradition it is cast through chooses its repertoire (`choosesRepertoire`)
@@ -149,12 +125,12 @@ export function spellCapacity({ casting = [], pools = [], coreSpells = null, cas
   const { lvl } = spell ?? {};
   const extras = extrasUnder(casting, spell?.extras, spell?.cookbook);
   const offList = isOffList(casting, spell);
-  const named = prefer ? casting?.find((t) => t?.key === prefer) : null;
+  const named = prefer ? listsHeldUnder(casting, spell).find((t) => t?.key === prefer) : null;
   // A named tradition is used where the spell stands on it; any other name is ignored.
   const found = offList ? null : ((named ? traditionFor([named], spell) : null) ?? traditionFor(casting, spell));
   const spellLevel = found?.spellLevel ?? levelUnder(extras, lvl, new Set());
   if (offList) return { found: null, spellLevel, offList, bookOnly: false, capacity: castCapacity({ spellLevel }) };
-  const bookOnly = spell?.bookOnly === true && choosesRepertoire(found?.tradition);
+  const bookOnly = choosesRepertoire(found?.tradition) && bookOnlyUnder(spell?.bookOnly, found?.tradition?.key);
   const capacity = castCapacity({ pools, coreSpells, castsAtLevel: castsAt(spellLevel), tradition: found?.tradition?.key ?? null, spellLevel });
   return { found, spellLevel, offList, bookOnly, capacity };
 }
@@ -169,9 +145,7 @@ export function spellCapacity({ casting = [], pools = [], coreSpells = null, cas
  * @returns {{key?: string, kind?: string}|null}
  */
 export function traditionOfItem(item, classItem, prefer = null) {
-  const own = item.flags?.[MODULE_ID];
-  const spell = { extras: own?.[FLAG_SPELL] ?? {}, lvl: item.system?.lvl, class: item.system?.class ?? "", cookbook: own?.cookbook?.id };
-  return spellCapacity({ casting: classItem?.system?.casting, spell, prefer }).found?.tradition ?? null;
+  return spellCapacity({ casting: classItem?.system?.casting, spell: spellRead(item), prefer }).found?.tradition ?? null;
 }
 
 /**
@@ -184,7 +158,7 @@ export function traditionOfItem(item, classItem, prefer = null) {
  * @param {string|null} [from.tradition]  the matched tradition's key
  * @param {number|null} [from.spellLevel]
  * @returns {{verdict: string, tradition: string|null, spellLevel: number|null, max: number|null, used: number|null,
- *   source: "tradition"|"pool"|"core"|null, slotKey: string|null}}
+ *   source: "tradition"|"pool"|"core"|null, slotKey: string|null, cost?: number|null}}  `cost` is the points a pool pays, null where its class states none
  */
 export function castCapacity({ pools = [], coreSpells = null, castsAtLevel = 0, tradition = null, spellLevel = null } = {}) {
   const base = { tradition, spellLevel, max: null, used: null, source: null, slotKey: null };
@@ -195,7 +169,8 @@ export function castCapacity({ pools = [], coreSpells = null, castsAtLevel = 0, 
     const used = slot?.used ?? 0;
     return { ...base, verdict: used < max ? CAPACITY.ok : CAPACITY.none, max, used, source: "tradition", slotKey: `s${spellLevel}` };
   }
-  if (entry?.pool) return { ...base, verdict: CAPACITY.unknown, max: entry.pool.max, used: entry.pool.used, source: "pool", slotKey: "points" };
+  if (entry?.kind === "formulas") return { ...base, verdict: CAPACITY.none, max: 0, used: 0, source: "tradition" };
+  if (entry?.pool) return { ...base, ...pointsCapacity(entry, spellLevel) };
   const max = Number(coreSpells?.[spellLevel]?.max);
   if (Number.isFinite(spellLevel) && Number.isFinite(max) && max > 0) {
     const used = Math.max(0, Number(castsAtLevel) || 0);
@@ -203,9 +178,6 @@ export function castCapacity({ pools = [], coreSpells = null, castsAtLevel = 0, 
   }
   return { ...base, verdict: CAPACITY.unknown };
 }
-
-/** Does this capacity spend from the tradition's own pool (a vancian slot)? */
-export const spendsFromPool = (capacity) => capacity?.source === "tradition" && Boolean(capacity.tradition) && Boolean(capacity.slotKey);
 
 const byName = (a, b) => String(a.name).localeCompare(String(b.name));
 const levelOf = (value) => (Number.isFinite(Number(value)) ? Math.max(0, Number(value)) : 0);
@@ -261,15 +233,15 @@ function bucketByLevel(items) {
  *
  * A group whose tradition chooses its repertoire (`choosesRepertoire`) is marked
  * `chooses`; each of its appearances carries `bookOnly` from the spell, and each
- * level with a slot carries `repertoire`: the places there (`repertoirePlaces`)
+ * level its slot rows name carries `repertoire`: the places there (`repertoirePlaces`)
  * and `used`, how many of the level's spells are not kept in the spell book. A
- * spell under two such headings is counted under both. Elsewhere `bookOnly` is
- * false and `repertoire` null.
+ * spell on two of the class's lists stands under the ones it is held for
+ * (`listsHeldUnder`). Elsewhere `bookOnly` is false and `repertoire` null.
  *
  * @param {object} from
  * @param {object[]} [from.casting]  the class's `system.casting`
  * @param {Array<{key: string, slots?: Array<{n: number, max: number, used: number}>, pool?: {max: number, used: number}, capacity?: string}>} [from.pools]  `poolState`'s answer
- * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object, cookbook?: string, bookOnly?: boolean}>} [from.spells]  `ref` is returned untouched; `extras` is the spell flag, `lvl` and `class` are core's, `cookbook` the spell's cookbook id, `bookOnly` `isBookOnly`'s answer
+ * @param {Array<{ref: *, name: string, lvl: *, class: string, cast: number, extras: object, cookbook?: string, bookOnly?: boolean|string[], heldFor?: string[]}>} [from.spells]  `ref` is returned untouched; the rest is `spellRead`'s with the name and core's count
  * @param {Record<string, {max?: number}>} [from.coreSpells]  core's `system.spells` as stored
  * @param {number} [from.intMod]  the character's Intellect modifier, which a chosen repertoire's places add where it is a bonus
  * @param {number} [from.extraPlaces]  the places the character's abilities add at each level of a chosen repertoire
@@ -288,25 +260,26 @@ export function spellStanding({ casting = [], pools = [], spells = [], coreSpell
     });
     return { mode: "levels", levels, groups: [], other: [] };
   }
-  const read = spells.map((s) => ({ s, lists: listsOf({ ...s, extras: extrasUnder(casting, s.extras, s.cookbook) }) }));
+  const read = spells.map((s) => ({ s, held: listsHeldUnder(traditions, s), lists: listsOf({ ...s, extras: extrasUnder(casting, s.extras, s.cookbook) }) }));
   const groups = traditions.map((t) => {
-    const keys = new Set([foldKey(t.key), foldKey(t.label)].filter(Boolean));
+    const keys = namesOf(t);
     const chooses = choosesRepertoire(t);
     const inherited = t.repertoire === INHERITED;
     const here = [];
-    for (const { s, lists } of read) {
-      const own = lists.find((l) => keys.has(l.source));
+    for (const { s, lists, held } of read) {
+      const own = held.includes(t) ? lists.find((l) => keys.has(l.source)) : null;
       if (!own) continue;
-      here.push({ ref: s.ref, name: s.name, level: levelOf(own.level), lists, own, also: lists.filter((l) => l !== own), offList: false, bookOnly: chooses && s.bookOnly === true });
+      here.push({ ref: s.ref, name: s.name, level: levelOf(own.level), lists, own, also: lists.filter((l) => l !== own), offList: false, bookOnly: chooses && bookOnlyUnder(s.bookOnly, t.key) });
     }
     const entry = pools.find((p) => p.key === t.key);
     const slots = new Map((entry?.slots ?? []).map((x) => [x.n, { used: x.used, max: x.max }]));
     const buckets = new Map(bucketByLevel(here).map((b) => [b.level, b.spells]));
-    const levels = [...new Set([...slots.keys(), ...buckets.keys()])].sort((a, b) => a - b).map((level) => {
+    const places = placesByLevel(entry);
+    const levels = [...new Set([...places.keys(), ...buckets.keys()])].sort((a, b) => a - b).map((level) => {
       const slot = slots.get(level) ?? null;
       const atLevel = buckets.get(level) ?? [];
-      const places = chooses && slot ? repertoirePlaces(slot.max, inherited ? chaMod : intMod, extraPlaces) : null;
-      return { level, slot, repertoire: places ? { ...places, ...(inherited ? { inherited } : {}), used: atLevel.filter((x) => !x.bookOnly).length } : null, spells: atLevel };
+      const room = chooses && places.has(level) ? repertoirePlaces(places.get(level), inherited ? chaMod : intMod, extraPlaces) : null;
+      return { level, slot, ...costAt(entry, level), repertoire: room ? { ...room, ...(inherited ? { inherited } : {}), used: atLevel.filter((x) => !x.bookOnly).length } : null, spells: atLevel };
     });
     return { key: t.key, label: t.label || t.key, kind: t.kind, chooses, pool: entry?.pool ? { used: entry.pool.used, max: entry.pool.max } : null, note: entry?.capacity ?? "", levels };
   });

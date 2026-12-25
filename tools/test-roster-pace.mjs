@@ -10,7 +10,7 @@
  * Run: node tools/test-roster-pace.mjs
  */
 import assert from "node:assert/strict";
-import { clone, partyFoundry } from "./foundry-mock.mjs";
+import { clone, partyFoundry, marchActor, marchWorld, seatParty } from "./foundry-mock.mjs";
 import { passed, testRound } from "./suite.mjs";
 
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
@@ -32,32 +32,10 @@ globalThis.CONFIG = {
   RegionBehavior: { dataModels: {}, typeIcons: {} },
   Token: { documentClass: class { getSnappedPosition(p) { return p; } } },
 };
-globalThis.CONST = {
-  GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
-  DOCUMENT_OWNERSHIP_LEVELS: { NONE: 0, OWNER: 3 },
-};
-globalThis.ChatMessage = { create: async (data) => data };
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.fromUuid = async () => null;
-globalThis.fromUuidSync = () => null;
-globalThis.canvas = { scene: null, tokens: { controlled: [] } };
-
 const sceneMap = new Map();
 const settings = { formations: {}, travelEncounters: true, advanceWorldTime: true, dawnHour: 6, duskHour: 18 };
 const actors = new Map();
-globalThis.game = {
-  settings: {
-    get: (_module, key) => settings[key],
-    set: (_module, key, value) => { settings[key] = value; return value; },
-  },
-  i18n: { localize: (key) => key, format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, has: () => false },
-  user: { id: "gm1", isGM: true },
-  users: [{ id: "gm1", isGM: true }, { id: "p1", isGM: false }],
-  actors: { get: (id) => actors.get(id) ?? null, get contents() { return [...actors.values()]; }, [Symbol.iterator]: () => actors.values() },
-  scenes: { get: (id) => sceneMap.get(id) ?? null, [Symbol.iterator]: () => sceneMap.values() },
-  tables: { get: () => null, contents: [] },
-  time: { worldTime: 1000, advance: async () => {} },
-};
+marchWorld({ settings, actors, scenes: sceneMap, users: [{ id: "gm1", isGM: true }, { id: "p1", isGM: false }] });
 
 const T = await import("../scripts/lib/tables.mjs");
 T.registerTable({ id: "capacity", tables: { riderBody: { stone: 11 } } });
@@ -77,26 +55,7 @@ registerPartyRoster();
 const roster = services.get("party-roster");
 
 const SCOPE = "acks-extras";
-function makeActor(id, type, system) {
-  const doc = {
-    id,
-    uuid: `Actor.${id}`,
-    name: id,
-    type,
-    system,
-    documentName: "Actor",
-    isOwner: true,
-    items: [],
-    flags: { [SCOPE]: {} },
-    testUserPermission: () => true,
-    getFlag: (scope, key) => doc.flags[scope]?.[key],
-    async setFlag(scope, key, value) { doc.flags[scope][key] = value; return doc; },
-    async unsetFlag(scope, key) { delete doc.flags[scope][key]; return doc; },
-    async update() { return doc; },
-  };
-  actors.set(id, doc);
-  return doc;
-}
+const makeActor = (id, type, system) => marchActor(actors, { id, type, system });
 
 /** A character on automatic movement, bearing `value6` sixths with a maximum of 20 stone. */
 const walker = (id, value6, { auto = true, mod = 0, exploration = 113, hp = 5 } = {}) =>
@@ -117,22 +76,7 @@ const wagon = (id) =>
   });
 
 let nextFormation = 0;
-function party(members) {
-  const id = `f${++nextFormation}`;
-  settings.formations = {
-    ...settings.formations,
-    [id]: {
-      id,
-      name: id,
-      members: members.map((a) => (a.actorId ? a : { actorId: a.id, roles: [] })),
-      lights: [],
-      spells: [],
-      clock: {},
-      travel: { mode: "journey" },
-    },
-  };
-  return id;
-}
+const party = (members) => seatParty(settings, `f${++nextFormation}`, members);
 
 const t = testRound(() => {
   actors.clear();

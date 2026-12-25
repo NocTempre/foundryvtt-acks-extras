@@ -1,6 +1,6 @@
 /**
  * The smoke: both seats load with no error logged, every settings menu of the
- * module and every sheet it draws opens on a window with a drag corner that
+ * module opens and closes, and moves where it has no frame, every sheet it draws opens on a window with a drag corner that
  * resizes it and closes, a core window that asks for no corner gets none, a
  * monster's full sheet opens from its card, a window title its header cuts
  * short shows whole on a hover and a press on it dismisses that tooltip, and the player's seat
@@ -10,28 +10,30 @@
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
-import { coreLabel, corner, dialog, expect, label, live, openSheet, opens, probeError, opensReportPage, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
+import { coreLabel, corner, dialog, expect, framedOrLoose, label, live, openSheet, opens, probeError, opensReportPage, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
 
 live(import.meta.url);
 
+/** @typedef {{judge: import("@playwright/test").Page, player: import("@playwright/test").Page, ledger: {fixture: (marker: string, kind: string, data: object) => Promise<{id: string, uuid: string}>}}} Seats */
+
 const replaces = { annotation: { type: "replaces", description: "window-contract" } };
 
-test("both seats load the world", replaces, async ({ judge, player }) => {
+test("both seats load the world", replaces, async (/** @type {Seats} */ { judge, player }) => {
   await expect(await sidebarTab(judge, "chat")).toBeVisible();
   await expect(await sidebarTab(player, "chat")).toBeVisible();
 });
 
-test("every settings menu opens, resizes and closes", replaces, async ({ judge }) => {
+test("every settings menu opens, moves or resizes, and closes", replaces, async (/** @type {Seats} */ { judge }) => {
   const menus = await settingsMenus(judge);
   await expect(menus.first()).toBeVisible();
   for (const menu of await menus.all()) {
     const win = await opens(menu);
-    await resizes(win);
+    await framedOrLoose(win);
     await shut(win);
   }
 });
 
-test("every sheet type opens, resizes and closes", replaces, async ({ judge, ledger }) => {
+test("every sheet type opens, resizes and closes", replaces, async (/** @type {Seats} */ { judge, ledger }) => {
   for (const [kind, type] of sheetTypes()) {
     const doc = await ledger.fixture(`smoke/${kind}-${type.split(".").pop()}`.toLowerCase(), kind, { name: `Smoke ${type}`, type });
     const win = await openSheet(judge, doc.uuid);
@@ -40,7 +42,7 @@ test("every sheet type opens, resizes and closes", replaces, async ({ judge, led
   }
 });
 
-test("a monster's full sheet opens from its card on the Statblock tab", { annotation: { type: "replaces", description: "test-monster-sheet-import" } }, async ({ judge, ledger }) => {
+test("a monster's full sheet opens from its card on the Statblock tab", { annotation: { type: "replaces", description: "test-monster-sheet-import" } }, async (/** @type {Seats} */ { judge, ledger }) => {
   const beast = await ledger.fixture("smoke/monster-full", "Actor", { name: "Smoke monster", type: "monster" });
   const card = await openSheet(judge, beast.uuid);
   await card.locator('[data-action="fcOpenFull"]').last().click();
@@ -51,7 +53,7 @@ test("a monster's full sheet opens from its card on the Statblock tab", { annota
   await shut(card);
 });
 
-test("a window title cut short shows whole on a hover", { annotation: { type: "replaces", description: "test-window-title" } }, async ({ judge, ledger }) => {
+test("a window title cut short shows whole on a hover", { annotation: { type: "replaces", description: "test-window-title" } }, async (/** @type {Seats} */ { judge, ledger }) => {
   const name = `Smoke title ${"wide ".repeat(40)}`.trim();
   const doc = await ledger.fixture("smoke/title-item", "Item", { name, type: "acks-extras.attitude" });
   const win = await openSheet(judge, doc.uuid);
@@ -64,21 +66,22 @@ test("a window title cut short shows whole on a hover", { annotation: { type: "r
   await shut(win);
 });
 
-test("a core window that asks for no drag corner is left without one", { annotation: { type: "replaces", description: "test-window-resize" } }, async ({ judge }) => {
-  const support = (await sidebarTab(judge, "settings")).locator('[data-action="openApp"][data-app="support"]');
+test("a core window that asks for no drag corner is left without one", { annotation: { type: "replaces", description: "test-window-resize" } }, async (/** @type {Seats} */ { judge }) => {
+  const settings = /** @type {import("@playwright/test").Locator} */ (await sidebarTab(judge, "settings"));
+  const support = settings.locator('[data-action="openApp"][data-app="support"]');
   const win = await opens(support);
   await expect(corner(win)).toHaveCount(0);
   await shut(win);
 });
 
-test("the player's seat opens a sheet it may see", replaces, async ({ ledger, player }) => {
+test("the player's seat opens a sheet it may see", replaces, async (/** @type {Seats} */ { ledger, player }) => {
   const doc = await ledger.fixture("smoke/seen", "Item", { name: "Smoke seen", type: "acks-extras.attitude", ownership: { default: 2 } });
   const win = await openSheet(player, doc.uuid);
   await resizes(win);
   await shut(win);
 });
 
-test("the player's seat finds the guide and the problem report under Help and Documentation", replaces, async ({ player }) => {
+test("the player's seat finds the guide and the problem report under Help and Documentation", replaces, async (/** @type {Seats} */ { player }) => {
   /** @type {import("@playwright/test").Locator} */
   const docs = (await sidebarTab(player, "settings")).locator("section[data-help-docs]");
   const guide = docs.locator('a[href="https://noctempre.github.io/foundryvtt-acks-extras/"]');
@@ -94,7 +97,7 @@ test("the player's seat finds the guide and the problem report under Help and Do
   await search.fill("");
 });
 
-test("the player's load after a system update shows the welcome and writes no world setting", { annotation: { type: "replaces", description: "lib-welcome-version" } }, async ({ judge, player }) => {
+test("the player's load after a system update shows the welcome and writes no world setting", { annotation: { type: "replaces", description: "lib-welcome-version" } }, async (/** @type {Seats} */ { judge, player }) => {
   // The state a world is in after a system update that no Judge has loaded yet: an older welcome version stored.
   const was = await putSetting(judge, "acks", "welcomeMessageVersion", "0.0.1");
   try {

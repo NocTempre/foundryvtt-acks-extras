@@ -53,6 +53,7 @@ export const TYPE_VALUES = Array.from({ length: VALUES }, (_, index) => index + 
  * @property {string} progression
  * @property {string} repertoire
  * @property {string} savesAs
+ * @property {string} [look]
  * @property {boolean} code whether it carries a code of behaviour
  * @property {Record<FactorType, {factor: number | null, closed: boolean}>} factors
  * @property {number | null} baseXp typed over the worked one
@@ -332,6 +333,7 @@ export function builderType(system, label, charts) {
   return {
     label,
     kind: system.kind,
+    look: system.look,
     repertoire: system.repertoire,
     savesAs: system.savesAs,
     postEight: classBands(system, charts).afterXp,

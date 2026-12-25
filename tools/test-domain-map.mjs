@@ -143,6 +143,13 @@ assert.deepEqual(territoryAt(1, 5), [null, null], "a domain with no class implie
 assert.deepEqual(territoryPlan(scene).map((h) => [h.key, h.value, h.stripe]).toSorted(), [
   ["1:1", "civilized", null], ["1:2", "outlands", TERRITORY_COLORS.civilized], ["1:3", "borderlands", null], ["1:4", "outlands", null],
 ], "the Territory mode draws each domain's class, and stripes the override where it differs");
+// The classes read apart by line as well as by colour, and an edge has its room inside the hex.
+const land = [{ key: "1:1", value: "civilized", color: TERRITORY_COLORS.civilized }];
+const [plain] = borderSegments(scene, land);
+const [edged] = borderSegments(scene, land, undefined, null, 0.03);
+assert.ok(Math.hypot(edged.from.x - edged.to.x, edged.from.y - edged.to.y) < Math.hypot(plain.from.x - plain.to.x, plain.from.y - plain.to.y),
+  "a line with an edge is pulled further in, so the edge stays off the neighbour");
+assert.equal(new Set(Object.values(TERRITORY_COLORS)).size, 4, "no two land classes share a colour");
 // The party sheet's Country card labels a reading by its source, so the layer's
 // key, which a derived territory reads as its source, has a label there.
 const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));

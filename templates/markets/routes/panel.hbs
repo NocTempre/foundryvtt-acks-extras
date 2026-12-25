@@ -1,0 +1,13 @@
+{{!-- The Trade routes map mode's part of the Map modes window (`map-mode.mjs`): the key, the picked route and the way into the window. --}}
+<div class="acks-extras-routes-panel">
+  <ul>{{#each legend}}<li>{{> "modules/acks-extras/templates/markets/routes/mark.hbs" key=key}} {{label}}</li>{{/each}}</ul>
+  <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.picked"}}</span></div>
+  {{#if name}}
+  <p><strong>{{name}}</strong><br><span class="acks-extras-routes__ranges"><span>{{miles}}</span>{{#each ranges}}<span class="{{#if far}}is-far{{/if}}">{{localize "ACKS-MARKETS.routes.rangeOf" name=name}} <b>{{range}}</b></span>{{/each}}{{#if kept}}<span class="acks-extras-frame__chip is-gold">{{localize "ACKS-MARKETS.routes.byHand"}}</span>{{/if}}</span></p>
+  {{#if cite}}<p class="acks-extras-pages" data-cited="{{cite}}">{{cite}}</p>{{/if}}
+  {{else}}<p class="hint">{{localize "ACKS-MARKETS.routes.pickOne"}}</p>{{/if}}
+  <div class="is-acts">
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="modeAct" data-act="new"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-MARKETS.routes.tab.new"}}</button>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="modeAct" data-act="open"><i class="fa-solid fa-pen" inert></i> {{localize (ifThen name "ACKS-MARKETS.routes.open" "ACKS-MARKETS.routes.tab.all")}}</button>
+  </div>
+</div>

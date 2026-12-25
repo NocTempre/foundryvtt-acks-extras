@@ -9,21 +9,9 @@
  */
 import assert from "node:assert/strict";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { throwWorld } from "./foundry-mock.mjs";
 
-class Stub {}
-globalThis.game = {
-  user: { id: "u1", isGM: true },
-  i18n: { localize: (k) => k, format: (k) => k, has: () => false },
-  settings: { get: () => ({}) },
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async () => "" } },
-};
+throwWorld();
 
 const containers = await import("../scripts/equipment/containers.mjs");
 const locksMod = await import("../scripts/equipment/locks.mjs");

@@ -9,16 +9,20 @@
 import { linkBoxOnFirstStorey } from "./scene-binding.mjs";
 
 /** @typedef {[number, number]} Point a page point */
-/** @typedef {{type?: string, at?: Point, storey?: number, locked?: boolean, stuck?: boolean, open?: boolean, double?: boolean}} DoorEntry `type` is a door type's cookbook id */
+/** @typedef {{type?: string, at?: Point, storey?: number, locked?: boolean, stuck?: boolean, open?: boolean, double?: boolean, key?: string|string[]}} DoorEntry `type` is a door type's cookbook id, `key` that of the item which opens it, or of each that does */
+/** @typedef {{uuid: string, name: string, source: string|null}} DoorKey */
 /** @typedef {{c: [number, number, number, number], door: number, storey?: number}} Traced one traced segment, in the first storey's page points */
 /** @typedef {{doors?: DoorEntry[], levels?: object[], crop?: {x: number, y: number, w: number, h: number}}} DoorMap */
 
-const KEYS = Object.freeze(["type", "at", "storey", "locked", "stuck", "open", "double"]);
+const KEYS = Object.freeze(["type", "at", "storey", "locked", "stuck", "open", "double", "key"]);
 const MARKS = Object.freeze(["locked", "stuck", "open", "double"]);
 /** Core's state of a door by the mark that sets it; a door is one of these at most, and shut without. */
 const STATES = Object.freeze({ open: 1, locked: 2, stuck: 2 });
 /** A dot is clear when its door is nearer than this share of the way to the next one. */
 const CLEAR = 0.7;
+
+/** @type {(key: string|string[]|undefined) => string[]} the items a door's row names as its keys */
+const keysOf = (key) => (key === undefined ? [] : [key].flat());
 
 /** @param {unknown} v */
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite);
@@ -37,6 +41,7 @@ function entryProblems(entry, storeys) {
     ...(type !== undefined && (typeof type !== "string" || type === "") ? [".type must be a door type's id"] : []),
     ...(type === undefined && MARKS.every((key) => !entry[key]) ? ["says nothing of its door"] : []),
     ...(Object.keys(STATES).filter((key) => entry[key]).length > 1 ? ["is open, locked or stuck, and only one of them"] : []),
+    ...(entry["key"] !== undefined && !(entry["locked"] && [entry["key"]].flat().every((id) => typeof id === "string" && id)) ? [".key must be an item's id, or a list of them, on a locked door"] : []),
     ...(at !== undefined && !isPoint(at) ? [".at must be [x, y]"] : []),
     ...(storey !== undefined && !(Number.isInteger(storey) && Number(storey) >= 0 && Number(storey) <= storeys) ? [`.storey must be a whole number from 0 to ${storeys}`] : []),
   ];
@@ -123,20 +128,25 @@ export function readDots(walls, extraction) {
  * @param {Traced[]|null} walls
  * @param {DoorMap} extraction
  * @param {(id: string) => Promise<string>} refOf the reference a wall keeps for a door type's id
- * @returns {Promise<(Traced & {held?: {ds: number, state: {type?: string, double?: true, stuck?: true}}})[]|null>}
+ * @param {(id: string) => Promise<DoorKey|null>} [keyOf] the key a lock lists for an item's id
+ * @returns {Promise<(Traced & {held?: {ds: number, state: {type?: string, double?: true, stuck?: true, keys?: DoorKey[]}}})[]|null>}
  */
-export async function typedDoors(walls, extraction, refOf) {
+export async function typedDoors(walls, extraction, refOf, keyOf = () => Promise.resolve(null)) {
   if (!walls || !extraction.doors) return walls;
   const { named } = readDots(walls, extraction);
   /** @type {Map<string, string>} */
   const refs = new Map();
   for (const { type } of named.values()) if (type && !refs.has(type)) refs.set(type, await refOf(type));
+  /** @type {Map<string, DoorKey|null>} */
+  const keyed = new Map();
+  for (const { key } of named.values()) for (const id of keysOf(key)) if (!keyed.has(id)) keyed.set(id, await keyOf(id));
   return walls.map((wall) => {
     const entry = named.get(wall);
     if (!entry) return wall;
-    const { type, double, stuck, open, locked } = entry;
+    const { type, double, stuck, open, locked, key } = entry;
+    const keys = keysOf(key).flatMap((id) => keyed.get(id) ?? []);
     const ref = refs.get(type ?? "");
     const shut = locked || stuck ? STATES.locked : 0;
-    return { ...wall, held: { ds: open ? STATES.open : shut, state: { ...(ref && { type: ref }), ...(double && { double }), ...(stuck && { stuck }) } } };
+    return { ...wall, held: { ds: open ? STATES.open : shut, state: { ...(ref && { type: ref }), ...(double && { double }), ...(stuck && { stuck }), ...(keys.length && { keys }) } } };
   });
 }

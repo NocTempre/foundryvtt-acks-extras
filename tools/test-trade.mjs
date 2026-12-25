@@ -37,12 +37,12 @@ check("a negative zero is normalised", Object.is(parseHalfPoint("-0"), 0));
 
 const goods = {
   demand: [{ category: "aa", modifier: 2 }, { category: "bb", modifier: -1 }],
-  demandDerived: [{ category: "bb", modifier: 4 }, { category: "cc", modifier: 5 }],
+  demandShifts: [{ routeId: "r", category: "bb", modifier: 5, byHand: null }, { routeId: "r", category: "cc", modifier: 5, byHand: null }, { routeId: "s", category: "aa", modifier: 9, byHand: 9, off: true }],
   demandOverrides: [{ category: "cc", modifier: -3 }],
 };
 same("the base answers when nothing outranks it", trueDemand(goods, "aa"), 2);
-same("a derived row outranks the base", trueDemand(goods, "bb"), 4);
-same("an override outranks a derived row", trueDemand(goods, "cc"), -3);
+same("a route's shift is added to the base", trueDemand(goods, "bb"), 4);
+same("an override outranks base and shift", trueDemand(goods, "cc"), -3);
 same("a category no layer holds is zero", trueDemand(goods, "zz"), 0);
 same("no category is zero", trueDemand(goods, null), 0);
 same("a market with no layers reads zero", trueDemand({}, "aa"), 0);
@@ -166,7 +166,7 @@ same("races are read off the catalogue, sorted and unique", racesOf([{ racial: {
   };
   const { goodsSchema } = await import("../scripts/markets/data/goods-schema.mjs");
   const { fields } = goodsSchema();
-  for (const layer of ["demand", "demandOverrides", "demandDerived"]) {
+  for (const layer of ["demand", "demandOverrides", "demandShifts"]) {
     check(`${layer} is a modifier per category`, fields[layer] instanceof ArrayField && ["category", "modifier"].every((k) => k in fields[layer].element.fields));
   }
   check("the reserved derived fields exist", ["demandDerivedTime", "demandInputsKey"].every((k) => k in fields));
@@ -184,7 +184,7 @@ const { writeDemand, applyGenerated } = await import("../scripts/markets/engine/
 
 /** A market location holding `goods`; `update` applies dotted paths to it like a document would. */
 function market(seed) {
-  const goodsData = structuredClone({ demand: [], demandOverrides: [], demandDerived: [], dmProfile: { source: { book: "bk", page: "9" } }, ...seed });
+  const goodsData = structuredClone({ demand: [], demandOverrides: [], demandShifts: [], dmProfile: { source: { book: "bk", page: "9" } }, ...seed });
   const location = {
     system: { market: { goods: goodsData } },
     updates: [],
@@ -265,7 +265,7 @@ delete globalThis.game;
 const dir = new URL("../scripts/markets/", import.meta.url);
 const walk = (url) =>
   fs.readdirSync(url, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(new URL(`${e.name}/`, url)) : e.name.endsWith(".mjs") ? [new URL(e.name, url)] : []));
-const strays = walk(dir).filter((f) => /\.demand(Overrides|Derived)?\??\.(find|filter|some|map)\b/.test(fs.readFileSync(f, "utf8")));
+const strays = walk(dir).filter((f) => /\.demand(Overrides|Shifts)?\??\.(find|filter|some|map)\b/.test(fs.readFileSync(f, "utf8")));
 same("no markets file reads a demand layer directly", strays.map((f) => f.pathname.split("/").pop()), []);
 
 console.log(`test-trade: OK (${pass} checks)`);

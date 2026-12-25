@@ -1,0 +1,1 @@
+- Arcane, divine, fairy, gnosis, eldritch and ceremonial magic each have a color and an icon, and each spell type has an icon. They mark the spells and slots on the character sheet, Magic → the list's tab.

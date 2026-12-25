@@ -7,7 +7,8 @@ const catalog = {
   doc: "domain",
   tables: {
     dutyLoyalty: { shape: "record", columns: ["eachExtra:integer"] },
-    favorsDuties: { shape: "gridRows", keyField: "name", columns: ["name:string", "min:integer", "max:integer", "side:choice", "pays:choice", "gpPerFamily:number", "capPerHexGp:integer", "garrison:boolean", "lasts:boolean", "single:boolean", "favorUpTo:integer", "sides:integer"], choices: { side: ["duty", "favor", "revoke"], pays: ["none", "month", "tribute", "loan"] }, nullKeys: ["gpPerFamily", "capPerHexGp", "favorUpTo", "sides"] },
+    monopolyCharter: { shape: "record", columns: ["volume:number", "steps:integer"] },
+    favorsDuties: { shape: "gridRows", keyField: "name", columns: ["name:string", "min:integer", "max:integer", "side:choice", "pays:choice", "gpPerFamily:number", "capPerHexGp:integer", "garrison:boolean", "lasts:boolean", "single:boolean", "charter:boolean", "favorUpTo:integer", "sides:integer"], choices: { side: ["duty", "favor", "revoke"], pays: ["none", "month", "tribute", "loan"] }, nullKeys: ["gpPerFamily", "capPerHexGp", "favorUpTo", "sides"] },
   },
 };
 

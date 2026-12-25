@@ -56,24 +56,71 @@ On the faction's sheet:
 
 1. Open the **Actors** sidebar tab. Open the **Profile → At a glance** tab. Drag **Dockside** from the sidebar onto the window. You see **Dockside**.
 2. Open the **People → Members** tab. Drag **Marcus** from the sidebar onto the window. You see **Marcus**.
-3. Type `Keeper of the lamps` under **What they are here**.
-4. Press **Hide this member from players** on **Marcus**.
+3. Type `Keeper of the lamps` under **Title**.
+4. Press **Hide this member from players**. You see **Judge only**.
 
-The number beside a member is **How many of them belong**, for a line that stands for several alike.
-**Members** on **At a glance** counts a group's whole stack, and × strikes a member off.
+Each member is a portrait, and where it stands says what they are doing. A body
+that works hijinks has **At home**, **On a job**, **Lying low** and **Held**, read from its
+hijinks and its arrests. Any other has **At home**, **Away**, with the party they travel
+with, and **Hurt**. A press on a portrait opens that person beside the board, and a
+portrait drags like an actor from the sidebar. Past a dozen in one zone the
+portraits shrink, the names move to the hover, and a box finds somebody by name.
+
+- **Send on a job** puts the one picked into a hijink's crew, a new one or one ordered already.
+- **How many of them belong** is for a portrait that stands for several alike.
+- **Members** on **At a glance** counts a group's whole stack, and × strikes a member off.
+
+### Keep its record
+
+**Record** has a row a person, with one letter for each deed. A hijink writes its
+own once it is over. Whoever left or died keeps their row.
+
+1. Open the **People → Record** tab. Press **Add a deed**. Type `Lit the harbor` under **What it was**.
+2. Press **Save**. You see **Lit the harbor**.
+
+The pen and the bin change a deed and delete it. The deeds of somebody hidden, and
+any deed marked **Only the Judge sees it**, are not shown to players.
+
+### Give it a staff
+
+A post is a place to fill, with how many it has and needs and what it pays a month.
+
+1. Open the **People → Staff** tab. Press **Add a post**. Type `Lamp trimmer` under **What the post is called**.
+2. Type `2` under **How many it needs**. Type `10` under **Wage**. Press **Save**.
+3. Drag **Marcus** from the sidebar onto **Lamp trimmer**. You see **1 of 2**.
+
+Whoever is dropped on a post joins the faction if they had not. A person holds one post at a time.
+
+### Pay it
+
+**Money** is for whoever owns the faction: its treasury, what a month of the staff
+costs, and the ledger of what came and went.
+
+1. Open the **People → Money** tab. Type `500` under **Treasury, gp**.
+2. Press **Pay a month ahead: 10 gp**. The chat shows **Wages paid**.
+
+The wages run from the day the first post was filled, and the page says how many
+months are owed. What is owed is reckoned by the staff and the wages of today, so pay
+before you hire or change a wage. The Judge may pay out more than the treasury holds; a
+player may not. The dead draw nothing. A right click on the button changes the months or the sum. A
+hireling on the leader's own payroll is not paid twice. A player who pays is not
+told of hidden staff; the Judge finds a row about them in the ledger.
+
+**Keep a faction's record** and **Keep a faction's money** switch the writing off, under
+Settings tab → Game Settings → ACKS II — Extras → **Turn automations on or off**.
 
 ### Count the people nobody names
 
-**Strength**, beneath the roster, counts them: a column per heading (a class, an
+**Strength** counts them: a column per heading (a class, an
 order, a troop type), a row per level or kind of row, and a revenue where a row
 has one. The total, shown on **At a glance** as well, is worked out.
 
-1. Open the **People → Members** tab. Press **Column**. Type `Lamp crews` under **Heading**.
+1. Open the **People → Strength** tab. Press **Column**. Type `Lamp crews` under **Heading**.
 2. Press **Row**. You see **Total**.
 
    ![](../releases/v2026.11.14/factions.png)
 
-   *The Members tab: a count for the people nobody names, and its total.*
+   *The Strength tab: a count for the people nobody names, and its total.*
 
 A faction imported from a book whose page prints its strength arrives with the
 table filled and the page noted beneath it.
@@ -215,7 +262,7 @@ ledger and cannot write to it.
 A faction whose **Kind** is **Syndicate** or **Guild** has a **Hijinks** tab.
 Any other shows it once it holds a hijink.
 
-1. Open the **Schemes → Syndicate** tab. Type `500` under **Treasury, gp**.
+1. Open the **People → Money** tab. Type `500` under **Treasury, gp**.
 2. Open the **Schemes → Hijinks** tab. Pick **Spying** under **Order a hijink**. Press **Order**. You see **Not started**.
 3. Pick **An unnamed ruffian** under **Add to the crew**. Press **Add**. Type `11` under **Throw**.
 4. Press **Give the order**. The chat shows **Hijink ordered**.

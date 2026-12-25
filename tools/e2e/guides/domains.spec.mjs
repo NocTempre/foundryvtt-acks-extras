@@ -120,6 +120,13 @@ test("Roll a favor or duty", { annotation: { type: "replaces", description: "gui
   await walkGuide(judge, "domains", "roll-a-favor-or-duty");
 });
 
+test("Grant and revoke a charter of monopoly", { annotation: { type: "replaces", description: "guide:domains#grant-and-revoke-a-charter-of-monopoly" } }, async ({ judge, ledger }) => {
+  const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "domains", "grant-and-revoke-a-charter-of-monopoly");
+  await stored(judge, uuid, "system.favors.length").toBe(1);
+});
+
 test("Throw for encounters", { annotation: { type: "replaces", description: "guide:domains#throw-for-encounters" } }, async ({ judge, ledger }) => {
   const { uuid } = await ledger.create("Actor", { name: "Barony of Reed", type: "acks-extras.domain" });
   await openSheet(judge, uuid);

@@ -39,6 +39,7 @@
         "source": "the Judge's own choice for a magic type of their making",
         "description": "the Judge's own choice for a magic type of their making",
         "kind": "the Judge's own choice for a magic type of their making",
+        "look": "the Judge's own choice for a magic type of their making",
         "factors": "the Judge's own choice for a magic type of their making",
         "baseXp": "typed over the cost the factors work out",
         "progression": "the Judge's own choice for a magic type of their making",
@@ -83,6 +84,10 @@
         "raisedAt": "when a construction project was finished, set by the Construction tab"
       }
     },
+    "acks-extras.spellPiece": {
+      "schema": "scripts/magic/data/spell-piece-data.mjs",
+      "writers": ["scripts/importer/importing/spell-pieces.mjs", "scripts/magic/piece-library.mjs"]
+    },
     "acks-extras.location": {
       "schema": "scripts/location/data/location-data.mjs",
       "writers": [
@@ -94,7 +99,10 @@
         "scripts/importer/importing/place-pools.mjs",
         "scripts/importer/importing/schools.mjs",
         "scripts/importer/importing/libraries.mjs",
+        "scripts/importer/importing/scenery.mjs",
+        "scripts/importer/importing/book-pictures.mjs",
         "scripts/importer/importing/unrest.mjs",
+        "scripts/importer/importing/portraits.mjs",
         "scripts/importer/adventure-binding.mjs"
       ],
       "hand": {
@@ -109,7 +117,7 @@
         "quarter": "what the next building is to be, kept by the Buildings tab",
         "town": "the settlement worked out from its families, kept by the Buildings tab",
         "works": "each construction project, kept by the Construction tab",
-        "banner": "the scene across its header, picked from the window's menu",
+        "school": "a school from before a school was a faction, moved into its faction at load",
         "stack": "stack state, set when a place is split"
       }
     },

@@ -713,6 +713,7 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       img: effect.img,
       line: woundLine(effect, { skipDeath: Boolean(death) }),
       tier: record.tier,
+      tierLabel: tierLabel(record.tier),
       tierOptions: WOUND_TIERS.map((t) => ({ key: t, label: tierLabel(t), selected: t === record.tier })),
       disabled: Boolean(effect.disabled),
       open: openBuckets.has(key),

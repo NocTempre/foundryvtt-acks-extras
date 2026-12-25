@@ -57,6 +57,7 @@ async function ground(judge, ledger) {
   const clues = { front: `clue-front-${tag}`, back: `clue-back-${tag}`, turn: `clue-turn-${tag}` };
 
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   const actors = await sidebarTab(judge, "actors");
   for (const member of [fighter, hand]) {
     await actors.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);

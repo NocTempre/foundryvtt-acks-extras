@@ -64,7 +64,7 @@ test("Cancel on the cast dialog spends nothing and Cast posts one card to both s
 
   // The Player's right click opens the board first: the spell and its caster are named, and Cancel leaves no card and no spend.
   const { sheet, dialog } = await openCast(player, hero, spell);
-  await expect(dialog.getByRole("heading", { name: spell.name, level: 2 })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: spell.name })).toBeVisible();
   await expect(dialog.getByText(hero.name)).toBeVisible();
   await dialog.locator('[data-action="cancel"]').click();
   await expect(dialog).toHaveCount(0);

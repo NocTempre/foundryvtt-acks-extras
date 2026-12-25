@@ -5,5 +5,8 @@
   {"id": "ax3.prose4", "kind": "kind.prose", "book": "ax3", "name": "Prose 4", "anchor": {"hash": "189b89r", "as": "runin"}, "pages": [98], "meta": {"group": "Undercity", "title": "Value of Information"}},
   {"id": "ax3.prose5", "kind": "kind.prose", "book": "ax3", "name": "Prose 5", "anchor": {"hash": "1wumpl5", "as": "runin"}, "pages": [177], "meta": {"group": "Organisation 20", "title": "Members"}},
   {"id": "ax3.prose6", "kind": "kind.prose", "book": "ax3", "name": "Prose 6", "anchor": {"hash": "1m8gjl7", "as": "runin"}, "pages": [177], "meta": {"group": "Organisation 20", "title": "Assignments"}},
-  {"id": "ax3.prose7", "kind": "kind.prose", "book": "ax3", "name": "Prose 7", "anchor": {"hash": "sdih5o"}, "pages": [111], "meta": {"group": "Amphitheater", "title": "Amphitheater"}}
+  {"id": "ax3.prose7", "kind": "kind.prose", "book": "ax3", "name": "Prose 7", "anchor": {"hash": "sdih5o"}, "pages": [111], "meta": {"group": "Amphitheater", "title": "Amphitheater"}},
+  {"id": "ax3.prose81", "kind": "kind.prose", "book": "ax3", "name": "Prose 81", "anchor": {"hash": "1ekkh9z"}, "pages": [16], "meta": {"group": "History", "title": "Using the timeline"}, "assists": {"bodyBoxes": [{"page": 16, "x0": 34, "x1": 302, "y0": 74, "y1": 192}]}},
+  {"id": "ax3.prose82", "kind": "kind.prose", "book": "ax3", "name": "Prose 82", "anchor": {"hash": "2cqr8e"}, "pages": [181], "meta": {"group": "Palace District", "title": "City council"}},
+  {"id": "ax3.prose83", "kind": "kind.prose", "book": "ax3", "name": "Prose 83", "anchor": {"hash": "1e6kiur"}, "pages": [192], "meta": {"group": "Palace District", "title": "City forces"}}
 ]

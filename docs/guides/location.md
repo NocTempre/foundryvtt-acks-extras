@@ -14,7 +14,8 @@ some of them have a recruitment market. One actor type covers all of it.
    ![](../releases/v4.0.0/location-sheet.png)
 
    *A place inside another, with the one around it above its name.*
-5. Open the **Judge → Settings** tab. Type `8` under **Identical instances**. You see **×8**.
+5. Open the **Judge → Settings** tab. Type `8` under **Identical instances**.
+   Open the **Place → Contents** tab. You see **×8**.
 6. Open the **Notes** tab. You see **Judge's notes (private)**.
 
    ![](../releases/v4.1.0/location-judge-notes.png)
@@ -308,40 +309,55 @@ Removing the market removes its data with it, not just the tabs.
 
 ## Keep a gladiator school
 
-Any place can hold a school. A Judge sets it up; the player who holds its keeper
-runs it from the same window.
+A school is a faction of the kind **Gladiator school**, seated at a place. The
+place's **People → Games** tab lists the schools that stand there. The faction's
+leader is its keeper, whom a Judge names on its **Profile** as for any faction.
+The player who holds the keeper then runs the school from the same window; the
+keeper's purse pays and is paid.
 
-1. Open the **People → Games** tab. Press **Open the school**. Press **Take a trainee**.
-   Type `Flint` under **Name**. Type `100` under **Price (gp)**. Press **Take in**.
-   You see **Flint**.
+These are a Judge's steps, from the place's sheet. The school's window opens by
+itself.
+
+1. Open the **People → Games** tab. Press **Found a school here**. Open the **People → Yard** tab.
+   Press **Take a trainee**. Type `Flint` under **Name**. Type `100` under **Price (gp)**.
+   Press **Take in**. You see **Flint**.
 2. Press **Change this fighter**. Type `The Unbowed` under **Nickname**.
    Pick **Trained** under **How they stand**. Press **Keep**. You see **The Unbowed**.
-3. Open the **Staff** tab. Press **Add staff**. Type `50` under **Wage (gp a month)**. Press **Keep**.
-   You see **Trainer**.
+3. Open the **People → Staff** tab. Press **Add staff**. Type `Sedge` under **Name**.
+   Type `50` under **Wage (gp a month)**. Press **Keep**. You see **Sedge**.
 
-**Set up the school**, on the same tab of the place's sheet, holds who keeps
-it and the terms everything is worked out from: prices, months of training,
-upkeep, wages, rents, prizes and the throws. Every term is blank until you type
-it or an import fills it, and one left blank is asked for instead of guessed.
-The books: AX3 pp. 104-106, whose three schools import filled in.
+Where a portrait stands in the **Yard** is how that fighter is doing: in
+training, ready, booked for games, resting from a wound, or gone. The
+booking, the training's end and the fighter's own sheet put it there; a Judge's
+**Change this fighter** sets the training by hand.
 
-- **The dice beside a trainee** throw for how the training ended, once its time
-  is over. A Judge may do it early.
-- **The dice beside a trained fighter** rent it out for one contest: the rent
-  comes in, the throw says how it went, and a win's prize goes to the fighter. A
-  right click changes the sums, says how it went by hand, or keeps the fighter's
-  own price.
+**School → Terms**, a Judge's page, holds what everything is worked out from:
+prices, months of training, upkeep, wages, rents, prizes and the throws. Every
+term is blank until you type it or an import fills it, and one left blank is
+asked for instead of guessed. The books: AX3 pp. 104-106 and AXIOMS 4. AX3's
+three schools import as factions with their terms filled in.
+
+- **End the training** throws for how it ended, once its time is over. A Judge
+  may do it early.
+- **Rent out** rents a fighter for one contest: the rent comes in, the throw
+  says how it went, and a win's prize goes to the fighter. A right click changes
+  the sums, says how it went by hand, or keeps the fighter's own price.
 - **Send to the games** puts a fighter on the card of a place that holds games.
   The rent, the prize and the record follow when that contest is decided there.
-- **Pay the months** appears when a month has begun since the last payment. It
-  takes the upkeep, the wages and a visiting healer's fee from the keeper's purse.
+- **A grey button** says why it waits when you point at it. A Judge's right click
+  goes ahead anyway, or opens the board that changes how the fighter stands.
+- **Pay the months**, on **School → Money**, appears when a month has begun since
+  the last payment. It takes the upkeep, the wages and a visiting healer's fee
+  from the keeper's purse.
 
 A fighter's wins, losses and nickname stay with the character, and show on the
-bill of any games it enters. The **Money** tab shows what a
-month costs and the newest sums; every coin that moves is a row in the school's
-ledger. With nobody keeping the school, or with **Run a
-gladiator school by press** off (Settings tab → Game Settings → ACKS Extras →
-**Automations**), coin is moved by hand and you say how each throw went.
+bill of any games it enters. Every coin that moves is a row in the school's
+ledger. With nobody keeping the school, or with **Run a gladiator school by
+press** off (Settings tab → Game Settings → ACKS Extras → **Automations**), coin
+is moved by hand and you say how each throw went.
+
+A school kept on a place by an older version becomes a faction seated there when
+a Judge opens the world. Nothing it held is lost.
 
 ## Ask the crowd and sponsor games
 
@@ -349,8 +365,8 @@ A place's games may ask the crowd what becomes of a beaten fighter, and anybody
 you allow may pay for games to be held. The town of these steps has a contest
 on its bill, a school with two fighters, and a sponsor named.
 
-1. Press **Open the games**. Press **Decide the bout**. Pick **Reed** under **Winner**.
-   Press **Roll once**. You see **Ask the crowd**.
+1. Open the **People → Games** tab. Press **Open the games**. Right-click **Decide the bout**.
+   Pick **Reed** under **Winner**. Press **Roll once**. You see **Ask the crowd**.
 2. Press **Ask the crowd**. Pick **Spared** under **Verdict**. Press **Decide**.
    The chat shows **The crowd's verdict**.
 3. Press **Sponsor games**. Type `500` under **Budget (gp)**. Press **Let the schools choose**.

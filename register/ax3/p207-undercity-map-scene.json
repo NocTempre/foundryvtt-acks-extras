@@ -15,7 +15,7 @@
         "w": 590,
         "h": 769
       },
-      "turn": 3,
+      "turn": 3, "travel": "delve",
       "feetPerPoint": 5.731,
       "sludge": {
         "picture": {

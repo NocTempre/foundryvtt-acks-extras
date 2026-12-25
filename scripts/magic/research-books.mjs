@@ -5,19 +5,20 @@
  * repertoire, and the mark on a treatise. With them, what the tab reads of the
  * same: the repertoire's places and the treatise's rank.
  */
-import { isSpellbook, pagesCapacity, pagesUsed, setSpellbookSpells, spellbookSpells } from "../equipment/spellbook.mjs";
+import { isSpellbook, pagesCapacity, pagesUsed, setSpellbookSpells, spellbookSpells, spellRowOf } from "../equipment/spellbook.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { automationOn } from "../lib/automations.mjs";
 import { abilityMod, actorAlignment } from "../lib/actor-read.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { docOf, makeLoc, unset } from "../lib/util.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { isBookOnly } from "./cast-capacity.mjs";
-import { FLAG_BOOK_ONLY, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { bookOnlyToggled, isBookOnly, learnedMarks } from "./cast-capacity.mjs";
+import { FLAG_BOOK_ONLY, FLAG_HELD_FOR, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { inRepertoireOf, listOfProject, ritualScoreOf } from "./studied-list.mjs";
 import { spellPayload } from "./repertoire.mjs";
 import { readResearchFigures } from "./research-figures.mjs";
 import { readResearchTables } from "./research-tables.mjs";
-import { eligibleLevelOf, itemKindOf, levelOf } from "./research-people.mjs";
+import { eligibleLevelOf, itemKindOf, levelOf, ownLevelOf } from "./research-people.mjs";
 import { fillsRepertoire, ritualPlaces, STUDY } from "./research-study.mjs";
 
 /**
@@ -26,6 +27,7 @@ import { fillsRepertoire, ritualPlaces, STUDY } from "./research-study.mjs";
  * @typedef {{used: number, max: number}} Places
  * @typedef {{flags?: Record<string, Record<string, unknown>>}} Payload
  * @typedef {{level: number, slot?: {max: number} | null, max?: number, repertoire?: Places | null}} LevelRow
+ * @typedef {{key: string, chooses: boolean, levels: LevelRow[]}} Group a list of the Magic tab
  * @typedef {{name: string, actor: string, held?: boolean, learned?: boolean, book?: string | null, replaced?: string}} Written `learned` is whether it is in the repertoire, `book` is the spell book the formula went into, "" where none had room, null where none was looked for
  */
 
@@ -33,6 +35,7 @@ const CARD_PREFIX = `${LANG_PREFIX}.research.card`;
 const loc = makeLoc(CARD_PREFIX);
 
 const BOOK_FLAG = `flags.${MODULE_ID}.${FLAG_BOOK_ONLY}`;
+const HELD_FLAG = `flags.${MODULE_ID}.${FLAG_HELD_FOR}`;
 
 /** The attributes a caster's class may be keyed on. */
 const CASTING_SCORES = Object.freeze(["int", "wil", "cha"]);
@@ -72,7 +75,7 @@ async function writeFormula(actor, spell) {
   const room = pagesCapacity();
   const book = books.find((one) => room === null || levelIn(spell) + Number(pagesUsed(one)) <= room);
   if (!book) return "";
-  await setSpellbookSpells(book, [...rowsOf(book), { name: spell.name, lvl: levelIn(spell) }]);
+  await setSpellbookSpells(book, [...rowsOf(book), spellRowOf(/** @type {never} */ (spell), levelIn(spell))]);
   return book.name;
 }
 
@@ -89,14 +92,18 @@ export async function keepSpell(work, doc) {
   const actor = /** @type {Actor.Implementation} */ (read(project.researcher));
   const learned = fillsRepertoire(project.kind);
   const held = spellsOf(actor).find((one) => foldName(one.name) === foldName(spell.name)) ?? null;
+  const about = listOfProject(project);
+  const marks = about && learnedMarks(held ?? spell, about.lists, about.list.key, learned, held === null);
   if (held === null) {
     const made = payloadOf(spell);
-    made.flags = { ...made.flags, [MODULE_ID]: { ...made.flags?.[MODULE_ID], [FLAG_BOOK_ONLY]: !learned } };
+    const own = marks ? { [FLAG_HELD_FOR]: marks.heldFor, [FLAG_BOOK_ONLY]: marks.bookOnly ?? false } : { [FLAG_BOOK_ONLY]: !learned };
+    made.flags = { ...made.flags, [MODULE_ID]: { ...made.flags?.[MODULE_ID], ...own } };
     await actor.createEmbeddedDocuments("Item", [/** @type {never} */ (made)]);
-  } else if (learned && isBookOnly(held)) await held.update(/** @type {never} */ ({ [BOOK_FLAG]: unset() }));
+  } else if (marks) await held.update(/** @type {never} */ ({ [HELD_FLAG]: marks.heldFor, [BOOK_FLAG]: marks.bookOnly ?? unset() }));
+  else if (learned && isBookOnly(held)) await held.update(/** @type {never} */ ({ [BOOK_FLAG]: unset() }));
   const { replaces = "" } = project;
   const gone = learned ? spellsOf(actor).find((one) => String(one.uuid) === replaces) : undefined;
-  if (gone) await gone.update(/** @type {never} */ ({ [BOOK_FLAG]: true }));
+  if (gone) await gone.update(/** @type {never} */ ({ [BOOK_FLAG]: about ? bookOnlyToggled(gone, about.lists, about.list.key) : true }));
   return {
     name: spell.name, actor: actor.name,
     held: held !== null, learned,
@@ -142,11 +149,15 @@ export async function finishStudy(work, subject) {
 export const bookFormulas = (uuid) => spellsOf(read(uuid)).filter((spell) => isBookOnly(spell)).map(({ uuid: id, name }) => ({ kind: "spell", uuid: String(id), name, key: foldName(name) }));
 
 /**
- * The spells in a project's researcher's repertoire at its level, which its own may take the place of.
+ * The spells in a project's researcher's repertoire at its level, which its own may take the place of: that of its list alone, where they have several.
  * @param {Project} project
  * @returns {Spell[]}
  */
-export const replaceable = ({ researcher, level, subject }) => spellsOf(read(researcher)).filter((spell) => levelIn(spell) === level && !isBookOnly(spell) && spell.uuid !== subject.uuid);
+export function replaceable(project) {
+  const about = listOfProject(project);
+  const inIt = (/** @type {Spell} */ spell) => (about ? inRepertoireOf(about, /** @type {never} */ (spell)) : !isBookOnly(spell));
+  return spellsOf(read(project.researcher)).filter((spell) => levelIn(spell) === project.level && inIt(spell) && spell.uuid !== project.subject.uuid);
+}
 
 /**
  * The bonus of a caster's key attribute.
@@ -165,7 +176,9 @@ function keyBonus(actor) {
  */
 function ritualRoom(project) {
   const actor = /** @type {Actor.Implementation | null} */ (read(project.researcher));
-  const max = actor && ritualPlaces(readResearchFigures().ritualPlaces, levelOf(project.researcher), keyBonus(actor));
+  const about = listOfProject(project);
+  const level = about ? ownLevelOf(project.researcher, project) : levelOf(project.researcher);
+  const max = actor && ritualPlaces(readResearchFigures().ritualPlaces, level, about ? abilityMod(actor, ritualScoreOf(about.list)) : keyBonus(actor));
   return max === null ? null : { used: replaceable(project).length, max };
 }
 
@@ -182,14 +195,19 @@ const isRitualLevel = (level) => /** @type {{level: number}[] | null} */ (readRe
  */
 export async function researcherReads(standing) {
   const { treatiseFor } = await import("../equipment/treatise.mjs");
-  /** @type {Map<string, {levels: LevelRow[], groups: {chooses: boolean, levels: LevelRow[]}[]} | null>} */
+  /** @type {Map<string, {levels: LevelRow[], groups: Group[]} | null>} */
   const seen = new Map();
   const standsOf = (/** @type {string} */ uuid) => {
     if (!seen.has(uuid)) {
       const actor = /** @type {Actor.Implementation | null} */ (read(uuid));
-      seen.set(uuid, actor ? /** @type {{stands: {levels: LevelRow[], groups: {chooses: boolean, levels: LevelRow[]}[]}}} */ (/** @type {unknown} */ (standing(/** @type {never} */ (actor)))).stands : null);
+      seen.set(uuid, actor ? /** @type {{stands: {levels: LevelRow[], groups: Group[]}}} */ (/** @type {unknown} */ (standing(/** @type {never} */ (actor)))).stands : null);
     }
     return seen.get(uuid) ?? null;
+  };
+  /** @type {(project: Project) => Group[]} the lists a project is about: its spell's own, or every one where they are not told apart */
+  const groupsOf = (project) => {
+    const key = listOfProject(project)?.list.key;
+    return (standsOf(project.researcher)?.groups ?? []).filter((group) => key === undefined || group.key === key);
   };
   return {
     eligibleLevelOf, itemKindOf, replaceable,
@@ -198,20 +216,19 @@ export async function researcherReads(standing) {
     placesOf: (project) => {
       if (project.level === null) return null;
       if (isRitualLevel(project.level)) return ritualRoom(project);
-      const rows = standsOf(project.researcher)?.groups.filter((group) => group.chooses).flatMap((group) => group.levels) ?? [];
+      const rows = groupsOf(project).filter((group) => group.chooses).flatMap((group) => group.levels);
       const row = rows.find(({ level, repertoire }) => level === project.level && repertoire);
       return row?.repertoire ?? null;
     },
-    /** @type {(uuid: string) => boolean} */
-    prays: (uuid) => {
-      const groups = standsOf(uuid)?.groups ?? [];
+    /** @type {(project: Project) => boolean} */
+    prays: (project) => {
+      const groups = groupsOf(project);
       return groups.length > 0 && groups.every((group) => !group.chooses);
     },
     alignmentOf: (/** @type {string} */ uuid) => actorAlignment(read(uuid)),
-    /** @type {(uuid: string) => number | null} */
-    castsTo: (uuid) => {
-      const stands = standsOf(uuid);
-      const cast = [...(stands?.levels ?? []), ...(stands?.groups.flatMap((group) => group.levels) ?? [])].filter((row) => (row.slot?.max ?? row.max ?? 0) > 0).map((row) => row.level);
+    /** @type {(project: Project) => number | null} */
+    castsTo: (project) => {
+      const cast = [...(standsOf(project.researcher)?.levels ?? []), ...groupsOf(project).flatMap((group) => group.levels)].filter((row) => (row.slot?.max ?? row.max ?? 0) > 0).map((row) => row.level);
       return cast.length > 0 ? Math.max(...cast) : null;
     },
   };

@@ -10,8 +10,8 @@ import { makeLoc } from "../../lib/util.mjs";
 import { dateLabel, secondsPerDay } from "../../lib/world-time.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
-import { cargoHandling, routePriceSteps } from "../engine/printed-trade.mjs";
-import { steadyRouteOf } from "../engine/steady-routes.mjs";
+import { cargoHandling } from "../engine/printed-trade.mjs";
+import { tradeFavour } from "../engine/trade-terms.mjs";
 import { loadsHeld } from "../engine/ventures.mjs";
 import { goodGlyph } from "../glyphs.mjs";
 import { inVenture } from "../rules/arbitrage.mjs";
@@ -105,8 +105,7 @@ function goodRow({ key: category, label }, market, picked) {
   const { merch, open, held, row, queued, marketCp } = state;
   const canTrade = open > 0;
   const stepCp = Math.max(1, Math.round((merch?.priceStepGp ?? 0) * CP_PER_GP));
-  const steady = trader ? steadyRouteOf(trader, { marketUuid: market.marketUuid, category }) : null;
-  const favour = steady ? routePriceSteps() ?? 0 : 0;
+  const { favour, route, charter } = trader ? tradeFavour({ uuid: market.marketUuid }, trader, { key: category }) : { favour: 0, route: "", charter: "" };
   const cpAt = (/** @type {string} */ direction) => tradedCp({ priceCp: marketCp ?? 0, stepCp, row, direction, favour });
   const priced = marketCp !== null && (canTrade || isGM);
   const [buyCp, sellCp] = [cpAt("buy"), cpAt("sell")];
@@ -118,7 +117,8 @@ function goodRow({ key: category, label }, market, picked) {
     ...bookShown(merch),
     price: priced ? [...new Set([buyCp, sellCp])].map((cp) => gpLabel(cp / CP_PER_GP)).join(" / ") : DASH,
     priceTip: loc(favour > 0 ? "goods.bothTip" : "ventures.desk.priceTip"),
-    route: steady ? steady.route.name : "",
+    route,
+    charter,
     demand: demand?.modifier ?? DASH,
     demandTip: demandTip(demand, isGM),
     open: canTrade ? loc("ventures.desk.stone", { n: open }) : DASH,

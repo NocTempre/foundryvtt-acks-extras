@@ -5,11 +5,55 @@
     <legend>{{localize "ACKS-LOCATION.games.billHead"}}</legend>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.heading"}}</label><div class="form-fields"><input type="text" name="heading" value="{{games.heading}}"></div></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.line"}}</label><div class="form-fields"><input type="text" name="line" value="{{games.line}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.lineHint"}}</p></div>
+  </fieldset>
+  </section>
+  <section class="tab {{tabs.pictures.cssClass}}" data-group="primary" data-tab="pictures">
+  <div class="acks-extras-frame__cols is-2">
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.picturesHead"}}</legend>
     {{#each pictures}}
-    <div class="form-group"><label>{{label}}</label><div class="form-fields"><file-picker name="{{key}}" type="image" value="{{value}}"></file-picker></div></div>
+    <div class="form-group"><label>{{label}}</label><div class="form-fields">{{#if value}}<img class="acks-extras-games-thumb" src="{{value}}" alt="">{{/if}}<file-picker name="{{key}}" type="image" value="{{value}}"></file-picker></div></div>
     {{/each}}
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.leftAt"}}</label><div class="form-fields"><range-picker name="leftAt" min="0" max="100" step="1" value="{{games.leftAt}}"></range-picker></div></div>
     <div class="form-group"><label>{{localize "ACKS-LOCATION.games.rightAt"}}</label><div class="form-fields"><range-picker name="rightAt" min="0" max="100" step="1" value="{{games.rightAt}}"></range-picker></div><p class="hint">{{localize "ACKS-LOCATION.games.atHint"}}</p></div>
+  </fieldset>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.marksHead"}}</legend>
+    <p class="hint">{{localize "ACKS-LOCATION.games.marksHint"}}</p>
+    {{#each games.marks}}
+    <div class="form-group"><div class="form-fields">{{#if this}}<img class="acks-extras-games-thumb" src="{{this}}" alt="">{{/if}}<file-picker name="marks.{{@index}}" type="image" value="{{this}}"></file-picker><button type="button" class="acks-extras-ctl" data-action="removeMark" data-mark="{{@index}}" data-tooltip="ACKS-LOCATION.games.removePicture" aria-label="{{localize 'ACKS-LOCATION.games.removePicture'}}"><i class="fa-solid fa-xmark" inert></i></button></div></div>
+    {{/each}}
+    <div class="section-actions"><button type="button" class="inline-add" data-action="addMark"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addMark"}}</button></div>
+  </fieldset>
+  </div>
+  </section>
+  <section class="tab {{tabs.pairs.cssClass}}" data-group="primary" data-tab="pairs">
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.pairsHead"}}</legend>
+    <p class="hint">{{localize "ACKS-LOCATION.games.pairsHint"}}</p>
+    {{#if games.pairs.length}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.games.pairFor"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.games.picture.left"}}</th>
+        <th scope="col">{{localize "ACKS-LOCATION.games.picture.right"}}</th>
+        <th scope="col"><span class="acks-sr-only">{{localize "ACKS-LOCATION.games.removePicture"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each games.pairs}}
+        <tr>
+          <td><select name="pairs.{{@index}}.list" aria-label="{{localize 'ACKS-LOCATION.games.pairFor'}}">{{selectOptions @root.listChoices selected=list}}</select></td>
+          <td>{{#if left}}<img class="acks-extras-games-thumb is-large" src="{{left}}" alt="" data-at="{{leftAt}}">{{/if}}<file-picker name="pairs.{{@index}}.left" type="image" value="{{left}}"></file-picker>
+            <label>{{localize "ACKS-LOCATION.games.leftAt"}} <range-picker name="pairs.{{@index}}.leftAt" min="0" max="100" step="1" value="{{leftAt}}"></range-picker></label></td>
+          <td>{{#if right}}<img class="acks-extras-games-thumb is-large" src="{{right}}" alt="" data-at="{{rightAt}}">{{/if}}<file-picker name="pairs.{{@index}}.right" type="image" value="{{right}}"></file-picker>
+            <label>{{localize "ACKS-LOCATION.games.rightAt"}} <range-picker name="pairs.{{@index}}.rightAt" min="0" max="100" step="1" value="{{rightAt}}"></range-picker></label></td>
+          <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="removePair" data-pair="{{id}}" data-tooltip="ACKS-LOCATION.games.removePicture" aria-label="{{localize 'ACKS-LOCATION.games.removePicture'}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{/if}}
+    <div class="section-actions"><button type="button" class="inline-add" data-action="addPair"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addPair"}}</button></div>
   </fieldset>
   </section>
   <section class="tab {{tabs.day.cssClass}}" data-group="primary" data-tab="day">
@@ -67,6 +111,11 @@
   </fieldset>
   {{/each}}
   <div class="section-actions"><button type="button" class="inline-add" data-action="addList"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.games.addList"}}</button></div>
+  <fieldset>
+    <legend>{{localize "ACKS-LOCATION.games.levelHead"}}</legend>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" level}}
+    <div class="form-group"><label>{{localize "ACKS-LOCATION.games.levelAt"}}</label><div class="form-fields"><input type="number" step="1" name="levelAt" value="{{games.levelAt}}"></div><p class="hint">{{localize "ACKS-LOCATION.games.levelAtHint"}}</p></div>
+  </fieldset>
   </section>
   <section class="tab {{tabs.crowd.cssClass}}" data-group="primary" data-tab="crowd">
   <div class="acks-extras-frame__cols is-2">

@@ -59,6 +59,7 @@ import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, PLACE_CONTAINER, SAVE_BOOK_KEYS
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon, typedGear, weaponKey } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 import { storedScoreFor, writeAgeEffect } from "../age-effect.mjs";
+import { writeStartingBook } from "../../magic/spell-known-live.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -831,6 +832,7 @@ export async function importSheet({ actor = null, values, createHenchmen = false
   await landWeapons(target, plan.weapons, report);
   await landCoin(target, plan.coins, report);
   await landSpells(target, plan.spells, report);
+  await writeStartingBook(target);
   // A size box that names no category is not written; the review lists it and the notes keep it.
   const size = sizeKeyOfText(plan.sizeText);
   if (plan.sizeText && !size) report.unmatched.push({ kind: "size", name: plan.sizeText });

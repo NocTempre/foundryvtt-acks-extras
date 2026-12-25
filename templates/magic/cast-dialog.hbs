@@ -19,6 +19,13 @@
       <span class="acks-extras-cast-caster">{{header.caster}}</span>
       {{#if header.level.line}}<span class="acks-extras-cast-levelline acks-nums" data-tooltip-text="{{header.level.tip}}">{{header.level.line}}</span>{{/if}}
     </div>
+    {{#if header.payLists}}
+    <div class="acks-extras-cast-seg" role="radiogroup" aria-label="{{localize 'ACKS-MAGIC.cast.dialog.payList'}}" data-tooltip="">
+      {{#each header.payLists}}
+      <label class="acks-extras-cast-seg__opt{{#if selected}} is-on{{/if}}"><input type="radio" name="payList" value="{{key}}"{{#if selected}} checked{{/if}}><span class="acks-extras-source" data-magic-source="{{source.key}}" inert><i class="fa-solid {{source.icon}}"></i></span> <span>{{label}}</span></label>
+      {{/each}}
+    </div>
+    {{/if}}
     {{#if header.hasModes}}
     <div class="acks-extras-cast-seg" role="radiogroup" aria-label="{{localize 'ACKS-MAGIC.cast.dialog.modeLabel'}}">
       {{#each header.modes}}

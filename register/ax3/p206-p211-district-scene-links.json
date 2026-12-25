@@ -1,0 +1,610 @@
+[
+  {
+    "id": "ax3.link11",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 11",
+    "pages": [
+      206,
+      208
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 211.9,
+            "x1": 221.9,
+            "y0": 410.2,
+            "y1": 420.2
+          },
+          "place": "ax3.oldDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.oldDistrictMap",
+          "box": {
+            "x0": 187.6,
+            "x1": 198.5,
+            "y0": 207.2,
+            "y1": 218.1
+          },
+          "place": "ax3.oldDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link12",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 12",
+    "pages": [
+      207,
+      208
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 400.8,
+            "x1": 410.8,
+            "y0": 401.7,
+            "y1": 411.7
+          },
+          "place": "ax3.oldDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.oldDistrictUndergroundMap",
+          "box": {
+            "x0": 412.2,
+            "x1": 422.8,
+            "y0": 221.2,
+            "y1": 231.8
+          },
+          "place": "ax3.oldDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link13",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 13",
+    "pages": [
+      206,
+      208
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 180.2,
+            "x1": 190.2,
+            "y0": 289.9,
+            "y1": 299.9
+          },
+          "place": "ax3.bridgeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.bridgeDistrictMap",
+          "box": {
+            "x0": 192.6,
+            "x1": 204.4,
+            "y0": 589.3,
+            "y1": 601.1
+          },
+          "place": "ax3.bridgeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link14",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 14",
+    "pages": [
+      207,
+      208
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 432.9,
+            "x1": 442.9,
+            "y0": 501.2,
+            "y1": 511.2
+          },
+          "place": "ax3.bridgeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.bridgeDistrictUndergroundMap",
+          "box": {
+            "x0": 455.8,
+            "x1": 467.3,
+            "y0": 602.3,
+            "y1": 613.7
+          },
+          "place": "ax3.bridgeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link15",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 15",
+    "pages": [
+      206,
+      209
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 121.8,
+            "x1": 131.8,
+            "y0": 588.2,
+            "y1": 598.2
+          },
+          "place": "ax3.templeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.templeDistrictMap",
+          "box": {
+            "x0": 228.6,
+            "x1": 242.7,
+            "y0": 176.6,
+            "y1": 190.6
+          },
+          "place": "ax3.templeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link16",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 16",
+    "pages": [
+      207,
+      209
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 473.1,
+            "x1": 483.1,
+            "y0": 222.2,
+            "y1": 232.2
+          },
+          "place": "ax3.templeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.templeDistrictUndergroundMap",
+          "box": {
+            "x0": 416.0,
+            "x1": 429.0,
+            "y0": 206.0,
+            "y1": 219.0
+          },
+          "place": "ax3.templeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link17",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 17",
+    "pages": [
+      206,
+      209
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 354.2,
+            "x1": 364.2,
+            "y0": 266.1,
+            "y1": 276.1
+          },
+          "place": "ax3.festivalDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.festivalDistrictMap",
+          "box": {
+            "x0": 250.7,
+            "x1": 259.3,
+            "y0": 598.3,
+            "y1": 606.9
+          },
+          "place": "ax3.festivalDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link18",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 18",
+    "pages": [
+      207,
+      209
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 246.0,
+            "x1": 256.0,
+            "y0": 543.8,
+            "y1": 553.8
+          },
+          "place": "ax3.festivalDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.festivalDistrictUndergroundMap",
+          "box": {
+            "x0": 468.2,
+            "x1": 476.5,
+            "y0": 597.4,
+            "y1": 605.7
+          },
+          "place": "ax3.festivalDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link19",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 19",
+    "pages": [
+      206,
+      210
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 123.4,
+            "x1": 133.4,
+            "y0": 216.6,
+            "y1": 226.6
+          },
+          "place": "ax3.plazaDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.plazaDistrictMap",
+          "box": {
+            "x0": 158.8,
+            "x1": 169.5,
+            "y0": 283.1,
+            "y1": 293.8
+          },
+          "place": "ax3.plazaDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link20",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 20",
+    "pages": [
+      207,
+      210
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 476.9,
+            "x1": 486.9,
+            "y0": 618.0,
+            "y1": 628.0
+          },
+          "place": "ax3.plazaDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.plazaDistrictUndergroundMap",
+          "box": {
+            "x0": 396.4,
+            "x1": 406.5,
+            "y0": 284.5,
+            "y1": 294.6
+          },
+          "place": "ax3.plazaDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link21",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 21",
+    "pages": [
+      206,
+      210
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 168.4,
+            "x1": 178.4,
+            "y0": 502.8,
+            "y1": 512.8
+          },
+          "place": "ax3.lakeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.lakeDistrictMap",
+          "box": {
+            "x0": 183.7,
+            "x1": 200.4,
+            "y0": 603.3,
+            "y1": 620.0
+          },
+          "place": "ax3.lakeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link22",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 22",
+    "pages": [
+      207,
+      210
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 473.1,
+            "x1": 483.1,
+            "y0": 296.8,
+            "y1": 306.8
+          },
+          "place": "ax3.lakeDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.lakeDistrictUndergroundMap",
+          "box": {
+            "x0": 410.2,
+            "x1": 427.6,
+            "y0": 664.8,
+            "y1": 682.2
+          },
+          "place": "ax3.lakeDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link23",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 23",
+    "pages": [
+      206,
+      211
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 372.2,
+            "x1": 382.2,
+            "y0": 490.0,
+            "y1": 500.0
+          },
+          "place": "ax3.towerDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.towerDistrictMap",
+          "box": {
+            "x0": 211.0,
+            "x1": 222.4,
+            "y0": 222.3,
+            "y1": 233.7
+          },
+          "place": "ax3.towerDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link24",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 24",
+    "pages": [
+      207,
+      211
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 229.9,
+            "x1": 239.9,
+            "y0": 300.6,
+            "y1": 310.6
+          },
+          "place": "ax3.towerDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.towerDistrictUndergroundMap",
+          "box": {
+            "x0": 445.9,
+            "x1": 456.5,
+            "y0": 165.6,
+            "y1": 176.2
+          },
+          "place": "ax3.towerDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link25",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 25",
+    "pages": [
+      206,
+      211
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.cityMap",
+          "box": {
+            "x0": 282.0,
+            "x1": 292.0,
+            "y0": 592.8,
+            "y1": 602.8
+          },
+          "place": "ax3.palaceDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys."
+        },
+        {
+          "scene": "ax3.palaceDistrictMap",
+          "box": {
+            "x0": 177.7,
+            "x1": 190.6,
+            "y0": 586.5,
+            "y1": 599.5
+          },
+          "place": "ax3.palaceDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  },
+  {
+    "id": "ax3.link26",
+    "kind": "kind.sceneLink",
+    "book": "ax3",
+    "name": "Link 26",
+    "pages": [
+      207,
+      211
+    ],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        {
+          "scene": "ax3.undercityMap",
+          "box": {
+            "x0": 319.4,
+            "x1": 329.4,
+            "y0": 206.5,
+            "y1": 216.5
+          },
+          "place": "ax3.palaceDistrict",
+          "note": "A spot near the quarter's middle, clear of its keys, on a drawn tunnel."
+        },
+        {
+          "scene": "ax3.palaceDistrictUndergroundMap",
+          "box": {
+            "x0": 424.3,
+            "x1": 436.9,
+            "y0": 591.1,
+            "y1": 603.7
+          },
+          "place": "ax3.palaceDistrict",
+          "note": "The same spot on the quarter's own plan."
+        }
+      ],
+      "note": "From the whole map to the quarter's plan and back."
+    }
+  }
+]

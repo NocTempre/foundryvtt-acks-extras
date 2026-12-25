@@ -1,0 +1,6 @@
+{{!-- How a spell is known (`spell-known.mjs` `knownMark`): a chip that opens the book, the deity or the giver, and by a right click the window that sets it by hand. `quiet` has nothing to open; `asks` says the seat may set it. --}}
+{{#if (or opens loose asks)}}
+<button type="button" class="acks-extras-frame__chip acks-extras-known{{#if tone}} is-{{tone}}{{/if}}{{#if quiet}} is-quiet{{/if}}{{#unless word}} is-bare{{/unless}}" data-action="spellKnown"{{#if opens}} data-uuid="{{opens}}"{{/if}}{{#if loose}} data-loose="1"{{/if}} aria-label="{{label}}" data-tooltip="">{{#if icon}}<i class="fa-solid {{icon}}" inert></i>{{/if}}{{#if word}}<span class="acks-extras-known__word">{{word}}</span>{{/if}}{{#if tail}}<span class="acks-extras-known__tail acks-nums">{{tail}}</span>{{/if}}</button>
+{{else}}
+<span class="acks-extras-frame__chip acks-extras-known{{#if tone}} is-{{tone}}{{/if}}{{#if quiet}} is-quiet{{/if}}{{#unless word}} is-bare{{/unless}}" role="img" aria-label="{{label}}" data-tooltip="">{{#if icon}}<i class="fa-solid {{icon}}" inert></i>{{/if}}{{#if word}}<span class="acks-extras-known__word">{{word}}</span>{{/if}}{{#if tail}}<span class="acks-extras-known__tail acks-nums">{{tail}}</span>{{/if}}</span>
+{{/if}}

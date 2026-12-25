@@ -1,0 +1,55 @@
+{{!-- The One roll page of a fight (scripts/formation/fight-view.mjs `rollView`): every step with what it was read from, the results with their odds, and whom a wound can reach. --}}
+{{#*inline "acksExtrasFightFrom"}}
+  {{#if say}}{{say}} {{/if}}
+  {{#if figure}}{{> "modules/acks-extras/templates/formation/fight-figure.hbs" figure editable=@root.editable label=label}}{{/if}}
+  {{#if plain}}<input type="text" class="acks-input acks-nums" data-fight-field="{{plain.path}}" value="{{plain.shown}}" aria-label="{{label}}"{{#unless @root.editable}} disabled{{/unless}}>{{/if}}
+  {{#if blank}}<input type="text" class="acks-input acks-nums" data-fight-field="{{blank.path}}" value="{{blank.shown}}" placeholder="—" aria-label="{{label}}"{{#unless @root.editable}} disabled{{/unless}}>{{/if}}
+  {{#if choices}}<select class="acks-input" data-fight-field="prepared" aria-label="{{label}}"{{#unless @root.editable}} disabled{{/unless}}>{{#each choices}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{/if}}
+  {{#if reason}}<input type="text" class="acks-input acks-extras-fight__reason" data-fight-field="reason" value="{{words}}" placeholder="{{localize 'ACKS-FORMATION.fight.reasonHint'}}" aria-label="{{label}}"{{#unless @root.editable}} disabled{{/unless}}>{{/if}}
+  {{#if unit}}{{unit}}{{/if}}{{#if said}}{{said}}{{/if}}
+  {{#if splits}}{{#if @root.editable}}<button type="button" class="acks-extras-frame__mini" data-action="fightSplit" aria-label="{{localize 'ACKS-FORMATION.fight.splitTip'}}" data-tooltip=""><i class="fa-solid fa-dice" inert></i></button>{{/if}}{{/if}}
+{{/inline}}
+<section class="tab acks-extras-fight__page{{#if tabs.roll.active}} active{{/if}}" data-group="primary" data-tab="roll">
+  {{#with roll}}
+  {{#if blank}}<p class="hint acks-extras-fight__wide">{{blank}}</p>{{/if}}
+  {{#if scale}}<div class="acks-extras-fight__wide">{{> "modules/acks-extras/templates/lib/scale.hbs" scale}}</div>{{/if}}
+  <div class="acks-extras-fight__side">
+    <table class="acks-table acks-table--compact acks-extras-fight__ledger">
+      <thead><tr><th scope="col">{{localize "ACKS-FORMATION.fight.difficulty"}}</th><th scope="col">{{localize "ACKS-FORMATION.fight.from.head"}}</th><th scope="col" data-tooltip="ACKS-FORMATION.fight.stepsTip">{{localize "ACKS-FORMATION.fight.steps"}}</th><th scope="col" data-tooltip="ACKS-FORMATION.fight.addsTip">{{localize "ACKS-FORMATION.fight.adds"}}</th><th scope="col">{{localize "ACKS-FORMATION.fight.pageHead"}}</th></tr></thead>
+      <tbody>
+        <tr>
+          <th scope="row" data-tooltip-text="{{ledger.base.tip}}">{{ledger.base.label}}</th>
+          <td>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" ledger.base.strength editable=@root.editable label=(localize "ACKS-FORMATION.fight.strength")}} {{localize "ACKS-FORMATION.fight.against"}} {{> "modules/acks-extras/templates/formation/fight-figure.hbs" ledger.base.level editable=@root.editable label=(localize "ACKS-FORMATION.fight.monsterLevel")}}</td>
+          <td colspan="2"><span class="acks-extras-fight__figure{{#if ledger.base.typed}} is-typed{{/if}}"><select class="acks-input" data-fight-field="hand.base" aria-label="{{ledger.base.label}}" data-tooltip-text="{{localize 'ACKS-FORMATION.fight.worked' worked=ledger.base.worked}}"{{#unless @root.editable}} disabled{{/unless}}><option value="">—</option>{{#each ledger.base.steps}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}</select>{{#if ledger.base.typed}}{{#if @root.editable}}<button type="button" class="acks-extras-ctl" data-action="fightPutBack" data-path="hand.base" aria-label="{{localize 'ACKS-FORMATION.fight.putBack' worked=ledger.base.worked}}" data-tooltip=""><i class="fa-solid fa-rotate-left" inert></i></button>{{/if}}{{/if}}</span></td>
+          <td>{{ledger.base.page}}</td>
+        </tr>
+        {{#each ledger.rows}}
+        <tr>
+          <th scope="row" data-tooltip-text="{{tip}}">{{label}}</th>
+          <td>{{> acksExtrasFightFrom}}</td>
+          <td>{{#if steps}}{{> "modules/acks-extras/templates/formation/fight-figure.hbs" steps editable=@root.editable label=label}}{{/if}}</td>
+          <td>{{#if adds}}{{> "modules/acks-extras/templates/formation/fight-figure.hbs" adds editable=@root.editable label=label}}{{/if}}</td>
+          <td>{{page}}</td>
+        </tr>
+        {{/each}}
+        {{#if ledger.hard}}<tr class="acks-extras-fight__sum"><th scope="row">{{ledger.hard}}</th><td>{{ledger.off}}</td><td class="acks-nums">{{ledger.shift}}</td><td class="acks-nums">{{ledger.difficulty}}</td><td>{{localize "ACKS-FORMATION.fight.page.base"}}</td></tr>{{/if}}
+        <tr class="acks-extras-fight__sum"><th scope="row">{{localize "ACKS-FORMATION.fight.addedTo"}}</th><td>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" dice editable=@root.editable label=(localize "ACKS-FORMATION.fight.dice")}}</td><td></td><td>{{> "modules/acks-extras/templates/formation/fight-figure.hbs" ledger.total editable=@root.editable label=(localize "ACKS-FORMATION.fight.modifier")}}</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="acks-extras-fight__side">
+    {{#if table}}<div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" table}}</div>{{/if}}
+    {{#if results.rows.length}}
+    <table class="acks-table acks-table--compact acks-extras-fight__odds">
+      <thead><tr><th scope="col">{{localize "ACKS-FORMATION.fight.result"}}</th><th scope="col" colspan="2" data-tooltip="ACKS-FORMATION.fight.waysTip">{{results.ways}}</th><th scope="col" data-tooltip="ACKS-FORMATION.fight.woundsTip">{{localize "ACKS-FORMATION.fight.wounds"}}</th><th scope="col">{{localize "ACKS-FORMATION.fight.treasure"}}</th></tr></thead>
+      <tbody>{{#each results.rows}}<tr{{#if never}} class="is-idle"{{/if}}><th scope="row">{{name}}</th><td class="acks-nums">{{count}}</td><td><meter class="acks-extras-fight__bar" min="0" max="100" value="{{bar}}" aria-hidden="true"></meter></td><td class="acks-nums">{{wounds}}</td><td class="acks-nums">{{gp}}</td></tr>{{/each}}</tbody>
+    </table>
+    {{/if}}
+    <header class="acks-extras-fight__head"><h3>{{localize "ACKS-FORMATION.fight.reach"}}</h3><span class="hint">{{@root.forces.count}}</span><span class="hint">{{localize "ACKS-FORMATION.fight.page.reach"}}</span></header>
+    <div class="acks-extras-fight__reach">
+      <h4>{{localize "ACKS-FORMATION.fight.first"}}</h4><p>{{#if first}}{{first}}{{else}}{{localize "ACKS-FORMATION.fight.nobody"}}{{/if}}</p>
+      {{#if last}}<h4>{{localize "ACKS-FORMATION.fight.last"}}</h4><p>{{last}}</p>{{/if}}
+    </div>
+  </div>
+  {{/with}}
+</section>

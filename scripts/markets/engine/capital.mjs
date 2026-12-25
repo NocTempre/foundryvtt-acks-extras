@@ -8,7 +8,7 @@ import { LANG } from "../constants.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
-import { hasCapability } from "../../lib/capabilities.mjs";
+import { abilitiesNamed } from "../../lib/capabilities.mjs";
 import { judgeDeclares } from "../../lib/sockets.mjs";
 import { isPrimaryGM, makeLoc } from "../../lib/util.mjs";
 import { monthsToDays, secondsPerDay } from "../../lib/world-time.mjs";
@@ -33,8 +33,8 @@ const LOAN_PREFIX = `${LANG}.loan`;
 const loc = makeLoc(LOAN_PREFIX);
 const esc = (/** @type {string} */ text) => foundry.utils.escapeHTML(text);
 
-/** The cookbook id of the class power that borrows from the merchants' guild. */
-const CAPITAL_POWER = "def.power.accessToCapital";
+/** The class power that borrows from the merchants' guild. */
+const CAPITAL_POWER = "Access to Capital";
 
 /** A month of the world calendar in seconds, 0 where it has none and nothing falls due. */
 export const monthSeconds = () => (monthsToDays(1) ?? 0) * secondsPerDay();
@@ -87,7 +87,7 @@ export function capitalLeft(location) {
  * @param {unknown} actor
  * @returns {boolean}
  */
-export const mayBorrow = (actor) => hasCapability(/** @type {Actor.Implementation} */ (actor), CAPITAL_POWER);
+export const mayBorrow = (actor) => abilitiesNamed(/** @type {Actor.Implementation} */ (actor), CAPITAL_POWER).length > 0;
 
 /**
  * Lend a character coin.

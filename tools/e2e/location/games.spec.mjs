@@ -111,6 +111,22 @@ test("the day's card is rolled from the list's table", NEW, async ({ judge, ledg
   await expect(win.getByText(L("odds", { a: 1, b: 2 }), { exact: true })).toBeVisible();
 });
 
+test("a fighter's level comes off the level table, and a contest wears its own pair of pictures", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const rows = (/** @type {string} */ name, /** @type {string} */ text) => ledger.create("RollTable", { name: `${name} ${tag}`, formula: "1d1", replacement: true, results: [{ type: "text", description: text, range: [1, 1] }] });
+  const fighters = await rows("Reed fighters", "Reed");
+  const levels = await rows("Reed levels", "7");
+  const list = { id: "reedlist00000002", name: "To a fall", share: 1, prize: 20, tableUuid: fighters.uuid, fighters: true };
+  const pair = { id: "reedpair00000001", list: list.id, left: "icons/svg/sword.svg", leftAt: 20, right: "icons/svg/shield.svg", rightAt: 80 };
+  const place = await ledger.create("Actor", { name: `Reed yard ${tag}`, type: "acks-extras.location", system: { games: { heading: "The yard", lists: [list], pairs: [pair], levelUuid: levels.uuid, levelAt: 1, count: "1" } } });
+  const win = await games(judge, place);
+  await win.locator('[data-action="rollGames"]').click();
+  await stored(judge, place.uuid, "system.games.card").toHaveLength(1);
+  await expect(win.locator("h3").first()).toContainText("7");
+  await expect(win.locator(`img[src="${pair.left}"]`)).toBeVisible();
+  await expect(win.locator(`img[src="${pair.right}"]`)).toBeVisible();
+});
+
 test("the crowd judges the beaten, and the winner learns from the fight", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const table = await ledger.create("RollTable", { name: `Reed crowd ${tag}`, formula: "1d1", replacement: true, results: [{ type: "text", description: "Boos", range: [1, 1] }, { type: "text", description: "Cheers", range: [2, 9] }] });

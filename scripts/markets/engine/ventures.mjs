@@ -40,7 +40,7 @@ import { continueVisits } from "./visits.mjs";
 import { settlePrices, wearPrice } from "./price-drift.mjs";
 import { countedSpace, noteHandled, settleRents, stillLoading, warehouseWork } from "./warehouses.mjs";
 import { isProvider, stockProvider } from "../../lib/storage.mjs";
-import { routeFavour, scarceRefusal, solicitDay, unreadFor } from "./trade-terms.mjs";
+import { tradeFavour, scarceRefusal, solicitDay, unreadFor } from "./trade-terms.mjs";
 import { stayOwed, stayStart, STABLED_AS } from "../rules/stay.mjs";
 import { marketKnownTo } from "./known-market.mjs";
 import { toGp } from "../rules/pricing.mjs";
@@ -64,7 +64,7 @@ import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
 import { rankOf } from "../../lib/capabilities.mjs";
 import { impactLimits, assessmentBands, assessmentReveals, priceShifts, printedError } from "./printed.mjs";
-import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
+import { demandFor, goodsFor, mayTrade, merchandiseFor, ownDemandFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
 import { writeReport } from "./trade-objects.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
@@ -854,7 +854,7 @@ const resolveDueDays = marketSets.trade.command(async (location, log, t, { goods
       // The goods this assessor may trade: a good that needs a power is not in the picture of one without it.
       const catalog = goodsFor(actor);
       const beliefs = [];
-      const believe = (category, dm, label) => beliefs.push({ category, dm, label });
+      const believe = (category, dm, label) => beliefs.push({ category, dm, own: ownDemandFor(/** @type {object} */ (goods), String(category)), label });
       // A partial picture is goods of the trader's choosing, and a false one
       // must look the same: both leave picks on the report, and the trader's
       // choice writes each good awaiting the Judge (`chooseGoods`).
@@ -1076,9 +1076,9 @@ async function writeMerchandiseTrade(location, payload) {
   if (haggled?.state === "outraged" && !judge) return err("negotiationOutrage");
   const notNow = srow.scarce && !judge ? scarceRefusal(location, merch, direction) : "";
   if (notNow) return err(notNow, { good: merch.label });
-  const steady = routeFavour(location, actor, merch);
+  const favoured = tradeFavour(location, actor, merch);
   const typed = unitGp !== null && Number.isFinite(unitGp) && mayEditThrows(requesterOf(requestUserId));
-  const unitCp = typed ? Math.max(0, Math.round(unitGp * 100)) : tradedCp({ priceCp: price.priceCp, stepCp, row: haggled, direction, favour: steady.favour });
+  const unitCp = typed ? Math.max(0, Math.round(unitGp * 100)) : tradedCp({ priceCp: price.priceCp, stepCp, row: haggled, direction, favour: favoured.favour });
   const negotiationLine = haggled?.state === "agreed" ? game.i18n.localize(`${LANG}.ventures.haggle.state.agreed`) : null;
 
   // A warehouse's workers are paid out of the same coin as the goods.
@@ -1139,6 +1139,8 @@ async function writeMerchandiseTrade(location, payload) {
     actorUuid: actor.uuid,
     gp: direction === "buy" ? -totalGp : totalGp,
     costGp,
+    category,
+    stones: direction === "buy" ? -stones : stones,
   });
   await location.update({
     "system.market.goods.solicitations": solicitations,
@@ -1153,7 +1155,7 @@ async function writeMerchandiseTrade(location, payload) {
       `<strong>${game.i18n.format(`${LANG}.ventures.tradeLine.${direction}`, { name: actor.name, stones, label, location: location.name })}</strong>`,
       inVehicle ? game.i18n.format(`${LANG}.ventures.holdLine.${direction}`, { hold: hold.name }) : null,
       typed ? null : negotiationLine,
-      typed ? null : steady.line || null,
+      typed ? null : favoured.line || null,
       game.i18n.format(`${LANG}.goods.${typed ? "priceByHand" : "priceLine"}`, { stones, gp: toGp(unitCp) }),
       stored ? game.i18n.format(`${LANG}.warehouse.labour`, { gp: toGp(feeCp) }) : null,
       loadingLine || null,

@@ -51,7 +51,7 @@ Revised Rulebook imported, for its prices and its dice. Your ruler is linked,
 the coin is in the treasury, and both morale scores are blank, so the module works
 them out.
 
-1. Type `60000` under **Treasury (gp)**. Open the **Territory → Hexes** tab. Press **Take the land**.
+1. Open the **Overview** tab. Type `60000` under **Treasury (gp)**. Open the **Territory → Hexes** tab. Press **Take the land**.
 2. Pick **Cleared and settled** under **How it is gained**. Type `1` under **6-mile hexes**. Pick **Outlands** under **Classification**. Press **Take the land**. The chat shows **Land taken**.
 3. Open the **Holdings → Stronghold** tab. Press **Build a stronghold**. Press **Begin**.
 4. Open the **Month → This month** tab. Press **Set the days**. Type `90` under **Days**. Press **Work on it**. Press **Take it into use**.
@@ -128,9 +128,9 @@ On a hex map with three domains painted, in the Map modes window:
 
 ## Holdings
 
-1. Open the **Holdings → Places** tab. Press **Add a place: make a new one**.
+1. Open the **Holdings → Places** tab. Press **Place: make a new one**.
 2. Type `Reedham` under **Name**. Press **Create Actor**. You see **Reedham**.
-3. Open the **Holdings → Stronghold** tab. Press **Structures: make a new one**.
+3. Open the **Holdings → Stronghold** tab. Press **Structure: make a new one**.
 4. Type `Watchtower` under **Name**. Press **Create Item**. Type `1000` under **Cost of all (gp)**. You see **Watchtower**.
 
    ![](../releases/v11.8.0/domains-holdings.png)
@@ -182,7 +182,7 @@ the treasury by the income.
 
 ## Run a month
 
-1. Type `500` under **Treasury (gp)**.
+1. Open the **Overview** tab. Type `500` under **Treasury (gp)**.
 2. Open the **Month → This month** tab. Press **Run the month**. The chat shows **Barony of Reed: the month**.
 
 The run collects the revenue and tribute, pays the expenses, moves the
@@ -232,7 +232,7 @@ rating and why it came. The cards go to the Judge alone.
 
 ## Realm
 
-1. Open the **Realm → Vassals** tab. Press **Add a vassal: make a new one**.
+1. Open the **Realm → Vassals** tab. Press **Vassal: make a new one**.
 2. Type `March of Sedge` under **Name**. Press **Create Actor**. You see **March of Sedge**.
 
    ![](../releases/v11.8.0/domains-realm.png)
@@ -251,8 +251,36 @@ rating and why it came. The cards go to the Judge alone.
   on the map, its tribute and additional tax as what it pays, and the rest in
   its notes. This domain's tribute in does not change.
 
+- **Trade range** says whether a vassal lies within the range of trade of the
+  lord's largest settlement (RR 347, JJ 203). It takes the listed trade routes, then the
+  roads and rivers drawn on the map. With neither it guesses by the straight line and says **about**.
+  A henchman's distance does not count.
+- **Loyalty** is what its ruler rolls at. The die beside it rolls in secret; a right
+  click takes the distance, the range or the loyalty by hand first and can keep them.
+
 A domain dropped on a location's sheet or an organisation's is refused: a
 place is held, and a liege set, on the domain's own sheet.
+
+## Grant and revoke a charter of monopoly
+
+1. Open the **Realm → Monopolies** tab. Press **New charter**. You see **Revoke**.
+
+A charter of monopoly is a favor (RR 345-346). A roll of favors and duties adds one
+too, and it stands on **Favors** as well as here.
+
+- A charter's row takes the merchandise it covers, dropped on it or from its list. **Trades under it** is the
+  domain's ruler until somebody else is dropped there.
+- It counts in the markets of the domain and of the vassals below it. The holder's
+  day of soliciting opens more stones there, and prices move their way. On the market's
+  **Trade → Goods** view the good wears **Monopoly**.
+- **Volume ×** and **Price steps** show the imported figures. A typed one wins and wears the gold hands.
+- **Grant a vassal a new charter** takes a vassal of this domain and opens its page.
+- A good stops a player when the lord holds its charter, or gave it to another vassal, or when the
+  lord's own lord gave it to somebody else (RR 346). A clanhold can be granted none (RR 354).
+  The Judge is asked and can grant it anyway.
+- **Revoke** ends the charter and all it did. Its card says when the duties left call for a loyalty roll.
+- **Charters of monopoly count in trade** and **Measure vassals against their lord's trade**, under
+  Settings tab → Game Settings → ACKS II — Extras → **Automations**, turn the two off.
 
 ## Run the realm's month
 

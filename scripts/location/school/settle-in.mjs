@@ -13,7 +13,7 @@ import { importPerson } from "../occupants.mjs";
 import { libraryCopyOf } from "../../lib/doc-copy.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 
-/** @typedef {import("./fields.mjs").SchoolPlace} SchoolPlace */
+/** @typedef {import("./fields.mjs").SchoolHouse} SchoolHouse */
 /** @typedef {import("./fields.mjs").School} School */
 
 const SCHOOL_PREFIX = `${LANG_PREFIX}.school`;
@@ -21,12 +21,12 @@ const loc = makeLoc(SCHOOL_PREFIX);
 
 /**
  * The world's own copy of a compendium's actor; a world actor as it stands.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  * @param {string} uuid
  */
-async function broughtIn(place, uuid) {
+async function broughtIn(house, uuid) {
   const held = uuid.startsWith("Compendium.") ? await foundry.utils.fromUuid(uuid) : null;
-  const made = held ? /** @type {Actor.Stored | null} */ (await importPerson(/** @type {never} */ (place), /** @type {never} */ (held))) : null;
+  const made = held ? /** @type {Actor.Stored | null} */ (await importPerson(/** @type {never} */ (house), /** @type {never} */ (held))) : null;
   return made?.uuid ?? uuid;
 }
 
@@ -49,12 +49,12 @@ const unsettled = ({ keeper, fighters, paidTo }) => (fighters.length > 0 && paid
 
 /**
  * Settle a school in, on a Judge's seat; nothing is written for one that is settled.
- * @param {SchoolPlace} place
+ * @param {SchoolHouse} house
  */
-export async function settleIn(place) {
-  if (!game.user.isGM || place.pack || !unsettled(storedSchool(place))) return;
-  await act(place, async (school) => {
-    const keeper = await broughtIn(place, school.keeper);
+export async function settleIn(house) {
+  if (!game.user.isGM || house.pack || !unsettled(storedSchool(house))) return;
+  await act(house, async (school) => {
+    const keeper = await broughtIn(house, school.keeper);
     /** @type {Map<string, {uuid: string, n: number}>} what each stored uuid became, and how many stand for it */
     const seen = new Map();
     const fighters = [];
@@ -70,12 +70,12 @@ export async function settleIn(place) {
         held.n += 1;
         return another(first, held.n);
       }
-      const uuid = await broughtIn(place, row.uuid);
+      const uuid = await broughtIn(house, row.uuid);
       seen.set(row.uuid, { uuid, n: 1 });
       return uuid;
     };
     for (const [i, row] of school.fighters.entries()) fighters.push({ ...row, uuid: await settled(row, i) });
     // Its costs run from the day it is first opened.
-    await writeSchool(place, { keeper, fighters, paidTo: school.paidTo ?? (fighters.length > 0 ? nowTime() : null) });
+    await writeSchool(house, { keeper, fighters, paidTo: school.paidTo ?? (fighters.length > 0 ? nowTime() : null) });
   });
 }

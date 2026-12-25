@@ -39,6 +39,7 @@ import { conditionLabel as catalogueLabel } from "../lib/conditions.mjs";
 import { creatureOpens, seatLabel } from "../lib/summons-logic.mjs";
 import { worldPackOf } from "./cast-summon.mjs";
 import { isModRow } from "./cast-mods.mjs";
+import { isSpared } from "./cast-spared.mjs";
 import { instancesTip } from "./cast-instances.mjs";
 import { gateTip } from "./cast-gates.mjs";
 import { kindOf } from "./cast-kinds.mjs";
@@ -325,6 +326,37 @@ export function undoableEntry(entry) {
   return entry?.state === "applied" && Boolean(entry.applied > 0 || entry.recordIds?.length || entry.lifted?.length || entry.destroyed);
 }
 
+/** @typedef {(key: string, data?: object) => string} Words */
+
+/** Whether a hand laid the entry's modifier though the save kept it off. */
+const laidAnyway = (/** @type {unknown} */ entry) => {
+  const { despite, state } = /** @type {{despite?: boolean, state?: string}} */ (entry ?? {});
+  return despite === true && state === "applied";
+};
+
+/** The Apply of a modifier the save kept off. */
+const despiteAction = (/** @type {object} */ data, /** @type {string} */ name, /** @type {Words} */ loc) => ({ action: CARD_ACTIONS.apply, label: loc("button.apply"), icon: "fa-solid fa-check", data, tooltip: loc("tip.despite", { name }) });
+
+/**
+ * What a modifier's line says beside its figure.
+ * @param {{entry: unknown, row: {mode?: string}, yields?: string}} of
+ * @param {Words} loc
+ */
+function modDetail({ entry, row, yields }, loc) {
+  const figure = row.mode === "set" ? loc("detail.setFigure") : "";
+  return [laidAnyway(entry) ? loc("detail.despite") : "", yields ? loc("detail.yields", { name: yields }) : figure].filter(Boolean).join(" · ");
+}
+
+/**
+ * What a failure throw is thrown for: its condition, and the formula the caster goes without.
+ * @param {unknown} fail
+ * @param {Words} loc
+ */
+function failName(fail, loc) {
+  const { condition, formula } = /** @type {{condition: string, formula?: {name: string, at: string} | null}} */ (fail);
+  return [catalogueLabel(condition), formula ? loc(`failThrow.formula.${formula.at}`, { name: formula.name }) : ""].filter(Boolean).join(" · ");
+}
+
 /**
  * The buttons one entry offers this seat. A modifier entry's Undo says it takes the whole group off.
  * `canPress` offers Apply, which the GM's client can carry out for any owner of the caster; `canThrow` offers Throw,
@@ -334,10 +366,11 @@ export function undoableEntry(entry) {
  * card's caster, null for neither. The apply seat has no Undo for an entry that lifted effects,
  * marked a weapon destroyed or timed a life: those are written on a target it does not own.
  */
-function entryActions(entry, ids, { canPress, canThrow = canPress, undoBy }, loc, { group = false, name = "" } = {}) {
+function entryActions(entry, ids, { canPress, canThrow = canPress, undoBy }, /** @type {Words} */ loc, { group = false, name = "", spared = false } = {}) {
   const out = [];
   const data = { target: ids.targetKey, row: ids.rowKey };
   if (entry?.state === "pending" && canPress) out.push({ action: CARD_ACTIONS.apply, label: loc("button.apply"), icon: "fa-solid fa-check", data });
+  if (spared) out.push(despiteAction(data, name, loc));
   if (entry?.state === "throw" && canThrow) out.push({ action: CARD_ACTIONS.throw, label: loc("button.throw"), icon: "fa-solid fa-dice-d20", data, tooltip: loc("tip.throw") });
   if (undoBy && undoableEntry(entry) && (undoBy === "target" || !(entry.lifted?.length || entry.destroyed || entry.life))) {
     const lifted = entry.ends ? "tip.undoEnds" : "tip.undoLifted";
@@ -361,6 +394,7 @@ function recurActions(entry, ids, row, { maySave, mayRoll }, loc) {
 /** The result word and emphasis of an entry. */
 function outcomeOf(entry, loc) {
   if (!entry) return { outcome: "" };
+  if (laidAnyway(entry)) return { outcome: loc("state.applied"), emphasis: undefined };
   const saved = entry.saved === true ? loc("state.saved") : entry.saved === false ? loc("state.failed") : "";
   const word = entry.state === "applied" ? saved || loc("state.applied") : loc(`state.${entry.state}`);
   const emphasis = entry.state === "missed" ? "failure" : entry.saved === true ? "success" : entry.saved === false ? "failure" : undefined;
@@ -375,8 +409,8 @@ function outcomeOf(entry, loc) {
  * recorded where figures were read, else the module's own reference to the
  * condition's page.
  */
-function failSection(fail, loc) {
-  const name = catalogueLabel(fail.condition);
+function failSection(fail, /** @type {Words} */ loc) {
+  const name = failName(fail, loc);
   const page = fail.cite || loc(`failThrow.page.${fail.condition}`);
   const row = fail.blank
     ? { name, total: "—", tooltipText: loc("tip.cite", { cite: page }) }
@@ -450,11 +484,11 @@ export function castCardView(card, seat, loc) {
       // A row that lands with another row's throw waits for it, and is missed with it.
       const entry = kept?.state === "pending" && waitsThrow(card, targetKey, String(rowKey)) ? { ...kept, state: card.entries[`${targetKey}_${row.after}`]?.state === "missed" ? "missed" : "waitsThrow" } : kept;
       // A row with a throw was resisted by the throw, not by the spell's save, unless it states a save of its own.
-      // A buff is not resisted either, and neither is a row the target is exempt from: it makes no save for it.
+      // A modifier is resisted only where its row says so (`saved`), and neither is a row the target is exempt from: it makes no save for it.
       const exempt = entry?.state === "exempt" ? gateTip(entry.gate, loc, { name: target.name, cite: card.cite }) : "";
-      const resist = (row.delivery && !row.saved) || isMod || entry?.state === "exempt" ? null : (target.resist ?? null);
+      const resist = ((row.delivery || isMod) && !row.saved) || entry?.state === "exempt" ? null : (target.resist ?? null);
       const done = entry?.state === "applied" || entry?.state === "undone";
-      const yields = card.yields?.[`${targetKey}_${rowKey}`];
+      const spared = isSpared({ row, entry });
       // The defense a figure names is the Judge's and the target's owners' to read; every other seat reads "a defense".
       const named = namesDefense({ isGM: seat.isGM === true, ownsTarget: seat.ownsTarget?.(target) === true });
       const judged = entry?.state === "judge" && entry.defense ? entry.defense : null;
@@ -466,11 +500,11 @@ export function castCardView(card, seat, loc) {
       const line = isMod
         ? {
             name: target.name,
-            total: done && row.total != null ? row.total : "—",
+            total: done && !spared && row.total != null ? row.total : "—",
             tooltipText: exempt || partTip(row, card, targetKey, loc),
-            detail: yields ? loc("detail.yields", { name: yields }) : row.mode === "set" ? loc("detail.setFigure") : "",
+            detail: modDetail({ entry, row, yields: card.yields?.[`${targetKey}_${rowKey}`] }, loc),
             ...outcomeOf(entry, loc),
-            actions: entryActions(entry, { targetKey, rowKey }, { canPress: seat.canPress, canThrow, undoBy }, loc, { group: true, name: target.name }),
+            actions: entryActions(entry, { targetKey, rowKey }, { canPress: seat.canPress, canThrow, undoBy }, loc, { group: true, name: target.name, spared: canThrow && spared }),
           }
         : {
             name: target.name,

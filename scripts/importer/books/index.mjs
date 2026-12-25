@@ -40,6 +40,7 @@ import * as mm from "./mm/index.mjs";
 import * as oys from "./oys/index.mjs";
 import * as pc from "./pc/index.mjs";
 import * as rr from "./rr/index.mjs";
+import * as sks from "./sks/index.mjs";
 import * as tt from "./tt/index.mjs";
 import * as vop from "./vop/index.mjs";
 
@@ -47,4 +48,4 @@ import * as vop from "./vop/index.mjs";
  * Each book's contribution by book id, in merge order:
  * `{<id>: {tableExtractions?, magicItemLists?, axBands?, bookArt?, classUpdates?, powerIndex?, poisonGrid?}}`.
  */
-export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax1, ax2, ax3, ax4, ax5, ax6, hfh, pc, axc2, oys, jsi, vop });
+export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax1, ax2, ax3, ax4, ax5, ax6, hfh, pc, axc2, oys, jsi, vop, sks });

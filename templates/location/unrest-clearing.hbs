@@ -1,0 +1,58 @@
+{{!-- The rooms cleared a day at a time (scripts/location/apps/unrest-clearing.mjs): the map, the rooms in their order, and the next try. --}}
+<section class="tab acks-extras-unrest-page{{#if tabs.clearing.active}} active{{/if}}" data-group="primary" data-tab="clearing">
+  <div class="acks-extras-unrest-art is-map">
+    {{#if clearingMap}}
+    {{> "modules/acks-extras/templates/location/unrest-map.hbs" clearingMap}}
+    {{else}}
+    <i class="fa-solid fa-map" inert></i>
+    <p class="acks-extras-unrest-none">{{localize "ACKS-LOCATION.unrest.noClearingMap"}}</p>
+    {{/if}}
+  </div>
+  <div class="acks-extras-unrest-main">
+    <header class="acks-extras-unrest-head"><h3>{{localize "ACKS-LOCATION.unrest.roomsInOrder"}}</h3><button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addChamber"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.unrest.addLair"}}</button></header>
+    {{#if rooms.length}}
+    <div class="acks-extras-unrest-long">
+      <table class="acks-table acks-table--compact">
+        <thead><tr>
+          <th scope="col" class="is-grip"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.order"}}</span></th>
+          <th scope="col">{{localize "ACKS-LOCATION.unrest.lair"}}</th>
+          <th scope="col">{{localize "ACKS-LOCATION.unrest.holds"}}</th>
+          <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.unrest.tries"}}</th>
+          <th scope="col">{{localize "ACKS-LOCATION.unrest.stand"}}</th>
+          <th scope="col" class="is-acts"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+        </tr></thead>
+        <tbody>
+          {{#each rooms}}
+          <tr data-id="{{id}}" draggable="true" class="acks-extras-pick{{#if next}} is-on{{/if}}"{{#if next}} aria-current="true"{{/if}}>
+            <td class="is-grip" data-tooltip="ACKS-LOCATION.unrest.dragOrder"><i class="fa-solid fa-grip-vertical" inert></i></td>
+            <td>{{#if link}}<a data-action="openLair" data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}</td>
+            <td>{{#each who}}<span class="acks-tag">{{name}} {{n}}</span> {{else}}{{localize "ACKS-LOCATION.unrest.nobodyHolds"}}{{/each}}{{#if walks}}<span class="acks-extras-unrest-who">{{localize "ACKS-LOCATION.unrest.state.walking"}}</span>{{/if}}</td>
+            <td class="acks-nums">{{tries}}</td>
+            <td>{{stand}}</td>
+            <td class="row-actions">
+              {{#if done}}<button type="button" class="acks-extras-ctl" data-action="fillChamber" data-tooltip="ACKS-LOCATION.unrest.waitsAgain" aria-label="{{localize 'ACKS-LOCATION.unrest.waitsAgain'}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+              {{else}}<button type="button" class="acks-extras-frame__mini" data-action="clearOne" data-tooltip="ACKS-LOCATION.unrest.clearOneTip" aria-label="{{localize 'ACKS-LOCATION.unrest.clearOne'}}"><i class="fa-solid fa-dice" inert></i></button>{{/if}}
+              <button type="button" class="acks-extras-ctl" data-action="editChamber" data-tooltip="ACKS-LOCATION.unrest.editLair" aria-label="{{localize 'ACKS-LOCATION.unrest.editLair'}}"><i class="fa-solid fa-pen" inert></i></button>
+              <button type="button" class="acks-extras-ctl" data-action="dropChamber" data-tooltip="ACKS-LOCATION.unrest.dropLair" aria-label="{{localize 'ACKS-LOCATION.unrest.dropLair'}}"><i class="fa-solid fa-xmark" inert></i></button>
+            </td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+    </div>
+    {{/if}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" addRoom}}
+    {{#if halted}}<p class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-LOCATION.unrest.losesStop"}}</p>{{/if}}
+    <div class="acks-extras-unrest-line">
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.today"}}</span><input type="number" min="1" step="1" name="today.day" value="{{today}}"></label>
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.firstDay"}}</span><input type="number" min="1" step="1" name="clearing.first" value="{{clearing.first}}"></label>
+      <label class="acks-extras-unrest-small"><span>{{localize "ACKS-LOCATION.unrest.risenFirst"}}</span><input type="number" min="0" step="1" name="clearing.past" value="{{clearing.risen.past}}"><span class="hint">{{risenNow}}</span></label>
+    </div>
+  </div>
+  <footer class="form-footer">
+    <p class="acks-extras-unrest-cites">{{cites.clearing}}</p>
+    {{#unless mayClear}}<p class="acks-extras-unrest-none">{{localize "ACKS-LOCATION.unrest.noRoomWaits"}}</p>{{/unless}}
+    <button type="button" class="acks-btn acks-btn--secondary" data-action="holdClearing" aria-pressed="{{#if clearing.hold}}true{{else}}false{{/if}}" data-tooltip="ACKS-LOCATION.unrest.holdTip"><i class="fa-solid fa-hand" inert></i> {{localize "ACKS-LOCATION.unrest.holdNow"}}</button>
+    <button type="button" class="acks-btn acks-btn--roll" data-action="clearNext" data-tooltip="ACKS-LOCATION.unrest.clearTip"{{#unless mayClear}} disabled{{/unless}}><i class="fa-solid fa-dice" inert></i> {{localize "ACKS-LOCATION.unrest.clearNow"}}</button>
+  </footer>
+</section>

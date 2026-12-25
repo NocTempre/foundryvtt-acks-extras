@@ -1,0 +1,1 @@
+- **A spell whose spell book is left behind or lost can fail when it is cast**, as a forgetful caster's does, and that spell alone (RR p. 181). A spell with no book recorded never does. It has its own switch (Settings tab → Game Settings → Extras → Automations).

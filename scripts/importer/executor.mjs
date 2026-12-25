@@ -1609,10 +1609,10 @@ function applyPattern(raw, instr, registers, misses) {
     case "factor":
       return readFactor(text);
     case "throw": {
-      // A throw target is the first "<n>+". A die's faces ("<n>d<m>+<k>") and a
+      // A throw target is the first "<n>+" (the `nth` where the box holds several). A die's faces ("<n>d<m>+<k>") and a
       // modifier are not targets: the number may not follow a digit or a "d",
       // and the "+" may not lead into one.
-      const m = /(?<![\dDd])(\d+)\+(?!\d)/.exec(text);
+      const m = [...text.matchAll(/(?<![\dDd])(\d+)\+(?!\d)/g)][(instr.nth ?? 1) - 1];
       return m ? parseInt(m[1], 10) : null;
     }
     case "rollTarget": {

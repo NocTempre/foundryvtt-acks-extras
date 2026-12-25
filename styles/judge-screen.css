@@ -338,6 +338,40 @@
   background-size: 260%;
 }
 
+/* The books' pictures to pick from for the players' side. */
+.acks-extras-judge-screen-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 5.5rem);
+  gap: var(--acks-sp-2);
+  max-block-size: 22rem;
+  margin-block: var(--acks-sp-2);
+  overflow-y: auto;
+}
+
+.acks-extras-judge-screen-tile {
+  position: relative;
+  display: block;
+  padding: var(--acks-sp-1);
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  cursor: pointer;
+}
+
+.acks-extras-judge-screen-tile > img {
+  display: block;
+  inline-size: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  object-fit: cover;
+  object-position: 50% 20%;
+}
+
+.acks-extras-judge-screen-tile > input {
+  position: absolute;
+  inset: var(--acks-sp-2) auto auto var(--acks-sp-2);
+  margin: 0;
+  background-color: var(--acks-paper);
+}
+
 /* The hotbar and the player list stand above whichever side this window shows. */
 body.acks-extras-screen-up :is(#ui-left, #ui-middle) {
   padding-bottom: var(--acks-extras-screen-height, 0);

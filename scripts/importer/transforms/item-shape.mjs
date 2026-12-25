@@ -14,6 +14,7 @@ const STATED_ITEMS = new Set([
   "oys.item1", "oys.item2", "oys.item3", "oys.item4", "oys.item5", "oys.item6", "oys.item7",
   "oys.item8", "oys.item9", "oys.item10", "oys.item11", "oys.item12", "oys.item13", "oys.item14",
   "ax3.item1", "ax3.item2", "ax3.item3", "ax3.item4", "ax3.item5", "ax3.item6", "ax3.item7",
+  "ax6.item1", "ax6.item2", "ax6.item3", "ax6.item4", "ax6.item5", "ax6.item6",
 ]);
 
 /**

@@ -1016,3 +1016,11 @@ Supersedes 2026-12-03, "A wall's sector is its own colour on the Walls layer". T
 - A place's socket, "Held by", stores no second fact: it reads and writes the faction's holdings. An empty one takes the nearest place around it; "Nobody" stops that. The walls ask when they are drawn.
 - A wall between two factions keeps core's colour. So does every door, window, secret door and terrain wall, whose colour says what it is.
 - The line is the faction's colour lifted to WCAG AA contrast on black; the colour itself is not changed.
+
+## 2026-12-25 — Land classes are drawn in the book's map colours
+
+The owner, asked whether to draw them so (JJ 210): "Yes, the book's colors". The colours before were the module's own.
+
+**Chosen in the building, and shown in the drawing the owner approved.** The dark edge along each line, since white and grey vanish on snow and rock; a heavier line the wilder the land, so the classes read apart without colour; and a mid grey for borderlands, since a paler one is too near white.
+
+**Cost.** Red also means harm in a window. On the map the legend names it.

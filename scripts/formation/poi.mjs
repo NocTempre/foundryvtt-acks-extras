@@ -29,7 +29,7 @@ import { SETTLEMENT_DOC, SETTLEMENT_PACES, settlementOf } from "./settlement.mjs
 import { travelOf } from "./travel.mjs";
 import { addSighting } from "./sightings.mjs";
 import { outcomeLabel } from "./encounter-keys.mjs";
-import { joinTolerance } from "../battlemap/roads.mjs";
+import { joinTolerance } from "../battlemap/wall-graph.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { isDeployed } from "../lib/place.mjs";
 import {
@@ -250,7 +250,7 @@ export function poiTargets(formation) {
   return (locationApi()?.here?.placesOnScene?.(at.scene) ?? []).filter((t) => t.id !== at.token.id);
 }
 
-/** Do two regions meet along a boundary, at the scene's own join tolerance? */
+/** @type {(a: Parameters<typeof regionRings>[0], b: Parameters<typeof regionRings>[0], scene: Parameters<typeof joinTolerance>[0]) => boolean} do two regions meet along a boundary, at the scene's own join tolerance? */
 export const regionsTouch = (a, b, scene) => ringsTouch(regionRings(a), regionRings(b), joinTolerance(scene));
 
 /**

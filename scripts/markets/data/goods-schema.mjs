@@ -98,13 +98,20 @@ export function goodsSchema() {
     // Demand modifiers, one row per merchandise-type key; price shifts one
     // step per point. Three layers, read only through `trueDemand`
     // (rules/demand.mjs): `demand` is the BASE (generated, or supplied by a
-    // book), `demandDerived` that base evened out along trade
-    // routes (engine/trade-routes.mjs), `demandOverrides` are the Judge's pins.
+    // book), `demandShifts` what each trade route adds to it
+    // (engine/trade-routes.mjs), `demandOverrides` are the Judge's pins.
     demand: demandRows(f),
     demandOverrides: demandRows(f),
-    demandDerived: demandRows(f),
+    // `modifier` is worked out; `byHand` is the Judge's figure over it, null for none; an `off` row waits for its route to open again.
+    demandShifts: new f.ArrayField(new f.SchemaField({ routeId: str(), category: str(), modifier: int(0), byHand: num({ integer: true }), off: new f.BooleanField({ initial: false }) })),
     // The trade routes entered from this end: the other market, and the way between in miles.
-    tradeRoutes: new f.ArrayField(new f.SchemaField({ id: str(), marketUuid: str(), miles: num({ min: 0 }), water: new f.BooleanField({ initial: false }) })),
+    // `typed` marks miles the Judge wrote over the map's, and `kept` a route that stands though it is out of range.
+    tradeRoutes: new f.ArrayField(new f.SchemaField({
+      id: str(), marketUuid: str(), miles: num({ min: 0 }), water: new f.BooleanField({ initial: false }),
+      typed: new f.BooleanField({ initial: false }), kept: new f.BooleanField({ initial: false }),
+      // What a covenant moved over it in a month, where the Judge wrote it over the ledger's figure.
+      loads: new f.ArrayField(new f.SchemaField({ partyId: str(), month: int(0), stones: num({ min: 0 }) })),
+    })),
     demandDerivedTime: num(),
     demandInputsKey: str(),
     // The generator's inputs and its stored Step A and C results, so a

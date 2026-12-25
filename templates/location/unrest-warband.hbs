@@ -1,0 +1,74 @@
+{{!-- Those who clear a place's rooms (scripts/location/apps/unrest-clearing.mjs `warbandContext`): each kind with its losses and newcomers, what a try costs, and where things go. --}}
+<section class="tab acks-extras-unrest-page is-warband{{#if tabs.warband.active}} active{{/if}}" data-group="primary" data-tab="warband">
+  <div class="acks-extras-unrest-main">
+    <div class="acks-extras-unrest-head">
+      <h3>{{localize "ACKS-LOCATION.unrest.whoClears"}}</h3>
+      <div class="acks-extras-unrest-line">
+        <label class="acks-extras-unrest-small" data-tooltip-text="{{weeks}}"><span>{{localize "ACKS-LOCATION.unrest.sinceDay"}}</span><input type="number" min="1" step="1" name="clearing.since" value="{{since}}"></label>
+      </div>
+    </div>
+    {{#if bands.length}}
+    <div class="acks-extras-unrest-long"><table class="acks-table acks-table--compact">
+      <thead><tr>
+        <th scope="col">{{localize "ACKS-LOCATION.unrest.band"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.here"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.lost"}}</th>
+        <th scope="col" class="acks-nums is-step" data-tooltip="ACKS-LOCATION.unrest.stopsTip">{{localize "ACKS-LOCATION.unrest.stopsAt"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.come"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.everyWeeks"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.came"}}</th>
+        <th scope="col" class="acks-nums is-step">{{localize "ACKS-LOCATION.unrest.most"}}</th>
+        <th scope="col" class="is-act"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+      </tr></thead>
+      <tbody>
+        {{#each bands}}
+        <tr data-id="{{id}}">
+          <td>{{#if uuid}}<a data-action="openLair" data-uuid="{{uuid}}">{{name}}</a>{{else}}{{name}}{{/if}}{{#if stopped}} <span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-LOCATION.unrest.stopped"}}</span>{{/if}}</td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.here" value="{{here}}" placeholder="{{counted}}" aria-label="{{localize 'ACKS-LOCATION.unrest.here'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.lost" value="{{lost}}" aria-label="{{localize 'ACKS-LOCATION.unrest.lost'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.stops" value="{{stops}}" aria-label="{{localize 'ACKS-LOCATION.unrest.stopsAt'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.come" value="{{come}}" aria-label="{{localize 'ACKS-LOCATION.unrest.come'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.every" value="{{every}}" aria-label="{{localize 'ACKS-LOCATION.unrest.everyWeeks'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.came" value="{{came}}" aria-label="{{localize 'ACKS-LOCATION.unrest.came'}}"></td>
+          <td class="acks-nums"><input type="number" min="0" step="1" name="band.{{id}}.most" value="{{most}}" aria-label="{{localize 'ACKS-LOCATION.unrest.most'}}"></td>
+          <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="dropBand" data-tooltip="ACKS-LOCATION.unrest.takeOut" aria-label="{{localize 'ACKS-LOCATION.unrest.takeOff' name=name}}"><i class="fa-solid fa-xmark" inert></i></button></td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table></div>
+    {{/if}}
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" addBand}}
+    <div class="acks-extras-unrest-sides is-warband">
+      <div>
+        {{> "modules/acks-extras/templates/lib/bucket.hbs" tryTable}}
+        {{#if tries.length}}
+        <table class="acks-table acks-table--compact">
+          <thead><tr>
+            <th scope="col" class="acks-nums">{{localize "ACKS-LOCATION.unrest.rolled"}}</th>
+            <th scope="col">{{localize "ACKS-LOCATION.unrest.beatsHow"}}</th>
+            <th scope="col">{{localize "ACKS-LOCATION.unrest.lost"}}</th>
+            <th scope="col" class="is-act"><span class="acks-sr-only">{{localize "ACKS-LOCATION.unrest.acts"}}</span></th>
+          </tr></thead>
+          <tbody>
+            {{#each tries}}
+            <tr><td class="acks-nums">{{range}}</td><td>{{beats}}</td><td>{{#each lost}}<span class="acks-tag">{{name}} {{n}}{{#if rises}} <i class="fa-solid fa-skull" role="img" aria-label="{{localize 'ACKS-LOCATION.unrest.rises'}}" data-tooltip=""></i>{{/if}}</span> {{else}}{{localize "ACKS-LOCATION.unrest.noneLost"}}{{/each}}</td>
+              <td class="row-actions"><button type="button" class="acks-extras-ctl" data-action="editTry" data-at="{{at}}" data-tooltip="ACKS-LOCATION.unrest.editTry" aria-label="{{localize 'ACKS-LOCATION.unrest.editTry'}}"><i class="fa-solid fa-pen" inert></i></button></td></tr>
+            {{/each}}
+          </tbody>
+        </table>
+        {{else}}
+        <p class="hint">{{localize "ACKS-LOCATION.unrest.noTryRows"}}</p>
+        {{/if}}
+      </div>
+      <div>
+        <div class="acks-extras-unrest-tiles">{{> "modules/acks-extras/templates/lib/bucket.hbs" camps}}</div>
+        <div class="acks-extras-unrest-lists">
+          {{> "modules/acks-extras/templates/lib/bucket.hbs" hoard}}
+          {{> "modules/acks-extras/templates/lib/bucket.hbs" newcomersTo}}
+          {{> "modules/acks-extras/templates/lib/bucket.hbs" risenAs}}
+        </div>
+      </div>
+    </div>
+  </div>
+  <footer class="form-footer"><p class="acks-extras-unrest-cites">{{cites.clearing}}</p></footer>
+</section>

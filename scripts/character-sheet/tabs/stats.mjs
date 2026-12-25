@@ -12,6 +12,7 @@
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS, MOVE_MODES, LIGHT_ICONS } from "../constants.mjs";
 import { makeLoc, numOrNull, toNum as num } from "../../lib/util.mjs";
 import { inService } from "../../lib/actor-read.mjs";
+import { getPath } from "../../lib/dotted-path.mjs";
 import { profileStrips, SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
 import { weaponProficiency, isWeaponProficient, armorMax, grantMatches } from "../../equipment/proficiency.mjs";
@@ -26,6 +27,7 @@ import { citeOf } from "../../lib/tables.mjs";
 import { healRate, restDieCite } from "../../lib/heal-rate.mjs";
 import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens, classTraining, hasBoundClass, hasTraining, trainingClassItem } from "../../classes/training.mjs";
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
+import { isZeroLevel } from "../../classes/zero-level.mjs";
 import { LIGHT_SOURCES, lightTableFigures, lightCite } from "../../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../../lib/senses.mjs";
 import { engagementFeet } from "../../lib/distance-units.mjs";
@@ -643,17 +645,51 @@ const ADJUSTMENT_ROWS = Object.freeze([
 ]);
 
 /**
+ * The figure a stored field starts on, 0 where the schema states none.
+ * @param {Actor} actor
+ * @param {string} path  from `system.` down
+ * @returns {number}
+ */
+function startsAt(actor, path) {
+  const schema = actor.system.schema;
+  return (schema?.getField ? numOrNull(getPath(schema.getField(path.slice("system.".length)), "initial")) : null) ?? 0;
+}
+
+/**
+ * What a character its owner holds still lacks to start, which its sheet
+ * offers with the edit switch off: scores while none was rolled or typed, a
+ * class while none is named. A 0th-level character wants no class. Null once
+ * nothing is missing.
+ * @param {Actor} actor
+ * @returns {{scores: boolean, class: boolean} | null}
+ */
+export function startOf(actor) {
+  if (!actor.isOwner) return null;
+  const scores = Boolean(getPath(actor, "system.isNew")) && Object.keys(ATTRIBUTES).map((key) => `system.scores.${key}.value`).every((path) => num(getPath(actor, path)) === startsAt(actor, path));
+  const noClass = !getPath(actor, "system.details.class") && !isZeroLevel(actor);
+  return scores || noClass ? { scores, class: noClass } : null;
+}
+
+/**
  * The Adjustments group: the hand-set figures the system's Actor Tweaks held,
  * read from the stored data so an effect's result is never written back. Shown
  * to an owner, as the system shows its Tweaks entry; null to anyone else.
- * `locked` is a Judge-only row for a seat that is not a Judge.
+ * `locked` is a Judge-only row for a seat that is not a Judge. Outside edit
+ * mode only the figures moved off their start stand.
+ * @param {Actor} actor
+ * @param {unknown} stored
+ * @param {boolean} editing
  */
-function adjustmentsOf(actor, stored) {
+function adjustmentsOf(actor, stored, editing) {
   if (!actor.isOwner) return null;
-  const schema = actor.system?.schema;
-  const declared = (path) => !schema?.getField || Boolean(schema.getField(path.replace(/^system\./, "")));
-  const read = (path) => path.split(".").slice(1).reduce((o, k) => o?.[k], stored);
-  const rows = ADJUSTMENT_ROWS.filter((r) => declared(r.path)).map((r) => {
+  const schema = actor.system.schema;
+  /** @type {(path: string) => boolean} */
+  const declared = (path) => !schema?.getField || Boolean(schema.getField(path.slice("system.".length)));
+  /** @type {(path: string) => unknown} */
+  const read = (path) => getPath(stored, path.slice("system.".length));
+  /** @type {(row: {path: string, check?: boolean}) => boolean} */
+  const moved = ({ path, check }) => !check && (numOrNull(read(path)) ?? startsAt(actor, path)) !== startsAt(actor, path);
+  const rows = ADJUSTMENT_ROWS.filter((r) => declared(r.path) && (editing || moved(r))).map((r) => {
     const locked = Boolean(r.judge) && !game.user.isGM;
     const value = read(r.path);
     return {
@@ -824,5 +860,5 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
       }
     : null;
 
-  return { scores, training, movement, vision, vitals, throws, retainer, adjustments: adjustmentsOf(actor, stored), editable, isNew: Boolean(sys.isNew) };
+  return { scores, training, movement, vision, vitals, throws, retainer, adjustments: adjustmentsOf(actor, stored, editing), editable, start: startOf(actor) };
 }

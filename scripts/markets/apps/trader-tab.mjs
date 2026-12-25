@@ -31,6 +31,7 @@ import { historyNetGp, signedGp } from "../rules/ledger.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { outcomeLabel, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
+import { openTradeRoutes } from "./routes-window.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 import { ventureRecordOf } from "../engine/venture-records.mjs";
 import { bindVentureMonth } from "./venture-month.mjs";
@@ -122,9 +123,11 @@ function giveTargets(actor) {
  */
 function routesOf(actor) {
   const rows = routeItems(actor).map((item) => {
-    const [a, b] = [0, 1].map((end) => /** @type {string | undefined} */ (actorOfUuid(item.system.markets[end])?.name) ?? loc("route.unset"));
-    const goods = item.system.goods.filter(Boolean).map((key) => `${goodName(key)}`);
-    return { id: item.id, name: item.name, line: loc("route.line", { a, b, goods: goods.join(", ") || loc("route.unset") }) };
+    const [a, b] = [0, 1].map((end) => {
+      const good = item.system.goods[end];
+      return loc("route.end", { market: /** @type {string | undefined} */ (actorOfUuid(item.system.markets[end])?.name) ?? loc("route.unset"), good: good ? goodName(good) : loc("route.unset") });
+    });
+    return { id: item.id, name: item.name, line: loc("route.line", { a, b }) };
   });
   const canAdd = actor.isOwner && (game.user.isGM || mayRoute(actor));
   return { type: ROUTE_TYPE, canAdd, shown: canAdd || rows.length > 0, rows };
@@ -307,6 +310,14 @@ export const TRADER_TAB_ACTIONS = {
    */
   async traderMarket(_event, target) {
     (await fromUuid(target.dataset.uuid))?.sheet?.render(true);
+  },
+
+  /**
+   * Open the trade routes this character sets and knows.
+   * @this {TraderSheet}
+   */
+  async traderRoutes() {
+    await openTradeRoutes({ actor: this.actor, page: routeItems(this.actor).length ? "all" : "steady" });
   },
 
   /**

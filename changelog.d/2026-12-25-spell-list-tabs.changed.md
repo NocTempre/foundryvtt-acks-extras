@@ -1,0 +1,1 @@
+- A caster has a tab for each kind of magic, on the character sheet under Magic → Arcane, Divine or the name of the list. Each level stands with its slots beside its spells. Rest and the powers are under Magic → Casting, and formulas under Magic → Formulas.

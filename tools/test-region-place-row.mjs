@@ -23,19 +23,11 @@ import {
   thingOfDrop,
   thingsShownTo,
 } from "../scripts/formation/region-place-logic.mjs";
+import { holdsThat as ok, passed, sameAs as eq } from "./suite.mjs";
 
-let checks = 0;
-const eq = (a, b, msg) => {
-  assert.deepEqual(a, b, msg);
-  checks++;
-};
-const ok = (cond, msg) => {
-  assert.ok(cond, msg);
-  checks++;
-};
 const throwsIt = (fn, msg) => {
   assert.throws(fn, undefined, msg);
-  checks++;
+  ok(true, msg);
 };
 
 const item = (type, key, uuid = "Item.x1") =>
@@ -211,4 +203,4 @@ const actor = descriptorOf({ documentName: "Actor", type: TRAP_ITEM_TYPE, uuid: 
   eq(dropAuthority({ linked: true, owns: false, regionOwns: false, canCreate: false }), dropAuthority({ linked: false, owns: false, regionOwns: false, canCreate: false }), "no place and a place not owned refuse alike");
 }
 
-console.log(`test-region-place-row: OK (${checks} checks — the three kind predicates and the one kind table, the thing a drop builds, why a drop is refused, the counts and names grouping, what each seat is shown, and who a drop may write for)`);
+console.log(`test-region-place-row: OK (${passed} checks — the three kind predicates and the one kind table, the thing a drop builds, why a drop is refused, the counts and names grouping, what each seat is shown, and who a drop may write for)`);

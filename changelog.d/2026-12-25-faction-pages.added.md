@@ -1,0 +1,5 @@
+- A faction's people are portraits on a board, each standing where they are: at home, on a job, lying low or held for a syndicate, and at home, away or hurt for any other (Actors tab → the faction → **People → Members**). Drag an actor onto the board to enroll them, and press a portrait to change its title or send that person on a job.
+- **People → Record** on a faction's sheet has one letter for each deed. A hijink writes its own.
+- **People → Staff** holds a faction's posts: what each needs, who fills it and what it pays a month.
+- **People → Money** holds the treasury, the month's wages with a button that pays them, and the ledger. Only whoever owns the faction sees it.
+- Two new switches, **Keep a faction's record** and **Keep a faction's money**: Settings tab → Game Settings → ACKS II — Extras → **Turn automations on or off**.

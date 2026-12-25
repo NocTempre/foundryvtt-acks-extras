@@ -1,5 +1,5 @@
 [
-  {"id": "ax3.region", "kind": "kind.location", "book": "ax3", "name": "Region", "anchor": {"hash": "1yoy6o8"}, "pages": [19], "meta": {"group": "Region — Overview"}},
+  {"id": "ax3.region", "kind": "kind.location", "book": "ax3", "name": "Region", "scenery": [{"page": 8, "box": {"x": -1.8, "y": -1.6, "w": 615.8, "h": 626.6}, "size": {"w": 626, "h": 637}}], "anchor": {"hash": "1yoy6o8"}, "pages": [19], "meta": {"group": "Region — Overview"}},
   {"id": "ax3.site1", "kind": "kind.location", "book": "ax3", "name": "Site 1", "anchor": {"number": "1."}, "pages": [19], "meta": {"group": "Region — Sites", "market": "mkt13"}},
   {"id": "ax3.site2", "kind": "kind.location", "book": "ax3", "name": "Site 2", "anchor": {"number": "2."}, "pages": [19], "meta": {"group": "Region — Sites", "market": "mkt12"}},
   {"id": "ax3.site3", "kind": "kind.location", "book": "ax3", "name": "Site 3", "anchor": {"number": "3."}, "pages": [19, 20], "meta": {"group": "Region — Sites", "market": "mkt11"}},
@@ -8,7 +8,7 @@
   {"id": "ax3.site6", "kind": "kind.location", "book": "ax3", "name": "Site 6", "anchor": {"number": "6."}, "pages": [20, 21], "meta": {"group": "Region — Sites", "market": "mkt8"}},
   {"id": "ax3.site7", "kind": "kind.location", "book": "ax3", "name": "Site 7", "anchor": {"number": "7."}, "pages": [21], "meta": {"group": "Region — Sites", "sameAs": "jj.lair7", "unique": [1]}, "things": [
       {"kind": "container", "name": [424, 442], "holds": [{"coin": "gp", "at": [343, 348]}, {"good": [357, 395], "at": [355, 356], "cost": {"gp": [397, 400]}}]}
-    ]},
+    ], "occupantsInText": [{"ref": "mm.manticore", "named": [644, 654], "index": 0, "count": [642, 643]}]},
   {"id": "ax3.site8", "kind": "kind.location", "book": "ax3", "name": "Site 8", "anchor": {"number": "8."}, "pages": [21], "meta": {"group": "Region — Sites", "market": "mkt7"}},
   {"id": "ax3.site9", "kind": "kind.location", "book": "ax3", "name": "Site 9", "anchor": {"number": "9."}, "pages": [21], "meta": {"group": "Region — Sites", "market": "mkt6"}},
   {"id": "ax3.site10", "kind": "kind.location", "book": "ax3", "name": "Site 10", "anchor": {"number": "10."}, "pages": [21], "meta": {"group": "Region — Sites", "market": "mkt5"}},
@@ -29,7 +29,7 @@
   {"id": "ax3.site22", "kind": "kind.location", "book": "ax3", "name": "Site 22", "anchor": {"number": "22."}, "pages": [23], "meta": {"group": "Region — Sites", "market": "mkt17"}},
   {"id": "ax3.site23", "kind": "kind.location", "book": "ax3", "name": "Site 23", "anchor": {"number": "23."}, "pages": [23], "meta": {"group": "Region — Sites", "market": "mkt18"}},
   {"id": "ax3.site24", "kind": "kind.location", "book": "ax3", "name": "Site 24", "anchor": {"number": "24."}, "pages": [23], "meta": {"group": "Region — Sites", "sameAs": "jj.lair24", "unique": [1]}},
-  {"id": "ax3.site25", "kind": "kind.location", "book": "ax3", "name": "Site 25", "anchor": {"number": "25."}, "pages": [23], "meta": {"group": "Region — Sites", "sameAs": "jj.lair25", "unique": [1]}},
+  {"id": "ax3.site25", "kind": "kind.location", "book": "ax3", "name": "Site 25", "anchor": {"number": "25."}, "pages": [23], "meta": {"group": "Region — Sites", "sameAs": "jj.lair25", "unique": [1]}, "occupantsInText": [{"named": [168, 174], "index": 0, "note": [491, 572]}, {"ref": "mm.lizardman", "named": [585, 594], "index": 1, "note": [574, 666]}]},
   {"id": "ax3.site26", "kind": "kind.location", "book": "ax3", "name": "Site 26", "anchor": {"number": "26."}, "pages": [23], "meta": {"group": "Region — Sites", "market": "mkt19"}},
   {"id": "ax3.site27", "kind": "kind.location", "book": "ax3", "name": "Site 27", "anchor": {"number": "27."}, "pages": [23], "meta": {"group": "Region — Sites", "sameAs": "jj.lair27", "unique": [1]}},
   {"id": "ax3.site28", "kind": "kind.location", "book": "ax3", "name": "Site 28", "anchor": {"number": "28."}, "pages": [24], "meta": {"group": "Region — Sites", "market": "mkt20"}},
@@ -43,15 +43,15 @@
   {"id": "ax3.site36", "kind": "kind.location", "book": "ax3", "name": "Site 36", "anchor": {"number": "36."}, "pages": [25], "meta": {"group": "Region — Sites", "market": "mkt22"}},
   {"id": "ax3.site37", "kind": "kind.location", "book": "ax3", "name": "Site 37", "anchor": {"number": "37."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair37", "unique": [1]}, "things": [
       {"kind": "container", "name": [733, 738], "holds": [{"coin": "gp", "at": [778, 782]}, {"coin": "pp", "at": [786, 790]}, {"good": [797, 848], "at": [794, 796], "cost": {"gp": [850, 854]}, "weight": {"at": [859, 862], "unit": [863, 865]}, "lot": true}, {"good": [874, 917], "at": [872, 873], "cost": {"gp": [919, 924]}}]}
-    ]},
+    ], "occupantsInText": [{"ref": "mm.wyvern", "named": [33, 40], "index": 0, "count": [424, 427], "note": [388, 455]}]},
   {"id": "ax3.site38", "kind": "kind.location", "book": "ax3", "name": "Site 38", "anchor": {"number": "38."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair38", "unique": [1]}},
   {"id": "ax3.site39", "kind": "kind.location", "book": "ax3", "name": "Site 39", "anchor": {"number": "39."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair39", "unique": [1]}},
   {"id": "ax3.site40", "kind": "kind.location", "book": "ax3", "name": "Site 40", "anchor": {"number": "40."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair40", "unique": [1]}},
-  {"id": "ax3.site41", "kind": "kind.location", "book": "ax3", "name": "Site 41", "anchor": {"number": "41."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair41", "unique": [1]}},
+  {"id": "ax3.site41", "kind": "kind.location", "book": "ax3", "name": "Site 41", "anchor": {"number": "41."}, "pages": [25], "meta": {"group": "Region — Sites", "sameAs": "jj.lair41", "unique": [1]}, "occupantsInText": [{"named": [371, 374], "index": 0, "note": [400, 466]}]},
   {"id": "ax3.site42", "kind": "kind.location", "book": "ax3", "name": "Site 42", "anchor": {"number": "42."}, "pages": [25], "meta": {"group": "Region — Sites", "market": "mkt23"}},
   {"id": "ax3.site43", "kind": "kind.location", "book": "ax3", "name": "Site 43", "anchor": {"number": "43."}, "pages": [26], "meta": {"group": "Region — Sites", "market": "mkt24"}},
   {"id": "ax3.site44", "kind": "kind.location", "book": "ax3", "name": "Site 44", "anchor": {"number": "44."}, "pages": [26], "meta": {"group": "Region — Sites", "market": "mkt25"}},
-  {"id": "ax3.site45", "kind": "kind.location", "book": "ax3", "name": "Site 45", "anchor": {"number": "45."}, "pages": [26], "meta": {"group": "Region — Sites", "sameAs": "jj.lair45", "unique": [1]}},
+  {"id": "ax3.site45", "kind": "kind.location", "book": "ax3", "name": "Site 45", "anchor": {"number": "45."}, "pages": [26], "meta": {"group": "Region — Sites", "sameAs": "jj.lair45", "unique": [1]}, "occupantsInText": [{"named": [400, 406], "index": 0}, {"ref": "mm.ogre", "named": [459, 464], "index": 1, "note": [437, 475]}, {"ref": "mm.beastmanGnoll", "named": [469, 475], "index": 2, "note": [437, 475]}]},
   {"id": "ax3.site46", "kind": "kind.location", "book": "ax3", "name": "Site 46", "anchor": {"number": "46."}, "pages": [26], "meta": {"group": "Region — Sites", "sameAs": "jj.lair46", "unique": [1]}},
   {"id": "ax3.site47", "kind": "kind.location", "book": "ax3", "name": "Site 47", "anchor": {"number": "47."}, "pages": [26], "meta": {"group": "Region — Sites", "sameAs": "jj.lair47", "unique": [1]}},
   {"id": "ax3.site48", "kind": "kind.location", "book": "ax3", "name": "Site 48", "anchor": {"number": "48."}, "pages": [26], "meta": {"group": "Region — Sites", "sameAs": "jj.lair48", "unique": [1]}},

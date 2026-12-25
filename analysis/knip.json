@@ -11,7 +11,7 @@
     "analysis": {
       "entry": ["*.mjs"],
       "project": ["*.mjs"],
-      "ignoreDependencies": ["@biomejs/biome", "@secretlint/secretlint-rule-pattern", "markdownlint", "markdownlint-cli2", "secretlint", "typescript-native"]
+      "ignoreDependencies": ["@biomejs/biome", "@secretlint/secretlint-rule-pattern", "axe-core", "markdownlint", "markdownlint-cli2", "secretlint", "typescript-native"]
     }
   }
 }

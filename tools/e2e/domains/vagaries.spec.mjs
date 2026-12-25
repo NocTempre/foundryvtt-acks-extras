@@ -75,8 +75,9 @@ test("every vagary of recruitment is thrown from the realm's month, and what las
   await sheet.locator('[data-action="realmRecruiting"]').first().click();
   const press = sheet.locator('[data-action="realmVagaries"][data-uuid]').first();
   expect(await throwEach(judge, press, V("title.recruitment"))).toBeGreaterThan(1);
-  await expect.poll(() => sheet.locator('[data-action="realmForces"]').first().isVisible()).toBe(true);
-  const win = await opens(sheet.locator('[data-action="realmForces"]').first());
+  const forces = sheet.locator('[data-action="realmForces"][data-uuid]').first();
+  await expect.poll(() => forces.isVisible()).toBe(true);
+  const win = await opens(forces);
   const rows = win.locator("[data-vagary]");
   const held = await rows.count();
   expect(held).toBeGreaterThan(0);
@@ -97,13 +98,14 @@ test("a vagary of peace is owed as a month is run only while its switch is on, a
   const was = await putSetting(judge, "acks-extras", "peaceVagaries", false);
   try {
     await tab(sheet, "month");
+    const before = await cardsHolding(judge, V("title.peace"));
     await sheet.locator('[data-action="runMonth"]').first().click();
     await stored(judge, uuid, "system.months.length").toBe(1);
-    expect(await cardsHolding(judge, V("title.peace"))).toBe(0);
+    expect(await cardsHolding(judge, V("title.peace"))).toBe(before);
     await putSetting(judge, "acks-extras", "peaceVagaries", true);
     await advanceMonths(judge, 1);
     await sheet.locator('[data-action="runMonth"]').first().click();
-    await expect.poll(() => cardsHolding(judge, V("title.peace"))).toBeGreaterThan(0);
+    await expect.poll(() => cardsHolding(judge, V("title.peace"))).toBeGreaterThan(before);
   } finally {
     await putSetting(judge, "acks-extras", "peaceVagaries", was);
   }
@@ -118,6 +120,7 @@ test("every vagary of war is thrown from an army's window, and a week's falls du
   const foe = await ledger.create("Actor", { name: "Eel host", type: "acks-extras.group" });
   const { uuid } = await ledger.create("Actor", { name: "Reed host", type: "acks-extras.group" });
   const sheet = await openSheet(judge, uuid);
+  await tab(sheet, "unit");
   const win = await opens(sheet.locator('[data-action="armyVagaries"]'));
   await pickFrom(win.locator('[data-field="foe"]'), foe.uuid);
   await stored(judge, uuid, `${FLAG}.foe`).toBe(foe.uuid);

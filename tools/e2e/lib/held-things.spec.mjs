@@ -1,7 +1,7 @@
 // @ts-check
 /**
  * Pages that hold their creatures, traps and spells in sockets: a room, an army,
- * a foray, a monster's related stat lines and a spell's reverse each take the
+ * a wilderness fight, a monster's related stat lines and a spell's reverse each take the
  * document from the socket's list, and its name there opens it. Every
  * document is the test's own.
  */
@@ -9,7 +9,7 @@ import * as fixtures from "../fixtures.mjs";
 
 /** @typedef {import("@playwright/test").Page} Page */
 /** @typedef {import("@playwright/test").Locator} Locator */
-/** @typedef {{ create: (kind: string, data: object) => Promise<{ uuid: string, name: string }> }} Ledger */
+/** @typedef {{ create: (kind: string, data: object) => Promise<{ uuid: string, name: string }>, track: (uuid: string, kind: string) => void }} Ledger */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge: Page, ledger: Ledger }, object> }} */ (/** @type {unknown} */ (fixtures));
 /**
@@ -20,9 +20,10 @@ const { test } = /** @type {{ test: import("@playwright/test").TestType<{ judge:
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
  * @property {(control: Locator) => Promise<Locator>} opens
  * @property {(win: Locator, id: string) => Promise<void>} tab
+ * @property {(win: Locator) => Promise<void>} shut
  * @property {(page: Page, uuid: string, at: string) => { toBe: (want: unknown) => Promise<void> }} stored
  */
-const { live, tagOf, label, opens, openSheet, stored, tab } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, opens, openSheet, shut, stored, tab } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -39,7 +40,7 @@ async function take(socket, name) {
   await list.locator('[data-action="ok"]').click();
 }
 
-test("a place's rooms, armies and forays hold their creatures", NEW, async ({ judge, ledger }) => {
+test("a place's rooms, armies and wilderness fights hold their creatures", NEW, async ({ judge, ledger }) => {
   const tag = tagOf();
   const newt = await ledger.create("Actor", { name: `Newt ${tag}`, type: "monster", system: { ac: { value: 4 } } });
   const place = await ledger.create("Actor", { name: `Reed vault ${tag}`, type: "acks-extras.location" });
@@ -51,14 +52,21 @@ test("a place's rooms, armies and forays hold their creatures", NEW, async ({ ju
   await take(sheet.locator('[data-bucket^="room-"]'), newt.name);
   await stored(judge, place.uuid, "system.rooms.0.uuid").toBe(newt.uuid);
   await stored(judge, place.uuid, "system.rooms.0.what").toBe(newt.name);
-  await expect(await opens(sheet.locator('[data-bucket^="room-"] [data-action="socketOpen"]'))).toBeVisible();
+  const held = await opens(sheet.locator('[data-bucket^="room-"] [data-action="socketOpen"]'));
+  await expect(held).toBeVisible();
+  await shut(held);
   await sheet.locator('[data-bucket^="room-"] [data-action="socketClear"]').click();
   await stored(judge, place.uuid, "system.rooms.0.uuid").toBe("");
 
   await tab(sheet, "forays");
-  await sheet.locator('[data-action="forayAddWilds"]').click();
-  await take(sheet.locator('[data-bucket^="foray-next-"]'), newt.name);
-  await stored(judge, place.uuid, "system.forays.0.units.0.uuid").toBe(newt.uuid);
+  const fight = await opens(sheet.locator('[data-action="forayAddWilds"]'));
+  const made = `Item.${/Item-(?<id>\w+)$/u.exec(await fight.getAttribute("id") ?? "")?.groups?.["id"] ?? ""}`;
+  ledger.track(made, "Item");
+  await take(fight.locator('[data-bucket="fight-units"]'), newt.name);
+  await stored(judge, made, "system.units.0.uuid").toBe(newt.uuid);
+  await take(fight.locator('[data-bucket="fight-foes"]'), newt.name);
+  await stored(judge, made, "system.foes.0.uuid").toBe(newt.uuid);
+  await fight.locator('[data-action="close"]').click();
 
   await tab(sheet, "battles");
   await sheet.locator('[data-action="battleAdd"]').click();
@@ -76,7 +84,9 @@ test("a monster's related stat lines and a spell's reverse hold their documents"
   const [newt, whelp] = [await ledger.create("Actor", { name: `Newt ${tag}`, type: "monster" }), await ledger.create("Actor", { name: `Whelp ${tag}`, type: "monster" })];
   const [glimmer, gloom] = [await ledger.create("Item", { name: `Glimmer ${tag}`, type: "spell" }), await ledger.create("Item", { name: `Gloom ${tag}`, type: "spell" })];
 
-  const beast = await openSheet(judge, newt.uuid);
+  const card = await openSheet(judge, newt.uuid);
+  await card.locator('[data-action="fcOpenFull"]').last().click();
+  const beast = judge.locator(`[id*="${newt.uuid.split(".").pop()}"]`).filter({ has: judge.locator('[data-action="tab"][data-tab="ecology"]') });
   await tab(beast, "ecology");
   const lines = beast.locator('[data-bucket="variants"]');
   await take(lines, whelp.name);

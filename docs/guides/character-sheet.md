@@ -1,7 +1,7 @@
 # The character sheet
 
 A character opens on the module's own sheet: the name in the window
-header, the portrait between two rails, and tabs organised by what you do at
+header, the portrait with its figures and resources, and tabs organised by what you do at
 the table rather than by document type. Which sheet a world opens on is the
 Judge's choice ([Appearance](appearance.md#choose-what-the-world-opens-on));
 this sheet is the default. It and the system's sheet read and write the same
@@ -24,7 +24,7 @@ click opens its figures first
 an attack opens the attack window, and one on Morale its page. In a fight the
 Combat Tracker rolls initiative, and its row there takes a typed result. The
 figure a surprise or initiative row adds is set on the Stats tab under **Roll
-modifiers**, or by an Active Effect.
+modifiers** while [Edit](#stats) is on, or by an Active Effect.
 
 **Listen and Search always roll blind** (RR 265), from this sheet, the
 system's and the Follower Card alike. A player's card goes to the Judge with
@@ -43,8 +43,8 @@ On a character of your own:
 
    ![](../releases/v2026.11.14/character-sheet.png)
 
-   *A character at the table: the rails
-   around the portrait, and the Rolls tab with every throw a row of its own.*
+   *A character at the table: the row
+   beside the portrait, and the Rolls tab with every throw a row of its own.*
 
 2. Right-click **Listen**. You see **Roll once**.
 
@@ -53,27 +53,25 @@ On a character of your own:
    *The Listen throw's board on a player's seat: its figures, and nothing that
    chooses who sees the roll.*
 
-## The band and the rails
+## The portrait row
 
 The XP bar on the Class tab goes gold when the threshold is reached and reads
 *Level up*; the tab goes gold with it and carries the wizard.
 
-Down the left of the portrait: Influence, then the five saves. A save cell
-shows its glyph; the target is in its tooltip and on Rolls. A condition that
+Beside the portrait stand the five saves and Influence. A save cell shows its
+glyph; the target is in its tooltip and on Rolls. A condition that
 a save clears rides on that cell — its image, its clock, the save's glyph in
 the corner — and a modifier in force on the save colours it with the number.
-Clicking rolls the save.
+Clicking rolls the save. A press on the portrait opens it large.
 
-Down the right: hit points inside the heart with the fill as the fraction
+Next to them: hit points, the fill being the fraction
 (red at zero, where a click opens Mortal Wounds); armour class inside the
 shield, the shirt or a dashed box, cycling with the shield, without it and
 unarmoured on click; movement for the mode you are in, amber or red when the
 load slows you, with a menu of the six modes; the grip, two hands open or
 clenched, joined on one haft for a two-handed weapon, with the cleave count
 beside them and a menu to draw, sheathe, change grip or switch
-[weapon sets](equipment.md#weapon-sets); what you see by —
-a burning source with its reach and burn-down, daylight, a dark sense, or
-the dark at 0′ — with a menu to light, douse, shutter or ready a torch; and
+[weapon sets](equipment.md#weapon-sets); and
 the party: how many of the character's henchmen are on the scene, with an
 asterisk for each summon present (`1**` is one henchman and two summons),
 red while a henchman is down with a calamity pending. A click on it lists who is
@@ -81,17 +79,42 @@ here, where a pick selects the token and the owner can open the roster.
 When the character marches in a formation that is on the scene, the cell is
 the formation and opens the party sheet.
 
-A character that holds a spell has a second column beside the right rail: the
+A character that holds a spell has one more column: the
 wand's cast menu, where an owner can also release a creature bound to the
-character by hand, over five cells tracking the active casts, newest first, each
+character by hand, over the newest active casts, each
 filled to the time it has left, with a `+n` for the casts that did not fit.
 
-The far-right rail is sheet tools only. The figures the system's Tweaks window
-held are the Stats tab's Adjustments group.
+## The resource board
+
+The rest of the row, on every tab, is what the character uses up. Each cell
+shows what is left, and one that has a most is filled to it.
+
+- **Slots** — a row for each list cast from, a cell for each spell level. A
+  press opens the list at that level. A list cast from points has one cell,
+  which names what a spell of each level costs when pointed at.
+- **Supplies** — food and water in days, with *Hungry* and its like in the
+  word's place once a body goes without; what you see by, a burning source with
+  the turns it has left, with a menu to light, douse, shutter or ready a torch;
+  then torches, oil, ammunition and whatever else you count. A press opens
+  Equipment.
+- **Powers** — each ability with a number of uses, and fate points where the
+  world plays with them. A press opens Abilities. With two lists or more they
+  share the Supplies row.
+
+A right click on a cell sets its figure by hand, or for food and water how the
+character is; its **Keep on the folded card** box stars it. While **Edit** is on, a press on a
+counted thing takes it off the board, and the empty socket takes an item or an
+ability, dropped or picked. What is put there comes before the board's own picks.
+
+### Choose what the board counts
+
+On the sheet of Marcus, a character of your own carrying rope:
+
+1. Press **Edit**. Press **Count a thing or a power**. Press **Rope**.
 
 ## Folding
 
-A folded sheet is the table card: the band, the portrait, the rails and, along
+A folded sheet is the table card: the band, the portrait, its figures and, along
 the bottom, the starred rolls, timers and counts. The fold is remembered per
 user, so an observer can fold a sheet they cannot edit.
 
@@ -147,7 +170,7 @@ container carried at the top level (one inside another goes down with it), never
 from an unlinked token's actor. With a character of your own on the scene,
 carrying a **Backpack**:
 
-1. Open the **Gear → Equipment** tab. Press **Annotate gear**.
+1. Open the **Gear → Equipment** tab. Press **Edit**. Press **Annotate gear**.
 2. Open the **Items** sidebar tab. Drag **Coil of rope** from the sidebar onto the window. Drag **Coil of rope** onto **Backpack**.
 3. Press **Set this container and everything in it down where you stand** on **Backpack**. You see **At risk**.
 
@@ -240,6 +263,7 @@ and says so; nothing is taken.
 
 What is not a throw, and the throw targets that Rolls reads. The targets are
 numbers a roll must meet; the four under **Roll modifiers** are added to a roll.
+Both groups show while Edit is on, since Rolls reads them out.
 The field holds the stored figure, and the note beside its label gives the total
 Rolls adds. An item or ability changes Avoid Surprise through an Active Effect
 on `system.surprise.avoidsurprise`.
@@ -247,6 +271,12 @@ on `system.surprise.avoidsurprise`.
 **Morale** is one of those targets on a hireling and on a character no player
 owns — an NPC the Judge built as a character — and Rolls lists its roll. The
 sheet of a player's own character shows no Morale (RR ch. 6, Morale).
+
+The sheet opens for play: figures read as words, and what sets the character up
+stays out of the way on every tab. **Edit**, in the title bar, brings the typed
+scores and figures, the training, the class, and what adds or deletes an ability,
+an effect, gear or a regard. A new character shows **Generate scores** and
+**Choose class** without it.
 
 Every field you can type into holds the figure you typed — the stored value,
 never the sum an effect makes of it. Where an effect changes a field (a
@@ -256,20 +286,20 @@ beside an AC that shows the effect applied: the modifier is yours, the AC is
 the sheet's arithmetic. The system's own character and monster sheets do the
 same, with the field underlined.
 
-**Training** is where a character's combat training is read and edited. A pill's
+**Training** is where a character's combat training is read, and set while Edit is on. A pill's
 tooltip says where the training came from when it was not the class.
 
 ### Edit the training
 
-An armed pill grants or withdraws a weapon, a group, a style, an armour rung
+While Edit is on, a pill grants or withdraws a weapon, a group, a style, an armour rung
 (it sets the ceiling, and the ceiling pressed again clears it) or the shield
 (the Weapon & Shield style). A pill that another source lit refuses and names
 the source. A dot marks a pill moved off what the class prints, and **Reset to
 class** puts that back. A character with no class gets a *Training, by hand*
 effect on the first edit, which applying a class later replaces.
 
-1. Open the **Rolls → Stats** tab. Press **Edit the training**.
-2. Press **Weapon & Shield**. Press **Done**.
+1. Open the **Rolls → Stats** tab. Press **Edit**.
+2. Press **Weapon & Shield**.
 
    ![](../releases/v6.5.0/character-sheet-stats.png)
 
@@ -286,7 +316,7 @@ effect on the first edit, which applying a class later replaces.
 While the XP bar is full, Class shows what the next level changes, grants and
 asks. Magic appears for a caster, a gnostic invoker included
 ([casting](magic.md#casting)). A Secret block in the notes or in the biography
-under the portrait is read by the Judge only
+is read by the Judge only
 ([The item sheet](equipment.md#the-item-sheet), Hidden text).
 
 Under the prose, the Notes tab shows who thinks what of the character:
@@ -302,7 +332,7 @@ a switch to turn it off. A star on any row keeps it on the folded card.
 
 ## Homeland, size and age
 
-The tags tool of the far-right rail holds, beyond alignment, title and age:
+The tags' window, in the title bar's menu while **Edit** is on, holds, beyond alignment, title and age:
 
 - **Homeland** — *People* lists the peoples your world imported
   ([Rules tables](importer.md#rules-tables)); *Place* is any text.
@@ -314,10 +344,11 @@ The tags tool of the far-right rail holds, beyond alignment, title and age:
 
 ### State alignment and homeland
 
-1. Press **Edit alignment, title, age, fate points, homeland, size and weight**.
-2. Type `Neutral` under **Alignment**. Type `Reed village` under **Place**. Press **Save**. You see **Reed village**.
+1. Press **Edit**. Press **Toggle Controls**. Press **Edit alignment, title, age, fate points, homeland, size and weight**.
+2. Type `Neutral` under **Alignment**. Type `Reed village` under **Place**. Press **Save**.
+3. Open the **Notes** tab. You see **Reed village**.
 
-Each tag under the portrait says in its tooltip where its figure came from;
+Each tag at the head of the Notes tab says in its tooltip where its figure came from;
 weight shows dashed, the imported man-sized body weight, until one is stated.
 
 **Starting age.** Import Everything writes each class's starting-age formula
@@ -337,7 +368,7 @@ module holds one effect, "Age: …", adding the age adjustments to the
 scores in force; a score never falls below its class's requirement or the
 imported floor, and the tooltip names the bound that held one. It is rewritten
 when Edit Tags, chargen or the system sheet changes the age or race, or when
-you press the age tag under the portrait, which is dashed while the effect is
+you press the age tag on the Notes tab, which is dashed while the effect is
 missing or out of date. Window menu → Official sheet reads a score box as the
 score in force.
 
@@ -368,7 +399,7 @@ the changed rows. A world that imported before this reads the pairings after
 A character held by Grabbed, Restrained, Webbed or Wrestled has a press for each
 way out, one cause at a time (two webs are two rows); a success ends that cause
 alone. Each press is on the cause's row in Effects tab → "Riding on a save", in
-the Escape group of the Rolls tab, and in the menu of the left rail's Paralysis
+the Escape group of the Rolls tab, and in the menu of the portrait row's Paralysis
 cell:
 
 - **Slip** — a Paralysis save. **Break** — a Dungeonbashing throw. A failed slip
@@ -407,7 +438,7 @@ Disguise throw's box ([below](#disguise)).
 
 ### Record a wound by hand
 
-1. Open the **Rolls → Effects** tab. Press **Add wound**.
+1. Open the **Rolls → Effects** tab. Press **Edit**. Press **Add wound**.
 2. Open the **Duration** tab. Press **Close Window**.
 3. Pick **Notable** under **Scar tier**. Press **Suppress this wound's effects** on **Wound**. You see **Suppressed**.
 
@@ -444,7 +475,7 @@ character sheet's Notes tab and the monster sheet's Description tab. A
 **Disguise** chip (a mask) in the Follower Card's title band opens it.
 
 1. Open the **Notes** tab. Tick **A persona**.
-2. Type `Old Peg` under **Name**. Press **Put on**. You see **As Old Peg**.
+2. Type `Old Peg` under **Name**. Press **Put on**. You see **Make the disguise**.
 
    ![](../releases/v11.10.0/character-sheet-notes.png)
 
@@ -634,7 +665,7 @@ cast button, the hotbar macro and the cast window. A Hidden target's bar is a
 footer line on every seat's card and never blocks.
 
 **Defending's readout.** While a character is Defending, the Armor Class cell of
-the right rail is lit, with a tower in its corner and the melee Armor Class
+the portrait row is lit, with a tower in its corner and the melee Armor Class
 bonus beside it as "+N"; its tooltip adds the bonus for each kind of attack and
 the Blast save that apply (RR 294). A thrown or missile bonus and the save count
 only for a character holding a shield, and with the Defend figures not imported

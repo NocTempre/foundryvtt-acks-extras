@@ -1,0 +1,23 @@
+{{!-- The board of one row of a spell's build: the spell's own copy of a piece. --}}
+<div class="standard-form">
+  <p class="hint">{{hint}}</p>
+  <div class="form-group">
+    <label for="{{partId}}-label">{{localize "ACKS-MAGIC.build.name"}}</label>
+    <div class="form-fields"><input type="text" id="{{partId}}-label" name="label" value="{{row.label}}"></div>
+  </div>
+  <div class="form-group">
+    <label for="{{partId}}-figure">{{figureLabel}}</label>
+    <div class="form-fields">
+      <input type="number" step="any" min="0" id="{{partId}}-figure" name="figure" value="{{row.figure}}">
+      {{#if effect}}<label class="acks-magic-inline"><input type="checkbox" name="times" {{checked row.times}}> {{localize "ACKS-MAGIC.build.multiplies"}}</label>{{/if}}
+    </div>
+  </div>
+  {{#if modifies}}
+  <div class="form-group">
+    <label for="{{partId}}-to">{{localize "ACKS-MAGIC.build.worksOn"}}</label>
+    <div class="form-fields"><select id="{{partId}}-to" name="to">{{selectOptions targets selected=row.to blank="ACKS-MAGIC.build.allEffects" localize=false}}</select></div>
+  </div>
+  {{/if}}
+  {{> "modules/acks-extras/templates/magic/piece-does.hbs"}}
+  {{#if reset}}<button type="button" class="acks-btn--sm acks-magic-build__reset" data-build-reset><i class="fa-solid fa-rotate-left" inert></i> {{localize "ACKS-MAGIC.build.reset"}}</button>{{/if}}
+</div>

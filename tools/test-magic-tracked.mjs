@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { passed as n, testAsync as ta } from "./suite.mjs";
-import { sevens } from "./foundry-mock.mjs";
+import { castDeps, sevens } from "./foundry-mock.mjs";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replaceAll(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]) } };
 globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
@@ -43,24 +43,13 @@ function runDeps(mode = "normal") {
   const calls = { posts: [], records: [], applied: [], notices: [], spends: 0 };
   return {
     calls,
-    deps: {
-      lookups: NO_TWIN,
-      read: async () => ({ actor: {}, tokens: [], casterToken: null, gaps: {}, statuses: [], capacity: { verdict: "ok" }, level: { matched: false } }),
+    deps: castDeps(calls, {
       ask: async () => ({ mode, picks: {} }),
       notify: (level, key) => calls.notices.push([level, key]),
-      adjustPool: async () => {},
       castId: () => "castT",
-      roll: () => 1,
-      post: async (c) => {
-        calls.posts.push(c);
-        return { id: "m1", flags: { "acks-extras": { castCard: c } } };
-      },
       apply: async (...args) => calls.applied.push(args),
       record: async (c, data) => calls.records.push(data),
-      throwRow: async () => null,
-      now: () => 10,
-      isGM: () => false,
-    },
+    }),
   };
 }
 

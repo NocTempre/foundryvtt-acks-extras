@@ -2,7 +2,8 @@
 /**
  * What stirs in a place, on the Judge's seat: a noise wakes the lair in reach
  * and leaves the one past it asleep, the woken join the encounter table from
- * the card, the throw meets them, and a dawn throw wakes the sleeper. Every
+ * the card, the throw meets them, a dawn throw wakes the sleeper, a room is
+ * cleared at a loss, and an altar smashed and a pool pleased. Every
  * document is the test's own and every figure invented.
  */
 import * as fixtures from "../fixtures.mjs";
@@ -77,4 +78,47 @@ test("a dawn throw wakes the sleeper, and a hand lays them down again", NEW, asy
   await expect(await card(judge, "Reed guard")).toBeVisible();
   await win.locator('[data-action="backToSleep"]').click();
   await stored(judge, place.uuid, "system.unrest.sleeper.up").toBe(false);
+});
+
+test("a room is cleared at a loss, and the loss stops the work", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const table = await ledger.create("RollTable", { name: `Reed tries ${tag}`, formula: "1d1", replacement: true, results: [{ type: "text", range: [1, 1], weight: 1, name: "Cleared", description: "All of it falls." }] });
+  const clearing = {
+    uuid: table.uuid, first: 1, bands: [{ id: "reeve", name: "Reeve", here: 9, stops: 2, come: 1, most: 4 }],
+    rooms: [{ id: "cell", name: "Reed cell", who: WHO }, { id: "loft", name: "Reed loft", who: WHO }],
+    outcomes: [{ at: 1, beats: "all", losses: [{ band: "reeve", roll: "2" }] }],
+  };
+  const place = await ledger.create("Actor", { name: `Reed hold ${tag}`, type: "acks-extras.location", system: { unrest: { clearing } } });
+  const win = await unrest(judge, place.uuid, "clearing");
+  await win.locator('footer [data-action="clearNext"]').click();
+  await stored(judge, place.uuid, "system.unrest.clearing.rooms.0.done").toBe(true);
+  await stored(judge, place.uuid, "system.unrest.clearing.rooms.1.tries").toBe(0);
+  await stored(judge, place.uuid, "system.unrest.clearing.bands.0.here").toBe(7);
+  await stored(judge, place.uuid, "system.unrest.clearing.bands.0.stopped").toBe(true);
+  await expect(await card(judge, "Reeve")).toContainText("Reed cell");
+  await win.locator('nav [data-tab="warband"]').click();
+  await expect(win.locator('[name="band.reeve.lost"]')).toHaveValue("2");
+});
+
+test("an altar is smashed and its rubble cleansed, and a pool pleased with blood is quiet", NEW, async ({ judge, ledger }) => {
+  const tag = tagOf();
+  const giver = await ledger.create("Actor", { name: `Odo ${tag}`, type: "character" });
+  const altars = {
+    list: [{ id: "slab", name: "Moss slab" }, { id: "well", name: "Moss well", pool: true }], brings: [{ id: "shade", name: "Moss shade" }],
+    harm: "1", pleasedAt: 2, quiet: 3, pleasers: [{ id: "clean", name: "Clean hands", bonus: 1 }],
+  };
+  const place = await ledger.create("Actor", { name: `Moss shrine ${tag}`, type: "acks-extras.location", system: { unrest: { altars } } });
+  const win = await unrest(judge, place.uuid, "altars");
+  await win.locator('[data-action="pickDeed"][data-deed="smash"]').click();
+  await win.locator('footer [data-action="doDeed"]').click();
+  await stored(judge, place.uuid, "system.unrest.altars.list.0.state").toBe("smashed");
+  await expect(await card(judge, "Moss slab")).toContainText("Moss shade");
+  await win.locator('[data-action="pickDeed"][data-deed="cleanse"]').click();
+  await win.locator('footer [data-action="doDeed"]').click();
+  await stored(judge, place.uuid, "system.unrest.altars.list.0.state").toBe("gone");
+  await win.locator('[data-action="pickAltar"][data-id="well"]').click();
+  await judge.locator(`#actors [data-entry-id="${giver.id}"]`).dragTo(win.locator('[data-bucket-drop="givers"]'));
+  await win.locator('footer [data-action="giveBlood"]').click();
+  await expect(await card(judge, L("bloodTitle", { name: "Moss well" }))).toContainText(giver.name);
+  await expect(win.locator('[data-action="pickAltar"][data-id="well"]')).toContainText(L("poolQuiet", { n: 3 }));
 });

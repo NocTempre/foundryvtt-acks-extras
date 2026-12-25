@@ -23,8 +23,8 @@ import { fillsRepertoire, isStudy, STUDY, treatisePast } from "./research-study.
  *   eligibleLevelOf?: (project: Project) => number | null,
  *   itemKindOf?: (uuid: string) => string,
  *   placesOf?: (project: Project) => Places | null,
- *   castsTo?: (uuid: string) => number | null,
- *   prays?: (uuid: string) => boolean,
+ *   castsTo?: (project: Project) => number | null,
+ *   prays?: (project: Project) => boolean,
  *   alignmentOf?: (uuid: string) => string,
  *   replaceable?: (project: Project) => unknown[],
  *   orderBars?: (project: Project) => string,
@@ -74,7 +74,7 @@ function standingOf(project, reads, loc) {
   const { kind, researcher, assistants, credited } = project;
   const owed = materialOwed(project);
   return [
-    [(STUDIOUS_KINDS.includes(kind) || assistants.length > 0) && reads.prays?.(researcher) === true, "prayerful", { cite: loc("cite.prayerful") }],
+    [(STUDIOUS_KINDS.includes(kind) || assistants.length > 0) && reads.prays?.(project) === true, "prayerful", { cite: loc("cite.prayerful") }],
     [kind === "necromancy" && !["", "chaotic"].includes(reads.alignmentOf?.(researcher) ?? ""), "notChaotic", { cite: loc("cite.necromancy") }],
     [owed > 0 && credited.length > 0, "materialUnpaid", { gp: gpText(owed) }],
   ];
@@ -87,10 +87,10 @@ function standingOf(project, reads, loc) {
  * @returns {[string, Record<string, unknown>][]}
  */
 function warningsOf(project, { tables, known, reads, loc, full, bars }) {
-  const { kind, level, researcher, subject } = project;
+  const { kind, level, subject } = project;
   const eligible = reads.eligibleLevelOf ? reads.eligibleLevelOf(project) : workingLevel(project, reads.levelOf);
   const short = levelShort(project, { level: eligible, itemKind: reads.itemKindOf?.(subject.uuid) ?? "", tables });
-  const highest = CAST_KINDS.includes(kind) ? (reads.castsTo?.(researcher) ?? null) : null;
+  const highest = CAST_KINDS.includes(kind) ? (reads.castsTo?.(project) ?? null) : null;
   const treatise = reads.treatiseOf?.(project) ?? null;
   const order = reads.orderBars?.(project) ?? "";
   /** @type {[boolean, string, Record<string, unknown>][]} */

@@ -53,6 +53,9 @@ const CATEGORY_SLOT = Object.freeze({ rings: "ring" });
 /** The core item type of a category (`item` for any not mapped). */
 export const coreTypeOf = (category) => CATEGORY_CORE_TYPE[category] ?? "item";
 
+/** The core item type a row's own `meta.category` gives it. */
+export const rowCoreType = (/** @type {unknown} */ entry) => String(coreTypeOf(metaOf(entry).category));
+
 /**
  * The two figures a header line prints, as the kind's locators name them: the
  * base cost is the item's listed price (`system.cost`), the apparent value a
@@ -110,7 +113,7 @@ const metaOf = (entry) => /** @type {{meta?: ReturnType<typeof metaOf>}} */ (ent
  * @param {unknown} node
  * @returns {object[]}
  */
-const powersRead = (node) => (/** @type {{fields?: {effects?: {field?: string, unread?: unknown}[]}}} */ (node).fields?.effects ?? []).filter((spec) => spec.field === "power").map(({ field: _field, unread: _unread, ...power }) => ({ ...power, origin: REGISTER_ORIGIN }));
+export const powersRead = (node) => (/** @type {{fields?: {effects?: {field?: string, unread?: unknown}[]}}} */ (node).fields?.effects ?? []).filter((spec) => spec.field === "power").map(({ field: _field, unread: _unread, ...power }) => ({ ...power, origin: REGISTER_ORIGIN }));
 
 /**
  * The creation data of one magic item, from its executed page. The whitelist is

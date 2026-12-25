@@ -18,13 +18,10 @@
  */
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
 import { collecting } from "../suite.mjs";
+import { closing, GIT_ENV, option, put, removeScratch, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
-const option = (name, fallback) => (process.argv.includes(name) ? process.argv[process.argv.indexOf(name) + 1] : fallback);
 const ROOT = path.resolve(option("--root", TEMPLATE_ROOT));
 const HOOK = ".githooks/pre-commit";
 /** What a case's repository holds of the tree under test, each file read from the tree's own path. */
@@ -32,20 +29,8 @@ const CARRIED = ["tools/ip-quarantine.mjs", "tools/ip-scan.mjs", HOOK];
 const WINDOWS = process.platform === "win32";
 /** The most a git this file runs may print: a listing of the thousands of paths one case commits. */
 const GIT_OUTPUT_BYTES = 2 ** 26;
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-// A caller's own repository variables would turn the fixtures' git toward the
-// caller's repository, and a runner has no identity to commit as.
-const ENV = {
-  ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(GIT_DIR|GIT_WORK_TREE|GIT_INDEX_FILE|GIT_PREFIX)$/iu.test(key))),
-  GIT_AUTHOR_NAME: "test",
-  GIT_AUTHOR_EMAIL: "test@example.invalid",
-  GIT_COMMITTER_NAME: "test",
-  GIT_COMMITTER_EMAIL: "test@example.invalid",
-  GIT_CONFIG_COUNT: "1",
-  GIT_CONFIG_KEY_0: "commit.gpgsign",
-  GIT_CONFIG_VALUE_0: "false",
-};
+const ENV = { ...GIT_ENV, GIT_CONFIG_COUNT: "1", GIT_CONFIG_KEY_0: "commit.gpgsign", GIT_CONFIG_VALUE_0: "false" };
 
 // The notice is assembled so this file never holds one whole.
 const NOTICE = ["All", "rights", "reserved."].join(" ");
@@ -68,7 +53,7 @@ const ONE_AT_A_TIME = `export function scanPaths(root, paths) {
 }
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-ip-quarantine-test-"));
+const tmp = scratchDir("acks-ip-quarantine-test-");
 const results = /** @type {boolean[]} */ ([]);
 const run = (cwd, args, input) => spawnSync("git", args, { cwd, encoding: "utf8", env: ENV, input, maxBuffer: GIT_OUTPUT_BYTES });
 const sorted = (text) => text.split("\0").filter(Boolean).sort();
@@ -83,9 +68,8 @@ const sorted = (text) => text.split("\0").filter(Boolean).sort();
 function fixture(name, { before = () => {}, base = true } = {}) {
   const dir = path.join(tmp, name);
   const git = (...args) => run(dir, args);
-  const write = (rel, text) => {
-    fs.mkdirSync(path.dirname(path.join(dir, rel)), { recursive: true });
-    fs.writeFileSync(path.join(dir, rel), text);
+  const write = (/** @type {string} */ rel, /** @type {string | Buffer} */ text) => {
+    put(dir, rel, text);
   };
   for (const rel of CARRIED) write(rel, fs.readFileSync(path.join(ROOT, rel)));
   // Git on Linux and macOS runs a hook only where its file is executable. The
@@ -618,18 +602,8 @@ try {
     check("a commit over that HEAD exits 0 and takes its banned file out", next.status === 0 && next.out.includes("Quarantined 1 file(s)") && f.written().join(", ") === "keep.txt", next.out.slice(0, 2000));
   });
 } finally {
-  // A git that was still exiting may hold its directory for a moment.
-  for (let n = 0; n < 20; n++) {
-    try {
-      fs.rmSync(tmp, { recursive: true, force: true });
-      break;
-    } catch {
-      await sleep(250);
-    }
-  }
+  await removeScratch(tmp);
 }
 
-const failed = results.filter((ok) => !ok).length;
-const shown = path.relative(TEMPLATE_ROOT, path.join(ROOT, CARRIED[0])).replaceAll("\\", "/");
-console.log(`\ntest-ip-quarantine: ${results.length} cases against ${shown}, ${failed} failed`);
-process.exit(failed ? 1 : 0);
+closing("\ntest-ip-quarantine", results, path.join(ROOT, CARRIED[0]));
+process.exit(0);

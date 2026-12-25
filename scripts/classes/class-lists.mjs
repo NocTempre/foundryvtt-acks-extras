@@ -7,7 +7,7 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { BUYABLE, extrasOf, powerRow } from "./power-pick.mjs";
 import { skillLevel } from "./builder-powers.mjs";
-import { abilityChoices, languageList, spellChoices } from "./ref-sockets.mjs";
+import { abilityChoices, awardChoices, languageList, spellChoices } from "./ref-sockets.mjs";
 import { foldKey, listedLevel } from "../magic/spell-logic.mjs";
 import { levelUnder } from "../magic/spell-names.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -15,7 +15,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 
 /** @typedef {import("./ref-sockets.mjs").RefList} RefList */
 /** @typedef {{value: string, label: unknown, selected: boolean}[]} Options */
-/** @typedef {{atLevel: number, kind: string, ref: string, needs: string, adds?: boolean, name: string, note: string, derived?: boolean, choice?: {from?: string, refs?: string[]} | null}} Award */
+/** @typedef {{atLevel: number, kind: string, ref: string, needs: string, adds?: boolean, list?: string, spellLevel?: number | null, name: string, note: string, derived?: boolean, choice?: {from?: string, refs?: string[]} | null}} Award */
 /** @typedef {{key: string, label: string, spellList?: string[], spellLevels?: {ref: string, level: number}[]}} Tradition */
 /** @typedef {{ref: string, name: string, cost: number | null, atLevel: number, note: string}} BuilderPower */
 /**
@@ -28,6 +28,8 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
  * @property {{granted?: string[]}} [languages]
  * @property {{powers?: BuilderPower[], thievery?: {skills?: string[]}}} [builder]
  */
+
+/** @typedef {{ladders: (current: string) => Options, needs: (award: Award) => Options, lists: (current: string) => Options, rowOf: (ref: string) => unknown}} ListSources  What a skill's ladder, an award's condition and an awarded spell's list are picked from, and a reference's index row. */
 
 /** The fields a row draws beside its name, a section of the one partial. */
 export const ROW_FIELDS = `modules/${MODULE_ID}/templates/classes/class-row-fields.hbs`;
@@ -94,25 +96,32 @@ function inventoryLists({ inventory = {}, unresolvedProfs = [] }, ladders) {
 
 /**
  * The award ladder: what every character of the class gets, and beside it the abilities each offer lists by hand.
+ * A spell on the ladder says which of the class's lists it is held under, and its level there.
  * @param {ClassSystem} sys
- * @param {(award: Award) => Options} needs
+ * @param {ListSources} sources
  * @returns {RefList[]}
  */
-function awardLists({ awards = [] }, needs) {
+function awardLists({ awards = [] }, { needs, lists, rowOf }) {
   const rows = awards.map((award, at) => ({ award, at }));
   const last = awards.at(-1)?.atLevel ?? 1;
+  /** @type {(award: Award) => object} */
+  const spellOf = ({ ref, list = "", spellLevel }) => {
+    const row = rowOf(ref);
+    if (/** @type {{type?: string}|null} */ (row)?.type !== ITEM_TYPE.spell) return {};
+    return { spell: { lists: lists(list), level: spellLevel, own: ownLevel(row, [list]) } };
+  };
   const derived = { text: loc("sheet.awardRow.derived"), tip: loc("sheet.awardRow.derivedTip"), tone: "gold" };
   return [
     {
-      key: "awards", path: "awards", legend: loc("sheet.awards"), icon: "fa-award", type: ITEM_TYPE.ability, what: "abilityDoc", confirm: "award", repeats: true,
+      key: "awards", path: "awards", legend: loc("sheet.awards"), icon: "fa-award", type: [ITEM_TYPE.ability, ITEM_TYPE.spell], what: "awardDoc", confirm: "award", repeats: true,
       rows: rows.filter(({ award }) => award.kind !== "choice").map(({ award, at }) => ({
         ref: award.ref, name: award.name, at,
-        extra: rowFields("award", { index: at, atLevel: award.atLevel, note: award.note, adds: award.adds, needs: needs(award) }),
+        extra: rowFields("award", { index: at, atLevel: award.atLevel, note: award.note, adds: award.adds, needs: needs(award), ...spellOf(award) }),
         chips: award.derived ? [derived] : [],
       })),
       fresh: (ref, { name = "" }) => ({ kind: "fixed", ref, name, atLevel: last }),
       filled: (ref, { name = "" }) => ({ ref, name }),
-      choices: abilityChoices(),
+      choices: awardChoices,
     },
     ...rows.filter(({ award }) => award.kind === "choice" && award.choice?.from === "custom").map(({ award, at }) => ({
       key: `offer-${at}`, path: `awards.${at}.choice.refs`, legend: loc("sheet.awardRow.listed"), icon: "fa-list-ul", type: ITEM_TYPE.ability, what: "abilityDoc",
@@ -167,9 +176,9 @@ function builderLists({ builder = {} }) {
 /**
  * Every list of a class.
  * @param {ClassSystem} sys
- * @param {{ladders: (current: string) => Options, needs: (award: Award) => Options, rowOf: (ref: string) => unknown}} options what a skill's ladder and an award's condition are picked from, and a reference's index row
+ * @param {ListSources} sources
  * @returns {Promise<RefList[]>}
  */
-export async function classLists(sys, { ladders, needs, rowOf }) {
-  return [...inventoryLists(sys, ladders), ...awardLists(sys, needs), ...spellLists(sys, rowOf), ...builderLists(sys), await languageList(sys.languages?.granted ?? [])];
+export async function classLists(sys, sources) {
+  return [...inventoryLists(sys, sources.ladders), ...awardLists(sys, sources), ...spellLists(sys, sources.rowOf), ...builderLists(sys), await languageList(sys.languages?.granted ?? [])];
 }

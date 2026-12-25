@@ -1,0 +1,11 @@
+{{!-- The formulas a caster holds, and the spells on none of its class's lists. Context: panels.spellbook (`buildMagicTab`). --}}
+{{#with panels.spellbook as |book|}}
+<div class="acks-extras-columns">
+  {{> "modules/acks-extras/templates/lib/bucket.hbs" book.formulas}}
+  {{#if book.other.rows}}
+  <div data-list-other>
+    {{> "modules/acks-extras/templates/lib/bucket.hbs" book.other}}
+  </div>
+  {{/if}}
+</div>
+{{/with}}

@@ -1,140 +1,39 @@
 {{!
-  What a spell of the caster's own is made of: the rows chosen from the book's
-  charts, each a copy to edit, then the points and the level they come to.
+  What a spell of the caster's own is made of: its type, the pieces each part
+  holds in sockets, then the points and the level they come to. A piece is an
+  item of the library; what the spell holds is a copy with its own choices.
 }}
 <section class="tab acks-magic-build {{tabs.build.cssClass}}" data-tab="build" data-group="primary">
-  <fieldset>
-    <legend>{{localize "ACKS-MAGIC.build.result"}}</legend>
-    <p class="acks-magic-derived">
-      {{localize "ACKS-MAGIC.build.sum" cost=price.effectCost}}
-      {{#each price.factors}} · {{this.label}} {{this.factor}}{{/each}}
-      · {{localize "ACKS-MAGIC.build.comesTo" points=price.points level=price.level}}
-    </p>
-    {{#if missing}}<p class="hint">{{localize "ACKS-MAGIC.build.missing" parts=missing}}</p>{{/if}}
-    {{#if blank}}<p class="hint">{{localize "ACKS-MAGIC.build.blank" rows=blank}}</p>{{/if}}
-    {{#if offLimits}}<p class="hint">{{localize "ACKS-MAGIC.build.offLimits" rows=offLimits page=limitsPage}}</p>{{/if}}
-    <div class="form-group">
-      <label>{{localize "ACKS-MAGIC.build.bonus"}}</label>
-      <div class="form-fields">
-        <input type="number" step="1" name="{{buildPath}}.bonus" value="{{build.bonus}}">
-        {{#if editable}}
-          {{#each breakthroughs}}
-            <button type="button" class="acks-btn--sm" data-action="buildBonus" data-points="{{this.points}}">{{this.label}}</button>
-          {{/each}}
-        {{/if}}
-      </div>
-      <p class="hint">{{localize "ACKS-MAGIC.build.bonusHint"}}</p>
-    </div>
-    {{#if editable}}
-      <button type="button" class="acks-magic-add" data-action="buildLevel" data-tooltip="{{localize 'ACKS-MAGIC.build.setLevelTip'}}">
-        <i class="fa-solid fa-check" inert></i> {{localize "ACKS-MAGIC.build.setLevel"}}
-      </button>
-      {{#if writes}}
-        <button type="button" class="acks-magic-add" data-action="buildWrite" data-tooltip="{{localize 'ACKS-MAGIC.build.writeTip'}}">
-          <i class="fa-solid fa-check" inert></i> {{localize "ACKS-MAGIC.build.writeEffects"}}
-        </button>
-      {{/if}}
-    {{/if}}
-  </fieldset>
+  <div class="acks-magic-build__types">
+    {{> "modules/acks-extras/templates/magic/icon-choice.hbs" types}}
+    <span class="hint">{{cite}}</span>
+  </div>
+  {{#if noLibrary}}<p class="hint">{{localize "ACKS-MAGIC.build.noLibrary"}}</p>{{/if}}
 
-  <div class="form-group">
-    <label>{{localize "ACKS-MAGIC.overview.type"}}</label>
-    <div class="form-fields">
-      <select name="{{buildPath}}.school">{{selectOptions schools selected=build.school blank=none}}</select>
-    </div>
-    <p class="hint">{{localize "ACKS-MAGIC.build.schoolHint"}}</p>
+  <div class="acks-magic-build__parts">
+    {{#each columns as |column|}}
+      <div class="acks-magic-build__column">
+        {{#each column as |part|}}{{> "modules/acks-extras/templates/lib/bucket.hbs" part}}{{/each}}
+      </div>
+    {{/each}}
   </div>
 
-  {{#each parts as |part|}}
-    <fieldset data-build-part="{{part.part}}">
-      <legend data-cited="{{part.cite}}" data-tooltip-text="{{part.cite}}">{{part.label}}</legend>
-      {{#if part.rows.length}}
-        <table class="acks-table acks-table--compact">
-          <thead><tr>
-            <th>{{localize "ACKS-MAGIC.build.choice"}}</th>
-            <th class="acks-nums">{{localize "ACKS-MAGIC.build.figure"}}</th>
-            {{#if @root.editable}}<th></th>{{/if}}
-          </tr></thead>
-          <tbody>
-            {{#each part.rows as |row|}}
-              <tr>
-                <td>
-                  <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.key" value="{{row.key}}">
-                  <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.part" value="{{row.part}}">
-                  <input type="text" name="{{@root.buildPath}}.rows.{{row.index}}.label" value="{{row.label}}" aria-label="{{localize 'ACKS-MAGIC.build.choice'}}">
-                  {{#if (eq row.part "effect")}}
-                    <label class="acks-magic-inline"><input type="checkbox" name="{{@root.buildPath}}.rows.{{row.index}}.times" {{checked row.times}}> {{localize "ACKS-MAGIC.build.multiplies"}}</label>
-                  {{else}}
-                    <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.times" value="true">
-                  {{/if}}
-                  {{#if row.modifies}}
-                    <select name="{{@root.buildPath}}.rows.{{row.index}}.to" aria-label="{{localize 'ACKS-MAGIC.build.worksOn'}}">
-                      {{#each row.targets}}<option value="{{this.value}}" {{#if (eq this.value row.to)}}selected{{/if}}>{{this.label}}</option>{{/each}}
-                    </select>
-                  {{else}}
-                    <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.to" value="{{row.to}}">
-                  {{/if}}
-                  <div class="acks-magic-lv">
-                    {{#if row.picks}}
-                      <select name="{{@root.buildPath}}.rows.{{row.index}}.piece" aria-label="{{localize 'ACKS-MAGIC.build.does'}}" data-tooltip="{{localize 'ACKS-MAGIC.build.does'}}">
-                        {{selectOptions row.pieces selected=row.piece blank="ACKS-MAGIC.build.noPiece" localize=true}}
-                      </select>
-                    {{else}}
-                      <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.piece" value="{{row.piece}}">
-                    {{/if}}
-                    {{#if row.asksNumbers}}
-                      <input type="text" name="{{@root.buildPath}}.rows.{{row.index}}.numbers" value="{{row.numbers}}" placeholder="{{row.numberNames}}" aria-label="{{row.numberNames}}" data-tooltip-text="{{row.numberNames}}">
-                    {{else}}
-                      <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.numbers" value="{{row.numbers}}">
-                    {{/if}}
-                    {{#if row.held}}
-                      <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.kind" value="{{row.kind}}">
-                    {{else if row.kinds}}
-                      <select name="{{@root.buildPath}}.rows.{{row.index}}.kind" aria-label="{{row.kindLabel}}" data-tooltip-text="{{row.kindLabel}}">
-                        {{selectOptions row.kinds selected=row.kind blank=row.kindLabel}}
-                      </select>
-                    {{else}}
-                      {{#if row.kindLabel}}
-                        <input type="text" name="{{@root.buildPath}}.rows.{{row.index}}.kind" value="{{row.kind}}" placeholder="{{row.kindLabel}}" aria-label="{{row.kindLabel}}">
-                      {{else}}
-                        <input type="hidden" name="{{@root.buildPath}}.rows.{{row.index}}.kind" value="{{row.kind}}">
-                      {{/if}}
-                    {{/if}}
-                  </div>
-                  {{#if row.held}}{{> "modules/acks-extras/templates/lib/bucket.hbs" row.held}}{{/if}}
-                </td>
-                <td class="acks-nums"><input type="number" step="any" name="{{@root.buildPath}}.rows.{{row.index}}.figure" value="{{row.figure}}" aria-label="{{localize 'ACKS-MAGIC.build.figure'}}"></td>
-                {{#if @root.editable}}
-                  <td>
-                    <button type="button" class="acks-extras-ctl" data-action="buildRemove" data-index="{{row.index}}"
-                            aria-label="{{localize 'ACKS-MAGIC.build.remove'}}" data-tooltip="{{localize 'ACKS-MAGIC.build.remove'}}">
-                      <i class="fa-solid fa-xmark" inert></i>
-                    </button>
-                  </td>
-                {{/if}}
-              </tr>
-            {{/each}}
-          </tbody>
-        </table>
+  <div class="acks-magic-build__foot">
+    {{#each warnings}}<span class="acks-extras-bucket__chip is-warn" tabindex="0" data-tooltip-text="{{tip}}">{{text}}</span>{{/each}}
+    {{#each notes}}<p class="hint">{{this}}</p>{{/each}}
+    <p class="acks-magic-build__level"><strong>{{price.level}}</strong> <span class="acks-nums">{{price.sum}}</span></p>
+    <div class="acks-magic-build__bonus">
+      <label for="{{@root.partId}}-bonus">{{localize "ACKS-MAGIC.build.bonus"}}</label>
+      <input type="number" step="1" id="{{@root.partId}}-bonus" name="{{buildPath}}.bonus" value="{{build.bonus}}">
+      {{#if editable}}
+        {{#each breakthroughs}}<button type="button" class="acks-btn--sm" data-action="buildBonus" data-points="{{this.points}}" aria-pressed="{{this.on}}" aria-label="{{this.label}}" data-tooltip="">{{this.points}}</button>{{/each}}
       {{/if}}
-      {{#if part.chart}}{{> "modules/acks-extras/templates/lib/bucket.hbs" part.chart}}{{/if}}
-      {{#if @root.editable}}
-        <div class="acks-magic-lv">
-          <select data-build-pick aria-label="{{localize 'ACKS-MAGIC.build.pick'}}">
-            <option value="">{{localize "ACKS-MAGIC.build.byHand"}}</option>
-            {{#each part.groups}}
-              {{#if this.group}}
-                <optgroup label="{{this.group}}">{{#each this.options}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}</optgroup>
-              {{else}}
-                {{#each this.options}}<option value="{{this.value}}">{{this.label}}</option>{{/each}}
-              {{/if}}
-            {{/each}}
-          </select>
-          <button type="button" class="acks-btn--sm" data-action="buildAdd" data-part="{{part.part}}">
-            <i class="fa-solid fa-plus" inert></i> {{localize "ACKS-MAGIC.build.add"}}
-          </button>
-        </div>
-      {{/if}}
-    </fieldset>
-  {{/each}}
+    </div>
+    {{#if editable}}
+      <div class="acks-magic-build__acts">
+        <button type="button" class="acks-btn--sm" data-action="buildLevel"{{#unless pressable}} disabled{{/unless}} data-tooltip="{{localize 'ACKS-MAGIC.build.setLevelTip'}}"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-MAGIC.build.setLevel"}}</button>
+        {{#if writes}}<button type="button" class="acks-btn acks-btn--sm" data-action="buildWrite"{{#unless pressable}} disabled{{/unless}} data-tooltip="{{localize 'ACKS-MAGIC.build.writeTip'}}"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-MAGIC.build.writeEffects"}}</button>{{/if}}
+      </div>
+    {{/if}}
+  </div>
 </section>

@@ -6,14 +6,14 @@
     "name": "Section T Map",
     "pages": [129],
     "scene": {
-      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed.",
+      "note": "Geometry in page points, top-left origin: the crop is the plan as printed; the grid block is one drawn square near the middle; the distance is ACKS's dungeon square (JJ ch. 8). Walls are traced at import where the floor's tint meets blank paper; corrections name doors the paper does not show and follow walls drawn dashed. Regions are the drawn floor.",
       "crop": { "x": 104.87, "y": 354.96, "w": 159.11, "h": 363.12 },
       "place": "ax2.loc",
       "part": 19,
       "travel": "delve",
       "places": [
-        { "id": "ax2.locT1", "at": [147.8, 437.2] },
-        { "id": "ax2.locT2", "at": [221.3, 664] }
+        { "id": "ax2.locT1", "at": [147.8, 437.2], "outline": [[165.8, 408.1, 139, 409, 138, 414.2, 130.4, 417.3, 123.1, 474.6, 122.8, 489.6, 130.7, 496.1, 131.3, 538.3, 149.4, 551.9, 158.2, 572.8, 156.3, 577, 166.3, 592.3, 159.7, 631.8, 186, 657.2, 197.3, 657.2, 205.4, 645.7, 202.1, 640.6, 208.7, 637.9, 192.3, 623, 190.8, 607, 197.7, 577.2, 192.1, 563.3, 182.7, 554.2, 177.6, 556.9, 174.7, 551.4, 167.7, 528.2, 167.7, 497.9, 154.1, 494.2, 149.4, 482.4, 166.5, 445]] },
+        { "id": "ax2.locT2", "at": [221.3, 664], "outline": [[207.1, 646.4, 199.1, 657.7, 200.4, 670.9, 212.2, 680.9, 225.7, 681.1, 236, 667.8, 236.2, 655.8, 230.7, 651.6, 210.5, 652.9, 211.7, 648.5]] }
       ],
       "grid": { "family": "square", "box": { "w": 27.8229, "h": 27.7844 }, "centre": [213.175, 574.249], "distance": 10, "units": "ft", "pixels": 140 },
       "walls": {

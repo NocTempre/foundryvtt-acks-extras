@@ -12,7 +12,7 @@
  * the one test that reads the imported library's general list is `@corpus`.
  * Every document is swept at its test's end.
  */
-import { test, expect, live, label, indexRows, tab, opens, shut, sidebarTab, stored, playerIds, person, tagOf, blocked, OWNER, pickFrom } from "../fixtures.mjs";
+import { test, expect, live, label, indexRows, tab, opens, shut, sidebarTab, stored, playerIds, person, tagOf, blocked, OWNER, pickFrom, editing } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -113,6 +113,7 @@ test("each list's button is shown with its tooltip to the Player who owns the ch
   const seen = /** @type {{actor: Doc}} */ (await person(ledger, `Hand observer ${tag}`, { owners: { [ids.player]: OBSERVER } })).actor;
 
   const sheet = await abilitiesOf(player, mine);
+  await editing(sheet);
   for (const [list, tip] of [["class", "addClassTip"], ["general", "addGeneralTip"]]) {
     await expect(button(sheet, list)).toBeVisible();
     await expect(button(sheet, list)).toHaveAttribute("data-tooltip", label(`ACKS-CHARACTER.abilities.${tip}`));
@@ -128,6 +129,7 @@ test("Class proficiency offers the bound class's own list to the Player, and the
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved, shelved.cls);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const win = await opens(button(sheet, "class"));
@@ -153,6 +155,7 @@ test("General proficiency offers the general list to the Player, and the pick is
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const win = await opens(button(sheet, "general"));
@@ -169,6 +172,7 @@ test("the same proficiency picked again is a second copy, and nothing is dropped
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
 
   const first = await rowIds(sheet);
   await add(await opens(button(sheet, "general")), shelved.ref);
@@ -189,6 +193,7 @@ test("closing the pick window with no pick makes nothing", replaces, async ({ ju
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const win = await opens(button(sheet, "general"));
@@ -203,6 +208,7 @@ test("Blank where the class has a list makes an empty class proficiency and open
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved, shelved.cls);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const win = await opens(button(sheet, "class"));
@@ -223,6 +229,7 @@ test("a character with no class gets a blank class proficiency and its sheet at 
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const made = await opens(button(sheet, "class"));
@@ -242,6 +249,7 @@ test("the general list a Player is offered holds the library's general proficien
   const shelved = await shelf(judge, ledger);
   const actor = await owned(ledger, shelved);
   const sheet = await abilitiesOf(player, actor);
+  await editing(sheet);
   const before = await rowIds(sheet);
 
   const win = await opens(button(sheet, "general"));

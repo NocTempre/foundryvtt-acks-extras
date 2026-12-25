@@ -1,0 +1,1 @@
+- **AX6's magic weapons and its new spell work when used.** The six weapons import as weapons instead of plain items, and the two that give light carry a light power (a character's sheet, the weapon's Powers). The spell on AX6 p. 48 raises its creature when it is cast (the caster's sheet, the spell's cast button).

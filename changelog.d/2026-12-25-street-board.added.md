@@ -1,0 +1,1 @@
+- A city's street throw opens the encounter board, with the city's own table in its socket: right click the encounter check (Actors tab → the party → City), or press Choose the encounter on the street's card. The creatures met can then be kept in the place or put on the map, as in a delve.

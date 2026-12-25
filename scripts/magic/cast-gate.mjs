@@ -12,7 +12,7 @@
  * judges it as the Magic tab's row does (`listGate`): the spell is on none of the
  * class's lists, it is kept in the spell book outside the list's repertoire, or
  * the list's own slots at its level are all used. A spell that
- * names no list is read against no list and is never refused on that count. The caster's conditions are judged first, where the spell has no
+ * names no list is read against no list and is never refused on that count. Gear the class can't use is only a warning (`castGear`). The caster's conditions are judged first, where the spell has no
  * rows too: ones that rule casting out (`forbidden`) block a Player and warn a Judge as the list does. A Player is blocked, with a notification, before core's cast
  * runs: nothing is spent and nothing is written. A Judge is warned and the cast
  * goes on. The cast itself stays core's (`spend()`: the count and the card); where
@@ -21,8 +21,9 @@
  * no slot maximum the capacity is unknown and nothing blocks.
  */
 import { MODULE_ID, SPELL_TYPE } from "./constants.mjs";
-import { listTraditions, spendsFromPool } from "./cast-capacity.mjs";
+import { listTraditions, spendsFromPool, spentBy } from "./cast-capacity.mjs";
 import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
+import { castGear } from "./cast-gear.mjs";
 import { castReading } from "./cast-spell.mjs";
 import { subjectOf } from "../lib/conditions.mjs";
 import { addSpellUseClaimant, refusesBoard, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
@@ -38,8 +39,10 @@ export const CAST_GATE_KEY = `${MODULE_ID}.magic.castGate`;
  */
 const liveDeps = () => ({
   pools: async (actor) => (await import("../classes/casting.mjs")).poolState(actor),
-  adjustPool: async (actor, tradition, slotKey) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, 1),
+  adjustPool: async (actor, tradition, slotKey, amount) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, amount),
   isGM: () => game.user.isGM,
+  gear: castGear,
+  notifyText: notifyGuidance,
   notify: (level, key) => notifyGuidance(level, game.i18n.localize(`ACKS-MAGIC.cast.notice.${key}`)),
 });
 
@@ -65,7 +68,7 @@ export function castGateClaims(item, classFor) {
  * @param {Item} item
  * @param {{tradition?: string, event?: Event}} [options]  the cast's options from the seam; `tradition` is the key of the list the cast was pressed under
  * @param {() => Promise<boolean>} spend  the seam's once-only door to the system's cast
- * @param {{classFor: (actor: object) => object|null, pools: (actor: object) => object[]|Promise<object[]>, adjustPool: (actor: object, tradition: string, slotKey: string) => Promise<void>, isGM: () => boolean, notify: (level: string, key: string) => void}} [deps]  the world readers, `blocked.<key>` and `verdict.<key>` being the cast notices' keys
+ * @param {{classFor: (actor: object) => object|null, pools: (actor: object) => object[]|Promise<object[]>, adjustPool: (actor: object, tradition: string, slotKey: string, amount: number) => Promise<void>, isGM: () => boolean, notify: (level: string, key: string) => void, notifyText?: (level: string, text: string) => void, gear?: typeof castGear}} [deps]  the world readers, `blocked.<key>` and `verdict.<key>` being the cast notices' keys
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
 export async function castGateRun(item, options, spend, deps = liveDeps()) {
@@ -73,7 +76,7 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
   const actor = item.parent;
   const classItem = deps.classFor(actor);
   const pools = await deps.pools(actor);
-  const { offList, bookOnly, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
+  const { found: standing, offList, bookOnly, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
   const isGM = deps.isGM() === true;
   // A caster's conditions that rule casting out are judged before the list, for a spell with no rows too.
   const barred = castVerdicts({ statuses: [...(subjectOf(actor)?.statuses ?? [])], isGM }).find((v) => v.key === VERDICT.forbidden);
@@ -84,8 +87,10 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
     return { ok: false, reason: stop.key };
   }
   for (const v of found) deps.notify("warn", `verdict.${v.key}`);
+  const gear = standing && deps.gear ? deps.gear(actor) : null;
+  if (gear) deps.notifyText?.("warn", gear.notice);
   const spent = await spend();
-  if (spent === true && spendsFromPool(capacity)) await deps.adjustPool(actor, capacity.tradition, capacity.slotKey);
+  if (spent === true && spendsFromPool(capacity)) await deps.adjustPool(actor, capacity.tradition, capacity.slotKey, spentBy(capacity));
   return spent === true ? { ok: true } : { ok: false, reason: "notSpent" };
 }
 

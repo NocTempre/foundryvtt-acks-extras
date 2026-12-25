@@ -96,7 +96,7 @@ export function goodsOf(location) {
     partyMonths: arr(goods?.partyMonths),
     demand: arr(goods?.demand),
     demandOverrides: arr(goods?.demandOverrides),
-    demandDerived: arr(goods?.demandDerived),
+    demandShifts: arr(goods?.demandShifts),
     imports: arr(goods?.imports),
   };
 }

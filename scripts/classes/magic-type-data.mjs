@@ -1,6 +1,7 @@
 // @ts-check
 import { num, str, int, bool, html, choice } from "../lib/fields.mjs";
 import { CASTING_KINDS, CHASSIS_KEYS, PROGRESSIONS, REPERTOIRE_KINDS, RESEARCH_CHOICES } from "./constants.mjs";
+import { MAGIC_SOURCES } from "../lib/magic-vocab.mjs";
 import { FACTOR_TYPES, RESEARCH_KINDS, TYPE_VALUES } from "./magic-type-cost.mjs";
 
 /**
@@ -28,6 +29,8 @@ export default class MagicTypeData extends foundry.abstract.TypeDataModel {
       source: new SchemaField({ book: str(), cite: str() }),
       description: html(),
       kind: choice(CASTING_KINDS, { initial: "vancian", blank: false }),
+      /** The source whose colour and icon its spells wear; blank wears magic's own. */
+      look: choice(MAGIC_SOURCES),
       /** Each spell type's source factor; blank takes the chart's own. */
       factors: new SchemaField(each(FACTOR_TYPES, () => new SchemaField({ factor: num(), closed: bool() }))),
       /** Typed over the cost the factors work out. */

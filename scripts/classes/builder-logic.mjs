@@ -374,6 +374,7 @@ export function deriveTradition(magicEntry, typeDef, progenitorCasting, maxLevel
     key: magicEntry.type,
     label: magicEntry.label || typeDef?.label || magicEntry.type,
     kind: typeDef?.kind || "vancian",
+    look: typeDef?.look || "",
     repertoire: typeDef?.repertoire || progenitorCasting?.repertoire || "",
     spellList: [...(typeDef?.spellList ?? [])],
     spellLevels: [...(typeDef?.spellLevels ?? [])],

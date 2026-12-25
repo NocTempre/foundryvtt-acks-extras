@@ -15,26 +15,22 @@ import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import url from "node:url";
+import { checking, closing, cloneOfBare, jsonOf, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const HOOK = path.resolve(process.argv.includes("--hook") ? process.argv[process.argv.indexOf("--hook") + 1] : path.join(TEMPLATE_ROOT, ".claude/hooks/unpushed-report.mjs"));
 
-const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "unpushed-report-test-"));
+const scratch = scratchDir("unpushed-report-test-");
 const remote = path.join(scratch, "remote.git");
 const work = path.join(scratch, "family", "module");
 const git = (cwd, ...args) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-const commit = (name) => {
+const commit = (/** @type {string} */ name) => {
   fs.writeFileSync(path.join(work, name), name);
   git(work, "add", name);
   git(work, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", `adds ${name}`);
   return git(work, "rev-parse", "--short", "HEAD");
 };
 
-fs.mkdirSync(path.dirname(work), { recursive: true });
-execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote]);
-execFileSync("git", ["clone", "-q", remote, work], { stdio: "ignore" });
-git(work, "checkout", "-q", "-B", "main");
+cloneOfBare(remote, work);
 commit("first");
 git(work, "push", "-q", "-u", "origin", "main");
 
@@ -42,20 +38,11 @@ const tag = `t${process.pid}-${Date.now()}`;
 /** Runs the hook as Claude Code does and returns its exit status and parsed output. */
 function stop(session, input) {
   const run = spawnSync(process.execPath, [HOOK], { input: input ?? JSON.stringify({ session_id: `${tag}-${session}`, cwd: work, hook_event_name: "Stop" }), encoding: "utf8" });
-  let out = null;
-  try {
-    out = run.stdout ? JSON.parse(run.stdout) : null;
-  } catch {
-    out = { unparseable: run.stdout };
-  }
-  return { status: run.status, out };
+  return { status: run.status, out: run.stdout ? jsonOf(run.stdout) ?? { unparseable: run.stdout } : null };
 }
 
 const results = [];
-const check = (name, ok, detail = "") => {
-  results.push(ok);
-  console.log(`${ok ? "ok  " : "FAIL"} ${name}${ok ? "" : ` — ${detail}`}`);
-};
+const check = checking(results);
 const silent = (r) => r.status === 0 && r.out === null;
 
 let r = stop("a");
@@ -99,11 +86,7 @@ check("an unparseable payload exits 0 in silence", silent(r), JSON.stringify(r))
 // Branches: listed with no commit unpushed, once per change, and never pushed.
 const remote2 = path.join(scratch, "remote2.git");
 const proj = path.join(scratch, "fam2", "proj");
-fs.mkdirSync(path.dirname(proj), { recursive: true });
-execFileSync("git", ["init", "-q", "--bare", "-b", "main", remote2]);
-execFileSync("git", ["clone", "-q", remote2, proj], { stdio: "ignore" });
-git(proj, "checkout", "-q", "-B", "main");
-for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"]]) git(proj, "config", k, v);
+cloneOfBare(remote2, proj, { "user.name": "t", "user.email": "t@example.invalid" });
 fs.writeFileSync(path.join(proj, "first"), "first");
 git(proj, "add", "first");
 git(proj, "commit", "-q", "-m", "first");
@@ -165,6 +148,5 @@ check("the hook pushed nothing", git(remote2, "for-each-ref", "--format=%(refnam
 fs.rmSync(scratch, { recursive: true, force: true });
 for (const f of fs.readdirSync(path.join(os.tmpdir(), "acks-unpushed-report")).filter((f) => f.startsWith(tag))) fs.rmSync(path.join(os.tmpdir(), "acks-unpushed-report", f), { force: true });
 
-const failures = results.filter((ok) => !ok).length;
-console.log(`test-unpushed-report: ${results.length} cases, ${failures} failed`);
-process.exit(failures ? 1 : 0);
+closing("test-unpushed-report", results);
+process.exit(0);

@@ -72,7 +72,7 @@ const loc = makeLoc(LANG);
 
 /** @typedef {ReturnType<typeof containerReport>[number]} ContainerReport */
 
-/** @typedef {{loadout: GearLoadout, lights: BearerLight[], reports: Map<string, ContainerReport>, wieldedIds: Set<string>, identity: ReturnType<typeof identityIndex>}} RowContext  What every row of one build reads. */
+/** @typedef {{loadout: GearLoadout, lights: BearerLight[], reports: Map<string, ContainerReport>, wieldedIds: Set<string>, identity: ReturnType<typeof identityIndex>, editing: boolean}} RowContext  What every row of one build reads. */
 
 /** @typedef {ReturnType<typeof groundRowOf> & {open?: boolean, foldLabel?: string}} GroundRow */
 
@@ -258,12 +258,11 @@ function lightControls(item, lights) {
  * toggle, Use for a used-up kind, the last off once nothing is left.
  * @param {Actor.Stored} actor
  * @param {Item.Stored} item
- * @param {GearLoadout} loadout
- * @param {BearerLight[]} lights
+ * @param {RowContext} ctx  `editing` off leaves the housekeeping out
  * @param {{presses?: RunPress[]} | null} [run]
  * @returns {{roll: string | null, state: Ctl[], keep: Ctl[]}}
  */
-function rowControls(actor, item, loadout, lights, run = null) {
+function rowControls(actor, item, { loadout, lights, editing }, run = null) {
   const roll = item.type === ITEM_TYPE.weapon ? `wpn:${item.id}:atk:${attackKeyOf(item)}` : null;
   /** @type {Ctl[]} */
   const state = [];
@@ -313,8 +312,7 @@ function rowControls(actor, item, loadout, lights, run = null) {
     const on = getPath(item, "system.favorite");
     state.push(ctl("itemFavorite", on ? "fa-solid fa-star" : "fa-regular fa-star", game.i18n.localize(on ? "ACKS.items.RemoveFromFavorites" : "ACKS.items.AddToFavorites"), {}, on ? "is-on" : ""));
   }
-  keep.push(ctl("itemEdit", "fa-solid fa-pen", game.i18n.localize("ACKS.Edit")));
-  keep.push(ctl("itemDelete", "fa-solid fa-trash", game.i18n.localize("ACKS.Delete")));
+  if (editing) keep.push(ctl("itemEdit", "fa-solid fa-pen", game.i18n.localize("ACKS.Edit")), ctl("itemDelete", "fa-solid fa-trash", game.i18n.localize("ACKS.Delete")));
   return { roll, state, keep };
 }
 
@@ -378,7 +376,7 @@ function tipHow(item, held) {
  * @returns {Record<string, unknown>}
  */
 function rowOf(actor, item, ctx, depth = 0) {
-  const { loadout, lights, reports, wieldedIds } = ctx;
+  const { loadout, reports, wieldedIds } = ctx;
   // The mapper's quill and parchment are listed at the hands while the role is
   // held; the row says why a plain item sits there.
   const kit = loadout.mappingKit.some((k) => k.id === item.id);
@@ -409,7 +407,7 @@ function rowOf(actor, item, ctx, depth = 0) {
     filled: Boolean(fill) && !blindTo(fill),
     wielded: wieldedIds.has(item.id),
     run,
-    controls: { ...rowControls(actor, item, loadout, lights, run), fill: fillControls(actor, item, ctx) },
+    controls: { ...rowControls(actor, item, ctx, run), fill: fillControls(actor, item, ctx) },
     isMoney: isCurrency(item),
     container: null,
   });
@@ -844,15 +842,16 @@ function creatureLoadView(actor) {
  * @param {object} [opts]
  * @param {Set<string>} [opts.openPiles] the uuids of the piles whose list the sheet has unfolded
  * @param {Loadout} [opts.loadout] the actor's loadout, when the caller holds one for this read
+ * @param {boolean} [opts.editing] whether the tab offers what sets the gear up; a sheet with no edit mode always does
  */
-export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readLoadout } = {}) {
+export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readLoadout, editing = true } = {}) {
   const creature = isCreature(actor);
   const companions = companionRows(actor);
   const loadout = /** @type {GearLoadout} */ (readLoadout ?? getLoadout(actor));
   const lights = bearerLights(actor);
   const reports = new Map(containerReport(actor).map((/** @type {ContainerReport} */ r) => [r.item.id, r]));
   const wieldedIds = new Set(loadout.weapons.map((w) => w.item.id));
-  const ctx = { loadout, lights, reports, wieldedIds, identity: identityIndex() };
+  const ctx = { loadout, lights, reports, wieldedIds, identity: identityIndex(), editing };
 
   // Where everything sits, decided once by the feature's own resolver.
   const where = new Map();
@@ -930,7 +929,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     count: where.size,
     stowed: stowedContainers.map((i) => rowOf(actor, i, ctx)),
     elsewhere,
-    purse,
+    purse: purse && !editing ? { ...purse, choice: false } : purse,
     mount: mountRow(actor),
     companions,
     companionsNote: companions.length
@@ -940,6 +939,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
     unarmed: !creature && !loadout.weapons.length,
     creature,
     editable: actor.isOwner,
+    editing: actor.isOwner && editing,
   };
 }
 

@@ -57,8 +57,9 @@ On the card of a monster with a power, in place of Reed walk:
 The full sheet uses the character sheet's frame. The **band** in the window
 header holds the body form's glyph, the Hit Dice rating and the name. The
 **Service** tab counts a calamity's loyalty throw while one is owed. The **rails** beside the portrait hold the
-reaction roll and five saves on the left, and hit points, armour class, speed,
-attack throw, lightless range and the creature's tokens on the right. The
+five saves and the reaction roll, then hit points, armour class, speed,
+attack throw, lightless range and the creature's tokens; its spell slots, limited powers and supplies
+stand beside them on the [resource board](character-sheet.md#the-resource-board). The
 reaction roll is made on the [Influence](influence.md) page for whoever speaks:
 a selected character, else your own, else the most charismatic of the party on
 the scene (RR 286). A right click opens the page first. The

@@ -43,7 +43,7 @@ Object.assign(globalThis, {
 
 const { creatureChoices, creatureOrGroupChoices, isCreatureOrGroup } = await import("../scripts/lib/library-choices.mjs");
 const { heldView } = await import("../scripts/lib/document-socket.mjs");
-const { heroFigures, forayUnitsOf } = await import("../scripts/formation/unit-source.mjs");
+const { heroFigures, platoonsFrom } = await import("../scripts/formation/unit-source.mjs");
 const { heldAt, kindSaid, thingAt } = await import("../scripts/formation/rooms.mjs");
 const { levelsOf } = await import("../scripts/formation/room-logic.mjs");
 const { registerTable, PRIORITY } = await import("../scripts/lib/tables.mjs");
@@ -85,14 +85,14 @@ test("a hero's board is filled from the sheet, and left alone where it says noth
   assert.deepEqual(heroFigures({ type: "monster" }), { ac: null, hd: null, abilities: null });
 });
 
-await testAsync("a group joins a foray as one unit for each body still standing", async () => {
-  const units = await forayUnitsOf(group.uuid);
-  assert.deepEqual(units.map(({ name, uuid, level, save, br }) => [name, uuid, level, save, br]), [
-    ["Spears (Reed band)", group.uuid, null, 14, null],
-    ["Whelps (Reed band)", group.uuid, null, null, null],
+await testAsync("a group joins a fight as one platoon for each body still standing", async () => {
+  const units = await platoonsFrom(group.uuid);
+  assert.deepEqual(units.map(({ name, uuid, groupUuid, level, save, br }) => [name, uuid, groupUuid, level, save, br]), [
+    ["Spears (Reed band)", group.uuid, group.uuid, null, 14, null],
+    ["Whelps (Reed band)", group.uuid, group.uuid, null, null, null],
   ]);
-  assert.deepEqual((await forayUnitsOf(newt.uuid)).map(({ name, level }) => [name, level]), [["Marsh newt", null]]);
-  assert.deepEqual(await forayUnitsOf("Actor.gone"), []);
+  assert.deepEqual((await platoonsFrom(newt.uuid)).map(({ name, groupUuid, men }) => [name, groupUuid, men]), [["Marsh newt", "", 1]]);
+  assert.deepEqual(await platoonsFrom("Actor.gone"), []);
 });
 
 await testAsync("a room keeps the creature or trap put in it, and what it holds says its kind", async () => {
@@ -144,8 +144,8 @@ await testAsync("with the pages read, a body of troops splits into platoons, eac
   put("battles", { ratings: { rows: [{ id: "spear", human: 3, ogre: 8 }] } });
   const body = (/** @type {string} */ label, /** @type {number} */ current, /** @type {object} */ over) => ({ template: { label, snapshot: { system: { details: { xp: 90 } } } }, size: { current }, ...over });
   const band = actor("host", "Host", `${M}.group`, { system: { stacks: [body("Men", 23, { service: { type: "spear" } }), body("Riders", 6, { mounted: true, service: { type: "spear" } }), body("Ogres", 7, { service: { type: "spear", people: "ogre" } })] } });
-  assert.deepEqual((await forayUnitsOf(band.uuid)).map(({ name, strength, br, level }) => [name.split(" ", 1)[0], strength, br, level]), [
-    ["Men", 100, 3, 1], ["Men", 100, 3, 1], ["Men", 30, 3, 1], ["Riders", 100, 3, 1], ["Ogres", 100, 8, 4], ["Ogres", 17, 8, 4],
+  assert.deepEqual((await platoonsFrom(band.uuid)).map(({ name, men, whole, br, level }) => [name.split(" ", 1)[0], men, whole, br, level]), [
+    ["Men", 10, 10, 3, 1], ["Men", 10, 10, 3, 1], ["Men", 3, 10, 3, 1], ["Riders", 6, 6, 3, 1], ["Ogres", 6, 6, 8, 4], ["Ogres", 1, 6, 8, 4],
   ]);
 });
 

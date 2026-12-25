@@ -55,7 +55,7 @@ it is slung either way.
 
 With a character of your own who has a sword and a sling:
 
-1. Open the **Gear → Equipment** tab. Press **Draw (equip)** on **Sword**. Press **Remember what's in hand** on **Melee**.
+1. Open the **Gear → Equipment** tab. Press **Edit**. Press **Draw (equip)** on **Sword**. Press **Remember what's in hand** on **Melee**.
 2. Press **Sheathe (unequip)** on **Sword**. Press **Draw (equip)** on **Sling**. Press **Remember what's in hand** on **Ranged**.
 3. Press **Sheathe and draw** on **Melee**. You see **In hand**.
 
@@ -69,7 +69,7 @@ and drawing from a container costs what that container's access costs.
 tooltip names the ability; in a world that had the ability before the waiver,
 **Update Abilities** at the top of the Items sidebar brings it.
 
-The same switch is in the menu of the grip cell on the sheet's right rail. On
+The same switch is in the menu of the grip cell beside the sheet's portrait. On
 the system's own character sheet the sets show under **Worn & Wielded** once one
 is saved, the set not in hand with the same two buttons.
 
@@ -128,7 +128,7 @@ The *ACKS Extras Macros* compendium's **Annotate Equipment (RAW profiles)** macr
 does this for a character or the whole world. For one character's carrying gear
 and coin, on their sheet:
 
-1. Open the **Gear → Equipment** tab. Press **Annotate gear**.
+1. Open the **Gear → Equipment** tab. Press **Edit**. Press **Annotate gear**.
 
 ### Declare where an item is worn
 
@@ -234,7 +234,7 @@ On an item's sheet:
 
 With a character of your own who carries a **Backpack**:
 
-1. Open the **Gear → Equipment** tab. Press **Annotate gear**.
+1. Open the **Gear → Equipment** tab. Press **Edit**. Press **Annotate gear**.
 2. Open the **Items** sidebar tab. Drag **Coil of rope** from the sidebar onto the window. Drag **Coil of rope** onto **Backpack**.
 3. Press **Hide contents** on **Backpack**. Press **Show contents** on **Backpack**.
 4. Press **Lock** on **Backpack**. Press **Unlock** on **Backpack**.
@@ -460,9 +460,10 @@ On a weapon's sheet:
   hand-holding toggle is on, and otherwise only while a wearable item is worn.
 
 - **Contents** — a container's load bar, what is inside, and the drop zone that
-  names what it accepts and quotes its refusal. A spell book keeps its page
-  count and formula list here, the pages used against a capacity read from
-  your own book where one is imported (RR p. 145); with none, no bar shows.
+  names what it accepts and quotes its refusal. A spell book keeps its formulas
+  here as an inventory, the pages used against a capacity read from
+  your own book where one is imported (RR p. 145). In edit mode a spell or a scroll
+  dropped there is written in, and one press writes in its bearer's studied spells.
 - **Appearance** (Judge only) — whether the item is magical, what the players
   know (found / aura seen / identified), its aura school, and the **disguise**.
   Players see a disguise in place of the true figures while the real effects

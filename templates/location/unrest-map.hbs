@@ -1,0 +1,16 @@
+{{!-- The piece of a place's map a tab of the unrest window is drawn on (scripts/location/apps/unrest-map.mjs `mapView`). --}}
+<svg viewBox="{{box}}" preserveAspectRatio="xMidYMid {{fit}}"{{#if press}} data-action="{{press}}" data-tooltip="{{tip}}"{{/if}} role="img" aria-label="{{localize 'ACKS-LOCATION.unrest.mapLabel'}}">
+  <image href="{{src}}" x="{{x}}" y="{{y}}" width="{{width}}" height="{{height}}" preserveAspectRatio="none"></image>
+  {{#each rooms}}
+  <g class="acks-extras-unrest-room{{#if hears}} is-hears{{/if}}{{#if up}} is-up{{/if}}">
+    {{#each rings}}<polygon points="{{this}}"></polygon>{{/each}}
+    <text x="{{x}}" y="{{y}}" font-size="{{../letter}}" text-anchor="middle">{{label}}</text>
+  </g>
+  {{/each}}
+  {{#if press}}{{#if spot}}
+  <g class="acks-extras-unrest-spot">
+    <circle cx="{{spot.x}}" cy="{{spot.y}}" r="{{spot.r}}"></circle>
+    <text x="{{spot.x}}" y="{{spot.at}}" font-size="{{letter}}" text-anchor="middle">&#xf0f3;</text>
+  </g>
+  {{/if}}{{/if}}
+</svg>

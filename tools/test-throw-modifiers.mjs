@@ -14,26 +14,12 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { passed, testAsync as ok } from "./suite.mjs";
+import { throwWorld } from "./foundry-mock.mjs";
 
 const LANG = JSON.parse(fs.readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const format = (key, data = {}) => String(LANG[key] ?? key).replaceAll(/\{(\w+)\}/g, (_, name) => String(data[name] ?? ""));
 
-class Stub {}
-globalThis.game = {
-  user: { id: "u1", isGM: true },
-  i18n: { localize: (k) => LANG[k] ?? k, format, has: (k) => k in LANG },
-  settings: { get: () => ({}) },
-  actors: new Map(),
-  items: [],
-};
-globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
-globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.foundry = {
-  abstract: { DataModel: class {}, TypeDataModel: class {} },
-  data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
-  applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: { renderTemplate: async () => "" } },
-};
+throwWorld({ localize: (k) => LANG[k] ?? k, format, has: (k) => k in LANG });
 
 const { throwModifiers, modifiesParts } = await import("../scripts/abilities/ability-rolls.mjs");
 

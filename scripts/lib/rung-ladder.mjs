@@ -463,3 +463,23 @@ export class RungDrafts {
     return out;
   }
 }
+
+/**
+ * A step of a level table, and a figure as a row stores it.
+ * @typedef {{atLevel?: number | null, value?: number | null}} Rung
+ * @typedef {{kind?: string, breakpoints?: Rung[]}} LevelValue
+ */
+
+/**
+ * A level table with a rung added a step past its last, or the one at `index` taken out.
+ * @param {LevelValue} value
+ * @param {string | undefined} index
+ * @returns {LevelValue}
+ */
+export function stepRungs(value, index) {
+  const rungs = [...(value.breakpoints ?? [])];
+  const last = rungs.at(-1);
+  if (index === undefined) rungs.push({ atLevel: (last?.atLevel ?? 0) + 1, value: last?.value ?? null });
+  else rungs.splice(Number(index), 1);
+  return { ...value, breakpoints: rungs };
+}

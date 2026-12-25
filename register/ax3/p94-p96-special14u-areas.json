@@ -81,7 +81,8 @@
     "meta": {
       "space": "ax3.special14u",
       "parent": "ax3.special14u"
-    }
+    },
+    "occupantsInText": [{"named": [169, 175], "index": 0, "count": [165, 168], "note": [191, 252]}, {"named": [184, 189], "index": 1, "count": [180, 183], "note": [191, 252]}]
   },
   {
     "id": "ax3.special14u-5",
@@ -116,6 +117,7 @@
     "meta": {
       "space": "ax3.special14u",
       "parent": "ax3.special14u"
-    }
+    },
+    "things": [{"kind": "trap", "name": [0, 9], "hidden": true, "trap": {"text": [104, 538], "damage": [407, 410], "rider": [437, 490], "trigger": [159, 180]}}]
   }
 ]

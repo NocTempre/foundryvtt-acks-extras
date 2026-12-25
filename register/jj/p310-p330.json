@@ -1059,7 +1059,23 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "augury",
+        "spellRef": {
+          "cookbookId": "def.spell.augury"
+        },
+        "frequency": "printedFreq2",
+        "castingTime": "round",
+        "waitUnit": "hours",
+        "from": {
+          "into": "wait",
+          "pattern": "every\\s*(\\d+)\\s*hours"
+        }
+      }
+    ]
   },
   {
     "id": "def.power.ceremonialMagic",
@@ -1248,16 +1264,30 @@
     "pages": [
       314
     ],
+    "meta": {
+      "category": "classPower"
+    },
     "effects": [
+      {
+        "type": "requires",
+        "noteFrom": {
+          "pattern": "must\\s*have\\s*([A-Z].*?)\\s*class\\s*power"
+        }
+      },
+      {
+        "type": "spellLike",
+        "spell": "speak with beasts",
+        "spellRef": {
+          "cookbookId": "def.spell.speakWithBeasts"
+        },
+        "frequency": "atWill"
+      },
       {
         "type": "capability",
         "key": "reads.henchmen.recruitKinds",
         "note": "Read by recruiting."
       }
-    ],
-    "meta": {
-      "category": "classPower"
-    }
+    ]
   },
   {
     "id": "def.power.comfortAndConsoleTheWounded",
@@ -1363,7 +1393,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "word of command",
+        "spellRef": {
+          "cookbookId": "def.spell.wordOfCommand"
+        },
+        "frequency": "perHour",
+        "castingTime": "round"
+      }
+    ]
   },
   {
     "id": "def.power.concealedFromUndead",
@@ -1477,7 +1518,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "soul eating",
+        "spellRef": {
+          "cookbookId": "def.spell.soulEating"
+        },
+        "frequency": "perMonth",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.contactDarkPowers",
@@ -1493,7 +1545,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "contact other sphere",
+        "spellRef": {
+          "cookbookId": "def.spell.contactOtherSphere"
+        },
+        "frequency": "perWeek",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.courage",
@@ -2083,7 +2146,12 @@
       "provides": [
         "kw:eldritchtalent"
       ]
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike"
+      }
+    ]
   },
   {
     "id": "def.power.eldritchWarrior",
@@ -2143,7 +2211,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "forest enchantment",
+        "spellRef": {
+          "cookbookId": "def.spell.forestEnchantment"
+        },
+        "frequency": "perWeek",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.engineeringAptitude",
@@ -2175,7 +2254,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "bestow curse",
+        "spellRef": {
+          "cookbookId": "def.spell.removeCurse"
+        },
+        "frequency": "perWeek",
+        "castingTime": "action",
+        "reversed": true
+      }
+    ]
   },
   {
     "id": "def.power.experimentation",
@@ -2346,7 +2437,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "fate",
+        "spellRef": {
+          "cookbookId": "def.spell.fate"
+        },
+        "frequency": "perWeek",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.fellowshipOfAnimals",
@@ -2758,7 +2860,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "contact other sphere",
+        "spellRef": {
+          "cookbookId": "def.spell.contactOtherSphere"
+        },
+        "frequency": "perWeek"
+      }
+    ]
   },
   {
     "id": "def.power.fungalFriendship",
@@ -4163,7 +4275,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "scry",
+        "spellRef": {
+          "cookbookId": "def.spell.scry"
+        },
+        "frequency": "perDay",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.magicalProficiency",
@@ -4842,7 +4965,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "divination",
+        "spellRef": {
+          "cookbookId": "def.spell.divination"
+        },
+        "frequency": "perDay"
+      }
+    ]
   },
   {
     "id": "def.power.profaneEndurance",
@@ -5327,6 +5460,17 @@
         }
       },
       {
+        "type": "progressionAs",
+        "as": "crusader",
+        "ifHas": [
+          "def.prof.proficiency15"
+        ],
+        "from": {
+          "into": "atLevel",
+          "pattern": "crusader\\s*of\\s*(two-thirds)\\s*his\\s*class\\s*level"
+        }
+      },
+      {
         "type": "modifier",
         "target": "research",
         "mode": "add",
@@ -5341,9 +5485,30 @@
         "schools": [
           "necromancy"
         ],
+        "notStacksWith": [
+          "def.prof.proficiency15"
+        ],
         "onMiss": "blank",
         "from": {
           "pattern": "calculated\\s*as\\s*if\\s*he\\s*were\\s*(\\w+)\\s*(?:class|caster)\\s*levels?\\s*higher"
+        }
+      },
+      {
+        "type": "spellcastingMod",
+        "target": "casterLevel",
+        "schools": [
+          "death",
+          "necromancy"
+        ],
+        "ifHas": [
+          "def.prof.proficiency15"
+        ],
+        "notStacksWith": [
+          "def.prof.proficiency15"
+        ],
+        "onMiss": "blank",
+        "from": {
+          "pattern": "(\\w+)\\s*\\(rather\\s*than\\s*two\\)\\s*(?:class|caster)\\s*levels?\\s*higher"
         }
       },
       {
@@ -5493,7 +5658,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "speak with beasts",
+        "spellRef": {
+          "cookbookId": "def.spell.speakWithBeasts"
+        },
+        "frequency": "atWill"
+      }
+    ]
   },
   {
     "id": "def.power.speakWithArthropods",
@@ -5509,7 +5684,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "speak with beasts",
+        "spellRef": {
+          "cookbookId": "def.spell.speakWithBeasts"
+        },
+        "frequency": "atWill"
+      }
+    ]
   },
   {
     "id": "def.power.speedOfThought",
@@ -5806,7 +5991,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "summon invisible stalker",
+        "spellRef": {
+          "cookbookId": "def.spell.summonInvisibleStalker"
+        },
+        "frequency": "perMonth",
+        "castingTime": "turn"
+      }
+    ]
   },
   {
     "id": "def.power.supernaturalResilience",
@@ -5954,7 +6150,18 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "dark whisper",
+        "spellRef": {
+          "cookbookId": "def.spell.darkWhisper"
+        },
+        "frequency": "perDay",
+        "castingTime": "round"
+      }
+    ]
   },
   {
     "id": "def.power.totemBenefit",
@@ -6195,7 +6402,17 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "spellLike",
+        "spell": "commune",
+        "spellRef": {
+          "cookbookId": "def.spell.communion"
+        },
+        "frequency": "perWeek"
+      }
+    ]
   },
   {
     "id": "def.power.wholenessOfBody",

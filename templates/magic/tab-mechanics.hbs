@@ -1,7 +1,7 @@
 {{!
-  What the spell DOES, as rows in the shared effect vocabulary — each opens in
-  the effect-row editor — with the system's own Active Effects folded in
-  below them, as the abilities sheet lays them out.
+  What the spell does, one row to an effect, each opening in the effect-row
+  editor; beside it what a cast comes to at the level typed
+  (`cast-preview.mjs`), with the system's own Active Effects under that.
 }}
 <section class="tab acks-magic-mechanics {{tabs.mechanics.cssClass}}" data-tab="mechanics" data-group="primary">
 
@@ -12,65 +12,77 @@
     </p>
   {{/if}}
 
-  <fieldset>
-    <legend>{{localize "ACKS-MAGIC.mech.effects"}}</legend>
-    <p class="hint">{{localize "ACKS-MAGIC.mech.effectsHint"}}</p>
-    {{#if effectRows.length}}
-      <ol class="acks-magic-effects">
+  <div class="acks-magic-mechanics__columns">
+    <section class="acks-extras-bucket acks-magic-mechanics__column">
+      <header class="acks-extras-bucket__head">
+        <h3 class="acks-extras-bucket__legend"><i class="fa-solid fa-wand-sparkles" inert></i> {{localize "ACKS-MAGIC.mech.effects"}}</h3>
+        {{#if editable}}<button type="button" class="acks-extras-ctl" data-action="effectAdd" aria-label="{{localize 'ACKS-MAGIC.mech.add'}}" data-tooltip=""><i class="fa-solid fa-plus" inert></i></button>{{/if}}
+      </header>
+      {{#if effectRows.length}}
+      <ol class="acks-extras-bucket__rows" aria-label="{{localize 'ACKS-MAGIC.mech.effects'}}">
         {{#each effectRows as |row|}}
-          <li class="acks-magic-effect">
-            <span class="acks-magic-effect-kind">{{row.kind}}</span>
-            <span class="acks-magic-effect-text">{{row.text}}</span>
-            {{#if row.option}}<span class="acks-magic-effect-option" data-tooltip-text="{{localize 'ACKS-MAGIC.mech.optionTip'}}">{{row.option}}</span>{{/if}}
-            <span class="acks-magic-effect-origin" tabindex="0"
-                  data-tooltip-text="{{row.originLabel}}">
-              <i class="fa-solid {{row.originIcon}}" aria-hidden="true"></i>
-              <span class="acks-sr-only">{{row.originLabel}}</span>
+        <li class="acks-extras-bucket__row" data-effect-row="{{row.index}}"{{#if @root.editable}} draggable="true"{{/if}}>
+          <div class="acks-extras-bucket__main">
+            <span class="acks-extras-bucket__art" role="img" aria-label="{{row.kind}} · {{row.originLabel}}" data-tooltip="">{{#if row.img}}<img src="{{row.img}}" alt="" inert>{{else}}<i class="{{row.icon}}" inert></i>{{/if}}</span>
+            <span class="acks-extras-bucket__text">
+              <span class="acks-extras-bucket__name">{{row.name}}</span>
+              {{#if row.line}}<span class="acks-extras-bucket__line">{{row.line}}</span>{{/if}}
+              {{#if row.option}}<span class="acks-extras-bucket__line" data-tooltip-text="{{localize 'ACKS-MAGIC.mech.optionTip'}}">{{row.option}}</span>{{/if}}
+              {{#if row.unread}}<span class="acks-extras-bucket__line" data-cited="{{row.cite}}">{{row.unread}}{{#if row.cite}} · {{row.cite}}{{/if}}</span>{{/if}}
             </span>
-            {{#if row.unread}}
-              <span data-cited="{{row.cite}}" class="acks-magic-effect-unread hint" tabindex="0" data-tooltip-text="{{row.cite}}">{{row.unread}}{{#if row.cite}} · {{row.cite}}{{/if}}</span>
-            {{/if}}
-            {{#if @root.editable}}
-              <span class="acks-magic-effect-ctls">
-                {{#unless @first}}
-                  <button type="button" class="acks-extras-ctl" data-action="effectMoveUp" data-index="{{row.index}}"
-                          aria-label="{{localize 'ACKS-MAGIC.mech.moveUp'}}" data-tooltip="{{localize 'ACKS-MAGIC.mech.moveUp'}}">
-                    <i class="fa-solid fa-arrow-up" inert></i>
-                  </button>
-                {{/unless}}
-                {{#unless @last}}
-                  <button type="button" class="acks-extras-ctl" data-action="effectMoveDown" data-index="{{row.index}}"
-                          aria-label="{{localize 'ACKS-MAGIC.mech.moveDown'}}" data-tooltip="{{localize 'ACKS-MAGIC.mech.moveDown'}}">
-                    <i class="fa-solid fa-arrow-down" inert></i>
-                  </button>
-                {{/unless}}
-                <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-index="{{row.index}}"
-                        aria-label="{{localize 'CONTROLS.CommonEdit'}}" data-tooltip="{{localize 'CONTROLS.CommonEdit'}}">
-                  <i class="fa-solid fa-pen" inert></i>
-                </button>
-                <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-index="{{row.index}}"
-                        aria-label="{{localize 'COMMON.Delete'}}" data-tooltip="{{localize 'COMMON.Delete'}}">
-                  <i class="fa-solid fa-trash" inert></i>
-                </button>
-              </span>
-            {{/if}}
-          </li>
+          </div>
+          {{#if @root.editable}}
+          <button type="button" class="acks-extras-ctl" data-action="effectEdit" data-index="{{row.index}}" aria-label="{{localize 'ACKS-MAGIC.mech.editTip'}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="effectDelete" data-index="{{row.index}}" aria-label="{{localize 'COMMON.Delete'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
+          {{/if}}
+        </li>
         {{/each}}
       </ol>
-    {{else}}
-      <p class="hint">{{localize "ACKS-MAGIC.mech.noEffects"}}</p>
-    {{/if}}
-    {{#if editable}}
-      <button type="button" class="acks-magic-add" data-action="effectAdd">
-        <i class="fa-solid fa-plus"></i> {{localize "ACKS-MAGIC.mech.add"}}
-      </button>
-    {{/if}}
-  </fieldset>
+      {{else}}
+      <p class="acks-extras-bucket__empty">{{localize "ACKS-MAGIC.mech.noEffects"}}</p>
+      {{/if}}
+    </section>
 
-  {{! Foundry Active Effects — the system's own list through its own partial. }}
-  <fieldset class="acks-magic-active-effects">
-    <legend>{{localize "ACKS.category.effects"}}</legend>
-    {{> (lookup this "coreEffectsPartial")}}
-  </fieldset>
+    <div class="acks-magic-mechanics__column">
+      {{#with preview}}
+      <section class="acks-extras-bucket acks-magic-preview">
+        <header class="acks-extras-bucket__head">
+          <h3 class="acks-extras-bucket__legend"><i class="fa-solid fa-eye" inert></i> <label for="{{@root.partId}}-preview-level">{{localize "ACKS-MAGIC.preview.at"}}</label></h3>
+          <input type="number" id="{{@root.partId}}-preview-level" min="1" step="1" value="{{level}}" data-preview-level>
+          <span class="hint">{{localize "ACKS-MAGIC.preview.notSaved"}}</span>
+        </header>
+        <dl class="acks-magic-preview__facts">
+          {{#each facts}}<div><dt>{{label}}</dt><dd>{{value}}</dd></div>{{/each}}
+        </dl>
+        {{#unless empty}}
+        <table class="acks-table acks-table--compact" aria-live="polite">
+          <thead><tr><th scope="col">{{localize "ACKS-MAGIC.preview.effect"}}</th>{{#if saves}}<th scope="col">{{localize "ACKS-MAGIC.preview.fails"}}</th><th scope="col">{{localize "ACKS-MAGIC.preview.makes"}}</th>{{else}}<th scope="col">{{localize "ACKS-MAGIC.preview.result"}}</th>{{/if}}</tr></thead>
+          <tbody>
+            {{#each lines}}
+            <tr>
+              <th scope="row">{{#if img}}<img src="{{img}}" alt="" inert>{{else}}<i class="{{icon}}" inert></i>{{/if}} {{what}}{{#if tag}}<small>{{tag}}</small>{{/if}}</th>
+              <td{{#if ../saves}}{{#unless saved}} colspan="2"{{/unless}}{{/if}}>{{#if failed.none}}{{failed.main}}{{else}}<strong>{{failed.main}}</strong>{{/if}}{{#if failed.sub}}<small>{{failed.sub}}</small>{{/if}}</td>
+              {{#if saved}}<td>{{#if saved.none}}{{saved.main}}{{else}}<strong>{{saved.main}}</strong>{{/if}}{{#if saved.sub}}<small>{{saved.sub}}</small>{{/if}}</td>{{/if}}
+            </tr>
+            {{/each}}
+            {{#if byHand}}
+            <tr>
+              <th scope="row"><i class="fa-solid fa-comment" inert></i> {{localize "ACKS-MAGIC.preview.byHand"}}</th>
+              <td{{#if saves}} colspan="2"{{/if}}>{{#each byHand}}<div>{{this}}</div>{{/each}}</td>
+            </tr>
+            {{/if}}
+          </tbody>
+        </table>
+        {{/unless}}
+      </section>
+      {{/with}}
+
+      {{! Foundry Active Effects: the system's own list through its own partial. }}
+      <section class="acks-extras-bucket acks-magic-active-effects">
+        <header class="acks-extras-bucket__head"><h3 class="acks-extras-bucket__legend"><i class="fa-solid fa-bolt" inert></i> {{localize "ACKS.category.effects"}}</h3></header>
+        {{> (lookup this "coreEffectsPartial")}}
+      </section>
+    </div>
+  </div>
 
 </section>

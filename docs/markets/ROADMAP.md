@@ -6,8 +6,6 @@ Re-issued 2026-11-14.
 
 The trade layer runs from trade routes through venturer powers. What is not built:
 
-- **Miles along a road or a hex route**: a form fills in the straight line
-  between two markets' markers, or the Judge's own trade route.
 - **Loot as merchandise**, JJ Ch7 venues, and the setting books'
   market-local business rules, contracts tables and venues.
 - **Goods handled by a caravan's own crew** (RR 377): the merchants' warehouse

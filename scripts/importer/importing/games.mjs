@@ -19,8 +19,9 @@ import { createDoc, importedActor, targetFolder } from "./target.mjs";
 /** @typedef {{entry: string, field: string, para: number, word: number}} Said where a passage prints a figure */
 /** @typedef {{page: number, box?: object, size?: object, crop?: object, at?: number}} Picture a placed picture by its box and size, or a part of the page as printed by its `crop` */
 /** @typedef {{entry: string, field: string, para: number, name: number[], prize?: number, share?: number}} StatedList a list the prose describes: the words that name it, its prize and how many of a hundred contests are its */
-/** @typedef {{types?: string, tables?: string[], fighters?: {field: string, title: string, group: string}, lists?: StatedList[], volunteers?: boolean, count?: Said, budget?: Said, fix?: Said, visitRoll?: Said, visitAt?: Said, pictures?: Record<string, Picture>}} StatedGames */
-/** @typedef {{cite?: string, games?: StatedGames, unrest?: import("./unrest.mjs").StatedUnrest, bouts?: import("../transforms/games-records.mjs").StatedBout[]}} Row */
+/** @typedef {{list?: number, left?: Picture, right?: Picture}} StatedPair a pair of pictures, for the contests of the `list`th list or for any */
+/** @typedef {{types?: string, tables?: string[], fighters?: {field: string, title: string, group: string}, lists?: StatedList[], volunteers?: boolean, levels?: string, marks?: Picture[], pairs?: StatedPair[], count?: Said, budget?: Said, fix?: Said, visitRoll?: Said, visitAt?: Said, pictures?: Record<string, Picture>}} StatedGames */
+/** @typedef {{cite?: string, games?: StatedGames, unrest?: import("./unrest.mjs").StatedUnrest, portraits?: Record<string, Picture>, bouts?: import("../transforms/games-records.mjs").StatedBout[]}} Row */
 /** @typedef {{uuid: string}} Linked */
 /** @typedef {{system: {games: Games}, update: (data: object) => Promise<unknown>}} Place */
 
@@ -195,6 +196,46 @@ export async function picturesOf(bookId, pictures, held, stem = "games") {
 }
 
 /**
+ * The bill's other marks, one that cannot be cut left out.
+ * @param {string} bookId
+ * @param {Picture[]} stated
+ */
+async function marksOf(bookId, stated) {
+  const paths = [];
+  for (const picture of stated) paths.push(await bookPicture(bookId, "games", picture));
+  return paths.filter(Boolean);
+}
+
+/**
+ * The bill's other pairs of pictures, one with nothing cut left out.
+ * @param {string} bookId
+ * @param {StatedPair[]} stated
+ * @param {GameList[]} lists the place's lists, in the order its book states them
+ * @returns {Promise<Games["pairs"]>}
+ */
+async function pairsOf(bookId, stated, lists) {
+  const pairs = [];
+  for (const { list, left, right } of stated) {
+    const cut = /** @type {{left?: string, right?: string, leftAt?: number, rightAt?: number}} */ (await picturesOf(bookId, { ...(left && { left }), ...(right && { right }) }, {}));
+    if (cut.left || cut.right) pairs.push({ id: foundry.utils.randomID(), list: list === undefined ? "" : lists[list]?.id ?? "", left: "", right: "", leftAt: MIDDLE, rightAt: MIDDLE, ...cut });
+  }
+  return pairs;
+}
+
+/**
+ * The table of the fighters' levels, and the first throw that gives one: the second line of the fighters' table.
+ * @param {string} id the place's cookbook id
+ * @param {StatedGames} stated
+ * @param {(id: string) => Promise<Linked|null>} tableOf
+ */
+async function levelsOf(id, { levels = "", fighters }, tableOf) {
+  const table = await tableOf(levels);
+  if (!table || !fighters) return {};
+  const [, trained] = gamesRecords.acrossOf(/** @type {Record<string, Cell[]>|undefined} */ ((await read(id))[fighters.field]) ?? {});
+  return { levelUuid: table.uuid, levelAt: trained?.from ?? null };
+}
+
+/**
  * Fill one place's games.
  * @param {string} bookId
  * @param {string} id
@@ -208,11 +249,14 @@ async function fillPlace(bookId, id, cite, stated, tableOf) {
   const { games } = place.system;
   /** @type {Partial<Games>} */
   const patch = await picturesOf(bookId, stated.pictures ?? {}, games);
+  if (stated.marks && !games.marks.length) patch.marks = await marksOf(bookId, stated.marks);
+  if (!games.levelUuid && stated.levels) Object.assign(patch, await levelsOf(id, stated, tableOf));
   if (!games.lists.length) {
     const fighters = stated.fighters ? await fightersTable(bookId, id, cite, stated.fighters, tableOf) : null;
     const found = stated.lists ? { lists: await described(stated.lists, fighters?.uuid ?? "") } : await tabled(bookId, stated, tableOf);
     Object.assign(patch, found, await figuresOf(stated), { volunteers: stated.volunteers === true });
   }
+  if (stated.pairs && !games.pairs.length) patch.pairs = await pairsOf(bookId, stated.pairs, patch.lists ?? games.lists);
   if (Object.keys(patch).length) await place.update({ system: { games: patch } });
 }
 

@@ -1,5 +1,6 @@
 // @ts-check
 /** The importer's notices, worded by `ACKS-IMPORTER.notice.*` in `lang/en.json`. */
+import { REGISTRY } from "./books.mjs";
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 
 /** @typedef {Record<string, unknown>} Words what a string's placeholders are filled with */
@@ -51,6 +52,15 @@ export const runNotice = (head, clauses) => `${MODULE_ID} | ${[head, ...clauses]
  * @returns {string}
  */
 export const importNotice = (kind, n, present, clauses = []) => runNotice(said("imported", { kind: said(`kind.${String(kind)}`), n, present }), clauses);
+
+/**
+ * The clause of an import that found no row of the world's tables to make an entry from: which book's tables come first. Empty where one was found.
+ *
+ * @param {number} found entries made and entries held
+ * @param {string} book
+ * @returns {string}
+ */
+export const tablesFirst = (found, book) => (found ? "" : said("tablesFirst", { book: /** @type {Record<string, {label: string} | undefined>} */ (REGISTRY)[book]?.label ?? book }));
 
 /**
  * What says a book could not be read, with the reader's own reason where it gave one.

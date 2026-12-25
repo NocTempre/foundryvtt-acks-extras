@@ -1,0 +1,76 @@
+{{!-- A faction's posts (staff-tab.mjs), then its treasury, a month's cost and the ledger (money-tab.mjs). --}}
+{{#if tabs.staff}}
+<section class="tab faction-tab {{tabs.staff.cssClass}}" data-group="primary" data-tab="staff"{{#if school}} data-school{{/if}}>
+  <div class="faction-posts">
+    {{#each school.staff}}
+    <div class="faction-post" data-role="{{role}}">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}
+      <p class="faction-post__foot"><span>{{foot}}</span>{{#if short}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "ACKS-LOCATION.school.short"}}</span>{{/if}}</p>
+    </div>
+    {{/each}}
+    {{#each staff.posts}}
+    <div class="faction-post" data-post="{{id}}">
+      {{> "modules/acks-extras/templates/lib/bucket.hbs" bucket}}
+      <p class="faction-post__foot"><span>{{wage}}</span>
+        {{#if @root.editable}}<span class="acks-extras-ctls">
+          <button type="button" class="acks-extras-ctl" data-action="editPost" aria-label="{{localize 'ACKS-FACTIONS.staff.edit'}}" data-tooltip=""><i class="fa-solid fa-pen" inert></i></button>
+          <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dropPost" aria-label="{{localize 'ACKS-FACTIONS.staff.dropTip'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button>
+        </span>{{/if}}
+      </p>
+    </div>
+    {{else}}{{#unless school}}<p class="acks-empty">{{localize "ACKS-FACTIONS.staff.none"}}</p>{{/unless}}{{/each}}
+  </div>
+  {{#if school}}<p data-cited="{{localize 'ACKS-LOCATION.school.cite.staff'}}">{{localize "ACKS-LOCATION.school.cite.staff"}}</p>
+  <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addStaff"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-LOCATION.school.addStaff"}}</button>
+  {{else if editable}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addPost"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FACTIONS.staff.add"}}</button>{{/if}}
+</section>
+{{/if}}
+{{#if tabs.money}}
+<section class="tab faction-tab faction-page is-even {{tabs.money.cssClass}}" data-group="primary" data-tab="money"{{#if money.school}} data-school{{/if}}>
+  <div class="faction-money">
+    <h3>{{localize "ACKS-FACTIONS.money.month"}}</h3>
+    {{#if money.lines}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{#if money.school}}{{localize "ACKS-FACTIONS.money.col.what"}}{{else}}{{localize "ACKS-FACTIONS.staff.post"}}{{/if}}</th><th scope="col">{{#if money.school}}{{localize "ACKS-LOCATION.school.count"}}{{else}}{{localize "ACKS-FACTIONS.staff.wageField"}}{{/if}}</th><th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.money.col.gp"}}</th></tr></thead>
+      <tbody>{{#each money.lines}}<tr><td>{{name}}{{#if hidden}} {{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}</td><td>{{of}}</td><td class="acks-nums">{{gp}}</td></tr>{{/each}}
+        <tr><td colspan="2"><strong>{{localize "ACKS-FACTIONS.money.monthTotal"}}</strong></td><td class="acks-nums"><strong>{{money.monthly}}</strong></td></tr>
+      </tbody>
+    </table>
+    {{else}}<p class="acks-empty">{{localize "ACKS-FACTIONS.money.noCost"}}</p>{{/if}}
+    {{#if money.notes}}<p>{{money.notes}}</p>{{/if}}
+    {{#if money.school}}
+    <h3>{{localize "ACKS-LOCATION.school.purse.head"}}</h3>
+    {{#if money.town}}
+    <dl class="faction-figures">{{#each money.town}}<div><dt>{{label}}</dt><dd class="acks-nums">{{gp}}</dd></div>{{/each}}</dl>
+    {{else}}<p class="acks-empty">{{localize "ACKS-LOCATION.school.purse.none"}}</p>{{/if}}
+    <p>{{money.keeper}}</p>
+    <p data-cited="{{localize 'ACKS-LOCATION.school.cite.town'}}">{{localize "ACKS-LOCATION.school.cite.town"}}</p>
+    {{/if}}
+    {{#unless money.hidesTreasury}}
+    <label class="faction-money__held" data-tooltip="ACKS-FACTIONS.hijinks.tip.treasuryGp">{{localize "ACKS-FACTIONS.hijinks.field.treasuryGp"}}
+      <input type="number" data-syndicate="base.treasuryGp" step="any" value="{{money.treasuryGp}}" {{#unless editable}}disabled{{/unless}}></label>
+    {{/unless}}
+  </div>
+  <div class="faction-money">
+    <h3>{{localize "ACKS-FACTIONS.money.newest"}}</h3>
+    {{#if money.rows}}
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-FACTIONS.money.col.when"}}</th><th scope="col">{{localize "ACKS-FACTIONS.money.col.what"}}</th><th scope="col">{{localize "ACKS-FACTIONS.money.col.who"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-FACTIONS.money.col.gp"}}</th>{{#if editable}}<th scope="col"><span class="acks-sr-only">{{localize "ACKS-FACTIONS.money.dropTip"}}</span></th>{{/if}}</tr></thead>
+      <tbody>{{#each money.rows}}<tr data-money="{{id}}"><td>{{when}}</td><td>{{what}}</td><td class="faction-money__who">{{who}}{{#if hidden}} {{> "modules/acks-extras/templates/factions/judge-only.hbs"}}{{/if}}</td><td class="acks-nums">{{gp}}</td>{{#if @root.editable}}<td class="row-actions"><button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="dropMoneyRow" aria-label="{{localize 'ACKS-FACTIONS.money.dropTip'}}" data-tooltip=""><i class="fa-solid fa-trash" inert></i></button></td>{{/if}}</tr>{{/each}}</tbody>
+    </table>
+    {{else}}<p class="acks-empty">{{localize "ACKS-FACTIONS.money.none"}}</p>{{/if}}
+    <div class="faction-who__acts">
+      {{#if editable}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addMoneyRow"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-FACTIONS.money.add"}}</button>{{/if}}
+      {{#if money.ledger}}{{> "modules/acks-extras/templates/lib/ledger-link.hbs" money.ledger}}{{/if}}
+    </div>
+  </div>
+  {{#if money.pay}}
+  <div class="faction-money__foot">
+    {{#if money.owed}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{money.owed}}</span>{{/if}}
+    {{#if money.short}}<span class="acks-tag is-warn"><i class="fa-solid fa-triangle-exclamation" inert></i> {{money.short}}</span>{{/if}}
+    {{#if money.school}}<button type="button" class="acks-btn{{#if money.payLocked}} is-locked{{/if}}" data-action="payMonth" {{#if money.payLocked}}data-tooltip-text="{{money.payLocked.why}}" {{#if money.payLocked.held}}disabled{{/if}}{{else}}data-tooltip="ACKS-LOCATION.school.payTip"{{/if}}><i class="fa-solid fa-coins" inert></i> {{money.pay}}</button>
+    {{else if editable}}<button type="button" class="acks-btn{{#unless money.payIsDue}} acks-btn--secondary{{/unless}}" data-action="payWages" data-tooltip="ACKS-FACTIONS.money.payTip"><i class="fa-solid fa-coins" inert></i> {{money.pay}}</button>{{/if}}
+  </div>
+  {{/if}}
+</section>
+{{/if}}

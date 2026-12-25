@@ -1,0 +1,154 @@
+/* --- A fight in the wilds ---------------------------------------------------
+   Two columns to a page; only the lists with no end of their own scroll. */
+
+.acks-extras-fight__page.active {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-auto-rows: auto;
+  align-content: start;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+  flex: 1 1 0;
+  min-height: 0;
+  padding: var(--acks-sp-3) var(--acks-sp-4);
+}
+
+.acks-extras-fight__page[data-tab="forces"].active { grid-template-rows: minmax(0, 1fr); }
+.acks-extras-fight__page[data-tab="after"].active { grid-template-rows: auto minmax(0, 1fr); }
+.acks-extras-fight__wide { grid-column: 1 / -1; margin: 0; }
+
+.acks-extras-fight__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.acks-extras-fight__who { flex-shrink: 2; }
+
+.acks-extras-fight__side > * { flex: none; margin: 0; }
+
+.acks-extras-fight__side > :is(.acks-extras-fight__rows, .acks-extras-fight__who, .acks-extras-fight__still) {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.acks-extras-fight__side > .acks-extras-fight__who {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  align-items: start;
+  gap: var(--acks-sp-3);
+}
+
+.acks-extras-fight__who > :is(:first-child, :nth-child(2):last-child) { grid-column: 1 / -1; }
+
+/* Each one listed and the place to drop the next stand side by side. */
+.acks-extras-fight__list .acks-extras-bucket {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 150px * var(--acks-extras-k)), 1fr));
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-fight__list .acks-extras-bucket__head { align-self: center; }
+.acks-extras-fight__list + .acks-extras-fight__list .acks-extras-bucket__head { grid-column: 1 / -1; }
+.acks-extras-fight__list .acks-extras-bucket > .acks-extras-bucket__rows { display: contents; }
+
+.acks-extras-fight__list .acks-extras-bucket__rows > .acks-extras-bucket__row {
+  flex-wrap: nowrap;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-fight__list .acks-extras-bucket__main { min-width: 0; gap: var(--acks-sp-2); }
+.acks-extras-fight__list .acks-extras-bucket__drop { min-height: 0; align-content: center; padding-block: var(--acks-sp-1); }
+
+
+.acks-extras-fight__head,
+.acks-extras-fight__line,
+.acks-extras-fight__verdict,
+.acks-extras-fight__out,
+.acks-extras-fight__shows {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--acks-sp-2) var(--acks-sp-3);
+}
+
+.acks-extras-fight__head h3,
+.acks-extras-fight__verdict h3 { flex: 1 1 auto; margin: 0; }
+.acks-extras-fight__verdict h3 { flex-grow: 0; }
+.acks-extras-fight__verdict > button { margin-inline-start: auto; }
+.acks-extras-fight__head .hint { flex: none; margin: 0; }
+.acks-extras-fight__line { align-items: center; }
+.acks-extras-fight__tick { display: inline-flex; align-items: center; gap: var(--acks-sp-2); }
+.acks-extras-fight__side > * + .acks-extras-fight__head { margin-block-start: var(--acks-sp-3); }
+
+.acks-extras-fight__rows table,
+.acks-extras-fight__side > table { inline-size: 100%; margin: 0; }
+.acks-extras-fight__side td .acks-extras-pick-socket { min-inline-size: calc(130px * var(--acks-extras-k)); }
+
+.acks-extras-fight .acks-extras-fight__page :is(input[type="text"], select).acks-input {
+  block-size: calc(24px * var(--acks-extras-k));
+  min-block-size: 0;
+  padding-block: 0;
+}
+
+.acks-extras-fight .acks-extras-fight__page input[type="text"].acks-input { inline-size: 6ch; text-align: end; }
+.acks-extras-fight .acks-extras-fight__page :is([data-fight-field^="hand.xp"], [data-fight-field^="result."])[type="text"].acks-input { inline-size: 9ch; }
+.acks-extras-fight .acks-extras-fight__page .acks-extras-fight__strength input[type="text"].acks-input { inline-size: 5ch; }
+.acks-extras-fight .acks-extras-fight__page :is([data-fight-field="dice"], .acks-extras-fight__reason)[type="text"].acks-input { inline-size: 14ch; text-align: start; }
+.acks-extras-fight .acks-extras-fight__page select.acks-input { inline-size: auto; max-inline-size: 100%; }
+.acks-extras-fight .acks-extras-fight__page table :is(td, th) { padding-block: var(--acks-sp-1); vertical-align: middle; }
+.acks-extras-fight__strength { white-space: nowrap; }
+
+.acks-extras-fight__figure {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-fight__ledger td:last-child { white-space: nowrap; }
+.acks-extras-fight__sum > * { font-weight: 600; }
+.acks-extras-fight__list .acks-extras-bucket__main * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.acks-extras-fight tr.is-idle > * { color: var(--acks-ink-soft); }
+
+.acks-extras-fight__odds td:has(> .acks-extras-fight__bar) { inline-size: 30%; }
+
+.acks-extras-fight__bar {
+  display: block;
+  inline-size: 100%;
+  block-size: 0.7em;
+  border: 0;
+  background: none;
+  appearance: none;
+}
+
+.acks-extras-fight__bar::-webkit-meter-bar { border: 0; background: none; }
+.acks-extras-fight__bar::-webkit-meter-optimum-value { background: var(--acks-ink); }
+.acks-extras-fight__bar::-moz-meter-bar { background: var(--acks-ink); }
+
+.acks-extras-fight__reach h4 { margin: 0; }
+.acks-extras-fight__reach p { margin: 0 0 var(--acks-sp-2); }
+
+.acks-extras-fight .acks-extras-fight__still {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-fight__still > li {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  margin: 0;
+  padding-block: var(--acks-sp-2);
+  border-block-end: var(--acks-rule-hair) solid var(--acks-tint-2);
+}
+
+.acks-extras-fight__still > li > span:not([class]) { flex: 1 1 auto; min-width: 0; }
+.acks-extras-fight__still img { inline-size: calc(32px * var(--acks-extras-k)); block-size: calc(32px * var(--acks-extras-k)); object-fit: cover; }
+.acks-extras-fight .form-footer { justify-content: flex-end; }
+.acks-extras-fight .form-footer > button { flex: none; }
+.acks-extras-fight .form-footer .acks-extras-fight__shows { margin-inline-end: auto; align-items: center; }

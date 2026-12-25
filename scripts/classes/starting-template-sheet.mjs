@@ -308,7 +308,8 @@ export default class StartingTemplateSheet extends SheetBase {
     const { waiting } = rowAt(target);
     const kind = /** @type {RowKind} */ (target.dataset["kind"] ?? "ability");
     const row = waiting === null ? { kind, name: "", qty: 1, offer: true, choice: { from: kind === "spell" ? "spellList" : "classInventory" } } : kitOf(this.#bundle).waiting[waiting];
-    const choice = row ? await askOffer(row.choice ?? {}) : null;
+    const cls = /** @type {{system?: {casting?: {key: string, label?: string}[]}} | null} */ (/** @type {unknown} */ (await documentOf(kitOf(this.#bundle).classUuid).catch(() => null)));
+    const choice = row ? await askOffer(row.choice ?? {}, cls?.system?.casting) : null;
     if (!row || !choice) return;
     await this.#change((state) => ({ ...state, waiting: waiting === null ? [...state.waiting, { ...row, choice }] : state.waiting.map((held, i) => (i === waiting ? { ...held, choice } : held)) }));
   }

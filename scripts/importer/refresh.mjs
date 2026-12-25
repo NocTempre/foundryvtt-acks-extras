@@ -237,7 +237,13 @@ export const REPAIR = Object.freeze({
   // An item a book introduces: the place it is worn and its magic mark are
   // the binder's flags, its cost is the page's; how many a Judge holds is play's.
   // The effects its grants make are created where the item lacks them.
-  adventureItem: { keep: ["quantity"], prose: ["description"], flags: ["gear", "markets"], addMissing: ["effects"] },
+  adventureItem: {
+    keep: ["quantity", "equipped"],
+    prose: ["description"],
+    flags: ["gear", "markets", "magicItem"],
+    mergeByOrigin: [{ rows: "magicItem.powers", retired: "magicItem.retired", describe: "itemPower" }],
+    addMissing: ["effects"],
+  },
   // A magic item a book prints: its description, its listed price (the located
   // base cost) and the located apparent value of the markets flag are the
   // build's, and a figure a Judge changed since the import is held

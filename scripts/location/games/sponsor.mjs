@@ -7,7 +7,7 @@
  * may name is dropped from a player's plan. The schools are paid when each
  * contest is decided, and the domain counts the cost among its festivals.
  */
-import { LANG_PREFIX, LOCATION_TYPE } from "../constants.mjs";
+import { LANG_PREFIX } from "../constants.mjs";
 import { domainOf } from "../../domains/domains.mjs";
 import { spendGold } from "../../henchmen/acks-adapter.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
@@ -18,9 +18,9 @@ import { notifyGuidance } from "../../lib/notify.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
 import { registerHandler, relayToGM, senderOwns } from "../../lib/sockets.mjs";
 import { makeLoc } from "../../lib/util.mjs";
-import { contestTerms, townOf } from "../school/acts.mjs";
+import { contestTerms, seatOf, townOf } from "../school/acts.mjs";
 import { kept } from "../school/logic.mjs";
-import { act as atSchool, awaits, schoolAt, storedSchool, withFighter, writeSchool } from "../school/store.mjs";
+import { act as atSchool, allSchools, awaits, living, placeAt, schoolAt, storedSchool, withFighter, writeSchool } from "../school/store.mjs";
 import { act, storedGames, writeGames } from "./acts.mjs";
 import { fighter, openingOdds } from "./draw.mjs";
 import { SIDES, unfought } from "./logic.mjs";
@@ -34,7 +34,7 @@ import { daysFor, kindOfLevel, pairsOf, priceOf, sentBy, sumKnown, valueOf, warn
 /** @typedef {import("./fields.mjs").Entrant} Entrant */
 /** @typedef {import("./fields.mjs").Match} Match */
 /** @typedef {import("./fields.mjs").Plan} Plan */
-/** @typedef {import("../school/fields.mjs").SchoolPlace} SchoolPlace */
+/** @typedef {import("../school/fields.mjs").SchoolHouse} SchoolHouse */
 /** @typedef {import("../school/fields.mjs").Fighter} Fighter */
 /** @typedef {{ok: boolean, reason?: string}} Answer */
 /** @typedef {{placeUuid: string, what: string, plan?: Plan, cost?: number, requestUserId?: string | null}} Ask */
@@ -58,14 +58,13 @@ export function maySponsor(place, user) {
 }
 
 /**
- * The places whose schools serve this one: those of the same town, or every one where no town is known.
+ * The schools that serve a place: those of the same town, or every one where no town is known.
  * @param {GamesPlace} place
- * @returns {SchoolPlace[]}
+ * @returns {SchoolHouse[]}
  */
 export function schoolsFor(place) {
-  const town = townOf(/** @type {never} */ (place));
-  const places = /** @type {SchoolPlace[]} */ (/** @type {unknown} */ (game.actors.filter((one) => String(one.type) === LOCATION_TYPE)));
-  return places.filter((one) => kept(storedSchool(one).fighters).length > 0 && (!town || townOf(one)?.uuid === town.uuid));
+  const town = townOf(place);
+  return allSchools().filter((one) => kept(storedSchool(one).fighters).length > 0 && (!town || townOf(seatOf(one))?.uuid === town.uuid));
 }
 
 /**
@@ -73,10 +72,10 @@ export function schoolsFor(place) {
  * @param {Entrant} entrant
  */
 function rented({ school, uuid }) {
-  const place = school ? schoolAt(school) : null;
-  const held = place && storedSchool(place);
+  const house = school ? schoolAt(school) : null;
+  const held = house && storedSchool(house);
   const one = held?.fighters.find((row) => row.uuid === uuid && row.state === "ready");
-  return place && held && one ? { place, school: held, fighter: one } : null;
+  return house && held && one ? { house, school: held, fighter: one } : null;
 }
 
 /**
@@ -124,7 +123,7 @@ export function pricedPlan(place) {
     return /** @type {PricedMatch} */ ({ ...match, ...sides, values, cost: sumKnown(all.map(({ price }) => price)), coin: sumKnown(all.map(({ price, coin }) => (coin ? price : 0))), warnings: [...warningsOf(match, values, sponsoring), ...(all.some(({ busy }) => busy) ? ["busy"] : [])] });
   });
   const people = matches.flatMap(({ a, b }) => [...a, ...b]);
-  const families = townOf(/** @type {never} */ (place))?.families ?? null;
+  const families = townOf(place)?.families ?? null;
   return {
     games, plan, matches,
     cost: sumKnown(matches.map(({ cost }) => cost)),
@@ -175,7 +174,7 @@ function drawnMatches(place, { sponsoring }) {
       entrants.set(entrant.id, entrant);
       return { id: entrant.id, kind: entrant.kind, worth: entrant.worth, fee: contestTerms(school, row, death).rent, fought: row.fights.length };
     });
-    return { school: one.uuid, heads: kept(school.fighters).length, offers };
+    return { school: one.uuid, heads: kept(living(school.fighters)).length, offers };
   });
   return pairsOf(sentBy(stables, plan), gap).map((pair) => {
     const [a, b] = pair.map(({ id }) => entrants.get(id)).map((one) => (one ? [one] : []));
@@ -272,7 +271,7 @@ async function book(place, entrant, { bout, death }) {
   if (!from) return;
   const { prize } = contestTerms(from.school, from.fighter, death);
   const booked = { place: place.uuid, bout, rent: entrant.coin ? (entrant.price ?? 0) : 0, prize: prize ?? 0, death };
-  await atSchool(from.place, (now) => writeSchool(from.place, { fighters: withFighter(now, from.fighter.id, { booked }) }));
+  await atSchool(from.house, (now) => writeSchool(from.house, { fighters: withFighter(now, from.fighter.id, { booked }) }));
 }
 
 /**
@@ -281,7 +280,7 @@ async function book(place, entrant, { bout, death }) {
  * @returns {Promise<Answer>}
  */
 async function doHere({ placeUuid, what, plan, cost, requestUserId = null }) {
-  const place = /** @type {GamesPlace | null} */ (/** @type {unknown} */ (schoolAt(placeUuid)));
+  const place = placeAt(placeUuid);
   if (!place) return no("gone");
   const user = requestUserId ? game.users.get(requestUserId) : null;
   const held = storedGames(place).sponsoring.plan;

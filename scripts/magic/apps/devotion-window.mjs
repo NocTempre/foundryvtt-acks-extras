@@ -46,7 +46,7 @@ class DevotionWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2
 
   /** @override */
   static DEFAULT_OPTIONS = {
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--form"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scroll", "acks-extras-frame-vars", "acks-extras-sacrifice", "acks-extras-flush", "acks-extras-panes", "acks-extras-win--form"],
     window: { icon: "fa-solid fa-hands-praying", resizable: true },
     position: { height: /** @type {const} */ ("auto") },
     actions: { devote: PRESS, devoteRoll: PRESS },

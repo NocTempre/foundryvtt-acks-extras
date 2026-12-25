@@ -17,6 +17,49 @@
     },
     "assists": {
       "statBeside": "Range:"
-    }
+    },
+    "values": [
+      {
+        "target": {
+          "model": "object"
+        }
+      }
+    ],
+    "effects": [
+      {
+        "key": "zombie",
+        "type": "summon",
+        "control": "obedient",
+        "controlEnd": "stays",
+        "ref": "ax6.drownedZombie"
+      },
+      {
+        "key": "dice",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(Drowned\\s*zombies\\s*have\\s*one\\s*more\\s*Hit\\s*Die[^.]*)"
+        }
+      },
+      {
+        "key": "corpse",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(can\\s*be\\s*created\\s*only\\s*from[^.]*)"
+        }
+      },
+      {
+        "key": "permanent",
+        "type": "limitation",
+        "appliesTo": "area",
+        "saveEffect": "none",
+        "noteFrom": {
+          "pattern": "(can\\s*make\\s*the\\s*spell\\s*permanent\\s*by[^.]*)"
+        }
+      }
+    ]
   }
 ]

@@ -2,21 +2,7 @@
 <section class="tab acks-extras-unrest-page{{#if tabs.noise.active}} active{{/if}}" data-group="primary" data-tab="noise">
   <div class="acks-extras-unrest-art is-map">
     {{#if map}}
-    <svg viewBox="{{map.box}}" preserveAspectRatio="xMidYMid slice" data-action="spotOnMap" role="img" aria-label="{{localize 'ACKS-LOCATION.unrest.mapLabel'}}" data-tooltip="ACKS-LOCATION.unrest.mapTip">
-      <image href="{{map.src}}" x="{{map.x}}" y="{{map.y}}" width="{{map.width}}" height="{{map.height}}" preserveAspectRatio="none"></image>
-      {{#each map.rooms}}
-      <g class="acks-extras-unrest-room{{#if hears}} is-hears{{/if}}{{#if up}} is-up{{/if}}">
-        {{#each rings}}<polygon points="{{this}}"></polygon>{{/each}}
-        <text x="{{x}}" y="{{y}}" font-size="{{@root.map.letter}}" text-anchor="middle">{{label}}</text>
-      </g>
-      {{/each}}
-      {{#if map.spot}}
-      <g class="acks-extras-unrest-spot">
-        <circle cx="{{map.spot.x}}" cy="{{map.spot.y}}" r="{{map.spot.r}}"></circle>
-        <text x="{{map.spot.x}}" y="{{map.spot.at}}" font-size="{{map.letter}}" text-anchor="middle">&#xf0f3;</text>
-      </g>
-      {{/if}}
-    </svg>
+    {{> "modules/acks-extras/templates/location/unrest-map.hbs" map press="spotOnMap" tip="ACKS-LOCATION.unrest.mapTip"}}
     {{else}}
     <p class="hint">{{localize "ACKS-LOCATION.unrest.noMap"}}</p>
     {{/if}}

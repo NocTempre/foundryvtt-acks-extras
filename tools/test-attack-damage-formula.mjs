@@ -10,9 +10,7 @@
  * contributor's `ready()` before an attack is built.
  */
 import assert from "node:assert/strict";
-
-let passed = 0;
-const ok = (name, fn) => { fn(); passed++; console.log(`ok   ${name}`); };
+import { passed, tally, test as ok } from "./suite.mjs";
 
 const registered = {};
 const warnings = [];
@@ -81,8 +79,7 @@ ok("another weapon with the same text is told about on its own", () => {
   console.error = quiet;
   assert.deepEqual(built, [true], "it is built once the contributor is ready, with the attack in flight");
   assert.equal(attackInFlight(actor), null, "and the attack is released afterwards");
-  passed++;
-  console.log("ok   an attack waits for a contributor that is still loading, and a failed wait does not hold it");
+  tally("an attack waits for a contributor that is still loading, and a failed wait does not hold it");
 }
 
 {
@@ -109,8 +106,7 @@ ok("another weapon with the same text is told about on its own", () => {
   const outcome = await makeAttackThrow.call({ name: "Zero", system: { attack: { throw: 0 } } }, async () => { rolled = true; return { hit: true }; }, {});
   console.error = quiet;
   assert.deepEqual([rolled, outcome, warnings], [true, { hit: true }, []], "a throw of zero is a figure, and core's roll runs");
-  passed++;
-  console.log("ok   an attack with no attack throw is refused at the seam, and a figure rolls");
+  tally("an attack with no attack throw is refused at the seam, and a figure rolls");
 }
 
 // A contributor's `prepare` runs once per attack before the throw is built,
@@ -140,8 +136,7 @@ ok("another weapon with the same text is told about on its own", () => {
   assert.equal(stop, null, "a prepare that resolves false answers the dismissed dialog's null");
   assert.equal(rolled, 1, "the declined attack never reaches core's roll");
   assert.deepEqual(asked, ["sword", "sword"], "prepare is asked once per attack, with the weapon in the context");
-  passed++;
-  console.log("ok   a contributor's prepare runs before the throw, and declining it cancels the attack");
+  tally("a contributor's prepare runs before the throw, and declining it cancels the attack");
 }
 
 console.log(`\n${passed} passed`);

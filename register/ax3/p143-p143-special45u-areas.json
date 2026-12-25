@@ -30,6 +30,7 @@
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 45u 1",
+    "scenery": [{"page": 127, "box": {"x": -1.2, "y": -1.2, "w": 614.3, "h": 625.4}, "size": {"w": 1229, "h": 1251}}],
     "anchor": {
       "hash": "18zdnsm",
       "as": "runin"
@@ -58,6 +59,7 @@
     "meta": {
       "space": "ax3.special45u",
       "parent": "ax3.special45u"
-    }
+    },
+    "occupantsInText": [{"ref": "mm.crocodileGiant", "named": [91, 106], "index": 0, "note": [45, 165]}]
   }
 ]

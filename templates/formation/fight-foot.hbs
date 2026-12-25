@@ -1,0 +1,19 @@
+{{!-- A fight's foot (scripts/formation/fight-view.mjs `footView`): the open page's own acts, one of them filled. --}}
+<footer class="form-footer">
+  {{#with foot}}
+  {{#if says}}<p class="hint">{{says}}</p>{{/if}}
+  {{#if shows}}
+  <span class="acks-extras-fight__shows" role="group" aria-label="{{localize 'ACKS-FORMATION.fight.shows.head'}}"><i class="fa-solid fa-eye" inert></i> {{localize "ACKS-FORMATION.fight.shows.head"}}
+    {{#each shows}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="fightShows" data-shows="{{id}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}">{{label}}</button>{{/each}}
+  </span>
+  {{/if}}
+  {{#if roll}}{{#if why}}<p class="hint">{{why}}</p>{{/if}}{{/if}}
+  {{#if evade}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--roll" data-action="fightEvade" data-tooltip="ACKS-FORMATION.fight.evadeTip"><i class="fa-solid fa-person-running" inert></i> {{localize "ACKS-FORMATION.fight.evade"}}</button>{{/if}}
+  {{#if next}}<button type="button" class="acks-btn" data-action="fightNext" data-tooltip="ACKS-FORMATION.fight.nextTip">{{localize "ACKS-FORMATION.fight.next"}}</button>{{/if}}
+  {{#if roll}}<button type="button" class="acks-btn acks-btn--roll" data-action="fightRoll" data-tooltip-text="{{#if why}}{{why}}{{else}}{{localize 'ACKS-FORMATION.fight.rollTip'}}{{/if}}"{{#if why}} disabled{{/if}}><i class="fa-solid fa-dice" inert></i> {{localize (ifThen again "ACKS-FORMATION.fight.rollAgain" "ACKS-FORMATION.fight.roll")}}</button>{{/if}}
+  {{#if apply}}
+  <button type="button" class="acks-btn acks-btn--secondary" data-action="fightLater" data-tooltip="ACKS-FORMATION.fight.laterTip">{{localize "ACKS-FORMATION.fight.later"}}</button>
+  <button type="button" class="acks-btn" data-action="fightApply" data-tooltip="ACKS-FORMATION.fight.applyTip"><i class="fa-solid fa-check" inert></i> {{localize "ACKS-FORMATION.fight.apply"}}</button>
+  {{/if}}
+  {{/with}}
+</footer>

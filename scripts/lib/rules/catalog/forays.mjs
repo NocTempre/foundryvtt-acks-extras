@@ -26,9 +26,9 @@ const catalog = {
       shape: "record",
       columns: [
         "moreEvery:integer", "moreStep:integer", "partyMin:integer", "partyMost:integer", "offTable:integer", "someFrom:integer", "someBonus:integer", "manyFrom:integer", "manyBonus:integer",
-        "partialShare:number", "hirelingXp:number", "hirelingGp:number", "againPenalty:integer", "civilizedTimes:integer", "borderlandsTimes:integer", "outlandsTimes:integer",
+        "partialShare:number", "hirelingXp:number", "hirelingGp:number", "againPenalty:integer", "roleMissing:integer", "rolesAll:integer", "wellPrepared:integer", "poorlyPrepared:integer", "civilizedTimes:integer", "borderlandsTimes:integer", "outlandsTimes:integer",
         "unknownMost:integer", "scoutShare:number", "scoutMost:integer", "expeditionBy:integer", "quotientBy:integer", "quotientTimes:integer",
-        "leaderLevel:integer", "humanLevel:integer", "armyBy:integer", "armyMost:integer", "wearyPenalty:integer", "scalingBy:integer", "unitLoss:integer", "unitRecovers:integer", "attrition:integer", "unitRound:number",
+        "leaderLevel:integer", "humanLevel:integer", "armyBy:integer", "armyMost:integer", "wearyPenalty:integer", "scalingBy:integer", "unitLoss:integer", "unitRecovers:integer", "recoverWeeks:integer", "attrition:integer", "unitRound:number",
         "troopXp:integer", "lairTimes:integer", "rearLevels:integer", "laterPenalty:integer", "splitFrom:integer", "splitChance:integer", "splitLeast:integer", "splitPenalty:integer",
         "dice:string", "splitDice:string",
       ],

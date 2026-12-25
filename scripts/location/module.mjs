@@ -58,6 +58,8 @@ import { placeStandsOn, placeUnderParty, placesOnScene } from "./here.mjs";
 import { registerLocationRepairChecks } from "./repair-checks.mjs";
 import { registerGround, setDown } from "./ground.mjs";
 import { installPlaceClass } from "./market-class.mjs";
+import { installSchools, moveSchools } from "./school/move.mjs";
+import { allSchools } from "./school/store.mjs";
 
 /** The icon a place is made with when its maker names none: core's own house. */
 const PLACE_IMG = "icons/svg/house.svg";
@@ -129,6 +131,7 @@ Hooks.once("init", () => {
   // A place token's HUD opens the occupants window; the window redraws as bodies come and go.
   Hooks.on("renderTokenHUD", (hud, html) => occupantsHudButton(hud, html, { open: openOccupants }));
   installOccupantsRefresh();
+  installSchools();
 
   // Scene ↔ place linking: a scene-config row, two directory context entries,
   // and the sync that keeps the location's mirror true. Nothing is created
@@ -225,8 +228,10 @@ Hooks.once("ready", () => {
   if (game.system?.id !== "acks") return;
   // One window sweeps, since it creates actors and moves coin: the elected
   // primary GM, once known.
-  void primaryGMSettled().then((primary) => {
+  void primaryGMSettled().then(async (primary) => {
     if (!primary) return;
+    // Before the prune, which spares a school's seat.
+    await moveSchools();
     runVaultSweep().catch((error) => console.error(`${MODULE_ID} | vault sweep failed`, error));
     pruneEmptyLocations({ bornBefore: worldLaunchTime() }).catch((error) => console.error(`${MODULE_ID} | empty-location prune failed`, error));
   });
@@ -245,7 +250,7 @@ export function worldLaunchTime() {
  * Deletes the empty, unremarkable locations. A location survives empty when it
  * is a market (any market class or a market subtree), someone's vault, a place
  * a GM made hold goods, a scene-linked place, a quarter's own place, a place
- * standing on a map as a token, a place a domain holds, a place with notes
+ * standing on a map as a token, a place a domain holds, a gladiator school's seat, a place with notes
  * written on it (`hasWrittenNotes`), a place keyed with things (`thingsOf`),
  * or a place that a surviving place sits in
  * (`emptyOfPlaces`). Gated by the `pruneEmptyLocations` setting. `dryRun`
@@ -266,8 +271,10 @@ export async function pruneEmptyLocations({ dryRun = false, bornBefore = null } 
   for (const scene of game.scenes ?? []) {
     for (const token of scene.tokens ?? []) if (token.actorId) placed.add(token.actorId);
   }
+  const seats = /** @type {Set<unknown>} */ (new Set(allSchools().map(({ system }) => system.seatUuid)));
   const empty = game.actors.filter((a) => {
     if (a.type !== LOCATION_TYPE) return false;
+    if (seats.has(a.uuid)) return false;
     if (sparedByAge(a._stats?.createdTime, bornBefore)) return false;
     if (a.items.size > 0) return false;
     if ((a.system?.roster ?? []).length > 0) return false;

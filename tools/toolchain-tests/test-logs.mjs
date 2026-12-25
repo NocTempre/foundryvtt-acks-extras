@@ -19,20 +19,12 @@
  *         (defaults to tools/logs.mjs; pass a modified copy to
  *         confirm a case fails when the behaviour it guards is broken)
  */
-import { execFileSync, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
+import { closing, commitAll, git, GIT_ENV, initRepo, put, runCases, runProblems, said, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const LOGS = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "logs.mjs"));
-
-// A caller's own repository variables would turn every git call toward the
-// caller's repository, and a runner has no identity to commit as.
-for (const key of Object.keys(process.env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/iu.test(key)) delete process.env[key];
-const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
-const git = (root, args) => execFileSync("git", args, { cwd: root, env: GIT_ENV, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
 
 const AT = "DECISIONS-through-v11.14.5.md";
 
@@ -413,73 +405,41 @@ const CASES = [
   },
 ];
 
-/** Writes `content` at `rel` under `root`, creating its directories. */
-function put(root, rel, content) {
-  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-  fs.writeFileSync(path.join(root, rel), content);
-}
-
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-logs-"));
-let failures = 0;
-try {
-  CASES.forEach((testCase, i) => {
-    const problems = [];
-    try {
-      const root = path.join(tmp, `case-${i}`);
-      fs.mkdirSync(path.join(root, "tools"), { recursive: true });
-      git(root, ["init", "-q", "-b", "main"]);
-      git(root, ["config", "core.autocrlf", "false"]);
-      for (const commit of testCase.commits) {
-        put(root, "module.json", `${JSON.stringify({ id: "widget", version: "11.14.5" }, null, 2)}\n`);
-        put(root, "tools/logs.mjs", fs.readFileSync(LOGS, "utf8"));
-        for (const [rel, content] of Object.entries(commit.files)) put(root, rel, content);
-        git(root, ["add", "-A"]);
-        git(root, ["commit", "-q", "--no-verify", "--allow-empty", "-m", "commit"]);
-        for (const t of commit.tags) git(root, ["tag", t]);
-      }
-      put(root, "module.json", `${JSON.stringify({ id: "widget", version: testCase.version ?? "2026.11.12" }, null, 2)}\n`);
-      for (const [rel, content] of Object.entries(testCase.work ?? {})) put(root, rel, content);
-      for (const rel of testCase.stage ?? []) git(root, ["add", "--", rel]);
-      const run = () => spawnSync(process.execPath, [path.join("tools", "logs.mjs"), ...testCase.args], { cwd: root, env: GIT_ENV, encoding: "utf8" });
-      let r = run();
-      if (testCase.again) {
-        if (r.status !== 0) problems.push(`the first run exited ${r.status}: ${r.stderr.trim()}`);
-        r = run();
-      }
-      if (r.status !== testCase.status) problems.push(`exited ${r.status}, expected ${testCase.status}`);
-      for (const [stream, text, expected, forbidden] of [
-        ["stdout", r.stdout, testCase.out ?? [], testCase.notOut ?? []],
-        ["stderr", r.stderr, testCase.err ?? [], testCase.notErr ?? []],
-      ]) {
-        for (const re of expected) if (!re.test(text)) problems.push(`${stream} does not match ${re}`);
-        for (const re of forbidden) if (re.test(text)) problems.push(`${stream} matches ${re}`);
-      }
-      const read = (rel) => (fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), "utf8") : null);
-      for (const [rel, res] of Object.entries(testCase.files ?? {})) {
-        const text = read(rel);
-        if (text === null) problems.push(`${rel} is missing`);
-        else for (const re of res) if (!re.test(text)) problems.push(`${rel} does not match ${re}`);
-      }
-      for (const [rel, res] of Object.entries(testCase.filesNot ?? {})) {
-        const text = read(rel) ?? "";
-        for (const re of res) if (re.test(text)) problems.push(`${rel} matches ${re}`);
-      }
-      for (const rel of testCase.absent ?? []) if (fs.existsSync(path.join(root, rel))) problems.push(`${rel} exists`);
-      for (const rel of testCase.present ?? []) if (!fs.existsSync(path.join(root, rel))) problems.push(`${rel} is missing`);
-      problems.push(...(testCase.check?.(root) ?? []));
-      if (problems.length) problems.push(`stdout: ${r.stdout.trim() || "(empty)"}`, `stderr: ${r.stderr.trim() || "(empty)"}`);
-    } catch (error) {
-      // A case that throws is that case's failure, and the cases after it still run.
-      problems.push(`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`);
-    }
-    if (problems.length) {
-      failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}`);
-    } else console.log(`ok   ${testCase.name}`);
-  });
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
-const shown = path.relative(TEMPLATE_ROOT, LOGS);
-console.log(`test-logs: ${CASES.length} cases against ${shown.startsWith("..") ? LOGS : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+const tmp = scratchDir("acks-logs-");
+const results = await runCases(CASES, (testCase, problems, i) => {
+  const root = path.join(tmp, `case-${i}`);
+  initRepo(root, { "core.autocrlf": "false" });
+  for (const commit of testCase.commits) {
+    put(root, "module.json", `${JSON.stringify({ id: "widget", version: "11.14.5" }, null, 2)}\n`);
+    put(root, "tools/logs.mjs", fs.readFileSync(LOGS, "utf8"));
+    for (const [rel, content] of Object.entries(commit.files)) put(root, rel, content);
+    commitAll(root, "commit", ["--allow-empty"]);
+    for (const t of commit.tags) git(root, ["tag", t]);
+  }
+  put(root, "module.json", `${JSON.stringify({ id: "widget", version: testCase.version ?? "2026.11.12" }, null, 2)}\n`);
+  for (const [rel, content] of Object.entries(testCase.work ?? {})) put(root, rel, content);
+  for (const rel of testCase.stage ?? []) git(root, ["add", "--", rel]);
+  const run = () => spawnSync(process.execPath, [path.join("tools", "logs.mjs"), ...testCase.args], { cwd: root, env: GIT_ENV, encoding: "utf8" });
+  let r = run();
+  if (testCase.again) {
+    if (r.status !== 0) problems.push(`the first run exited ${r.status}: ${r.stderr.trim()}`);
+    r = run();
+  }
+  problems.push(...runProblems(r, testCase));
+  const read = (rel) => (fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), "utf8") : null);
+  for (const [rel, res] of Object.entries(testCase.files ?? {})) {
+    const text = read(rel);
+    if (text === null) problems.push(`${rel} is missing`);
+    else for (const re of res) if (!re.test(text)) problems.push(`${rel} does not match ${re}`);
+  }
+  for (const [rel, res] of Object.entries(testCase.filesNot ?? {})) {
+    const text = read(rel) ?? "";
+    for (const re of res) if (re.test(text)) problems.push(`${rel} matches ${re}`);
+  }
+  for (const rel of testCase.absent ?? []) if (fs.existsSync(path.join(root, rel))) problems.push(`${rel} exists`);
+  for (const rel of testCase.present ?? []) if (!fs.existsSync(path.join(root, rel))) problems.push(`${rel} is missing`);
+  problems.push(...(testCase.check?.(root) ?? []));
+  if (problems.length) problems.push(...said(r));
+});
+fs.rmSync(tmp, { recursive: true, force: true });
+closing("test-logs", results, LOGS);

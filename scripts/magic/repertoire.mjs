@@ -24,15 +24,14 @@ import { stripForCopy } from "../lib/doc-copy.mjs";
 import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
-import { slotGridSource, slotRowAt } from "../classes/casting.mjs";
+import { drawEach, drawsByList, SLOT_LEVELS, slotLists, slotsOfClass } from "./slot-lists.mjs";
 import { foldKey, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder, scanMonsterSpells, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
 import { casterLevel } from "./cast-level.mjs";
 import { cookbookId } from "../lib/library.mjs";
 
-/** The spell levels the system's slot block carries. */
-export const SLOT_LEVELS = Object.freeze([1, 2, 3, 4, 5, 6]);
+export { SLOT_LEVELS, slotsOfClass };
 
 /**
  * "2 1 - - -" as a slot map: one count per spell level in printed order, a
@@ -52,28 +51,6 @@ export function slotsFromCells(text) {
       any = true;
     }
   });
-  return any ? out : null;
-}
-
-/**
- * The slots a class grants at `level`: its one tradition's grid, or the
- * arcane one of two — the rule `applyClass` writes core's grid by. Null for
- * a class whose grid says nothing at that level.
- */
-export function slotsOfClass(classItem, level) {
-  const source = slotGridSource(classItem?.system?.casting);
-  if (!source) return null;
-  const row = slotRowAt(source, level);
-  if (!row) return null;
-  const out = {};
-  let any = false;
-  for (const n of SLOT_LEVELS) {
-    const max = row[`s${n}`];
-    if (typeof max === "number" && max > 0) {
-      out[n] = max;
-      any = true;
-    }
-  }
   return any ? out : null;
 }
 
@@ -149,12 +126,22 @@ export function drawRepertoire(candidates, slots, { levelOf, random = Math.rando
  * A creature's repertoire for a `source` — a class document, a class name or
  * a tradition key — and a slot map: the picker's list for that caster at
  * `level` (the class's own list where it has one, capped at what the level
- * casts), drawn to the slots.
+ * casts), drawn to the slots. A caster of several lists whose slots these are
+ * draws each list's spells to that list's own slots, none of them twice.
+ * @param {unknown} source
+ * @param {unknown} slots
+ * @param {{level?: number | null, random?: () => number}} [options]
  */
 export function repertoireFor(source, slots, { level = null, random } = {}) {
   const cls = casterFor(source);
   if (!cls || !slots) return [];
-  return drawRepertoire(choosableSpells(cls, { level }), slots, { levelOf: levelOfFor(cls), random });
+  const lists = level === null ? [] : slotLists(cls, level);
+  return drawsByList(lists, slots)
+    ? drawEach(lists, (casting, own, drawn) => {
+        const left = choosableSpells(cls, { level, casting }).filter((doc) => !drawn.includes(doc));
+        return drawRepertoire(left, own, { levelOf: levelOfFor({ system: { casting } }), random });
+      })
+    : drawRepertoire(choosableSpells(cls, { level }), slots, { levelOf: levelOfFor(cls), random });
 }
 
 /** The embedded copy of a spell document a creature carries: everything but the identity that belongs to the source. */

@@ -68,6 +68,9 @@
   --acks-extras-pick-edge: inset var(--acks-rule-heavy) 0 0 var(--acks-spot);
   --acks-extras-pick-careful: var(--acks-extras-paper-pick-careful); /* careful words on it */
 
+  /* The ground behind a person's portrait, which shows where the picture is the bare outline, drawn white. */
+  --acks-extras-figure-fill: var(--acks-burgundy);
+
   /* Given by something else, or changed by a hand. */
   --acks-extras-given-fill: color-mix(in srgb, var(--acks-gold) 15%, transparent);
   --acks-extras-given-ink: var(--acks-gold-deep);
@@ -86,6 +89,17 @@
   --acks-extras-magic: var(--acks-extras-paper-magic-line);
   --acks-extras-magic-ink: var(--acks-extras-paper-magic-ink);
   --acks-extras-magic-tint: var(--acks-extras-paper-magic-fill);
+
+  /* Where magic comes from, always with its icon and word: the colour of a list, its slots and its spells. */
+  --acks-extras-source-arcane: var(--acks-extras-paper-source-arcane);
+  --acks-extras-source-divine: var(--acks-extras-paper-source-divine);
+  --acks-extras-source-fae: var(--acks-extras-paper-source-fae);
+  --acks-extras-source-gnosis: var(--acks-extras-paper-source-gnosis);
+  --acks-extras-source-eldritch: var(--acks-extras-paper-source-eldritch);
+  --acks-extras-source-ceremonial: var(--acks-extras-paper-source-ceremonial);
+
+  /* How much of a thing that runs down is left: the fill of its cell, under plain ink. */
+  --acks-extras-left: color-mix(in srgb, var(--acks-spot) var(--acks-extras-paper-left), var(--acks-paper-pure));
 
   /* The die that rolls. */
   --acks-extras-roll-fill: var(--acks-burgundy);
@@ -162,6 +176,12 @@
   --acks-extras-win-least-wide: 960px;
   --acks-extras-win-least-tall: 670px;
 
+  /* Which windows have a frame, `framed` or `none`: a sheet over an object of the game, a window that
+     holds objects in play (`acks-extras-holder`), and any other: a question, a reference, a tool, a setting. */
+  --acks-extras-frame-object: framed;
+  --acks-extras-frame-holder: framed;
+  --acks-extras-frame-other: none;
+
   /* A window's frame: the space round its content, its header's buttons, its resize corner. */
   --acks-extras-win-pad: var(--acks-sp-5);
   --acks-extras-win-ctl-size: 26px;
@@ -223,6 +243,13 @@
   --acks-extras-paper-magic-fill: #e9e3ef;
   --acks-extras-paper-magic-ink: #47137c;
   --acks-extras-paper-magic-line: #47137c;
+  --acks-extras-paper-source-arcane: #c92e90;
+  --acks-extras-paper-source-divine: #3f8486;
+  --acks-extras-paper-source-fae: #177139;
+  --acks-extras-paper-source-gnosis: #807d0e;
+  --acks-extras-paper-source-eldritch: #2728b4;
+  --acks-extras-paper-source-ceremonial: #985846;
+  --acks-extras-paper-left: 24%;
 }
 
 :is(.theme-dark.theme-dark.theme-dark.theme-dark, [data-acks-theme="dark"][data-acks-theme][data-acks-theme][data-acks-theme]):not([data-acks-theme="light"], [data-acks-theme="light"] *, [data-acks-look="core"], [data-acks-look="core"] *) {
@@ -250,6 +277,13 @@
   --acks-extras-paper-magic-fill: #382838;
   --acks-extras-paper-magic-ink: #c78cff;
   --acks-extras-paper-magic-line: #c78cff;
+  --acks-extras-paper-source-arcane: #d227b0;
+  --acks-extras-paper-source-divine: #40838e;
+  --acks-extras-paper-source-fae: #78f56c;
+  --acks-extras-paper-source-gnosis: #e0dc26;
+  --acks-extras-paper-source-eldritch: #b456fc;
+  --acks-extras-paper-source-ceremonial: #cc6d72;
+  --acks-extras-paper-left: 38%;
 }
 
 [data-acks-look="core"] :is(body, .application, .themed) {
@@ -269,6 +303,12 @@
   --acks-extras-paper-magic-fill: transparent;
   --acks-extras-paper-magic-ink: var(--acks-ink);
   --acks-extras-paper-magic-line: var(--acks-ink);
+  --acks-extras-paper-source-arcane: var(--acks-ink);
+  --acks-extras-paper-source-divine: var(--acks-ink);
+  --acks-extras-paper-source-fae: var(--acks-ink);
+  --acks-extras-paper-source-gnosis: var(--acks-ink);
+  --acks-extras-paper-source-eldritch: var(--acks-ink);
+  --acks-extras-paper-source-ceremonial: var(--acks-ink);
 }
 
 /* The icon of a meaning, drawn by the tag, the label or the result that wears its
@@ -395,7 +435,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   box-shadow: var(--acks-focus-ring);
 }
 
-:where(.acks-ui.acks-extras, .acks-chat) button:disabled {
+:where(.acks-ui.acks-extras, .acks-chat) button:is(:disabled, .is-locked) {
   border-color: var(--acks-extras-off-line);
   background: var(--acks-extras-off-fill);
   color: var(--acks-extras-off-ink);
@@ -409,7 +449,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   color: var(--acks-extras-main-ink);
 }
 
-:where(.acks-ui.acks-extras, .acks-chat) button:not(:disabled):hover {
+:where(.acks-ui.acks-extras, .acks-chat) button:not(:disabled, .is-locked):hover {
   background: var(--acks-extras-button-hover);
   box-shadow: none;
   text-shadow: none;
@@ -438,6 +478,13 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
 
 :where(.acks-ui.acks-extras) button[aria-pressed="true"]:hover {
   background: var(--acks-extras-on-hover);
+}
+
+/* A figure a hand put over the worked one. */
+.acks-ui .is-typed > :is(input, select).acks-input {
+  border-color: var(--acks-extras-given-line);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
 }
 
 /* --- A scale ----------------------------------------------------------------
@@ -512,6 +559,8 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
     font-size: var(--acks-fs-fine);
     color: var(--acks-ink-soft);
   }
+
+  &:is(.is-on, [aria-pressed="true"], :has(input:checked)) > small { color: inherit; }
 }
 
 /* The figure on a line of its own, so no long word makes one step taller than the rest. */
@@ -668,6 +717,11 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   min-height: min(var(--acks-extras-win-least-tall), var(--acks-extras-win-cap));
 }
 
+.acks-extras.application.acks-extras-least--sheet:not(.minimized, .minimizing, .maximizing) {
+  min-width: min(var(--acks-extras-win-least-sheet), 100vw);
+  min-height: min(var(--acks-extras-win-least-tall), var(--acks-extras-win-cap));
+}
+
 /* Core pins a type size on the header and on the content box; both take the ramp's. */
 .acks-extras.application > .window-header {
   gap: var(--acks-sp-2);
@@ -681,6 +735,7 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   font-variant: normal;
   font-weight: var(--acks-weight-bold);
   letter-spacing: 0.03em;
+  text-transform: none;
 }
 
 /* The buttons stand at the right in one order: a window's own, the menu, the id, the close. */
@@ -822,6 +877,13 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   color: inherit;
 }
 
+/* On: the bar's own two colours, turned about. */
+.acks-extras.application > .window-header .acks-extras-window-head__switch[aria-pressed="true"] {
+  border-color: var(--acks-ink);
+  background: var(--acks-ink);
+  color: var(--acks-paper);
+}
+
 .acks-extras.application.is-folded > .window-header .acks-extras-window-head__name {
   font-size: var(--acks-fs-banner);
 }
@@ -844,6 +906,22 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   .acks-extras-window-head__name {
     font-size: var(--acks-extras-fs-title);
   }
+}
+
+/* A window without a frame (`lib/window-frame.mjs`) is paper with its name as a header on it, over a line. Of
+   Foundry's buttons only the close stands there, seen while the window is pointed at, when a key reaches it, and on touch. */
+.acks-extras.application.acks-extras-loose {
+  --acks-extras-head-fill: var(--acks-paper);
+  --acks-extras-head-ink: var(--acks-spot);
+  --acks-extras-win-ctl-ink: var(--acks-spot);
+
+  border-color: var(--acks-rule-color-soft);
+}
+
+.acks-extras.application.acks-extras-loose > .window-header {
+  border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
+  background: var(--acks-extras-head-fill);
+  color: var(--acks-extras-head-ink);
 }
 
 /* The scene fills the header behind the name, which stands at its foot, and the buttons, at its top. Both
@@ -899,6 +977,33 @@ button:is(.acks-extras-frame__chip, .acks-extras-frame__pinchip, .acks-extras-it
   > .acks-extras-window-head > :not(.acks-extras-scene-strip) {
     position: relative;
     z-index: 1;
+  }
+}
+
+/* The name starts where the page's words do; a scene runs to the paper's edges. */
+.acks-extras.application.acks-extras-loose > .window-header:not(:has(.acks-extras-scene-strip)) {
+  margin-inline: var(--acks-extras-win-pad);
+  padding-inline: 0;
+
+  > .acks-extras-window-head {
+    padding-inline-start: 0;
+  }
+}
+
+.acks-extras.application.acks-extras-loose > .window-header > .header-control:not([data-action="close"]) {
+  display: none;
+}
+
+/* The ring round it stands inside, clear of the paper's corner. */
+.acks-extras.application.acks-extras-loose > .window-header > [data-action="close"]:focus-visible {
+  outline: var(--acks-rule) solid var(--acks-focus-color);
+  outline-offset: calc(-1 * var(--acks-rule));
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  .acks-extras.application.acks-extras-loose:not(:hover) > .window-header > [data-action="close"]:not(:focus-visible) {
+    opacity: 0;
   }
 }
 
@@ -1162,11 +1267,23 @@ nav.acks-extras-tabs-tight [data-action="tab"] > :is(i, .acks-extras-glyph) {
   font-weight: var(--acks-weight-bold);
 }
 
-.acks-extras-tabrail__group > i {
+.acks-extras-tabrail__group > :is(i, .acks-extras-glyph) {
   flex: none;
   width: 1.3em;
   text-align: center;
 }
+
+/* The column shows every page's icon, where the row on top shows an added one only while it is compact. */
+.acks-extras-tabrail__page > .acks-extras-tab-added { display: inline-block; }
+
+/* The icon of a page whose subject has a colour of its own on the board wears it. On the open row, which is filled, it is white as the words are. */
+[data-means="magic"] { --acks-extras-means: var(--acks-extras-magic); }
+[data-means="careful"] { --acks-extras-means: var(--acks-warning-ink); }
+
+.acks-extras-tabrail__group[data-means] > i:first-child,
+.acks-extras-tabrail__group > [data-means] { color: var(--acks-extras-means); }
+.acks-extras-tabrail__page[aria-pressed="true"] > [data-means] { color: inherit; }
+nav.tabs [data-action="tab"] > [data-means] { color: var(--acks-extras-means); }
 
 .acks-extras-tabrail__group > i + span {
   flex: 1;
@@ -1175,7 +1292,7 @@ nav.acks-extras-tabs-tight [data-action="tab"] > :is(i, .acks-extras-glyph) {
 }
 
 /* A page without a glyph of its own keeps the room of one, so a group's pages stand in line. */
-.acks-extras-tabrail__page > span:first-child { margin-inline-start: calc(1.3em + var(--acks-sp-3)); }
+.acks-extras-tabrail__page > span:first-child:not(.acks-extras-glyph) { margin-inline-start: calc(1.3em + var(--acks-sp-3)); }
 
 .acks-extras-tabrail__head {
   display: flex;
@@ -1217,6 +1334,10 @@ nav.acks-extras-tabs-tight [data-action="tab"] > :is(i, .acks-extras-glyph) {
   transform: scaleX(-1);
 }
 
+.acks-extras-tabrail__group[aria-pressed="true"]:not(:has(+ .acks-extras-tabrail__pages:not([hidden]))) > i,
+.acks-extras-tabrail.is-narrow .acks-extras-tabrail__group[aria-pressed="true"] > i,
+nav.tabs [data-action="tab"].active > [data-means] { color: inherit; }
+
 /* A group whose pages stand under it: the page is where the reader is, so it is the one filled. */
 .acks-extras-tabrail__pages {
   display: flex;
@@ -1251,6 +1372,7 @@ nav.acks-extras-tabs-tight [data-action="tab"] > :is(i, .acks-extras-glyph) {
   block-size: var(--acks-extras-win-grip-size);
   background: none;
   opacity: 1;
+  filter: none; /* core inverts it on a dark seat */
 }
 
 .acks-extras.application > .window-resize-handle::after {
@@ -1715,4 +1837,60 @@ legend > .acks-extras-ctl {
   margin: 0;
   border: 0;
   color: white;
+}
+
+/* A source of magic. What is marked with one reads `--acks-extras-source`, and a source of no name wears magic's own. */
+[data-magic-source] {
+  --acks-extras-source: var(--acks-extras-magic);
+  --acks-extras-left: color-mix(in srgb, var(--acks-extras-source) var(--acks-extras-paper-left), var(--acks-paper-pure));
+}
+
+[data-magic-source="arcane"] { --acks-extras-source: var(--acks-extras-source-arcane); }
+[data-magic-source="divine"] { --acks-extras-source: var(--acks-extras-source-divine); }
+[data-magic-source="fae"] { --acks-extras-source: var(--acks-extras-source-fae); }
+[data-magic-source="gnosis"] { --acks-extras-source: var(--acks-extras-source-gnosis); }
+[data-magic-source="eldritch"] { --acks-extras-source: var(--acks-extras-source-eldritch); }
+[data-magic-source="ceremonial"] { --acks-extras-source: var(--acks-extras-source-ceremonial); }
+
+/* A small box on the corner of a thing's picture, which stands in a box of its own: how many there are, a spell's level;
+   and at the other corner a spell's type, on its source's colour. */
+.acks-extras-corner {
+  position: absolute;
+  inset-block-end: calc(-3px * var(--acks-extras-k));
+  inset-inline-end: calc(-3px * var(--acks-extras-k));
+  min-width: calc(1.2em + 2 * var(--acks-sp-1));
+  padding-inline: var(--acks-sp-1);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+  background: var(--acks-paper);
+  font-family: var(--acks-font-ui);
+  font-size: var(--acks-extras-fs-small);
+  font-weight: var(--acks-weight-medium);
+  line-height: 1.2;
+  text-align: center;
+  color: var(--acks-ink);
+}
+
+.acks-extras-corner.is-start {
+  inset-block: calc(-3px * var(--acks-extras-k)) auto;
+  inset-inline: calc(-3px * var(--acks-extras-k)) auto;
+  font-size: var(--acks-extras-fs-row);
+}
+
+.acks-extras-corner[data-magic-source] {
+  border-color: var(--acks-extras-source);
+  background: var(--acks-extras-source);
+  color: color(from var(--acks-extras-source) srgb-linear clamp(0.0242, var(--acks-extras-lit), 1) clamp(0.0116, var(--acks-extras-lit), 1) clamp(0.0015, var(--acks-extras-lit), 1));
+}
+
+/* The box a spell or a list wears: an icon on its source's colour. */
+.acks-extras-source {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: var(--acks-extras-win-press);
+  height: var(--acks-extras-win-press);
+  border-radius: var(--acks-extras-corner);
+  background: var(--acks-extras-source);
+  color: color(from var(--acks-extras-source) srgb-linear clamp(0.0242, var(--acks-extras-lit), 1) clamp(0.0116, var(--acks-extras-lit), 1) clamp(0.0015, var(--acks-extras-lit), 1));
+  font-size: var(--acks-extras-fs-row);
 }

@@ -68,6 +68,7 @@ await testAsync("so does every file it leaves for later", async () => {
   await import("../scripts/importer/condition-labels.mjs");
   await import("../scripts/importer/ocr.mjs");
   await import("../scripts/importer/picture-text.mjs");
+  await import("../scripts/lib/board-tables.mjs");
   await import("../scripts/lib/data/gear-extras.mjs");
   await import("../scripts/lib/door-pick.mjs");
   await import("../scripts/magic/cast-control.mjs");

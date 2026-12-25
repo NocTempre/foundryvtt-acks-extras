@@ -45,6 +45,8 @@ import {
 } from "../adventure-binding.mjs";
 import { adventureItemShape, adventureItemEffects } from "../adventure-item-binding.mjs";
 import { statedItemShape } from "../transforms/item-shape.mjs";
+import { rowCoreType, powersRead } from "./magic-items.mjs";
+import { FLAG_MAGIC_ITEM } from "../../magic/item-power.mjs";
 import { importFill } from "../book-adventure.mjs";
 import { lineOf, bookOfCookbookId, isContentId, data, ctx, cookbookEntry, bookLabel, stampForEntry } from "./state.mjs";
 import { wallsWithDoors } from "./door-types.mjs";
@@ -58,9 +60,11 @@ import {
 import { heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
 import { carousingRows, fillCarousing } from "./carousing.mjs";
 import { fillGames } from "./games.mjs";
+import { fillScenery, linkMapPages, noteMaps } from "./scenery.mjs";
 import { fillSchools } from "./schools.mjs";
 import { fillLibraries } from "./libraries.mjs";
 import { fillUnrest } from "./unrest.mjs";
+import { fillPictures } from "./portraits.mjs";
 import { fillPools } from "./place-pools.mjs";
 import { regionSiteClaim } from "./region-places.mjs";
 import { laySludges } from "./sludge.mjs";
@@ -212,6 +216,8 @@ async function fillPlaceTools(bookId) {
   await fillSchools(bookId);
   await fillLibraries(bookId);
   await fillUnrest(bookId, (id) => importedTable(id, { copies: false }));
+  await fillPictures(bookId);
+  await fillScenery(bookId);
 }
 
 /**
@@ -343,7 +349,8 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
  * paragraph says it is worn, or the one its register row states
  * (`meta.slot`; `flags.acks-extras.gear.slots`, which makes it
  * wearable on every sheet), priced from its cost line, and marked magic where
- * the paragraph states a crafting time (`adventure-item-binding.mjs`). The
+ * the paragraph states a crafting time (`adventure-item-binding.mjs`). A row's
+ * `meta.category` gives the core type, and its powers go on the item. The
  * effects its grants make (`adventureItemEffects`) are created with the item,
  * and a repair creates the ones a held item lacks (`REPAIR.adventureItem`,
  * `addMissing`). `folder` is the created item's; a repair writes none.
@@ -354,13 +361,15 @@ export function adventureItemData(bookId, id, entry, node, folder = null) {
   const flags = { cookbook: sourceStamp({ id, book: bookId, kind: entry.kind, cite: entry.cite }, { run: false }) };
   if (shape.slot) flags.gear = { slots: [shape.slot] };
   if (shape.magic) flags.markets = { magic: true };
+  const powers = powersRead(node);
+  if (powers.length) flags[FLAG_MAGIC_ITEM] = { powers };
   // The row ships an ordinal label; the item is named from the page.
   const name = printedNameOf(node, entry.name);
   const img = DEFAULT_IMG.ITEM;
   const effects = adventureItemEffects(node, { id, name, img });
   return {
     name,
-    type: "item",
+    type: rowCoreType(entry),
     img,
     folder,
     system: { description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, cost: shape.cost ?? 0, weight: 0, weight6: 0 },
@@ -457,6 +466,7 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
       });
     }
     await laySludges(jobs, heldFrame, counts);
+    await linkMapPages(jobs);
     // Every map this run can reach exists now, so every link can be joined.
     await joinLinks(counts);
   } finally {
@@ -2041,6 +2051,8 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     .map((e) => ({ ...adventureRefs(type, e.source, uuidMap), folder: fileIn(type, e.names) }));
   const tables = ofType("RollTable");
   const journal = ofType("JournalEntry");
+  // A map whose book gives it a picture page opens on that page, unless a Judge gave it other notes.
+  noteMaps(bookId, scenes, journal);
   const items = ofType("Item");
 
   const places = actors.filter((a) => a.type === LOCATION_TYPE).length;

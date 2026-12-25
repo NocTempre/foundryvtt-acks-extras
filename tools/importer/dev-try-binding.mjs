@@ -25,7 +25,7 @@ import { FILES } from "./reference-lib.mjs";
 const BINDERS = {
   weather: () => import("../../scripts/importer/weather-binding.mjs").then((m) => m.assembleWeatherTables),
   survival: () => import("../../scripts/importer/survival-binding.mjs").then((m) => m.assembleSurvivalTables),
-  conditions: () => import("../../scripts/importer/conditions-binding.mjs").then((m) => m.assembleConditionTables),
+  conditions: () => import("../../scripts/importer/transforms/missed-days.mjs").then((m) => m.assembleConditions),
   foraging: () => import("../../scripts/importer/foraging-binding.mjs").then((m) => m.assembleForagingTables),
   searching: () => import("../../scripts/importer/searching-binding.mjs").then((m) => m.assembleSearchingTables),
   cityTravel: () => import("../../scripts/importer/transforms/city-perils.mjs").then((m) => m.assembleCityTables),

@@ -20,6 +20,7 @@
  * key without a member, fails offline. Adding a family means: declare it,
  * register it in `MAGIC_VOCAB`, add its keys to `lang/en.json`.
  */
+import { foldName } from "./name-match.mjs";
 import { worded } from "./words.mjs";
 
 /** The thirteen spell types (RR ch. 5 §V.6; JJ ch. 14) — the builder's table axis. */
@@ -37,6 +38,16 @@ export const SPELL_TYPES = Object.freeze(worded("ACKS-LIB.enum.spellType.", {
   summoning: {},
   transmogrification: {},
   wall: {},
+}));
+
+/** Where magic comes from, each with its icon: arcane and divine (RR ch. 5), a type of the Judge's making in JJ ch. 15, and those the family's other books cast from. */
+export const MAGIC_SOURCES = Object.freeze(worded("ACKS-LIB.enum.magicSource.", {
+  arcane: { icon: "fa-hat-wizard" },
+  divine: { icon: "fa-hands-praying" },
+  fae: { icon: "fa-clover" },
+  gnosis: { icon: "fa-gears" },
+  eldritch: { icon: "fa-moon" },
+  ceremonial: { icon: "fa-bell" },
 }));
 
 /**
@@ -363,6 +374,13 @@ export const SPELL_LIKE_FREQ = Object.freeze(worded("ACKS-LIB.enum.spellLikeFreq
 }));
 
 /**
+ * The key an ability's uses are counted under: its frequency and the spell it casts, "" for none.
+ * @param {{frequency?: string, spell?: string}} row
+ * @returns {string}
+ */
+export const useKey = ({ frequency = "", spell = "" }) => `${frequency}${foldName(spell)}`;
+
+/**
  * Which imported corruption multiplier an invocation's cast uses (BTA pp.
  * 122-123), the spell's `corruption`. `none` adds no corruption; `creates` and
  * `souls` each name the multiplier the importer read for that source. A blank
@@ -380,6 +398,7 @@ export const CORRUPTION_KINDS = Object.freeze(worded("ACKS-LIB.enum.corruptionKi
  */
 export const MAGIC_VOCAB = Object.freeze({
   spellType: SPELL_TYPES,
+  magicSource: MAGIC_SOURCES,
   rangeShape: RANGE_SHAPES,
   distanceUnit: DISTANCE_UNITS,
   durationShape: DURATION_SHAPES,

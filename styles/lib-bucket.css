@@ -14,6 +14,18 @@
   color: var(--acks-ink);
 }
 
+.acks-extras-bucket__picks {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-bucket__picks > .acks-extras-frame__chip {
+  justify-content: center;
+  min-width: calc(26px * var(--acks-extras-k, 1));
+}
+
 .acks-extras-bucket__head {
   display: flex;
   align-items: baseline;
@@ -121,6 +133,11 @@ summary + [data-board-table] {
   font-size: var(--acks-fs-body);
 }
 
+.acks-extras-bucket__art:has(> .acks-extras-corner) {
+  position: relative;
+  overflow: visible;
+}
+
 .acks-extras-bucket__art img {
   display: block;
   width: 100%;
@@ -153,9 +170,11 @@ summary + [data-board-table] {
   color: inherit;
   font: inherit;
   text-align: start;
-  text-decoration: underline dotted;
+  text-decoration: none;
   cursor: pointer;
 }
+
+.acks-extras.application .acks-extras-bucket__open:is(:hover, :focus-visible) { text-decoration: underline; }
 
 .acks-extras-bucket__line {
   font-size: var(--acks-fs-label);
@@ -179,6 +198,8 @@ summary + [data-board-table] {
   font-size: var(--acks-fs-label);
   color: var(--acks-warning-ink);
 }
+
+.acks-extras-bucket > :is(.acks-extras-bucket__reason, .acks-extras-bucket__line) { margin: 0 0 var(--acks-sp-2); }
 
 /* A dimmed row dims what it shows and what it offers; its reason is not among them. */
 .acks-extras-bucket__row.is-off .acks-extras-bucket__dim,
@@ -217,6 +238,12 @@ button.acks-extras-bucket__chip {
   border-color: var(--acks-warning);
   background: var(--acks-warning-tint);
   color: var(--acks-ink);
+}
+
+.acks-extras-bucket__chip.is-gold {
+  border-color: var(--acks-extras-given-line);
+  background: var(--acks-extras-given-fill);
+  color: var(--acks-extras-given-ink);
 }
 
 .acks-extras-bucket__chip.is-bad {

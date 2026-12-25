@@ -1,0 +1,1 @@
+- A healing spell cast in its reversed form now takes the bonuses a caster's abilities give death spells (RR p. 184), when cast from the character's sheet (Actors sidebar tab → the character → **Magic** tab).

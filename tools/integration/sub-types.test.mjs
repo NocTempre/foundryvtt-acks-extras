@@ -22,6 +22,7 @@ const FILES = {
     race: () => import("../../scripts/classes/race-data.mjs"),
     magicType: () => import("../../scripts/classes/magic-type-data.mjs"),
     trap: () => import("../../scripts/formation/data/trap-data.mjs"),
+    fight: () => import("../../scripts/formation/data/fight-data.mjs"),
     hazard: () => import("../../scripts/formation/data/hazard-data.mjs"),
     door: () => import("../../scripts/formation/data/door-data.mjs"),
     variation: () => import("../../scripts/equipment/data/variation-data.mjs"),
@@ -29,6 +30,8 @@ const FILES = {
     marketReport: () => import("../../scripts/markets/data/report-data.mjs"),
     tradeRoute: () => import("../../scripts/markets/data/route-data.mjs"),
     venture: () => import("../../scripts/markets/data/venture-data.mjs"),
+    structure: () => import("../../scripts/domains/data/structure-data.mjs"),
+    spellPiece: () => import("../../scripts/magic/data/spell-piece-data.mjs"),
   },
 };
 await systemModels();

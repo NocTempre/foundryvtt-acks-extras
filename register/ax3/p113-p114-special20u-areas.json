@@ -31,7 +31,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special20u", "index": 0, "note": [0, 384]}]
   },
   {
     "id": "ax3.special20u-2",
@@ -65,7 +66,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special20u", "index": 0, "note": [0, 16]}]
   },
   {"id": "ax3.special20u-4", "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 4", "anchor": {"hash": "j1sz7n", "as": "runin"}, "pages": [113], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u", "roster": ["ax3.npc87"]}},
   {"id": "ax3.special20u-5", "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 5", "anchor": {"hash": "rs7a2i", "as": "runin"}, "pages": [113, 114], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u"}, "occupantsInText": [{"ref": "ax3.npc83", "count": [217, 221]}, {"ref": "ax3.npc84", "count": [241, 246]}]},
@@ -88,7 +90,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special20u", "index": 0, "note": [0, 113]}]
   },
   {"id": "ax3.special20u-9", "kind": "kind.location", "book": "ax3", "name": "Special Location 20u 9", "anchor": {"hash": "g2nqz1", "as": "runin"}, "pages": [114], "meta": {"space": "ax3.special20u", "parent": "ax3.special20u"}, "things": [
       {"kind": "floor", "holds": [{"good": [250, 271], "cost": {"gp": [273, 274]}, "weight": {"at": [278, 279], "unit": [280, 282]}}, {"good": [294, 310], "at": [288, 293], "cost": {"gp": [312, 314]}, "weight": {"at": [318, 319], "unit": [320, 322]}}]}
@@ -109,7 +112,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special20u-9", "index": 0, "note": [72, 148]}]
   },
   {
     "id": "ax3.special20u-11",
@@ -126,7 +130,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"named": [62, 81], "index": 0, "note": [202, 293]}, {"named": [99, 109], "index": 1, "note": [202, 293]}, {"named": [177, 187], "index": 2, "note": [295, 420]}]
   },
   {
     "id": "ax3.special20u-12",
@@ -143,7 +148,8 @@
     "meta": {
       "space": "ax3.special20u",
       "parent": "ax3.special20u"
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special20u", "index": 0, "note": [0, 31]}, {"named": [81, 100], "of": "ax3.special20u-11", "index": 0, "note": [46, 164]}]
   },
   {
     "id": "ax3.special20u-13",

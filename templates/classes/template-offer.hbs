@@ -11,4 +11,8 @@
   <label>{{localize "ACKS-CLASSES.template.offerFilter"}}</label>
   <div class="form-fields"><select name="filter">{{selectOptions filters selected=filter localize=true}}</select></div>
 </div>
+{{#if lists}}<div class="form-group" data-offer-spells>
+  <label>{{localize "ACKS-CLASSES.sheet.awardRow.list"}}</label>
+  <div class="form-fields"><select name="list">{{selectOptions lists selected=list blank=(localize "ACKS-CLASSES.sheet.awardRow.listAny")}}</select></div>
+</div>{{/if}}
 <div data-offer-list></div>

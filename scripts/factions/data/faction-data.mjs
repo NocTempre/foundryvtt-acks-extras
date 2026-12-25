@@ -19,6 +19,9 @@ import { liveRows } from "../../lib/group-logic.mjs";
 import { affiliationRows } from "../../lib/org-tree-logic.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { num, str, int, occupantField, unitField } from "../../lib/fields.mjs";
+import { MARKS } from "../../lib/record-strip.mjs";
+import { schoolField } from "../../location/school/fields.mjs";
+import { schoolPeople } from "../../location/school/logic.mjs";
 import { FACTION_KINDS, RELATION_STANCES, STANDING_SOURCES, SUBJECT_SCOPES } from "../constants.mjs";
 import { BRIBES, PHASES } from "../hijinks-logic.mjs";
 import { dealingsFields } from "./dealings-data.mjs";
@@ -172,6 +175,21 @@ function arrestField() {
   });
 }
 
+/** One deed of one person: what it was, how it ended, and the coin it brought in. */
+function deedField() {
+  return new fields.SchemaField({
+    id: str(),
+    uuid: str(),
+    name: str(),
+    at: int(0),
+    what: str(),
+    mark: new fields.StringField({ required: true, initial: "won", choices: MARKS }),
+    gp: num(),
+    // Somebody the players were never told of.
+    hidden: new fields.BooleanField({ initial: false }),
+  });
+}
+
 /** The `acks-extras.faction` actor sub-type. */
 export class FactionData extends foundry.abstract.TypeDataModel {
   static defineSchema() {
@@ -205,7 +223,11 @@ export class FactionData extends foundry.abstract.TypeDataModel {
       // The organisation this one is part of. Cycles are refused at the write.
       parentUuid: str(),
       // Its members: the roster row a place uses, and what each is called here.
-      members: new fields.ArrayField(occupantField({ title: str() })),
+      members: new fields.ArrayField(occupantField({ title: str(), post: str() })),
+      // The posts it has to fill, each with how many it needs and a month's wage. Who holds one is `post` on the member's own row.
+      posts: new fields.ArrayField(new fields.SchemaField({ id: str(), name: str(), need: num({ integer: true, min: 0 }), wage: num({ min: 0 }) })),
+      // What its people did, each deed with the mark it ended in (`lib/record-strip.mjs`).
+      record: new fields.ArrayField(deedField()),
       // Its organisation chart: one row per unit, each naming the group that holds
       // its bodies (docs/lib/ORGANISATION.md). `affiliation` reads these with `members`.
       units: new fields.ArrayField(unitField()),
@@ -218,6 +240,15 @@ export class FactionData extends foundry.abstract.TypeDataModel {
       syndicate: syndicateField(),
       hijinks: new fields.ArrayField(hijinkField()),
       arrests: new fields.ArrayField(arrestField()),
+
+      // --- a gladiator school's work --------------------------------------
+      school: schoolField(),
+
+      // --- its money -----------------------------------------------------
+      // The newest rows of its ledger; the rest go to a journal (`money.mjs`). `gp` is below zero where it pays.
+      log: new fields.ArrayField(new fields.SchemaField({ id: str(), time: int(0), what: str(), who: str(), gp: num({ nullable: false, initial: 0 }), hidden: new fields.BooleanField({ initial: false }) })),
+      // World time its staff are paid up to.
+      paidTo: num({ integer: true }),
 
       // What it asks of its members (`terms.mjs`), and until when each has paid.
       terms: new fields.SchemaField({ dues: num({ min: 0 }), share: num({ min: 0 }), copies: new fields.BooleanField(), barred: new fields.ArrayField(new fields.StringField({ blank: false })) }),
@@ -262,14 +293,15 @@ export class FactionData extends foundry.abstract.TypeDataModel {
 
   /**
    * Everyone this organisation affiliates, as roster rows: its `members`, then the
-   * holder of each row of its chart (`units`) that no member row names. The one
-   * answer to "who belongs"; `hasMember`, `headcount`, `factionRecord`,
+   * holder of each row of its chart (`units`) that no member row names, then a
+   * school's fighters and staff. The one answer to "who belongs"; `hasMember`, `headcount`, `factionRecord`,
    * `readableLeaderUuid` and the reaction listener's concealed-member test all read
    * it. A holder the world no longer resolves affiliates nobody.
    * docs/lib/ORGANISATION.md, "Who a faction affiliates".
    */
   get affiliation() {
-    return affiliationRows(this.members, this.units, docOf);
+    const rows = affiliationRows(this.members, this.units, docOf);
+    return [...rows, ...schoolPeople(this, new Set(rows.map(({ uuid }) => uuid)), docOf)];
   }
 
   /** Is this actor affiliated: on the membership, or the holder of a row of its chart? */

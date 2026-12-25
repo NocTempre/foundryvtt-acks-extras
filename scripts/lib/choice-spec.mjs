@@ -18,7 +18,7 @@ import { worded } from "./words.mjs";
 
 /** @typedef {string | null | undefined} Ref an option's ref; a list row left empty on a sheet is blank */
 
-/** @typedef {{from?: string, filter?: string, refs?: Ref[] | null}} ChoiceSpecData a ChoiceSpec's plain data */
+/** @typedef {{from?: string, filter?: string, list?: string, refs?: Ref[] | null}} ChoiceSpecData a ChoiceSpec's plain data */
 
 /** @typedef {{inventory?: {classProfs?: Ref[], powers?: Ref[]}, generalRefs?: Ref[], classRefs?: Ref[], spellRefs?: Ref[]}} ChoiceContext the consumer's already-gathered lists */
 
@@ -53,6 +53,9 @@ export const CHOICE_FILTERS = worded("ACKS-LIB.enum.choiceFilter.", {
  * `refs` feeds the `custom` and `anyClass` sources; `label` is what the picker dialog
  * calls the offer when the rule names it ("Expert Traveling choice").
  *
+ * `list` narrows a `spellList` offer to one of the class's spell lists, by its
+ * key; blank offers every list whose caster chooses the repertoire.
+ *
  * `repeats` marks an offer whose pick may be taken again: each answer grants one
  * more copy, whatever the character holds.
  *
@@ -67,6 +70,7 @@ export function choiceSpecField() {
   return new (foundry.data.fields.SchemaField)({
     from: choice(CHOICE_SOURCES, { initial: "classInventory" }),
     filter: choice(CHOICE_FILTERS, { initial: "any" }),
+    list: str(),
     count: int(1, { min: 1 }),
     repeats: bool(),
     refs: refList(),

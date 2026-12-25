@@ -8,6 +8,7 @@
  */
 import { DOMAIN_TYPE, LANG_PREFIX } from "../constants.mjs";
 import { holdsPlace, isDomain, wouldCycle } from "../domains.mjs";
+import { charterSockets } from "./charter-board.mjs";
 import { structureSocket } from "./structure-list.mjs";
 import { joinVassal, placeRow, putLiege, putPlace, putRuler, writeRow } from "./domain-writers.mjs";
 import { actorSocket, makeActorLabel } from "../../lib/actor-socket.mjs";
@@ -171,5 +172,5 @@ function ofRows(sheet) {
  * @param {Sheet} sheet
  */
 export function bindDomainSockets(sheet) {
-  bindSockets(sheet.element, { ...oneOfEach(sheet), ...ofRows(sheet) }, { editable: sheet.isEditable });
+  bindSockets(sheet.element, { ...oneOfEach(sheet), ...ofRows(sheet), ...charterSockets(/** @type {never} */ (sheet)) }, { editable: sheet.isEditable });
 }

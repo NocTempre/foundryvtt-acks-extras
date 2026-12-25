@@ -1,0 +1,3 @@
+{{!-- A stored figure a sheet's edit mode alone sets (`lib/edit-mode.mjs`): a field while editing, the figure in words while not.
+      Context: {editing, name, value, cls?, type?, step?, tip?, aria?, locked?}. --}}
+{{#if editing}}<input class="acks-input acks-extras-frame__fact-input{{#if cls}} {{cls}}{{/if}} acks-nums" type="{{#if type}}{{type}}{{else}}number{{/if}}"{{#if step}} step="{{step}}"{{/if}} name="{{name}}" value="{{value}}"{{#if aria}} aria-label="{{aria}}"{{/if}}{{#if tip}} data-tooltip-text="{{tip}}"{{/if}} {{disabled locked}}>{{else}}<span class="acks-extras-frame__fact-value acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if (or value (eq value 0))}}{{value}}{{else}}—{{/if}}</span>{{/if}}

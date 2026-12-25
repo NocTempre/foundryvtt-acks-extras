@@ -28,6 +28,8 @@ import {
 } from "./domain-logic.mjs";
 import * as services from "../lib/services.mjs";
 import { domainIncome, domainMonth, monthSet, moraleEffectsOf, runMonth, workedLedger } from "./month.mjs";
+import { charterTerms } from "./charters.mjs";
+import { installVassalLoyalty } from "./apps/fealty-board.mjs";
 import { installCourt } from "./court.mjs";
 import { installLand } from "./apps/land-board.mjs";
 import { hexCountFor, installDomainMap, territoryOf } from "./domain-map.mjs";
@@ -43,7 +45,7 @@ const DOMAIN_IMG = "icons/svg/castle.svg";
 
 const TEMPLATES = [
   "domain-band", "domain-bonds", "domain-lines", "domain-tabs", "month-card", "site-tab", "structure-item", "vagaries-window",
-  ...["arrivals", "duties", "events", "expenses", "favors", "hexes", "judge-notes", "monsters", "month", "morale", "notes", "odds", "others", "overview", "past", "people", "places", "plan", "realm-month", "revenue", "stronghold", "troops", "vassals"].map((tab) => `domain-tab-${tab}`),
+  ...["arrivals", "duties", "events", "expenses", "favors", "hexes", "judge-notes", "monopolies", "monsters", "month", "morale", "notes", "odds", "others", "overview", "past", "people", "places", "plan", "realm-month", "revenue", "stronghold", "troops", "vassals"].map((tab) => `domain-tab-${tab}`),
 ].map((name) => `modules/${MODULE_ID}/templates/domains/${name}.hbs`);
 
 Hooks.once("init", () => {
@@ -55,10 +57,12 @@ Hooks.once("init", () => {
   foundry.documents.collections.Items.registerSheet(MODULE_ID, StructureSheet, { types: [STRUCTURE_TYPE], makeDefault: true, label: "ACKS-DOMAINS.structure.sheet" });
   services.register("domain-troops", { wages: garrisonWages, away: militiaAway, lost: countLost });
   services.register("campaign-income.domains", { of: domainIncome });
+  services.register("trade-charters", { of: charterTerms });
   services.register("domain-morale", { of: moraleEffectsOf });
   registerDomainSheetRefresh();
   installDomainMap();
   installCourt();
+  installVassalLoyalty();
   installLand();
   installLevies();
   // Off until asked for: the article is extra material, not a rule of the books.

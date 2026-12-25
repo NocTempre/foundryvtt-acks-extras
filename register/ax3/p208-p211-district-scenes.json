@@ -1,0 +1,1028 @@
+[
+  {
+    "id": "ax3.oldDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Old District Map",
+    "pages": [
+      208
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 70.8,
+        "y": 41.5,
+        "w": 242.6,
+        "h": 346.5
+      },
+      "feetPerPoint": 3.9757,
+      "blockFeet": 125,
+      "place": "ax3.oldDistrict",
+      "places": [
+        {
+          "id": "ax3.poi1",
+          "at": [
+            299.8,
+            145.6
+          ]
+        },
+        {
+          "id": "ax3.poi2",
+          "at": [
+            235.9,
+            110.4
+          ]
+        },
+        {
+          "id": "ax3.poi3",
+          "at": [
+            183.6,
+            63.8
+          ]
+        },
+        {
+          "id": "ax3.poi4",
+          "at": [
+            148.2,
+            62.8
+          ]
+        },
+        {
+          "id": "ax3.poi5",
+          "at": [
+            233.7,
+            328.0
+          ]
+        },
+        {
+          "id": "ax3.poi6",
+          "at": [
+            186.9,
+            360.3
+          ]
+        },
+        {
+          "id": "ax3.poi7",
+          "at": [
+            203.7,
+            229.1
+          ]
+        },
+        {
+          "id": "ax3.poi8",
+          "at": [
+            194.7,
+            190.5
+          ]
+        },
+        {
+          "id": "ax3.poi9",
+          "at": [
+            145.0,
+            275.1
+          ]
+        },
+        {
+          "id": "ax3.poi10",
+          "at": [
+            173.5,
+            329.2
+          ]
+        },
+        {
+          "id": "ax3.poi11",
+          "at": [
+            240.7,
+            274.2
+          ]
+        },
+        {
+          "id": "ax3.poi12",
+          "at": [
+            246.7,
+            235.7
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.oldDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Old District Map Underground",
+    "pages": [
+      208
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 322.5,
+        "y": 41.5,
+        "w": 230.9,
+        "h": 346.5
+      },
+      "feetPerPoint": 3.987,
+      "travel": "delve",
+      "place": "ax3.oldDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi12U",
+          "at": [
+            486.5,
+            238.1
+          ]
+        },
+        {
+          "id": "ax3.poi13U",
+          "at": [
+            486.5,
+            136.9
+          ]
+        },
+        {
+          "id": "ax3.poi14U",
+          "at": [
+            375.2,
+            275.0
+          ]
+        },
+        {
+          "id": "ax3.poi11",
+          "at": [
+            438.8,
+            245.7
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.bridgeDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Bridge District Map",
+    "pages": [
+      208
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 64.9,
+        "y": 407.2,
+        "w": 248.4,
+        "h": 357.4
+      },
+      "feetPerPoint": 3.6832,
+      "blockFeet": 125,
+      "place": "ax3.bridgeDistrict",
+      "places": [
+        {
+          "id": "ax3.poi29",
+          "at": [
+            260.0,
+            660.2
+          ]
+        },
+        {
+          "id": "ax3.poi30",
+          "at": [
+            250.0,
+            438.8
+          ]
+        },
+        {
+          "id": "ax3.poi31",
+          "at": [
+            218.6,
+            671.7
+          ]
+        },
+        {
+          "id": "ax3.poi32",
+          "at": [
+            183.2,
+            553.9
+          ]
+        },
+        {
+          "id": "ax3.poi33",
+          "at": [
+            183.2,
+            582.4
+          ]
+        },
+        {
+          "id": "ax3.poi34",
+          "at": [
+            267.1,
+            747.9
+          ]
+        },
+        {
+          "id": "ax3.poi35",
+          "at": [
+            140.0,
+            638.5
+          ]
+        },
+        {
+          "id": "ax3.poi36",
+          "at": [
+            98.5,
+            567.3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.bridgeDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Bridge District Map Underground",
+    "pages": [
+      208
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 315.8,
+        "y": 407.2,
+        "w": 237.6,
+        "h": 357.4
+      },
+      "feetPerPoint": 3.6892,
+      "travel": "delve",
+      "place": "ax3.bridgeDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi36U",
+          "at": [
+            324.2,
+            546.9
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.templeDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Temple District Map",
+    "pages": [
+      209
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 123.2,
+        "y": 42.1,
+        "w": 199.7,
+        "h": 377.1
+      },
+      "turn": 3,
+      "feetPerPoint": 3.1009,
+      "blockFeet": 125,
+      "place": "ax3.templeDistrict",
+      "places": [
+        {
+          "id": "ax3.poi53",
+          "at": [
+            222.9,
+            65.8
+          ]
+        },
+        {
+          "id": "ax3.poi54",
+          "at": [
+            296.7,
+            141.4
+          ]
+        },
+        {
+          "id": "ax3.poi55",
+          "at": [
+            307.3,
+            213.1
+          ]
+        },
+        {
+          "id": "ax3.poi56",
+          "at": [
+            309.5,
+            278.8
+          ]
+        },
+        {
+          "id": "ax3.poi57",
+          "at": [
+            313.4,
+            382.7
+          ]
+        },
+        {
+          "id": "ax3.poi58",
+          "at": [
+            198.1,
+            197.7
+          ]
+        },
+        {
+          "id": "ax3.poi59",
+          "at": [
+            288.6,
+            283.4
+          ]
+        },
+        {
+          "id": "ax3.poi60",
+          "at": [
+            255.5,
+            288.5
+          ]
+        },
+        {
+          "id": "ax3.poi61",
+          "at": [
+            274.5,
+            254.3
+          ]
+        },
+        {
+          "id": "ax3.poi62",
+          "at": [
+            180.8,
+            103.3
+          ]
+        },
+        {
+          "id": "ax3.poi63",
+          "at": [
+            257.6,
+            89.7
+          ]
+        },
+        {
+          "id": "ax3.poi64",
+          "at": [
+            243.7,
+            156.0
+          ]
+        },
+        {
+          "id": "ax3.poi65",
+          "at": [
+            144.6,
+            58.2
+          ]
+        },
+        {
+          "id": "ax3.poi66",
+          "at": [
+            223.1,
+            157.0
+          ]
+        },
+        {
+          "id": "ax3.poi67",
+          "at": [
+            176.7,
+            153.1
+          ]
+        },
+        {
+          "id": "ax3.poi68",
+          "at": [
+            238.3,
+            211.2
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.templeDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Temple District Map Underground",
+    "pages": [
+      209
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 326.8,
+        "y": 55.7,
+        "w": 195.7,
+        "h": 363.5
+      },
+      "turn": 3,
+      "feetPerPoint": 3.2632,
+      "travel": "delve",
+      "place": "ax3.templeDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi68",
+          "at": [
+            407.5,
+            185.9
+          ]
+        },
+        {
+          "id": "ax3.poi69U",
+          "at": [
+            461.0,
+            247.4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.festivalDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Festival District Map",
+    "pages": [
+      209
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 149.5,
+        "y": 431.2,
+        "w": 213.2,
+        "h": 322.0
+      },
+      "turn": 3,
+      "feetPerPoint": 5.0345,
+      "blockFeet": 125,
+      "place": "ax3.festivalDistrict",
+      "places": [
+        {
+          "id": "ax3.poi15",
+          "at": [
+            165.2,
+            503.7
+          ]
+        },
+        {
+          "id": "ax3.poi16",
+          "at": [
+            169.5,
+            547.2
+          ]
+        },
+        {
+          "id": "ax3.poi17",
+          "at": [
+            179.5,
+            648.4
+          ]
+        },
+        {
+          "id": "ax3.poi18",
+          "at": [
+            226.3,
+            713.2
+          ]
+        },
+        {
+          "id": "ax3.poi19",
+          "at": [
+            292.2,
+            578.4
+          ]
+        },
+        {
+          "id": "ax3.poi20",
+          "at": [
+            264.5,
+            614.2
+          ]
+        },
+        {
+          "id": "ax3.poi21",
+          "at": [
+            287.0,
+            627.1
+          ]
+        },
+        {
+          "id": "ax3.poi22",
+          "at": [
+            243.5,
+            648.2
+          ]
+        },
+        {
+          "id": "ax3.poi23",
+          "at": [
+            266.9,
+            534.1
+          ]
+        },
+        {
+          "id": "ax3.poi24",
+          "at": [
+            243.1,
+            703.3
+          ]
+        },
+        {
+          "id": "ax3.poi25",
+          "at": [
+            173.9,
+            596.6
+          ]
+        },
+        {
+          "id": "ax3.poi26",
+          "at": [
+            249.4,
+            554.6
+          ]
+        },
+        {
+          "id": "ax3.poi27",
+          "at": [
+            225.3,
+            494.3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.festivalDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Festival District Map Underground",
+    "pages": [
+      209
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 365.2,
+        "y": 431.2,
+        "w": 210.8,
+        "h": 322.0
+      },
+      "turn": 3,
+      "feetPerPoint": 5.1012,
+      "travel": "delve",
+      "place": "ax3.festivalDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi20",
+          "at": [
+            461.8,
+            631.0
+          ]
+        },
+        {
+          "id": "ax3.poi25",
+          "at": [
+            406.7,
+            601.4
+          ]
+        },
+        {
+          "id": "ax3.poi28U",
+          "at": [
+            544.1,
+            620.6
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.plazaDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Plaza District Map",
+    "pages": [
+      210
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 18.4,
+        "y": 96.5,
+        "w": 277.1,
+        "h": 299.2
+      },
+      "feetPerPoint": 4.0776,
+      "blockFeet": 125,
+      "place": "ax3.plazaDistrict",
+      "places": [
+        {
+          "id": "ax3.poi37",
+          "at": [
+            45.2,
+            177.8
+          ]
+        },
+        {
+          "id": "ax3.poi38",
+          "at": [
+            58.8,
+            139.4
+          ]
+        },
+        {
+          "id": "ax3.poi39",
+          "at": [
+            92.7,
+            198.9
+          ]
+        },
+        {
+          "id": "ax3.poi40",
+          "at": [
+            117.0,
+            263.9
+          ]
+        },
+        {
+          "id": "ax3.poi41",
+          "at": [
+            46.1,
+            285.1
+          ]
+        },
+        {
+          "id": "ax3.poi42",
+          "at": [
+            121.4,
+            325.9
+          ]
+        },
+        {
+          "id": "ax3.poi43",
+          "at": [
+            130.3,
+            367.5
+          ]
+        },
+        {
+          "id": "ax3.poi44",
+          "at": [
+            250.3,
+            367.1
+          ]
+        },
+        {
+          "id": "ax3.poi45",
+          "at": [
+            159.0,
+            307.0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.plazaDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Plaza District Map Underground",
+    "pages": [
+      210
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 300.7,
+        "y": 109.8,
+        "w": 264.6,
+        "h": 285.9
+      },
+      "feetPerPoint": 4.2006,
+      "travel": "delve",
+      "place": "ax3.plazaDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi45U",
+          "at": [
+            413.1,
+            314.4
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.lakeDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Lake District Map",
+    "pages": [
+      210
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 59.0,
+        "y": 421.6,
+        "w": 236.5,
+        "h": 317.7
+      },
+      "feetPerPoint": 2.6041,
+      "blockFeet": 125,
+      "place": "ax3.lakeDistrict",
+      "places": [
+        {
+          "id": "ax3.poi70",
+          "at": [
+            269.2,
+            680.2
+          ]
+        },
+        {
+          "id": "ax3.poi71",
+          "at": [
+            217.7,
+            567.8
+          ]
+        },
+        {
+          "id": "ax3.poi72",
+          "at": [
+            180.1,
+            541.3
+          ]
+        },
+        {
+          "id": "ax3.poi73",
+          "at": [
+            260.8,
+            567.8
+          ]
+        },
+        {
+          "id": "ax3.poi74",
+          "at": [
+            184.8,
+            508.3
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.lakeDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Lake District Map Underground",
+    "pages": [
+      210
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 299.2,
+        "y": 421.6,
+        "w": 236.5,
+        "h": 317.7
+      },
+      "feetPerPoint": 2.4317,
+      "travel": "delve",
+      "place": "ax3.lakeDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi75U",
+          "at": [
+            430.1,
+            633.6
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.towerDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Tower District Map",
+    "pages": [
+      211
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 90.2,
+        "y": 89.0,
+        "w": 241.6,
+        "h": 258.3
+      },
+      "turn": 3,
+      "feetPerPoint": 3.8031,
+      "blockFeet": 125,
+      "place": "ax3.towerDistrict",
+      "places": [
+        {
+          "id": "ax3.poi46",
+          "at": [
+            131.1,
+            256.9
+          ]
+        },
+        {
+          "id": "ax3.poi47",
+          "at": [
+            111.1,
+            208.9
+          ]
+        },
+        {
+          "id": "ax3.poi48",
+          "at": [
+            113.4,
+            151.1
+          ]
+        },
+        {
+          "id": "ax3.poi49",
+          "at": [
+            124.5,
+            141.0
+          ]
+        },
+        {
+          "id": "ax3.poi50",
+          "at": [
+            237.6,
+            280.5
+          ]
+        },
+        {
+          "id": "ax3.poi51",
+          "at": [
+            171.1,
+            286.5
+          ]
+        },
+        {
+          "id": "ax3.poi52",
+          "at": [
+            228.2,
+            183.0
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.towerDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Tower District Map Underground",
+    "pages": [
+      211
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 315.9,
+        "y": 49.3,
+        "w": 238.4,
+        "h": 251.9
+      },
+      "turn": 3,
+      "feetPerPoint": 3.9731,
+      "travel": "delve",
+      "place": "ax3.towerDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi50",
+          "at": [
+            468.5,
+            253.5
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.palaceDistrictMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Palace District Map",
+    "pages": [
+      211
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key is the city map's pin, carried over the same way. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 61.6,
+        "y": 382.3,
+        "w": 248.0,
+        "h": 372.0
+      },
+      "feetPerPoint": 3.3614,
+      "blockFeet": 125,
+      "place": "ax3.palaceDistrict",
+      "places": [
+        {
+          "id": "ax3.poi76",
+          "at": [
+            185.2,
+            420.7
+          ]
+        },
+        {
+          "id": "ax3.poi77",
+          "at": [
+            278.0,
+            504.1
+          ]
+        },
+        {
+          "id": "ax3.poi78",
+          "at": [
+            124.1,
+            621.7
+          ]
+        },
+        {
+          "id": "ax3.poi79",
+          "at": [
+            160.1,
+            621.8
+          ]
+        },
+        {
+          "id": "ax3.poi80",
+          "at": [
+            128.2,
+            576.1
+          ]
+        },
+        {
+          "id": "ax3.poi81",
+          "at": [
+            160.4,
+            688.3
+          ]
+        },
+        {
+          "id": "ax3.poi82",
+          "at": [
+            227.2,
+            623.9
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "id": "ax3.palaceDistrictUndergroundMap",
+    "kind": "kind.scene",
+    "book": "ax3",
+    "name": "Palace District Map Underground",
+    "pages": [
+      211
+    ],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the plan's own half of the page, clear of the other plans. The scale is the city map's, carried over by the shared street drawing, and agrees with the plan's bar; each key stands on its circle. No walls and no grid: the plan prints none.",
+      "crop": {
+        "x": 311.9,
+        "y": 382.3,
+        "w": 236.0,
+        "h": 372.0
+      },
+      "feetPerPoint": 3.3661,
+      "travel": "delve",
+      "place": "ax3.palaceDistrict",
+      "part": 1,
+      "places": [
+        {
+          "id": "ax3.poi78U",
+          "at": [
+            385.1,
+            588.9
+          ]
+        },
+        {
+          "id": "ax3.poi81U",
+          "at": [
+            432.7,
+            712.9
+          ]
+        }
+      ]
+    }
+  }
+]

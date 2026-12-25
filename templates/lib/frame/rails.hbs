@@ -1,36 +1,35 @@
-{{!-- The art row: the left rail, the portrait, the right rail and the
-      sheet-tools rail, which a folded sheet leaves out. Context: cells {left, right, cast?} of cell.hbs objects, `cast`
-      a second column beside the right rail that a sheet may leave out; art {img, alt,
-      changeTitle}; sheetTools
-      [{key, action?, icon, title}], a button pressing `action` where it names one and `key` where not; editable; folded; actor.uuid. --}}
-<div class="acks-extras-frame__rail acks-extras-frame__rail--left">
-  {{#each cells.left}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
-</div>
-
+{{!-- The art row: the portrait, the saves, the figures, the running spells and the resource board, which a folded
+      sheet leaves out. Context: cells {left, right, cast?} of cell.hbs objects, `cast` a column a sheet may leave
+      out; art {img, alt, showTitle, changeTitle}; editing, where a press on the portrait changes it in place of opening it large; board of
+      `boardOf` (character-sheet/board.mjs); boardLabel, slotsLabel; folded. --}}
 <div class="acks-extras-frame__art">
-  {{#if editable}}
+  {{#if editing}}
   <img class="acks-extras-frame__img" src="{{art.img}}" alt="{{art.alt}}" data-action="editImage" data-edit="img" data-tooltip="{{art.changeTitle}}">
   {{else}}
-  <img class="acks-extras-frame__img" src="{{art.img}}" alt="{{art.alt}}">
+  <button type="button" class="acks-extras-frame__portrait" data-action="showPortraitArtwork" aria-label="{{art.showTitle}}" data-tooltip=""><img class="acks-extras-frame__img" src="{{art.img}}" alt="{{art.alt}}"></button>
   {{/if}}
 </div>
-
-<div class="acks-extras-frame__rail acks-extras-frame__rail--right">
+<div class="acks-extras-frame__rail acks-extras-frame__rail--saves">
+  {{#each cells.left}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
+</div>
+<div class="acks-extras-frame__rail acks-extras-frame__rail--figures">
   {{#each cells.right}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
 </div>
-
 {{#if cells.cast}}
 <div class="acks-extras-frame__rail acks-extras-frame__rail--cast">
   {{#each cells.cast}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
 </div>
 {{/if}}
-
-{{#if (and editable (not folded))}}
-<div class="acks-extras-frame__rail acks-extras-frame__rail--tools">
-  {{#each sheetTools}}
-  <button type="button" class="acks-extras-frame__cell is-icon" data-action="{{#if action}}{{action}}{{else}}{{key}}{{/if}}" data-tooltip="{{title}}">
-    <i class="{{icon}}" inert></i><span class="acks-sr-only">{{title}}</span>
-  </button>
+{{#if board.rows}}{{#unless folded}}
+<section class="acks-extras-frame__board" aria-label="{{boardLabel}}">
+  {{#if board.heads}}
+  <div class="acks-extras-frame__board-row is-heads" aria-hidden="true"><span>{{slotsLabel}}</span><div class="acks-extras-frame__board-cells">{{#each board.heads}}<span>{{this}}</span>{{/each}}</div></div>
+  {{/if}}
+  {{#each board.rows}}
+  <div class="acks-extras-frame__board-row{{#if slots}} is-slots{{/if}}" role="group" aria-label="{{label}}" data-board-row="{{key}}"{{#if magic}} data-magic-source="{{source}}"{{/if}}>
+    <span class="acks-extras-frame__board-label" data-tooltip="{{label}}">{{#if magic}}<span class="acks-extras-source" inert><i class="fa-solid {{icon}}"></i></span>{{else}}<i class="fa-solid {{icon}}" inert></i>{{/if}}<span class="acks-extras-frame__cell-sub">{{label}}</span></span>
+    <div class="acks-extras-frame__board-cells">{{#each cells}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}</div>
+  </div>
   {{/each}}
-</div>
-{{/if}}
+</section>
+{{/unless}}{{/if}}

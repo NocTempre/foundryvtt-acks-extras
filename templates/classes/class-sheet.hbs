@@ -282,6 +282,7 @@
             <label>{{localize "ACKS-CLASSES.sheet.atLevel"}} <input name="system.awards.{{index}}.atLevel" type="number" value="{{atLevel}}"></label>
             <label>{{localize "ACKS-CLASSES.sheet.awardRow.from"}} <select name="system.awards.{{index}}.choice.from">{{#each fromOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>
             {{#if narrows}}<label>{{localize "ACKS-CLASSES.sheet.awardRow.filter"}} <select name="system.awards.{{index}}.choice.filter">{{#each filterOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}</select></label>{{/if}}
+            {{#if listOptions}}<label>{{localize "ACKS-CLASSES.sheet.awardRow.list"}} <select name="system.awards.{{index}}.choice.list">{{selectOptions listOptions selected=choice.list blank=(localize "ACKS-CLASSES.sheet.awardRow.listAny")}}</select></label>{{/if}}
             <label>{{localize "ACKS-CLASSES.sheet.count"}} <input name="system.awards.{{index}}.choice.count" type="number" value="{{choice.count}}" min="1"></label>
             <label><input name="system.awards.{{index}}.choice.repeats" type="checkbox" {{checked choice.repeats}}> {{localize "ACKS-CLASSES.sheet.choiceRepeats"}}</label>
           </div>
@@ -366,7 +367,7 @@
       {{#each casting}}
         <div class="acks-extras-classes-tradition-edit">
           <div class="acks-extras-classes-grid acks-extras-classes-grid--tradition acks-extras-classes-caps" aria-hidden="true">
-            <span>{{localize "ACKS-CLASSES.sheet.key"}}</span><span>{{localize "ACKS-CLASSES.sheet.label"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.kind"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.repertoire"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.casterLevel"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.levelCap"}}</span><span></span>
+            <span>{{localize "ACKS-CLASSES.sheet.key"}}</span><span>{{localize "ACKS-CLASSES.sheet.label"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.kind"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.repertoire"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.casterLevel"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.levelCap"}}</span><span>{{localize "ACKS-CLASSES.sheet.casting.look"}}</span><span></span>
           </div>
           <div class="acks-extras-classes-grid acks-extras-classes-grid--tradition">
             <input name="system.casting.{{index}}.key" type="text" value="{{key}}" placeholder="{{localize "ACKS-CLASSES.sheet.casting.key"}}" aria-label="{{localize "ACKS-CLASSES.sheet.casting.key"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.key"}}">
@@ -380,6 +381,9 @@
             <input name="system.casting.{{index}}.casterLevel" type="text" value="{{casterLevel}}" list="{{@root.partId}}-ladder-keys" aria-label="{{localize "ACKS-CLASSES.sheet.casting.casterLevel"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.casterLevelHint"}}">
             <select name="system.casting.{{index}}.levelCap" aria-label="{{localize "ACKS-CLASSES.sheet.casting.levelCap"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.levelCapHint"}}">
               {{#each levelCapOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
+            </select>
+            <select name="system.casting.{{index}}.look" aria-label="{{localize "ACKS-CLASSES.sheet.casting.look"}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.casting.lookHint"}}">
+              {{#each lookOptions}}<option value="{{value}}" {{#if selected}}selected{{/if}}>{{label}}</option>{{/each}}
             </select>
             <button type="button" class="acks-extras-ctl acks-extras-ctl--danger" data-action="rowDelete" data-array="casting" data-index="{{index}}" data-confirm="tradition" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}"><i class="fa-solid fa-trash" inert></i></button>
           </div>
@@ -419,6 +423,13 @@
                 </tr>
               {{/each}}
               </tbody>
+            </table>
+            <table class="acks-table acks-table--compact acks-extras-classes-table" data-tooltip-text="{{localize "ACKS-CLASSES.sheet.casting.costsHint"}}">
+              <thead><tr><th scope="col">{{localize "ACKS-CLASSES.sheet.casting.costs"}}</th>{{#each costs}}<th scope="col" class="acks-nums">{{level}}</th>{{/each}}</tr></thead>
+              <tbody><tr>
+                <th scope="row">{{localize "ACKS-CLASSES.sheet.casting.points"}}</th>
+                {{#each costs}}<td><input name="system.casting.{{../index}}.costs.{{key}}" type="number" min="0" step="any" value="{{value}}" aria-label="{{localize "ACKS-CLASSES.sheet.casting.costOf" level=level}}"></td>{{/each}}
+              </tr></tbody>
             </table>
           </fieldset>
           </div>

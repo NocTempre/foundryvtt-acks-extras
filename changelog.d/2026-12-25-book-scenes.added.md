@@ -1,0 +1,1 @@
+- An adventure's pictures now stand where they belong: a scene across the head of the place or faction it shows (Actors tab → the place → its header), and picture pages in the book's journals (Journal tab), which open as the notes of the map they explain. A picture you set yourself is kept.

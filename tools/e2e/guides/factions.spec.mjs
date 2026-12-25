@@ -47,6 +47,20 @@ test("Seat a faction and enrol its people", { annotation: { type: "replaces", de
   await stored(judge, uuid, "system.members.0.hidden").toBe(true);
 });
 
+test("Keep its record, its staff and its money", { annotation: { type: "replaces", description: "guide:factions#keep-its-record, #give-it-a-staff, #pay-it" } }, async ({ judge, ledger }) => {
+  const person = await ledger.create("Actor", { name: "Marcus", type: "character" });
+  const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction", system: { members: [{ uuid: person.uuid, name: "Marcus", kind: "actor", quantity: 1 }] } });
+  await openSheet(judge, uuid);
+  await walkGuide(judge, "factions", "keep-its-record");
+  await stored(judge, uuid, "system.record.0.uuid").toBe(person.uuid);
+  await walkGuide(judge, "factions", "give-it-a-staff");
+  await stored(judge, uuid, "system.members.length").toBe(1);
+  await stored(judge, uuid, "system.members.0.post").not.toBe("");
+  await walkGuide(judge, "factions", "pay-it");
+  await stored(judge, uuid, "system.syndicate.treasuryGp").toBe(490);
+  await stored(judge, uuid, "system.log.0.gp").toBe(-10);
+});
+
 test("Count the people and draw the chart", { annotation: { type: "replaces", description: "guide:factions#count-the-people-nobody-names, #draw-its-chart, #take-a-row-off-the-chart" } }, async ({ judge, ledger }) => {
   const { uuid } = await ledger.create("Actor", { name: "Lamplighters", type: "acks-extras.faction" });
   await openSheet(judge, uuid);

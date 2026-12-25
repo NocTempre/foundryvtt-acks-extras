@@ -18,11 +18,10 @@
  */
 import { execFileSync, spawnSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
-import url from "node:url";
+import { closing, commitAll, initRepo, node, scratchDir, sessionEnv, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
+import { collecting } from "../suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const GROUP = process.argv.includes("--group") ? process.argv[process.argv.indexOf("--group") + 1] : null;
 const KIT = path.resolve(process.argv[2] && !process.argv[2].startsWith("--") ? process.argv[2] : path.join(TEMPLATE_ROOT, ".claude", "skills", "acks-commit", "commit-own-hunks.mjs"));
 const HOOK = path.join(TEMPLATE_ROOT, ".claude", "hooks", "edit-ledger.mjs");
@@ -56,7 +55,7 @@ if (process.argv[2] === "red") process.exit(1);
 console.log("ok - gate " + (process.argv[2] ?? ""));
 `;
 
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "acks-commit-"));
+const tmp = scratchDir("acks-commit-");
 const results = [];
 
 /**
@@ -64,14 +63,14 @@ const results = [];
  * and an untracked node_modules. The tool runs as `session`, or as no session
  * at all: the id this test's own shell carries never reaches it.
  */
-function fixture(name, changeJson, { session = null } = {}) {
+function fixture(/** @type {string} */ name, changeJson, { session = null } = {}) {
   const root = path.join(tmp, name);
   const repo = path.join(root, "repo");
   const change = path.join(root, "change");
   fs.mkdirSync(path.join(repo, "tools"), { recursive: true });
   fs.mkdirSync(path.join(repo, "node_modules"), { recursive: true });
   fs.mkdirSync(change, { recursive: true });
-  const write = (rel, text) => fs.writeFileSync(path.join(repo, rel), text);
+  const write = (/** @type {string} */ rel, /** @type {string} */ text) => fs.writeFileSync(path.join(repo, rel), text);
   write(".gitattributes", "* text=auto eol=lf\n");
   write(".gitignore", "node_modules/\n");
   write("package.json", `${JSON.stringify({ scripts: { validate: "node gate.mjs validate", test: "node gate.mjs test" } }, null, 1)}\n`);
@@ -86,25 +85,16 @@ function fixture(name, changeJson, { session = null } = {}) {
   write(".claude/skills/acks-commit/commit-own-hunks.mjs", "// stands for the commit tool\n");
   write("node_modules/sentinel.txt", "must survive every clone\n");
   const git = (...args) => execFileSync("git", args, { cwd: repo, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });
-  git("init", "-q", "-b", "main");
-  git("config", "user.email", "test@example.invalid");
-  git("config", "user.name", "test");
-  git("config", "commit.gpgsign", "false");
-  git("add", "-A");
-  git("commit", "-q", "-m", "base");
+  initRepo(repo);
+  commitAll(repo, "base");
   fs.writeFileSync(path.join(change, "commit-msg.txt"), "the change\n");
   fs.writeFileSync(path.join(change, "change.json"), JSON.stringify({ gate: ["node gate.mjs validate", "node gate.mjs test"], carry: ["node gate.mjs test"], ...changeJson }, null, 1));
-  const env = { ...process.env };
-  delete env.CLAUDE_CODE_SESSION_ID;
-  if (session) env.CLAUDE_CODE_SESSION_ID = session;
-  const kit = (...args) => {
-    const r = spawnSync(process.execPath, [KIT, ...args, "--change", change], { cwd: repo, encoding: "utf8", env });
-    return { status: r.status, out: `${r.stdout}${r.stderr}` };
-  };
+  const env = sessionEnv(session);
+  const kit = (...args) => node(KIT, [...args, "--change", change], { cwd: repo, env });
   /** Rewrite change.json, keeping the fixture's gate. */
   const rechange = (json) => fs.writeFileSync(path.join(change, "change.json"), JSON.stringify({ gate: ["node gate.mjs validate", "node gate.mjs test"], carry: ["node gate.mjs test"], ...json }, null, 1));
   /** Rewrite numbered lines of a file in the working tree. */
-  const edit = (rel, changes) => {
+  const edit = (/** @type {string} */ rel, changes) => {
     const text = fs.readFileSync(path.join(repo, rel), "utf8").split("\n");
     for (const [n, value] of Object.entries(changes)) text[Number(n) - 1] = value;
     write(rel, text.join("\n"));
@@ -114,7 +104,7 @@ function fixture(name, changeJson, { session = null } = {}) {
    * then the ledger hook is told, as Claude Code tells it.
    */
   const as = (who) => {
-    const through = (rel, next) => {
+    const through = (/** @type {string} */ rel, /** @type {string} */ next) => {
       const file = path.join(repo, rel);
       const pre = fs.existsSync(file) ? fs.readFileSync(file, "utf8") : null;
       fs.writeFileSync(file, next);
@@ -125,16 +115,16 @@ function fixture(name, changeJson, { session = null } = {}) {
     };
     return {
       write: through,
-      edit: (rel, changes) => {
+      edit: (/** @type {string} */ rel, changes) => {
         const text = fs.readFileSync(path.join(repo, rel), "utf8").split("\n");
         for (const [n, value] of Object.entries(changes)) text[Number(n) - 1] = value;
         through(rel, text.join("\n"));
       },
-      append: (rel, more) => through(rel, fs.readFileSync(path.join(repo, rel), "utf8") + more),
+      append: (/** @type {string} */ rel, more) => through(rel, fs.readFileSync(path.join(repo, rel), "utf8") + more),
     };
   };
   /** A peer's commit: one file written and committed on the shared branch. */
-  const land = (rel, text) => {
+  const land = (/** @type {string} */ rel, /** @type {string} */ text) => {
     write(rel, text);
     git("add", "--", rel);
     git("commit", "-q", "-m", `peer writes ${rel}`);
@@ -147,19 +137,9 @@ function fixture(name, changeJson, { session = null } = {}) {
   return { repo, change, git, kit, ship, edit, write, land, as, rechange, head: () => git("rev-parse", "HEAD").trim(), show: (rel) => git("show", `HEAD:${rel}`) };
 }
 
+const collected = collecting(results);
 function test(name, body, group = "tree") {
-  if (GROUP && GROUP !== group) return;
-  const problems = [];
-  const check = (what, ok, detail = "") => {
-    if (!ok) problems.push(`${what}${detail ? `\n      ${String(detail).trim().replaceAll("\n", "\n      ")}` : ""}`);
-  };
-  try {
-    body(check);
-  } catch (error) {
-    problems.push(`threw: ${error.stack ?? error}`);
-  }
-  results.push(problems.length === 0);
-  console.log(problems.length ? `FAIL ${name}\n  ${problems.join("\n  ")}` : `ok   ${name}`);
+  if (!GROUP || GROUP === group) collected(name, body);
 }
 
 const OWN_A = { files: { "a.txt": { own: "MINE", count: 1 } } };
@@ -1124,7 +1104,4 @@ try {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 
-const failures = results.filter((ok) => !ok).length;
-const shown = path.relative(TEMPLATE_ROOT, KIT);
-console.log(`test-commit-own-hunks: ${results.length} cases against ${shown.startsWith("..") ? KIT : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+closing("test-commit-own-hunks", results, KIT);

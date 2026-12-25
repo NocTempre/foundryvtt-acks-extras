@@ -1,0 +1,1 @@
+- **AX6's pictures each have a place** (Actors and Items sidebar tabs → the room, creature or item): three rooms get their scene, one person, one item and two creatures their portrait, and the rest go to the Judge's screen's general pictures.

@@ -142,7 +142,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     // no-scroll: this window scrolls at its pages, each a part, not at
     // `.window-content`, so a page keeps its place on a window that draws again on
     // every change to the search.
-    classes: ["acks-ui", "acks-extras", "acks-extras-scene-search", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--wide", "acks-extras-win--tall"],
+    classes: ["acks-ui", "acks-extras", "acks-extras-holder", "acks-extras-scene-search", "acks-extras-scroll", "acks-extras-flush", "acks-extras-win--wide", "acks-extras-win--tall"],
     window: { title: `${ROOT}title`, icon: "fa-solid fa-magnifying-glass" },
     actions: {
       // The presses that read the party's figures (a turn's resolve, a round's throws, the assign's refusals) and the rail's writes are entries of its set, refused while it loads.

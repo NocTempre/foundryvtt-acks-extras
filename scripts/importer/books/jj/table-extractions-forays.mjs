@@ -179,6 +179,12 @@ export const forayExtractions = {
         part("hirelingGp", "followers receive (\\w+) of all loot"),
       ] },
       againProse: { ...PROSE, printedPage: 279, locate: "Multiple Forays", values: [int("againPenalty", "plus an additional -(\\d+) penalty per foray")] },
+      situationalProse: { ...PROSE, printedPage: 279, locate: "Situational Modifiers", values: [
+        int("roleMissing", "missing key role: -(\\d+)"),
+        int("rolesAll", "well-balanced party: \\+(\\d+)"),
+        int("wellPrepared", "well prepared for threats in dungeon: \\+(\\d+)"),
+        int("poorlyPrepared", "poorly prepared for threats in dungeon: -(\\d+)"),
+      ] },
       travelProse: { ...PROSE, printedPage: 279, locate: "Travel Time To Dungeons", values: [
         int("civilizedTimes", "(\\d+)\\s*×\\s*base time if the starting point is civilized"),
         int("borderlandsTimes", "(\\d+)\\s*×\\s*base time if the starting point is borderlands"),
@@ -206,6 +212,7 @@ export const forayExtractions = {
         word("scalingBy", "divide this number by (\\w+) to find"),
         int("unitLoss", "suffers a mortal wound, (\\d+)% of the unit"),
         int("unitRecovers", "(\\d+)% of the casualties will recover"),
+        word("recoverWeeks", "of the casualties will recover in (\\w+) week"),
         int("attrition", "saving throw or suffer (\\d+)% casualties"),
         num("unitRound", "round up to the nearest (\\d+\\.\\d+) br"),
       ] },

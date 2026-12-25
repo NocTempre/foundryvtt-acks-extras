@@ -35,7 +35,8 @@
           "y1": 412
         }
       ]
-    }
+    },
+    "things": [{"kind": "container", "name": [1097, 1109], "holds": [{"coin": "gp", "at": [1055, 1060]}, {"good": [1068, 1085]}]}]
   },
   {
     "id": "ax3.special25-3",
@@ -58,7 +59,8 @@
         36,
         306
       ]
-    }
+    },
+    "things": [{"kind": "container", "name": [734, 740], "holds": [{"good": [753, 771], "at": [750, 752], "cost": {"gp": [828, 829]}, "weight": {"at": [833, 835], "unit": [836, 838]}, "lot": true}, {"good": [849, 866], "at": [847, 848], "cost": {"gp": [868, 870]}, "weight": {"at": [874, 876], "unit": [877, 879]}, "lot": true}, {"good": [890, 912], "at": [888, 889], "cost": {"gp": [914, 916]}, "weight": {"at": [920, 922], "unit": [923, 925]}, "lot": true}, {"good": [936, 962], "at": [934, 935], "cost": {"gp": [964, 966]}, "weight": {"at": [970, 972], "unit": [973, 975]}, "lot": true}, {"good": [990, 1011], "at": [988, 989], "cost": {"gp": [1013, 1016]}, "weight": {"at": [1020, 1022], "unit": [1023, 1025]}, "lot": true}]}]
   },
   {
     "id": "ax3.special25-4",
@@ -131,7 +133,8 @@
         325
       ],
       "descStopY": 650
-    }
+    },
+    "occupantsInText": [{"of": "ax3.special25-1", "index": 2, "count": [476, 479], "note": [424, 509]}, {"named": [259, 266], "of": "ax3.poi12", "index": 0, "count": [496, 501], "note": [424, 509]}, {"of": "ax3.special25-1", "index": 0, "note": [511, 612]}]
   },
   {
     "id": "ax3.special25",

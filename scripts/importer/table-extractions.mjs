@@ -1506,7 +1506,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // which shares its heading. The four tables that lead the list read the combat
   // chapter instead (RR 294-303), in the same one-figure-per-clause way.
   "conditions": {
-    source: { book: "ACKS II Revised Rulebook", pages: "RR 294-303, 507-515" },
+    source: { book: "ACKS II Revised Rulebook", pages: "RR 181, 294-303, 507-515" },
     tables: {
       defendProse: {
         shape: "proseValues",

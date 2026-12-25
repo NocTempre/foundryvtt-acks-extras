@@ -110,13 +110,13 @@ export function xpBar({ value, next }) {
 /**
  * The heart: current total inside, fill as the fraction, red at zero.
  * @param {{value?: unknown, max?: unknown}} hp
- * @returns {{n: number, pct: number, zero: boolean, on: boolean, tone: "bad" | null}}
+ * @returns {{n: number, max: number, pct: number, zero: boolean, on: boolean, tone: "bad" | null}}
  */
 export function hpCell({ value, max }) {
   const v = num(value);
   const m = Math.max(0, num(max));
   const pct = m > 0 ? clampPct((Math.max(0, v) / m) * 100) : 0;
-  return { n: v, pct, zero: v <= 0, on: m > 0 && v >= m, tone: v <= 0 ? "bad" : null };
+  return { n: v, max: m, pct, zero: v <= 0, on: m > 0 && v >= m, tone: v <= 0 ? "bad" : null };
 }
 
 /**

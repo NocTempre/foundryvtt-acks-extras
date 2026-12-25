@@ -53,7 +53,8 @@
     "anchor": {"number": "A5."},
     "pages": [17],
     "meta": {"space": "ax5.map1", "parent": "ax5.map1"},
-    "assists": {"headingLines": {"minH": 10, "caps": true}}
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "things": [{"kind": "trap", "name": [186, 199], "trap": {"text": [222, 879], "rider": [682, 827], "trigger": [236, 262], "underfoot": true}}]
   },
   {
     "id": "ax5.map1-A6",
@@ -384,7 +385,8 @@
     "anchor": {"hash": "1dn0xkj"},
     "pages": [43],
     "meta": {"space": "ax5.map3", "parent": "ax5.map3"},
-    "assists": {"headingLines": {"minH": 10, "caps": true}}
+    "assists": {"headingLines": {"minH": 10, "caps": true}},
+    "occupantsInText": [{"named": [480, 486], "note": [1308, 1364]}]
   },
   {
     "id": "ax5.map3-C8",

@@ -1,0 +1,1 @@
+- **A crowded zone lists its people by name.** On a faction's boards a zone with more than twelve people puts one to a line, and the other zones keep their portraits (a faction's sheet → People → Members).

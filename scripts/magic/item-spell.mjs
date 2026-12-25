@@ -16,6 +16,7 @@ import { clockReading } from "../lib/world-time.mjs";
 import { powerUuid, splitPowerUuid } from "./power-uuid.mjs";
 import { byCookbookId, byCookbookIdAsync, cookbookId } from "../lib/library.mjs";
 import { referredName } from "../lib/item-model.mjs";
+import { foldName } from "../lib/name-match.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 
 /** @typedef {import("./item-power.mjs").ItemPower} ItemPower */
@@ -75,6 +76,7 @@ function flagOfPower(power) {
   const flag = { ...own, ...power.extras };
   const save = /** @type {{category?: string}|undefined} */ (flag["save"]);
   // The item's activation stands in place of the spell's casting time and of its being a ritual, and wearing it in place of the spell's duration.
+  if (power.activation === POWER_ACTIVATION.spell) return { ...flag, ritual: false };
   return { ...flag, ...(power.activation === POWER_ACTIVATION.worn ? { duration: { shape: "perpetual" } } : {}), ritual: false, castingTime: CASTING_TIMES[power.activation] ?? { shape: "action" }, ...(power.saveAs && save?.category === SPELL_SAVE ? { save: { ...save, category: power.saveAs } } : {}) };
 }
 
@@ -86,6 +88,9 @@ export function dawnSeconds() {
   const reading = clockReading();
   return reading ? reading.dawn * reading.secondsPerHour : 0;
 }
+
+/** @type {(item: CarrierItem) => number} The class level of an ability's holder. */
+const holderLevel = ({ parent }) => Number(/** @type {{system?: {details?: {level?: unknown}}}} */ (parent).system?.details?.level) || 0;
 
 /**
  * What the cast window keeps, addressed to the item: each power's own entry.
@@ -100,7 +105,7 @@ const editId = (key) => `${CAST}-${key}`;
  * @param {ItemPower} power
  */
 export function itemSpell(item, power) {
-  const itemName = () => power.name || referredName(/** @type {object} */ (item));
+  const itemName = () => power.name || (power.ability ? item.name : referredName(/** @type {object} */ (item)));
   return {
     documentName: "Item",
     type: SPELL_TYPE,
@@ -114,16 +119,18 @@ export function itemSpell(item, power) {
     /**
      * What the cast reads its level from; a level set by hand on the power is the item's whole, and a power that answers to its maker alone is cast at the maker's own (null).
      * @param {Parameters<typeof lowestCasterLevel>[1]} classes
-     * @returns {{lowest: number|null, bonus: number}|null}
+     * @returns {{lowest: number|null, bonus: number, own?: number}|null}
      */
     level: (classes) => {
+      // An ability casts at the higher of the lowest level that casts the spell and its holder's own (JJ p. 307).
+      if (power.ability) return { lowest: lowestCasterLevel(power.spell, classes), bonus: 0, own: holderLevel(item) };
       if (power.casterLevel) return { lowest: power.casterLevel, bonus: 0 };
       return power.maker ? null : { lowest: lowestCasterLevel(power.spell, classes), bonus: power.bonus };
     },
     reset: () => secondsToReset(item, power, dawnSeconds()),
     get name() {
       const spell = librarySpell(power)?.name;
-      return spell ? `${spell} (${itemName()})` : itemName();
+      return spell && foldName(spell) !== foldName(itemName()) ? `${spell} (${itemName()})` : itemName();
     },
     get system() {
       return librarySpell(power)?.system ?? {};

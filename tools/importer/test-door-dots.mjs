@@ -75,6 +75,17 @@ await testAsync("a map with no list is left as it was traced", async () => {
   assert.equal(await typedDoors(null, { ...map, doors: [{ type: "door.1" }] }, none), null);
 });
 
+await testAsync("a locked door lists the key its row names, and none where the world holds none", async () => {
+  const doors = [{ at: /** @type {[number, number]} */ ([(west.c[0] + west.c[2]) / 2, (west.c[1] + west.c[3]) / 2]), locked: true, key: "place.1-t0" }];
+  const key = { uuid: "Item.key", name: "A key", source: null };
+  const held = (/** @type {string} */ id) => Promise.resolve(id === "place.1-t0" ? key : null);
+  const state = async (/** @type {typeof held|undefined} */ keyOf) => (await typedDoors(traced, { ...map, doors }, none, keyOf))?.find((wall) => wall.held)?.held;
+  assert.deepEqual(await state(held), { ds: 2, state: { keys: [key] } });
+  assert.deepEqual((await typedDoors(traced, { ...map, doors: [{ ...doors[0], key: ["place.1-t0", "place.1-t1"] }] }, none, held))?.find((wall) => wall.held)?.held?.state, { keys: [key] }, "of several keys, those the world holds");
+  assert.deepEqual(await state(undefined), { ds: 2, state: {} });
+  assert.deepEqual(doorsProblems([{ at: [1, 1], key: "place.1-t0" }], map).length, 2, "a key alone opens nothing");
+});
+
 const text = "The gate takes -9 to shift; up to four may push, six at both leaves, and 15% stand open.";
 /** @type {(word: string) => [number, number]} */
 const span = (word) => [text.indexOf(word), text.indexOf(word) + word.length];

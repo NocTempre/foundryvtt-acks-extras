@@ -249,3 +249,17 @@ left a vagary's effect to the Judge: the owner asked for the automation.
 - A dropped structure is a copy, and the copy is no building work of its ruler's.
 - The rulebook's structures (RR 132) are made as items when the tables are imported, so the list has something to offer. A
   capacity printed as a range gives its first figure, with the printed cell in the note.
+
+## 2026-12-25 — A charter of monopoly is a favor, and a vassal is measured against its lord's trade
+
+- The charter's goods, holder and typed figures live on the favor's own row. Ending the favor ends the charter, and a market
+  asks at each trade, so nothing in a market goes stale.
+- It counts in every market of the holder's domain and of the vassals below it. Two charters over one market are one monopoly
+  at the better of each figure, never both.
+- RR 346 bars a grant when "his lord" gave the good away. That can be read as the same lord or as the lord's own lord. Both warn.
+- A clanhold vassal can be granted none (RR 354). A chieftain can still grant one to a vassal who is no clanhold.
+- Each of these stops a player and asks the Judge. **None of these readings is the owner's.**
+- The distance of RR 347 runs along a listed route or a drawn road or river to a place the vassal holds. Only with neither is
+  it the straight line. The range is that of the lord's largest settlement by families, over every domain the lord rules.
+- A henchman's loyalty is their own whatever the distance, and a senate's figure stands for both (RR 355).
+- Rejected: writing the worked loyalty into the vassal's domain. It would go stale when a road is drawn or a town grows.

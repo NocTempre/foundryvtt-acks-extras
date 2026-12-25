@@ -1,0 +1,63 @@
+{{!-- The charters of monopoly the domain holds and those granted to its vassals.
+      Context: {monopolies: {charters, markets, granted, grant}, canEdit, lock}. --}}
+<div class="tab acks-extras-domain-sheet__panel{{#if tabs.monopolies.active}} active{{/if}}" data-group="primary" data-tab="monopolies">
+  <div class="acks-extras-domain-sheet__block">
+    <p class="acks-extras-domain-hint">{{localize "ACKS-DOMAINS.charter.hint"}}</p>
+    {{#if monopolies.markets.length}}
+    <div class="acks-extras-domain-charters__markets"><strong>{{localize "ACKS-DOMAINS.charter.markets"}}</strong>{{#each monopolies.markets}} <button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button>{{/each}}</div>
+    {{else}}{{#if monopolies.charters.length}}
+    <div class="acks-extras-domain-charters__markets">{{localize "ACKS-DOMAINS.charter.noMarkets"}}</div>
+    {{/if}}{{/if}}
+    {{#if monopolies.charters.length}}
+    <table class="acks-table acks-extras-domain-table acks-extras-domain-charters">
+      <thead>
+        <tr>
+          <th>{{localize "ACKS-DOMAINS.charter.goods"}}</th><th>{{localize "ACKS-DOMAINS.charter.holder"}}</th>
+          <th data-tooltip="ACKS-DOMAINS.charter.tip.volume">{{localize "ACKS-DOMAINS.charter.volume"}}</th><th data-tooltip="ACKS-DOMAINS.charter.tip.steps">{{localize "ACKS-DOMAINS.charter.steps"}}</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {{#each monopolies.charters}}
+        <tr data-charter="{{id}}">
+          <td class="acks-extras-domain-charters__goods">{{> "modules/acks-extras/templates/lib/bucket.hbs" goods}}</td>
+          <td><div class="acks-extras-pick-socket">{{> "modules/acks-extras/templates/lib/bucket.hbs" holder}}</div></td>
+          <td><div class="acks-extras-domain-charters__figure"><input type="number" name="system.favors.{{index}}.charter.volume" min="0" step="any" value="{{volume}}" placeholder="{{printed.volume}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.charter.volume'}}">
+            {{#if volumeByHand}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-DOMAINS.charter.tip.byHand"><i class="fa-solid fa-hands-holding" inert></i><span class="acks-sr-only">{{localize "ACKS-DOMAINS.charter.byHand"}}</span></span>{{/if}}</div></td>
+          <td><div class="acks-extras-domain-charters__figure"><input type="number" name="system.favors.{{index}}.charter.steps" min="0" step="1" value="{{steps}}" placeholder="{{printed.steps}}" {{@root.lock}} aria-label="{{localize 'ACKS-DOMAINS.charter.steps'}}">
+            {{#if stepsByHand}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-DOMAINS.charter.tip.byHand"><i class="fa-solid fa-hands-holding" inert></i><span class="acks-sr-only">{{localize "ACKS-DOMAINS.charter.byHand"}}</span></span>{{/if}}</div></td>
+          <td class="row-actions">{{#if @root.canEdit}}<button type="button" class="acks-btn acks-btn--secondary acks-extras-harm-btn acks-btn--sm" data-action="revokeCharter" data-id="{{id}}">{{localize "ACKS-DOMAINS.charter.revoke"}}</button>{{/if}}</td>
+        </tr>
+        {{/each}}
+      </tbody>
+    </table>
+    {{else}}
+    <p class="acks-empty">{{localize "ACKS-DOMAINS.charter.none"}}</p>
+    {{/if}}
+    {{#if canEdit}}
+    <div class="acks-extras-domain-sheet__actions">
+      <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="addCharter"><i class="fa-solid fa-plus" inert></i> {{localize "ACKS-DOMAINS.charter.add"}}</button>
+    </div>
+    {{/if}}
+  </div>
+  <div class="acks-extras-domain-pair">
+    <div>
+      {{#if monopolies.granted.length}}
+      <table class="acks-table acks-extras-domain-table">
+        <thead><tr><th>{{localize "ACKS-DOMAINS.charter.vassals"}}</th><th>{{localize "ACKS-DOMAINS.charter.goods"}}</th><th></th></tr></thead>
+        <tbody>
+          {{#each monopolies.granted}}
+          <tr data-uuid="{{uuid}}">
+            <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button></td>
+            <td>{{goods}}</td>
+            <td class="row-actions">{{#if canRevoke}}<button type="button" class="acks-btn acks-btn--secondary acks-extras-harm-btn acks-btn--sm" data-action="revokeCharter" data-id="{{id}}" data-uuid="{{uuid}}">{{localize "ACKS-DOMAINS.charter.revoke"}}</button>{{/if}}</td>
+          </tr>
+          {{/each}}
+        </tbody>
+      </table>
+      {{else}}
+      <p class="acks-empty">{{localize "ACKS-DOMAINS.charter.noVassals"}}</p>
+      {{/if}}
+    </div>
+    {{#if monopolies.grant}}{{> "modules/acks-extras/templates/lib/bucket.hbs" monopolies.grant}}{{/if}}
+  </div>
+</div>

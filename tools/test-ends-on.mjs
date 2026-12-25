@@ -11,16 +11,12 @@
  * costs together are taken in order, once each.
  */
 import assert from "node:assert/strict";
+import { conditionWorld, deleteLogged } from "./foundry-mock.mjs";
+import { passed, tally as ok } from "./suite.mjs";
 import { MODULE_ID, FLAG_ENDS_ON } from "../scripts/lib/constants.mjs";
 import { ENDS_ON_CAUSES, readEndsOn, endedBy } from "../scripts/lib/ends-on.mjs";
 import { CONDITIONS, lostTo, spentBy } from "../scripts/lib/conditions.mjs";
 import { POST_ATTACK_HOOK } from "../scripts/lib/patches/attack-throw.mjs";
-
-let passed = 0;
-const ok = (message) => {
-  passed++;
-  console.log(`ok   ${message}`);
-};
 
 /** An effect stand-in carrying an `endsOn` flag, or none. */
 const effect = (id, causes) => ({ id, name: `record ${id}`, flags: causes === undefined ? {} : { [MODULE_ID]: { [FLAG_ENDS_ON]: causes } } });
@@ -56,8 +52,6 @@ const effect = (id, causes) => ({ id, name: `record ${id}`, flags: causes === un
 const { installConditionRolls, loseRecords } = await import("../scripts/lib/status-effects.mjs");
 
 const log = [];
-const hooks = {};
-const fire = (name, ...args) => (hooks[name] ?? []).forEach((fn) => fn(...args));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 const seen = () => log.splice(0);
 
@@ -78,15 +72,7 @@ class FakeActor {
 
   rollSave() {}
   _calculateMovement() {}
-  async deleteEmbeddedDocuments(type, ids) {
-    assert.equal(type, "ActiveEffect");
-    for (const id of ids) {
-      const at = this.effects.findIndex((e) => e.id === id);
-      assert.ok(at !== -1, `${id} is on ${this.name}`);
-      this.effects.splice(at, 1);
-      log.push(`delete ${id}`);
-    }
-  }
+  deleteEmbeddedDocuments(type, ids) { return deleteLogged(this, log, type, ids); }
 }
 
 /** An actor holding the effects `[id, causes]`, and the hit points it has. */
@@ -107,18 +93,7 @@ async function hurt(actor, to, { user = "me" } = {}) {
 }
 
 const was = { CONFIG: globalThis.CONFIG, Hooks: globalThis.Hooks, ui: globalThis.ui, game: globalThis.game };
-globalThis.CONFIG = { Actor: { documentClass: FakeActor } };
-globalThis.Hooks = {
-  once: () => null, on: (name, fn) => void (hooks[name] ??= []).push(fn),
-  callAll: (name, ...args) => fire(name, ...args),
-};
-globalThis.ui = { notifications: { info: (message) => log.push(`told ${message}`), warn() {} } };
-globalThis.game = {
-  i18n: { localize: (k) => k, format: (k, data) => `${k} ${JSON.stringify(data ?? {})}` },
-  user: { id: "me" },
-  users: { activeGM: { isSelf: true } },
-  combat: null,
-};
+const { fire } = conditionWorld({ Actor: FakeActor, info: (message) => log.push(`told ${message}`), format: (k, data) => `${k} ${JSON.stringify(data ?? {})}` });
 
 try {
   installConditionRolls();

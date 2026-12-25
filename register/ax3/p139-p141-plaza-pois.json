@@ -13,7 +13,8 @@
     "meta": {
       "group": "Plaza District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [909, 911], "note": [961, 1077]}, {"named": [1105, 1118], "index": 0, "note": [1105, 1133]}]
   },
   {
     "id": "ax3.poi38",
@@ -28,13 +29,16 @@
     ],
     "meta": {
       "group": "Plaza District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [634, 647], "index": 0, "count": [630, 633], "note": [601, 717]}, {"named": [907, 918], "index": 1, "count": [904, 906], "note": [904, 980]}, {"named": [946, 955], "index": 2, "count": [932, 935], "note": [904, 980]}],
+    "things": [{"kind": "floor", "holds": [{"good": [523, 550], "at": [519, 522]}, {"good": [558, 587], "at": [555, 557]}]}]
   },
   {
     "id": "ax3.poi39",
     "kind": "kind.location",
     "book": "ax3",
     "name": "POI 39",
+    "scenery": [{"page": 138, "box": {"x": -1.2, "y": -1.1, "w": 614.5, "h": 625.8}, "size": {"w": 1230, "h": 1252}}],
     "anchor": {
       "number": "39."
     },
@@ -58,7 +62,8 @@
     ],
     "meta": {
       "group": "Plaza District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc104", "count": [400, 404], "note": [384, 532]}]
   },
   {
     "id": "ax3.poi41",
@@ -73,7 +78,8 @@
     ],
     "meta": {
       "group": "Plaza District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [204, 205], "note": [242, 355]}]
   },
   {
     "id": "ax3.poi42",
@@ -89,7 +95,8 @@
     ],
     "meta": {
       "group": "Plaza District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"ref": "mm.manCommoner", "named": [397, 406], "index": 0, "count": [392, 396], "note": [368, 445]}, {"ref": "ax3.npc24"}, {"ref": "ax3.npc25"}]
   },
   {
     "id": "ax3.poi43",
@@ -105,7 +112,8 @@
     "meta": {
       "group": "Plaza District — Points of Interest",
       "role": "gate"
-    }
+    },
+    "occupantsInText": [{"ref": "ax3.npc111", "count": [625, 627], "note": [677, 793]}]
   },
   {
     "id": "ax3.poi44",
@@ -135,7 +143,8 @@
     ],
     "meta": {
       "group": "Plaza District — Points of Interest"
-    }
+    },
+    "occupantsInText": [{"named": [350, 357], "of": "ax3.poi12", "index": 0, "count": [406, 409]}]
   },
   {
     "id": "ax3.poi45U",

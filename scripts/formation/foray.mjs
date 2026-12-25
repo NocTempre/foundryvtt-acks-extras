@@ -1,7 +1,7 @@
 // @ts-check
 /* global game, ChatMessage, Roll, Hooks */
 /**
- * Forays settled by one roll (JJ 275-286), kept on the place they are made into:
+ * Forays settled by one roll (JJ 275-280), kept on the place they are made into:
  * who goes, what the roll stands on, what it does to the company and what is
  * brought home. Every figure thrown lands in a field of the place's Forays tab.
  * The arithmetic is `foray-logic.mjs`.
@@ -21,7 +21,7 @@ import { optTable } from "../lib/tables.mjs";
 import { rollThrow } from "../lib/throws.mjs";
 import { docOf, elementOf, makeLoc } from "../lib/util.mjs";
 import { averageMonthDays, dayOfWorldTime, daysPerWeek } from "../lib/world-time.mjs";
-import { LOST, dangerOf, facedToday, fallen, figure, homeWith, mostParts, outcomeAt, recovers, restocked, thinned, totalOf, wonBy, workForay, woundsFor } from "./foray-logic.mjs";
+import { LOST, facedToday, fallen, figure, homeWith, outcomeAt, restocked, totalOf, wonBy, workForay, woundsFor } from "./foray-logic.mjs";
 import { applyFoes } from "./foes.mjs";
 import { getFormations, getMemberActor, realMembers } from "./formation-model.mjs";
 import { formationSets } from "./rules.mjs";
@@ -29,7 +29,6 @@ import { formationSets } from "./rules.mjs";
 /** @typedef {import("./foray-logic.mjs").Foray} Foray */
 /** @typedef {import("./foray-logic.mjs").Tables} Tables */
 /** @typedef {import("./foray-logic.mjs").Member} Member */
-/** @typedef {import("./foray-logic.mjs").Unit} Unit */
 /** @typedef {import("./foray-logic.mjs").Outcome} Outcome */
 /** @typedef {import("./foray-logic.mjs").Part} Part */
 /** @typedef {import("../lib/roll-card.mjs").RollCardRow} RollCardRow */
@@ -45,7 +44,6 @@ export const foraySet = /** @type {import("../lib/rules/rule-set.mjs").RuleSet} 
 
 const DOC = "forays";
 const PERCENT = 100;
-const D20 = 20;
 
 /** The most days a dungeon is restocked for in one press. */
 const MOST_DAYS = 366;
@@ -75,16 +73,16 @@ export const partiesNow = () => Object.values(/** @type {Record<string, {id: str
 
 /**
  * The characters of a row's party, and whether each goes.
- * @param {Foray} row
+ * @param {Pick<Foray, "partyId" | "out">} row
  * @returns {(Member & {going: boolean})[]}
  */
-export function companyOf({ partyId, out, rear }) {
+export function companyOf({ partyId, out }) {
   const party = partiesNow().find(({ id }) => id === partyId);
   if (!party) return [];
   return realMembers(party).flatMap((/** @type {object} */ member) => {
     const actor = /** @type {Actor.Stored | null} */ (getMemberActor(member));
     if (actor?.type !== "character") return [];
-    return [{ uuid: actor.uuid, name: actor.name, level: classLevel(actor), rear: rear.includes(actor.uuid), going: !out.includes(actor.uuid) }];
+    return [{ uuid: actor.uuid, name: actor.name, level: classLevel(actor), going: !out.includes(actor.uuid) }];
   });
 }
 
@@ -155,58 +153,20 @@ async function throwDice(formula, rolls) {
  * The row's own words, or what kind of row it is.
  * @param {Foray} row
  */
-export const titleOf = (row) => row.name || loc(`kind.${row.kind}`);
+export const titleOf = (row) => row.name || loc("kind");
 
 /* ------------------------- the foray ------------------------- */
 
-/** @typedef {Member | (Unit & {unit: true})} Fighter */
-
-/**
- * What the fight does to the units that were brought: the wounded lose their share, the rest save or wear down.
- * @param {Foray} row
- * @param {Unit[]} led
- * @param {Fighter[]} hurt
- * @param {Outcome} outcome
- * @param {Rolled[]} rolls
- * @returns {Promise<{units: Unit[], rows: RollCardRow[]}>}
- */
-async function wearUnits(row, led, hurt, outcome, rolls) {
-  const { figures } = tablesNow();
-  const after = loc(recovers(outcome.id) ? "card.recovers" : "card.slain", { share: String(figure(figures, "unitRecovers")) });
-  /** @type {RollCardRow[]} */
-  const rows = [];
-  /** @type {Unit[]} */
-  const units = [];
-  for (const unit of row.units) {
-    const wounded = hurt.some((one) => "unit" in one && one.id === unit.id);
-    if (led.every(({ id }) => id !== unit.id)) units.push(unit);
-    else if (wounded) {
-      units.push(thinned(unit, figure(figures, "unitLoss")));
-      rows.push({ name: unit.name || loc("unit"), detail: after, total: "—", outcome: loc("card.unitWounded", { share: String(figure(figures, "unitLoss")) }), emphasis: "failure" });
-    } else if (unit.save === null) {
-      units.push(unit);
-      rows.push({ name: unit.name || loc("unit"), detail: loc("card.saveByHand"), total: "—", outcome: loc("card.saveOwed"), emphasis: "neutral" });
-    } else {
-      const total = await throwDice(`1d${D20}`, rolls);
-      const held = total >= unit.save;
-      units.push(held ? unit : thinned(unit, figure(figures, "attrition")));
-      rows.push({ name: unit.name || loc("unit"), detail: held ? "" : after, total, target: unit.save, outcome: held ? loc("card.saved") : loc("card.unitWounded", { share: String(figure(figures, "attrition")) }), emphasis: held ? "success" : "failure" });
-    }
-  }
-  return { units, rows };
-}
-
 /**
  * How many of the company are wounded, by the hand's word or the outcome's die.
- * @param {Foray} row
  * @param {Outcome} outcome
  * @param {{participants: number, said: Said, rolls: Rolled[]}} how
  */
-async function countHurt(row, outcome, { participants, said, rolls }) {
+async function countHurt(outcome, { participants, said, rolls }) {
   if (typeof said.wounds === "number") return Math.min(participants, Math.max(0, said.wounds));
   if (outcome.id === LOST) return participants;
   const thrown = outcome.wounds && Roll.validate(outcome.wounds) ? await throwDice(outcome.wounds, rolls) : 0;
-  return woundsFor(row.kind, thrown, participants, tablesNow().figures);
+  return woundsFor(thrown, participants);
 }
 
 /**
@@ -243,7 +203,7 @@ function afterFight(row, won, count) {
  * @param {Outcome} outcome
  * @returns {"success" | "failure" | "neutral"}
  */
-function toneOf({ id, share }) {
+export function toneOf({ id, share }) {
   if (id === LOST) return "failure";
   return share !== null && share >= PERCENT ? "success" : "neutral";
 }
@@ -253,17 +213,14 @@ function toneOf({ id, share }) {
  * @param {Foray} row
  * @param {ReturnType<typeof forayNow> & {level: number}} now
  * @param {ReturnType<typeof wonBy> | null} won null for a company that only scouted
- * @param {boolean} lost
  */
-function linesOf(row, now, won, lost) {
+function linesOf(row, now, won) {
   const { figures } = tablesNow();
-  const wild = row.kind === "wilderness";
   const most = figure(figures, "partyMost");
   return [
     won ? loc("card.won", { cleared: String(won.cleared), xp: String(won.xp), gp: gpText(won.gp) }) : loc("card.learns", { level: String(now.level), left: String(row.left ?? 0) }),
-    !wild && most > 0 && now.members.length > most ? loc("card.tooMany", { most: String(most) }) : "",
-    now.units.length > 0 && !lost && now.strength ? loc("card.troopXp", { xp: String(Math.round((figure(figures, "troopXp") * now.level) / now.strength)) }) : "",
-    loc(wild ? "card.citeWild" : "card.cite"),
+    most > 0 && now.members.length > most ? loc("card.tooMany", { most: String(most) }) : "",
+    loc("card.cite"),
   ];
 }
 
@@ -285,20 +242,16 @@ export async function goForay(place, row, said = {}, { scouting = false } = {}) 
   const rolls = [thrown.roll];
   const outcome = tables.outcomes.find(({ id }) => id === said.outcome) ?? outcomeAt(tables.outcomes, thrown.total);
   if (!outcome) return false;
-  /** @type {Fighter[]} */
-  const company = [...now.members, ...now.units.map((unit) => ({ ...unit, unit: /** @type {const} */ (true) }))];
-  const hurt = fallen(company, await countHurt(foray, outcome, { participants: company.length, said, rolls }), () => CONFIG.Dice.randomUniform());
-  const worn = await wearUnits(foray, now.units, hurt, outcome, rolls);
-  const people = hurt.flatMap((one) => ("unit" in one ? [] : [one]));
+  const hurt = fallen(now.members, await countHurt(outcome, { participants: now.members.length, said, rolls }), () => CONFIG.Dice.randomUniform());
   const won = scouting ? null : wonBy(tables, foray, { level, count, outcome, share: said.share ?? null });
-  await writeForay(place, row.id, { units: worn.units, out: [...new Set([...row.out, ...people.map(({ uuid }) => uuid)])], ...(won ? afterFight(row, won, count) : {}) });
+  await writeForay(place, row.id, { out: [...new Set([...row.out, ...hurt.map(({ uuid }) => uuid)])], ...(won ? afterFight(row, won, count) : {}) });
   const lost = outcome.id === LOST;
   await postCard(place, {
     title: loc(scouting ? "card.scoutTitle" : "card.title"),
-    note: loc(row.kind === "wilderness" ? "card.noteWild" : "card.note", { count: String(count), level: String(level), strength: String(now.strength) }),
+    note: loc("card.note", { count: String(count), level: String(level), strength: String(now.strength) }),
     rows: [{ name: partiesNow().find(({ id }) => id === row.partyId)?.name ?? titleOf(row), detail: basisText(now), trace: traceLine(thrown.roll), total: thrown.total, outcome: outcome.name, emphasis: toneOf(outcome) }],
-    hurt: [...people.map((one) => hurtRow(one, lost)), ...worn.rows],
-    lines: linesOf(row, { ...now, level }, won, lost),
+    hurt: hurt.map((one) => hurtRow(one, lost)),
+    lines: linesOf(row, { ...now, level }, won),
   }, rolls);
   return true;
 }
@@ -315,7 +268,7 @@ const sameDay = (at) => at !== null && dayOfWorldTime(at) === today();
  * @param {boolean} lost
  * @returns {RollCardRow}
  */
-const hurtRow = ({ name, level, uuid }, lost) => ({
+export const hurtRow = ({ name, level, uuid }, lost) => ({
   name, detail: loc("card.level", { level: String(level) }), total: "—", outcome: loc(lost ? "card.dead" : "card.mortal"), emphasis: "failure",
   ...(lost ? {} : { actions: [{ action: "acks-extras-foray-wound", label: loc("card.wound"), icon: "fa-solid fa-heart-crack", data: { uuid }, tooltip: loc("card.woundTip") }] }),
 });
@@ -413,31 +366,6 @@ export async function restock(place, row, days = daysSince(row)) {
     title: loc("card.restockTitle"),
     rows: [{ name: titleOf(row), detail: loc("card.restockDetail", { days: String(days), dice: size.restock, rolls: thrown.join(", ") }), total: came, outcome: loc("card.restockLeft", { left: String(left), total: String(row.total ?? 0) }), emphasis: "neutral" }],
     lines: [came > 0 ? loc("card.restockBare") : "", loc("card.restockCite")],
-  }, rolls);
-  return true;
-}
-
-/**
- * Whether monsters met in the wilds can be taken piecemeal, and in how many parts.
- * @param {Place} place
- * @param {Foray} row
- */
-export async function splitForay(place, row) {
-  const tables = tablesNow();
-  const { challenge } = dangerOf(tables, row);
-  const most = mostParts(challenge, tables.figures);
-  const chance = figure(tables.figures, "splitChance");
-  const formula = String(tables.figures["splitDice"] ?? "");
-  if (most < 2 || !Roll.validate(formula)) return false;
-  /** @type {Rolled[]} */
-  const rolls = [];
-  const total = await throwDice(`1d${PERCENT}`, rolls);
-  const parts = total <= chance ? Math.min(most, await throwDice(formula, rolls)) : 1;
-  await writeForay(place, row.id, { split: parts });
-  await postCard(place, {
-    title: loc("card.splitTitle"),
-    rows: [{ name: titleOf(row), detail: loc("card.splitDetail", { challenge: signed(challenge ?? 0), most: String(most) }), total, target: chance, targetSuffix: "-", outcome: loc(parts > 1 ? "card.splitInto" : "card.splitNone", { parts: String(parts) }), emphasis: "neutral" }],
-    lines: [loc("card.splitCite")],
   }, rolls);
   return true;
 }

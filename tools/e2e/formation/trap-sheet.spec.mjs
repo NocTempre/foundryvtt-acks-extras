@@ -64,6 +64,7 @@ test("the level strip says each level's state in words and follows the level on 
   // A trap the Judge only named holds six empty rows and none is filled.
   const bare = await ledger.create("Item", { name: `Trap bare ${tag}`, type: "acks-extras.trap" });
   const empty = await openSheet(judge, bare.uuid);
+  await tab(empty, "effect");
   await expect(step(empty, "currentBlank", 1)).toHaveAttribute("aria-current", "step");
   await expect(summary(empty, 1, 0)).toBeVisible();
 });

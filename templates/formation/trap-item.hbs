@@ -105,6 +105,22 @@
       </div>
 
       <div class="form-group">
+        <label>{{localize 'ACKS-FORMATION.traps.field.holds'}}</label>
+        <input type="checkbox" name="{{tierPath}}.holds" {{checked tier.holds}}
+               data-dtype="Boolean" {{#unless editable}}disabled{{/unless}}>
+        <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.holds'}}</p>
+      </div>
+
+      {{#if tier.holds}}
+        <div class="form-group">
+          <label>{{localize 'ACKS-FORMATION.traps.field.growth'}}</label>
+          <input type="text" name="{{tierPath}}.growth" value="{{tier.growth}}"
+                 data-dtype="String" {{#unless editable}}disabled{{/unless}}>
+          <p class="hint">{{localize 'ACKS-FORMATION.traps.hint.growth'}}</p>
+        </div>
+      {{/if}}
+
+      <div class="form-group">
         <label>{{localize 'ACKS-FORMATION.traps.field.pitDepthFeet'}}</label>
         <input type="number" name="{{tierPath}}.pitDepthFeet" value="{{tier.pitDepthFeet}}"
                data-dtype="Number" min="0" max="500" {{#unless editable}}disabled{{/unless}}>

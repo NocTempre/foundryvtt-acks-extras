@@ -11,7 +11,7 @@ import { LAIR } from "./fields.mjs";
 /** @typedef {import("./fields.mjs").Noise} Noise */
 /** @typedef {import("./fields.mjs").Waking} Waking */
 /** @typedef {import("./fields.mjs").Sleeper} Sleeper */
-/** @typedef {{id: string, text: string, from: string, lair: string, minds: number, since: number | null}} Group some who walk together: who, where from, the lair they left, how many of them can think, and when they rose */
+/** @typedef {{id: string, text: string, from: string, lair: string, minds: number, since: number | null, was?: number | null}} Group some who walk together: who, where from, the lair they left, how many of them can think, when they rose, and how many they were when first fought */
 /** @typedef {{from: number, to: number, groups: Group[]}} Row one row of the encounter table */
 /** @typedef {{lair: Lair, feet: number | null, needs: number | null, worked: {feet: number | null, needs: number | null}, far: boolean}} Heard a lair and what a noise does there; `far` past all hearing */
 
@@ -142,8 +142,9 @@ export function reasonsWorth({ reasons, cap }, { picked, other, thinks }) {
 }
 
 /**
- * What a total on the table of how they woke does, null where nothing is stated for it.
- * @param {Waking["results"]} results
+ * What a total on a table does, null where nothing is stated for it.
+ * @template {{at: number}} T
+ * @param {T[]} results
  * @param {number} total
  */
 export const outcomeOf = (results, total) => results.filter(({ at }) => at <= total).toSorted((a, b) => b.at - a.at)[0] ?? null;

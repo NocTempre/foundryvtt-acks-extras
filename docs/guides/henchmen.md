@@ -390,10 +390,11 @@ into one, and with more than one place to keep coin it offers **Pay from** and
 ### Give a hired unit coin
 
 A hired unit's sheet keeps coin under **Purse**, where its wage lands. It takes
-coin and drags it off like any purse, and refuses any other item. On a group's
-sheet, with coin of your own in place of Tarn silver:
+coin and drags it off like any purse, and refuses any other item. A band of
+monsters shows no **Purse** until it holds coin. On a group's sheet, with coin of
+your own in place of Tarn silver:
 
-1. Open the **Purse** tab. Open the **Items** sidebar tab. Drag **Tarn silver** from the sidebar onto the window. You see **Tarn silver**.
+1. Open the **Unit** tab. Pick **Mercenaries** under **Category**. Open the **Purse** tab. Open the **Items** sidebar tab. Drag **Tarn silver** from the sidebar onto the window. You see **Tarn silver**.
 
    ![](../releases/v10.1.0/lib-group-purse.png)
 

@@ -1673,7 +1673,7 @@ This supersedes the "Not built" of 2026-12-23's Rewards entry. RR p. 310's rate 
 - **Paid once.** A pot stays open after its experience is dealt, so the party's record keeps the worth paid for by pot (`treasurePaid`). A flag on the pot was rejected: a player's seat cannot write one.
 - **The Judge says when.** The page pays on the return to civilization, and the press is that moment.
 
-## 2026-12-24 — A dungeon or a wilderness encounter is settled by one roll from the place's sheet
+## 2026-12-24 — A dungeon or a wilderness encounter is settled by one roll from the place's sheet — SUPERSEDED IN PART 2026-12-25
 
 **Built** (JJ pp. 275-286), for the owner's "Build out the infrastructure for the missing procedures and then make them work too": a Forays tab on the location sheet, with a row for each dungeon level and each group of monsters. The rows are fields of the place, so no document type is new. Every figure is imported and every one can be typed over.
 
@@ -1866,3 +1866,17 @@ The owner, of food and water: "It's going to need a full audit of the rules it t
 **Chosen in the building, not by the owner.** No Constitution left is told to the Judge and does nothing. Refill warns and never blocks. What the cold took comes back with a full day's food once the body is warm, which the page does not say. A total typed by hand is taken off thirst first, then cold, then hunger. Aboard a vessel only the Judge's box counts as water. A delve's lights, spells and wandering monsters over the night are left to the Judge. Finds already in a pack keep the weight they have.
 
 **Cost.** A vessel's weight does not fall as it empties.
+
+## 2026-12-25 — A fight in the wilds is an item with its own window
+
+The owner asked for "a slick skirmish scale + abstract wilderness (combat) tool", with "the optional rules as well options", and chose "Yes, all of it as drawn" of its drawing. This is its first part; the wilderness rows of the Forays tab are gone, and none had been released.
+
+**New evidence** for changing the day-old ruling: the drawing, and two faults against the page. Hirelings alone take full shares of the treasure (JJ 285), and troop experience is each trooper's (JJ 284).
+
+**Chosen in the building, not by the owner.**
+
+- The fight is the Item sub-type `acks-extras.fight`: it belongs to no one place, a player can be shown it by its ownership, and it lasts between sessions.
+- The roll writes to the item alone. Apply writes losses, experience and treasure once, then the item is a record.
+- What is owed to employers who stayed away is staged in a second pot, so that the first divides among those who fought as any pot does.
+- Losses round up, those who recover and a trooper's experience round down.
+- Each optional rule has its own switch, off. Without the one roll's switch the result is set by hand.

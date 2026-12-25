@@ -8,6 +8,8 @@
         <tr>
           <th>{{localize "ACKS-DOMAINS.field.vassal"}}</th>
           <th>{{localize "ACKS-DOMAINS.field.ruler"}}</th>
+          <th>{{localize "ACKS-DOMAINS.fealty.field.range"}}</th>
+          <th class="acks-nums">{{localize "ACKS-DOMAINS.fealty.field.loyalty"}}</th>
           <th class="acks-nums">{{localize "ACKS-DOMAINS.field.families"}}</th>
           <th class="acks-nums">{{localize "ACKS-DOMAINS.field.tribute"}}</th>
           <th></th>
@@ -18,6 +20,9 @@
         <tr data-uuid="{{uuid}}">
           <td><button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{uuid}}">{{name}}</button></td>
           <td>{{#if rulerUuid}}<button type="button" class="acks-extras-domain-sheet__link" data-action="openDoc" data-uuid="{{rulerUuid}}">{{ruler}}</button>{{else}}{{ruler}}{{/if}}</td>
+          <td><span class="{{#if fealty.unknown}}acks-extras-domain-unknown{{else}}acks-extras-frame__chip{{#if fealty.rangeTone}} is-{{fealty.rangeTone}}{{/if}}{{/if}}" data-tooltip-text="{{fealty.rangeTip}}">{{fealty.range}}</span> {{fealty.miles}}</td>
+          <td class="acks-nums">{{#if fealty.scoreGold}}<span class="acks-extras-frame__chip is-gold" data-tooltip="ACKS-DOMAINS.charter.tip.byHand"><i class="fa-solid fa-hands-holding" inert></i><span class="acks-sr-only">{{localize "ACKS-DOMAINS.charter.byHand"}}</span></span> {{/if}}<span data-tooltip-text="{{fealty.scoreTip}}">{{fealty.score}}</span>
+            <button type="button" class="acks-extras-frame__mini" data-action="vassalLoyalty" data-tooltip="ACKS-DOMAINS.fealty.tip.roll" aria-label="{{localize 'ACKS-DOMAINS.fealty.roll'}}"{{#unless @root.isGM}} disabled{{/unless}}><i class="fa-solid fa-dice-d20" inert></i></button></td>
           <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalFamilies">{{families}}</td>
           <td class="acks-nums" data-tooltip="ACKS-DOMAINS.tip.vassalTribute">{{tributeShown}}</td>
           <td class="row-actions">

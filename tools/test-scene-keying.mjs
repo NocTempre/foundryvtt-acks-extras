@@ -10,8 +10,8 @@
  * name and every figure here is this file's own invention; no turn count, throw
  * target, length or penalty stands for any printed one.
  */
-import { statedThings, thingParams } from "../scripts/importer/transforms/place-things.mjs";
-import { statedSpellsProblems } from "../scripts/importer/text-spans.mjs";
+import { statedThings, thingParams, thingsProblems } from "../scripts/importer/transforms/place-things.mjs";
+import { countRoll, statedSpellsProblems } from "../scripts/importer/text-spans.mjs";
 import { occupantCountProblems, occupantNoteProblems, placeOccupants, textOccupants } from "../scripts/importer/transforms/place-occupants.mjs";
 import { normalizeThings, reviseThings, trapMarks } from "../scripts/lib/place-things-logic.mjs";
 import { CHECK } from "../scripts/scene-search/constants.mjs";
@@ -43,9 +43,19 @@ const layerOf = (list, id, name) => normalizeThings(list).find((x) => x.id === i
   const coinsOf = (coin, unit) => statedThings({ things: [{ kind: "container", name: at("crates"), holds: [{ coin, at: at("30"), ...(unit && { unit }) }] }] }, text, "zz.room2")[0]?.holds[0]?.count ?? 0;
   eq([coinsOf("sp", at("silver pieces")), coinsOf("gp", at("silver pieces")), coinsOf("sp")], [30, 0, 0], "a coin the page spells out is the coin its stated words name, and no other");
   eq(textOccupants([{ of: "zz.p1", index: 2 }, { ref: "zz.m1", count: at("couple"), note: at("brass lamps") }, { ref: "zz.m2", count: at("guide") }], text), {
-    occupants: [{ ref: "", of: "zz.p1", index: 2, quantity: 1, formula: "", note: "" }, { ref: "zz.m1", of: "", index: 0, quantity: 2, formula: "", note: "brass lamps" }],
+    occupants: [{ ref: "", of: "zz.p1", index: 2, name: "", quantity: 1, formula: "", note: "" }, { ref: "zz.m1", of: "", index: 0, name: "", quantity: 2, formula: "", note: "brass lamps" }],
     problems: ["occupant 2 holds no count"],
   }, "a creature with no stated count is one, a couple is two with its note, and a span that is no count is a problem");
+  const chest = { kind: "container", name: at("crates"), lock: { key: "zz.room2-t0" } };
+  const key = { uuid: "Item.key", name: "A key", source: null };
+  eq(statedThings({ things: [chest] }, text, "zz.room2").map((read) => [read.lock, thingParams(read, [key]).lock]), [[{ key: "zz.room2-t0" }, { locked: true, keys: [key] }]], "a chest its row locks imports locked, with the key the row names");
+  eq(thingsProblems([{ ...chest, kind: "floor" }], text).length, 1, "a lock on what is no container is a problem");
+  eq(statedThings({ things: [{ kind: "trap", name: at("guide"), trap: { text: at("a guide"), damage: at("30") } }] }, text, "zz.room2")[0]?.trap?.damage, "30", "a trap that deals a plain number of points keeps it");
+  eq([at("guide"), /** @type {[number, number]} */ ([900, 905])].map((named) => textOccupants([{ named }], text)).map((read) => [read.occupants[0]?.name, read.problems]), [["guide", []], ["", ["occupant 0 holds no words in its name"]]], "somebody with no stat line is named by the prose");
+  const again = textOccupants([{ of: "zz.p1", index: 9, named: at("guide") }, { ref: "zz.n1", index: 8, named: at("guide") }], text).occupants;
+  eq(again.map(({ ref, of, index, name }) => [ref, of, index, name]), [["", "zz.p1", 9, "guide"], ["zz.n1", "", 8, "guide"]], "somebody another place names, or an entry stands for, keeps whose they are beside their name");
+  const rolls = "3d4x7 crows, 9 + 2D8 geese, 1d3x5,000 ants, 2d6gp";
+  eq(["3d4x7", "9 + 2D8", "1d3x5,000", "2d6", "9"].map((words) => countRoll(rolls, rolls.indexOf(words), rolls.indexOf(words) + words.length)), ["3d4*7", "9+2d8", "1d3*5000", null, null], "a count multiplied or added to is the roll Foundry reads, and dice run into a word or a bare figure is none");
   const node = { fields: { occupants: { "0.name": { text: "Guards" }, "0.count": "14 hired men" } } };
   /** @type {(span?: [number, number]) => {occupantRefs: Record<string, null>, occupantCounts?: Record<string, [number, number]>}} */
   const counted = (span) => ({ occupantRefs: { 0: null }, ...(span && { occupantCounts: { 0: span } }) });

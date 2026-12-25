@@ -12,8 +12,8 @@
  * level-up.
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { optionsForChoice, ownsRef } from "./grants.mjs";
-import { refName } from "./registry.mjs";
+import { learnedBy, optionsForChoice, ownsPick } from "./grants.mjs";
+import { refName, refRow } from "./registry.mjs";
 import { ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
@@ -79,11 +79,12 @@ export function leftByTemplate(awards, granted) {
  * ones held now.
  */
 export function rungOptions(choice, classItem, actor = null, /** @type {{refs: Set<string>, names: Set<string>} | null} */ granted = null, { level = null, lists = null } = {}) {
+  const learned = learnedBy(classItem, choice);
   return optionsForChoice(choice, classItem, { level: level ?? ladderLevel(actor), lists })
     .filter((o) => !isGranted(granted, o))
     .map((o) => ({
       ...o,
-      owned: Boolean(actor) && ownsRef(actor, o.ref),
+      owned: Boolean(actor) && ownsPick(actor, o.ref, learned),
     }));
 }
 
@@ -131,14 +132,16 @@ export function rungSelectHtml({
     `<option value="${esc(value)}"${selected === value ? " selected" : ""}${extra}>${esc(text)}</option>`;
   const held = options.filter((o) => o.owned);
   const open = options.filter((o) => !o.owned);
+  // A named document's uuid stands beside its ref, so the list is drawn as a socket (lib/select-socket.mjs).
+  const named = (o) => option(o.ref, o.name, ` data-uuid="${esc(refRow(o.ref)?.uuid ?? "")}"`);
   const group = (key, list) =>
     list.length
-      ? `<optgroup label="${esc(loc(key))}">${list.map((o) => option(o.ref, o.name)).join("")}</optgroup>`
+      ? `<optgroup label="${esc(loc(key))}">${list.map((o) => named(o)).join("")}</optgroup>`
       : "";
   // Two groups only when something is held.
   const body = held.length
     ? `${group("pick.rung.heldGroup", held)}${group("pick.rung.openGroup", open)}`
-    : open.map((o) => option(o.ref, o.name)).join("");
+    : open.map((o) => named(o)).join("");
   // The "leave open" answer names no place the choice waits, since the picker
   // is also served here; the surface that needs a pointer carries it (levelup.mjs).
   const answers = offerAnswered

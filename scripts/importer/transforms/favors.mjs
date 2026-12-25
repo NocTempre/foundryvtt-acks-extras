@@ -13,9 +13,9 @@ export const FAVORS_DOC_ID = "domain";
  * The engine tables and the raw table each is read from (`tools/validate-producers.mjs`, `assembledDoc`).
  * @public
  */
-export const PRODUCES = Object.freeze({ [FAVORS_DOC_ID]: { favorsDuties: "favorsPrinted", dutyLoyalty: "loyaltyProse" } });
+export const PRODUCES = Object.freeze({ [FAVORS_DOC_ID]: { favorsDuties: "favorsPrinted", dutyLoyalty: "loyaltyProse", monopolyCharter: "favorsPrinted" } });
 
-/** @typedef {{side: "duty" | "favor" | "revoke", pays?: "month" | "tribute" | "loan", garrison?: boolean, arrives?: "coin" | "troops", lasts?: boolean, single?: boolean}} Entry */
+/** @typedef {{side: "duty" | "favor" | "revoke", pays?: "month" | "tribute" | "loan", garrison?: boolean, arrives?: "coin" | "troops", lasts?: boolean, single?: boolean, charter?: boolean}} Entry */
 
 /** @type {Record<string, Entry>} Each entry's part in the procedure, by its key in the staging record. */
 const ENTRIES = Object.freeze({
@@ -25,7 +25,7 @@ const ENTRIES = Object.freeze({
   arms: { side: "duty", arrives: "troops" },
   loan: { side: "duty", pays: "loan" },
   revoked: { side: "revoke" },
-  monopoly: { side: "favor", single: true },
+  monopoly: { side: "favor", single: true, charter: true },
   gift: { side: "favor", lasts: false },
   office: { side: "favor" },
   troops: { side: "favor", garrison: true },
@@ -55,11 +55,14 @@ export function assembleFavors({ favorsPrinted: read = {}, loyaltyProse } = {}) 
       arrives: entry.arrives ?? "",
       lasts: entry.lasts ?? true,
       single: entry.single ?? false,
+      charter: entry.charter ?? false,
       favorUpTo: entry.side === "revoke" ? figure("revokeFavor") : null,
       sides: entry.side === "revoke" ? figure("revokeMax") : null,
     }];
   });
+  const [volume, steps] = [figure("monopolyVolume"), figure("monopolySteps")];
   return {
+    ...(volume === null && steps === null ? {} : { monopolyCharter: { volume, steps } }),
     ...(rows.length > 0 ? { favorsDuties: { rows } } : {}),
     ...(typeof loyaltyProse?.eachExtra === "number" ? { dutyLoyalty: { eachExtra: loyaltyProse.eachExtra } } : {}),
   };

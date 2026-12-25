@@ -54,6 +54,7 @@ async function ground(judge, ledger) {
   await stored(judge, zone.uuid, "system.state").toBe("disarmed");
 
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   const directory = await sidebarTab(judge, "actors");
   for (const member of [fighter, hand]) {
     await directory.locator(`[data-entry-id="${member.id}"]`).dragTo(sheet);

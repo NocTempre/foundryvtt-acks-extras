@@ -13,7 +13,7 @@ import { MODULE_ID } from "./constants.mjs";
 /** The partial that draws a scale. */
 export const SCALE_TEMPLATE = `modules/${MODULE_ID}/templates/lib/scale.hbs`;
 
-/** @typedef {{value: string|number, label: string, tip?: string, mark?: string|number}} ScaleStep a step: what a press answers, its word, its tooltip, and a figure set before the word */
+/** @typedef {{value: string|number, label: string, tip?: string, mark?: string|number, why?: string}} ScaleStep a step: what a press answers, its word, its tooltip, a figure set before the word, and a word of its own under it */
 
 /**
  * @typedef {object} ScaleSpec
@@ -39,9 +39,9 @@ export function scaleOf({ label, steps, on = null, now = null, nowWhy = "", acti
     ...step,
     on: same(on, step.value),
     now: same(now, step.value) && !same(on, step.value),
-    why: same(now, step.value) && !same(on, step.value) ? nowWhy : "",
+    why: same(now, step.value) && !same(on, step.value) ? nowWhy : step.why ?? "",
   }));
-  const words = drawn.filter((step) => step.on || step.now).map((step) => (step.why ? `${step.label} (${step.why})` : step.label));
+  const words = drawn.filter((step) => step.on || step.now || step.why).map((step) => (step.why ? `${step.label} (${step.why})` : step.label));
   const read = locked || small || (!action && !name);
   return { label, reading: [label, words.join(", ")].filter(Boolean).join(": "), steps: drawn, small, press: !read && action !== "" ? action : "", field: !read && action === "" ? name : "" };
 }

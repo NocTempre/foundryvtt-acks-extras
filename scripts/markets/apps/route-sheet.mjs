@@ -1,37 +1,28 @@
 // @ts-check
 /**
- * The sheet of a steady trade route (RR p. 41): the market at each end and
- * the goods it carries, each a picker with a blank one after the last good. A player's pickers offer the markets
- * their character has been in; the Judge's offer every market.
+ * The sheet of a steady trade route (RR p. 41): a socket for the market at
+ * each end, one for the good dealt in there, and what the route adds, blank
+ * for the book's. A player's lists offer the markets their character has been
+ * in; the Judge's offer every market.
  */
 import { MODULE_ID, LANG, ROUTE_TYPE } from "../constants.mjs";
+import { BUCKET_TEMPLATE } from "../../lib/bucket.mjs";
+import { bindSockets } from "../../lib/document-socket.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { marketSets } from "../rules.mjs";
 import { goodsFor, merchandiseCatalog } from "../engine/merchandise.mjs";
-import { marketKnownTo } from "../engine/known-market.mjs";
+import { goodSocket, goodView, marketSocket, marketView } from "./route-sockets.mjs";
+import { marketsFor } from "./routes-view.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
-/** @typedef {new (...args: unknown[]) => {item: Item.Implementation, isEditable: boolean, _prepareContext(options: object): Promise<object>}} SheetClass what the window reads of its base */
+/** @typedef {new (...args: unknown[]) => {item: Item.Implementation, isEditable: boolean, element: HTMLElement, _prepareContext(options: object): Promise<object>, _onRender(context: object, options: object): Promise<void>}} SheetClass what the window reads of its base */
 const SheetBase = /** @type {SheetClass} */ (/** @type {unknown} */ (HandlebarsApplicationMixin(ItemSheetV2)));
-const ROUTE_PREFIX = `${LANG}.route`;
-const loc = makeLoc(ROUTE_PREFIX);
+const ROUTES_PREFIX = `${LANG}.routes`;
+const loc = makeLoc(ROUTES_PREFIX);
 
-/**
- * @typedef {{value: string, label: string, selected: boolean}} Choice
- * @typedef {{key: string, label: string}} Good
- */
-
-/**
- * One picker's choices: blank, those on offer, and what is stored even where it is no longer on offer.
- * @param {Array<{value: string, label: string}>} offered
- * @param {string} chosen
- * @returns {Choice[]}
- */
-function choicesOf(offered, chosen) {
-  const listed = offered.some(({ value }) => value === chosen) || !chosen ? offered : [...offered, { value: chosen, label: loc("gone") }];
-  return [{ value: "", label: loc("pick") }, ...listed].map((choice) => ({ ...choice, selected: choice.value === chosen }));
-}
+/** The two ends, in the order the route holds them. */
+const ENDS = Object.freeze([0, 1]);
 
 /** The window. */
 export default class RouteSheet extends SheetBase {
@@ -43,7 +34,7 @@ export default class RouteSheet extends SheetBase {
     form: { submitOnChange: true, closeOnSubmit: false },
   };
 
-  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/markets/route-sheet.hbs` } };
+  static PARTS = { body: { template: `modules/${MODULE_ID}/templates/markets/route-sheet.hbs`, templates: [BUCKET_TEMPLATE] } };
 
   /**
    * @override
@@ -52,20 +43,38 @@ export default class RouteSheet extends SheetBase {
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     await /** @type {import("../../lib/rules/rule-set.mjs").RuleSet} */ (marketSets["catalogue"]).load();
-    const { markets, goods } = /** @type {{markets: string[], goods: string[]}} */ (/** @type {unknown} */ (this.item.system));
-    const holder = this.item.parent;
-    const places = [...game.actors]
-      .filter((actor) => "market" in actor.system && (game.user.isGM || markets.includes(actor.uuid) || marketKnownTo(actor, holder)))
-      .map((actor) => ({ value: actor.uuid, label: actor.name }))
-      .sort((a, b) => a.label.localeCompare(b.label));
-    const offered = /** @type {Good[]} */ (game.user.isGM || !holder ? merchandiseCatalog() : goodsFor(holder)).map(({ key, label }) => ({ value: key, label }));
+    const { markets, goods } = this.#held;
     Object.assign(context, {
-      item: this.item,
-      editable: this.isEditable,
-      markets: [0, 1].map((index) => ({ index, label: loc("market", { n: index + 1 }), choices: choicesOf(places, markets[index] ?? "") })),
-      goods: [...goods.filter(Boolean), ""].map((good, index) => ({ index, label: loc("good", { n: index + 1 }), choices: choicesOf(offered, good) })),
+      item: this.item, editable: this.isEditable, system: this.item.system,
+      sockets: ENDS.flatMap((at) => [
+        marketView({ key: `market-${at}`, legend: loc(`market${at + 1}`), uuid: markets[at] ?? "", editable: this.isEditable }),
+        goodView({ key: `good-${at}`, legend: loc("goodHere"), good: goods[at] ?? "", editable: this.isEditable }),
+      ]),
     });
     return context;
+  }
+
+  /** @returns {{markets: string[], goods: string[]}} */
+  get #held() {
+    return /** @type {{markets: string[], goods: string[]}} */ (/** @type {unknown} */ (this.item.system));
+  }
+
+  /**
+   * @override
+   * @param {object} context
+   * @param {object} options
+   */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if (!this.isEditable) return;
+    const holder = this.item.parent;
+    const seat = { trader: /** @type {import("./routes-view.mjs").Trader | null} */ (/** @type {unknown} */ (holder)), judge: game.user.isGM };
+    const offered = () => /** @type {import("./route-sockets.mjs").Good[]} */ (seat.judge || !holder ? merchandiseCatalog() : goodsFor(holder));
+    const write = (/** @type {"markets" | "goods"} */ field, /** @type {number} */ at) => (/** @type {string} */ value) => this.item.update(/** @type {never} */ ({ [`system.${field}`]: ENDS.map((end) => (end === at ? value : this.#held[field][end] ?? "")) }));
+    bindSockets(this.element, Object.fromEntries(ENDS.flatMap((at) => [
+      [`market-${at}`, marketSocket(() => marketsFor(seat), { refusal: loc(seat.judge ? "notAMarket" : "notKnown"), write: write("markets", at) })],
+      [`good-${at}`, goodSocket(offered, write("goods", at))],
+    ])));
   }
 }
 

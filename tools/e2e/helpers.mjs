@@ -145,6 +145,24 @@ export async function settingsMenus(page) {
 /** A window's drag corner, which core marks by its class alone. */
 export const corner = (win) => win.locator(":scope > .window-resize-handle");
 
+/** @type {(win: import("@playwright/test").Locator) => Promise<void>} A window without a frame has its close button alone and no corner, and moves by a free space of its page. */
+export async function loose(win) {
+  await expect(corner(win)).toHaveCount(0);
+  await expect(win.locator(":scope > .window-header > button:visible")).toHaveCount(1);
+  const was = await win.boundingBox();
+  const { mouse } = win.page();
+  // The page's own margin, inside its left edge, takes no press.
+  await mouse.move(was.x + 4, was.y + was.height / 2);
+  await mouse.down();
+  await mouse.move(was.x + 44, was.y + was.height / 2, { steps: 5 });
+  await mouse.up();
+  const now = await win.boundingBox();
+  expect(now.x).toBeGreaterThan(was.x);
+}
+
+/** @type {(win: import("@playwright/test").Locator) => Promise<void>} A settings menu keeps the frame where it shows what is in the world; each kind is checked by its own. */
+export const framedOrLoose = async (win) => ((await corner(win).count()) ? resizes : loose)(win);
+
 /** A window's drag corner is shown, nothing covers it, and a real pointer on it makes the window larger. */
 export async function resizes(win) {
   const handle = corner(win);
@@ -466,10 +484,17 @@ export async function editView(win) {
   await expect(summary).toBeVisible();
 }
 
+/** @type {(sheet: import("@playwright/test").Locator) => Promise<void>} Turn a sheet's edit mode on, where it is off. */
+export async function editing(sheet) {
+  const edit = sheet.locator('[data-action="editMode"]');
+  if ((await edit.getAttribute("aria-pressed")) !== "true") await edit.click();
+  await expect(edit).toHaveAttribute("aria-pressed", "true");
+}
+
 /** @type {(sheet: import("@playwright/test").Locator, classUuid: string, band?: string) => Promise<void>} Bind the character of an open sheet to a class through its Choose class window, with the starting package whose band starts at `band` where one is named. */
 export async function chooseClass(sheet, classUuid, band) {
   await tab(sheet, "class");
-  const picker = await opens(sheet.locator('[data-action="classPick"]'));
+  const picker = await opens(sheet.locator('[data-action="classPick"]:visible'));
   await picker.getByLabel(label("ACKS-CLASSES.pick.showAll")).check();
   await pickFrom(picker.locator('select[name="acks-class"]'), classUuid);
   if (band) await picker.locator('select[name="acks-template"]').selectOption(band);
@@ -491,3 +516,31 @@ export async function heldItem(page, uuid, name) {
   }).toContain(name);
   return held.find((item) => item.name === name)?.uuid ?? "";
 }
+
+/** @type {(page: import("@playwright/test").Page, ledger: import("./guide.mjs").Seats["ledger"], sceneUuid: string, points: [number, number][]) => Promise<void>} Draw a paved road through some points of a scene: a wall for each stretch, made a road in the wall's own window. */
+export async function drawRoad(page, ledger, sceneUuid, points) {
+  for (const [at, point] of points.slice(1).entries()) {
+    const wall = await ledger.create("Wall", { c: [...(points[at] ?? point), ...point], move: 0, sight: 0, light: 0, sound: 0 }, { parent: sceneUuid });
+    const win = await openSheet(page, wall.uuid);
+    await win.getByLabel(label("ACKS-BATTLEMAP.routes.wallLabel"), { exact: true }).selectOption("paved");
+    await stored(page, wall.uuid, "flags.acks-extras.road.surface").toBe("paved");
+    await shut(win);
+  }
+}
+
+/** @type {(page: import("@playwright/test").Page, at: { x: number, y: number }) => Promise<void>} Bring a point of the viewed scene to the middle of the view, and press it. */
+export async function pressMap(page, at) {
+  const { x, y } = await page.evaluate((point) => {
+    /** @typedef {{ pan: (view: object) => void, clientCoordinatesFromCanvas: (at: object) => { x: number, y: number } }} Board */
+    const { canvas } = /** @type {{ canvas: Board }} */ (/** @type {unknown} */ (globalThis));
+    canvas.pan({ ...point, scale: 1 });
+    return canvas.clientCoordinatesFromCanvas(point);
+  }, at);
+  await page.mouse.click(x, y);
+}
+
+/** @type {(page: import("@playwright/test").Page, key: string) => Promise<string>} What a socket holds for a trade good: its item, or its own key where the catalogue has none. */
+export const goodRef = (page, key) => page.evaluate((good) => {
+  const { acksExtras } = /** @type {{ acksExtras: { markets: { merchandiseFor: (key: string) => { uuid?: string } | null } } }} */ (/** @type {unknown} */ (globalThis));
+  return acksExtras.markets.merchandiseFor(good)?.uuid ?? good;
+}, key);

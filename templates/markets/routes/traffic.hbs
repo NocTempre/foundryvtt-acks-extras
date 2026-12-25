@@ -1,0 +1,25 @@
+{{!-- Who trades over one route this month, and what each covenant carried. --}}
+<section class="tab acks-extras-routes__page{{#if tab.active}} active{{/if}}" data-group="primary" data-tab="traffic">
+  {{#if open}}
+  {{#if map}}{{> "modules/acks-extras/templates/markets/routes/map.hbs" map}}{{/if}}
+  <div class="acks-extras-routes__side acks-extras-routes__list">
+    {{> "modules/acks-extras/templates/markets/routes/head.hbs" head}}
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.thisMonth"}}</h3></div>
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.trader"}}</th><th scope="col">{{localize "ACKS-MARKETS.routes.goods"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.routes.stone"}}</th></tr></thead>
+      <tbody>
+        {{#each traders}}<tr><th scope="row"><span class="acks-extras-routes__trader"><img src="{{img}}" alt=""><span><button type="button" class="acks-extras-bucket__open" data-action="openUuid" data-uuid="{{uuid}}">{{name}}</button><small>{{covenant}}{{#if steady}}, {{localize "ACKS-MARKETS.routes.hasSteady"}}{{/if}}</small></span></span></th><td>{{goods}}</td><td class="acks-nums">{{stones}}</td></tr>
+        {{else}}<tr><td colspan="3">{{localize "ACKS-MARKETS.routes.nobody"}}</td></tr>{{/each}}
+      </tbody>
+    </table>
+    <div class="acks-extras-frame__rule"><h3 class="acks-extras-frame__rule-title">{{localize "ACKS-MARKETS.routes.loads"}}</h3></div>
+    <table class="acks-table acks-table--compact">
+      <thead><tr><th scope="col">{{localize "ACKS-MARKETS.routes.covenant"}}</th><th scope="col" class="acks-nums">{{localize "ACKS-MARKETS.routes.stone"}}</th></tr></thead>
+      <tbody>
+        {{#each shares}}<tr><th scope="row">{{name}}</th><td class="acks-nums">{{#if byHand}}<button type="button" class="acks-extras-ctl acks-extras-routes__hand" data-action="ownFigure" data-name="load" data-key="{{id}}" aria-label="{{localize 'ACKS-MARKETS.routes.worked'}}" data-tooltip=""><i class="fa-solid fa-hands-holding" inert></i></button>{{/if}}<input type="number" min="0" step="1" value="{{stones}}" data-figure="load" data-key="{{id}}" aria-label="{{localize 'ACKS-MARKETS.routes.loadOf' name=name}}"></td></tr>{{/each}}
+      </tbody>
+      <tfoot><tr><th scope="row">{{localize "ACKS-MARKETS.routes.allTraders"}}</th><td class="acks-nums"><strong>{{total}}</strong></td></tr></tfoot>
+    </table>
+  </div>
+  {{/if}}
+</section>

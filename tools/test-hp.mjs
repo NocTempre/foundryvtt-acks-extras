@@ -6,6 +6,7 @@
  * into a party token's stash through the party roster.
  */
 import assert from "node:assert/strict";
+import { queue as t, runQueued } from "./suite.mjs";
 import {
   HP_MODE,
   HP_REASON,
@@ -31,10 +32,6 @@ import {
   resolveTargets,
   restoreHp,
 } from "../scripts/lib/hp.mjs";
-
-let n = 0;
-const tests = [];
-const t = (name, fn) => tests.push([name, fn]);
 
 /** Core's `AcksActor#applyDamage` handed a whole amount, as `hp.mjs` hands it, as the oracle. */
 function coreApplyDamage(hp, amount, multiplier) {
@@ -457,9 +454,4 @@ t("a creature marked surrendered or captured is out of the fight and not down", 
   assert.equal(outOfFight(null), false);
 });
 
-for (const [name, fn] of tests) {
-  await fn();
-  n++;
-  console.log(`ok - ${name}`);
-}
-console.log(`\n${n} tests passed`);
+await runQueued("hp");

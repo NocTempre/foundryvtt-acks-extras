@@ -129,16 +129,18 @@ test("See which domain holds a place", { annotation: { type: "replaces", descrip
 });
 
 test("Keep a gladiator school", { annotation: { type: "replaces", description: "guide:location#keep-a-gladiator-school" } }, async ({ judge, ledger }) => {
-  const flints = async () => (await actorRows(judge, "character")).filter((row) => row.pack === null && row.name === "Flint").map(({ uuid }) => uuid);
-  const before = new Set(await flints());
+  const made = async () => [...await actorRows(judge, "character"), ...await actorRows(judge, "acks-extras.faction")].filter((row) => row.pack === null).map(({ uuid }) => uuid);
+  const before = new Set(await made());
   const yard = await ledger.create("Actor", { name: "The Yard", type: "acks-extras.location" });
   await openSheet(judge, yard.uuid);
   try {
     await walkGuide(judge, "location", "keep-a-gladiator-school");
-    await stored(judge, yard.uuid, "system.school.fighters.0.state").toBe("ready");
-    await stored(judge, yard.uuid, "system.school.staff.0.wage").toBe(50);
+    const house = (await actorRows(judge, "acks-extras.faction")).find(({ uuid }) => !before.has(uuid))?.uuid ?? "";
+    await stored(judge, house, "system.seatUuid").toBe(yard.uuid);
+    await stored(judge, house, "system.school.fighters.0.state").toBe("ready");
+    await stored(judge, house, "system.school.staff.0.wage").toBe(50);
   } finally {
-    for (const uuid of await flints()) if (!before.has(uuid)) await ledger.track(uuid, "Actor");
+    for (const uuid of await made()) if (!before.has(uuid)) await ledger.track(uuid, "Actor");
   }
 });
 
@@ -152,7 +154,8 @@ test("Ask the crowd and sponsor games", { annotation: { type: "replaces", descri
     const { uuid } = await ledger.create("Actor", { name, type: "character", system: { details: { level: 0 } } });
     fighters.push({ id: `reed${name.toLowerCase()}`.padEnd(16, "0"), uuid });
   }
-  await ledger.create("Actor", { name: "The Yard", type: "acks-extras.location", system: { parentUuid: town.uuid, school: { fighters, terms: { worth: 100, rent: 50 } } } });
+  const yard = await ledger.create("Actor", { name: "The Yard", type: "acks-extras.location", system: { parentUuid: town.uuid } });
+  await ledger.create("Actor", { name: "Yard School", type: "acks-extras.faction", system: { kind: "school", seatUuid: yard.uuid, school: { fighters, terms: { worth: 100, rent: 50 } } } });
   await openSheet(judge, town.uuid);
   await walkGuide(judge, "location", "ask-the-crowd-and-sponsor-games");
   await stored(judge, town.uuid, "system.games.card.0.losers.0.verdict").toBe("spared");

@@ -63,7 +63,7 @@ import { levyFigures, militiaAway } from "./levy-troops.mjs";
  * @typedef {{
  *   rulerUuid: string, classification: string, land: Land, arrivals: Arrival[], levies: Levy[], levyDead: {conscript: number, militia: number, clanhold: number}, alignment: string, territory: Tract[], holdings: HoldingRow[], structures: import("./structures.mjs").Structure[],
  *   vassalRows: {tributeGp: number | null, realmFamilies: number | null, families: {peasant: number | null, urban: number | null}}[],
- *   favors: Bond[], duties: Bond[], parentUuid: string, liegeName: string,
+ *   favors: Bond[], duties: Bond[], parentUuid: string, liegeName: string, fealty: import("./fealty-logic.mjs").Typed,
  *   realm: import("./realm-plan-logic.mjs").RealmPlan,
  *   incursions: import("./incursions.mjs").Incursions, encounters: import("./incursions.mjs").Encounter[],
  *   tributeGp: number | null, treasuryGp: number | null, morale: {current: number | null, base: number | null},

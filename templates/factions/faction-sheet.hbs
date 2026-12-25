@@ -224,6 +224,11 @@
   </section>
   {{/if}}
 
+  {{#if school}}
+  {{> "modules/acks-extras/templates/location/school-yard.hbs"}}
+  {{#if school.terms}}{{> "modules/acks-extras/templates/location/school-terms.hbs"}}{{/if}}
+  {{/if}}
+
   {{!-- --------------------------- Org chart -------------------------- --}}
   <section class="tab faction-tab {{tabs.orgChart.cssClass}}" data-group="primary" data-tab="orgChart">
     {{> "modules/acks-extras/templates/lib/org-chart.hbs" orgChart}}
@@ -234,52 +239,12 @@
     {{> "modules/acks-extras/templates/lib/org-locations.hbs" orgLocations}}
   </section>
 
-  {{!-- --------------------------- Members ---------------------------- --}}
-  <section class="tab faction-tab {{tabs.members.cssClass}}" data-group="primary" data-tab="members">
-    <details class="section" open>
-      <summary>{{localize "ACKS-FACTIONS.sheet.members"}} ({{members.length}})</summary>
-      {{#if editable}}<p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.membersDrop"}}</p>{{/if}}
-      {{#if members.length}}
-      <table class="acks-table acks-extras-faction-table">
-        <tbody>
-          {{#each members}}
-          <tr data-uuid="{{this.uuid}}" class="{{#if this.missing}}is-missing{{/if}}{{#if this.hidden}} is-hidden{{/if}}">
-            <td class="portrait">{{#if this.img}}<img src="{{this.img}}" alt="">{{/if}}</td>
-            <td>
-              <a data-action="openDoc" data-uuid="{{this.uuid}}">{{this.name}}</a>
-              {{#if this.missing}}<i class="fas fa-triangle-exclamation" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.memberMissing'}}"></i>{{/if}}
-            </td>
-            <td class="row-field">
-              {{#if this.typed}}
-              <input type="text" data-row-field="members.title" value="{{this.title}}"
-                     aria-label="{{localize 'ACKS-FACTIONS.sheet.memberTitle'}}"
-                     placeholder="{{localize 'ACKS-FACTIONS.sheet.memberTitle'}}">
-              {{else}}{{this.title}}{{/if}}
-            </td>
-            <td>{{this.kindLabel}}</td>
-            <td class="row-count">{{#if this.counted}}<input type="number" data-row-field="members.quantity" value="{{this.quantity}}" min="0" step="1"
-                     aria-label="{{localize 'ACKS-FACTIONS.sheet.memberCount'}}" data-tooltip="ACKS-FACTIONS.sheet.memberCount">{{else if (eq this.kind "group")}}<span data-tooltip="ACKS-FACTIONS.sheet.memberHeadsTip">×{{this.quantity}}</span>{{else}}{{#if this.quantity}}{{#unless (eq this.quantity 1)}}×{{this.quantity}}{{/unless}}{{/if}}{{/if}}</td>
-            <td class="row-actions">
-              {{#if this.notes}}<i class="fas fa-note-sticky" data-tooltip-text="{{this.notes}}"></i>{{/if}}
-              {{#if @root.editable}}{{#unless this.derived}}
-              {{#if @root.isGM}}
-              <a class="acks-extras-ctl" data-action="toggleMemberHidden" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.hideHint'}}">
-                <i class="fas {{#if this.hidden}}fa-eye-slash{{else}}fa-eye{{/if}}"></i>
-              </a>
-              {{/if}}
-              <a class="acks-extras-ctl" data-action="removeMember" data-tooltip="{{localize 'ACKS-FACTIONS.sheet.removeMemberHint'}}"><i class="fas fa-xmark"></i></a>
-              {{/unless}}{{/if}}
-            </td>
-          </tr>
-          {{/each}}
-        </tbody>
-      </table>
-      {{else}}
-      <p class="acks-empty">{{localize "ACKS-FACTIONS.sheet.membersEmpty"}}</p>
-      {{/if}}
-    </details>
+  {{> "modules/acks-extras/templates/factions/members-tab.hbs"}}
+  {{> "modules/acks-extras/templates/factions/staff-money.hbs"}}
 
-    {{#if strength.visible}}
+  {{!-- --------------------------- Strength --------------------------- --}}
+  {{#if tabs.strength}}
+  <section class="tab faction-tab {{tabs.strength.cssClass}}" data-group="primary" data-tab="strength">
     <details class="section" open>
       <summary>{{localize "ACKS-FACTIONS.sheet.strength"}}{{#if strength.total}} <span data-tooltip="ACKS-FACTIONS.tip.strengthAll">({{strength.total}})</span>{{/if}}{{#if strength.hidden}} <i class="fas fa-eye-slash"></i>{{/if}}</summary>
       <p class="acks-extras-faction-hint">{{localize "ACKS-FACTIONS.sheet.strengthHint"}}{{#if strength.note}} {{strength.note}}{{/if}}</p>
@@ -372,8 +337,8 @@
       </div>
       {{/if}}
     </details>
-    {{/if}}
   </section>
+  {{/if}}
 
   {{!-- --------------------------- Relations -------------------------- --}}
   <section class="tab faction-tab {{tabs.relations.cssClass}}" data-group="primary" data-tab="relations">

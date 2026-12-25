@@ -86,17 +86,18 @@ function told(/** @type {unknown} */ error) {
  * @param {import("./encounter-use.mjs").Layer[]} here.layers
  * @param {import("./encounter-use.mjs").Holder | null | undefined} here.scene
  * @param {boolean} [here.meets] offers an encounter with no throw for it
+ * @param {ReturnType<typeof holderHere>} [here.holder] where a change is kept
+ * @param {string} [here.keeps] what is kept there, in words
  * @returns {Promise<EncounterOverride | null>} null when the board was closed or saved: nothing is rolled
  */
-export async function askEncounter({ use, facts, layers, scene, meets = false }) {
+export async function askEncounter({ use, facts, layers, scene, meets = false, holder = holderHere(layers, scene), keeps = loc(holder ? "keeps" : "nowhere", { holder: holder?.name ?? "" }) }) {
   const state = { choice: { ...use.choice }, facts };
-  const holder = holderHere(layers, scene);
   const met = meets
     ? `<div class="form-group"><label>${esc(loc("check"))}</label><div class="form-fields"><select name="met">${optionHtml("", loc("throwForIt"), true)}${optionHtml("1", loc("happens"), false)}</select></div></div>`
     : "";
   return askBoard({
     title: loc("title"),
-    content: `<p class="hint">${esc(sourceText(use))} ${esc(holder ? loc("keeps", { holder: holder.name }) : loc("nowhere"))}</p><div data-encounter-table></div><div class="standard-form" data-encounter-facts></div>${met}`,
+    content: `<p class="hint">${esc(sourceText(use))} ${esc(keeps)}</p><div data-encounter-table></div><div class="standard-form" data-encounter-facts></div>${met}`,
     read: (valueOf) => ({ choice: state.choice, facts: state.facts, met: valueOf("met") === "1" }),
     save: holder ? async ({ choice }) => {
       await keepChoice(holder, choice);

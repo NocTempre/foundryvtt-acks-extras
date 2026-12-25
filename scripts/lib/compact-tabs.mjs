@@ -33,7 +33,10 @@ const TAB_ICONS = Object.freeze({
   equipment: ["knapsack", "fa-backpack"],
   stats: ["muscle-up", "fa-chart-simple"],
   class: ["spears", "fa-staff"],
-  magic: ["magic-swirl", "fa-wand-sparkles"],
+  magic: ["star-swirl", "fa-star-shooting"],
+  magic2: ["star-swirl", "fa-star-shooting"],
+  magic3: ["star-swirl", "fa-star-shooting"],
+  spellbook: ["spell-book", "fa-book-sparkles"],
   trade: ["two-coins", "fa-coins"],
   service: ["shaking-hands", "fa-handshake"],
   followers: ["three-friends", "fa-users"],
@@ -68,6 +71,25 @@ const TAB_ICONS = Object.freeze({
   casting: ["magic-swirl", "fa-wand-sparkles"],
   paths: ["path-distance", "fa-route"],
   templates: ["files", "fa-files"],
+  combat: ["crossed-swords", "fa-swords"],
+  source: ["open-book", "fa-book-open"],
+  buildMagic: ["star-swirl", "fa-star-shooting"],
+  buildSkills: ["robber-mask", "fa-mask"],
+  buildTrades: ["scales", "fa-scale-balanced"],
+  buildPowers: ["skills", "fa-hand-sparkles"],
+  saves: ["dice-shield", "fa-shield-halved"],
+  attack: ["archery-target", "fa-bullseye"],
+  ladders: ["ladder", "fa-arrow-up-right-dots"],
+  offers: ["direction-signs", "fa-signs-post"],
+  powers: ["skills", "fa-hand-sparkles"],
+  skills: ["juggler", "fa-person-running"],
+  languages: ["talk", "fa-comments"],
+  factors: ["abacus", "fa-abacus"],
+  values: ["two-coins", "fa-coins"],
+  research: ["fizzing-flask", "fa-flask"],
+  basics: ["person", "fa-person"],
+  traits: ["family-tree", "fa-seedling"],
+  building: ["hammer-nails", "fa-hammer"],
   // Parties.
   mode: ["compass", "fa-compass"],
   order: ["meeple-group", "fa-people-line"],
@@ -75,7 +97,63 @@ const TAB_ICONS = Object.freeze({
   sightings: ["hunter-eyes", "fa-eye"],
   camp: ["camping-tent", "fa-campground"],
   judge: ["gavel", "fa-gavel"],
+  plan: ["hourglass", "fa-hourglass-half"],
+  crossing: ["sailboat", "fa-sailboat"],
+  day: ["sun", "fa-sun"],
+  movement: ["walking-boot", "fa-person-walking"],
+  course: ["path-distance", "fa-route"],
+  stores: ["barrel", "fa-boxes-stacked"],
+  streets: ["stone-path", "fa-road"],
+  night: ["moon", "fa-moon"],
+  base: ["huts-village", "fa-house-flag"],
+  country: ["mountains", "fa-mountain"],
+  points: ["position-marker", "fa-location-dot"],
+  waters: ["water-drop", "fa-water"],
+  wind: ["whirlwind", "fa-wind"],
+  forage: ["berry-bush", "fa-wheat-awn"],
+  sky: ["sun-cloud", "fa-cloud-sun"],
+  standing: ["scales", "fa-scale-balanced"],
+  about: ["notebook", "fa-note-sticky"],
+  where: ["treasure-map", "fa-map-location-dot"],
+  astray: ["maze", "fa-person-circle-question"],
+  navigation: ["spyglass", "fa-map"],
+  shown: ["old-lantern", "fa-street-view"],
+  hand: ["hand", "fa-hand"],
+  // Traps, rewards and a group being made.
+  trigger: ["lever", "fa-shoe-prints"],
+  effect: ["wolf-trap", "fa-bolt"],
+  catches: ["falling", "fa-person-falling"],
+  experience: ["upgrade", "fa-ranking-star"],
+  shares: ["scales", "fa-scale-balanced"],
+  what: ["wolf-head", "fa-dragon"],
+  choices: ["checkbox-tree", "fa-list-check"],
+  units: ["swords-emblem", "fa-flag"],
+  // A hiring board, and what a place offers.
+  wanted: ["wanted-reward", "fa-clipboard-list"],
+  henchmen: ["three-friends", "fa-user-group"],
+  proficiencies: ["juggler", "fa-hands"],
+  mercenaries: ["checked-shield", "fa-shield-halved"],
+  specialists: ["anvil", "fa-user-gear"],
+  levels: ["stairs", "fa-stairs"],
+  classes: ["spears", "fa-staff"], // no-scroll: the icon of a tab called so, no window's classes
+  trades: ["hammer-nails", "fa-hammer"],
+  learned: ["quill-ink", "fa-feather-pointed"],
+  animals: ["horse-head", "fa-horse"],
+  war: ["catapult", "fa-ship"],
+  // Research and libraries.
+  days: ["sundial", "fa-calendar-day"],
+  components: ["pestle-mortar", "fa-mortar-pestle"],
+  costs: ["two-coins", "fa-coins"],
+  subject: ["open-book", "fa-book-open"],
+  people: ["meeple-group", "fa-people-group"],
+  experiment: ["cauldron", "fa-fire"],
+  formulas: ["scroll-unfurled", "fa-scroll"],
+  access: ["key", "fa-key"],
+  room: ["wooden-door", "fa-door-open"],
 });
+
+/** The tabs whose whole subject is magic, which the style board has a colour and a swirl of stars for. */
+const OF_MAGIC = new Set(["magic", "magic2", "magic3", "buildMagic"]);
 
 /** A label's trailing count, when there is something to count. */
 const COUNT = /\s*\([1-9]\d*\)\s*$/u;
@@ -85,6 +163,9 @@ const COUNT = /\s*\([1-9]\d*\)\s*$/u;
  * @returns {{get: (scope: string, key: string) => unknown, register: (scope: string, key: string, data: object) => void}}
  */
 const settings = () => /** @type {ReturnType<typeof settings>} */ (/** @type {unknown} */ (game.settings));
+
+/** @type {(id: string) => boolean} Has a tab of this id an icon here? A tab that has none names its own in its sheet's `TABS`. */
+export const hasTabIcon = (id) => Object.hasOwn(TAB_ICONS, id);
 
 /**
  * The icon of a tab that draws none, or null for an id with no icon.
@@ -143,6 +224,9 @@ export function dressTabs(app, element) {
       }
       wrapName(tab);
     }
+    const icon = /** @type {HTMLElement | null} */ (tab.querySelector(":scope > :is(i, .acks-extras-glyph)"));
+    if (icon?.classList.contains("fa-triangle-exclamation")) icon.dataset["means"] = "careful";
+    else if (icon && OF_MAGIC.has(tab.dataset["tab"] ?? "")) icon.dataset["means"] = "magic";
     const label = [...tab.childNodes].map((node) => node.textContent).join(" ").replaceAll(/\s+/gu, " ").trim();
     if (compact) {
       tab.dataset["tooltipText"] = label;

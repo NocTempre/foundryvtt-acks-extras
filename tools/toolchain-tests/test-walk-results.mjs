@@ -16,29 +16,17 @@
  *         (defaults to tools/walk-results.mjs; pass a modified copy to
  *         confirm a case fails when the behaviour it guards is broken)
  */
-import { execFileSync } from "node:child_process";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import url from "node:url";
+import { closing, commitAll, git, initRepo, put, runCases, scratchDir, TEMPLATE_ROOT } from "../toolchain-suite.mjs";
 
-const TEMPLATE_ROOT = path.dirname(path.dirname(path.dirname(url.fileURLToPath(import.meta.url))));
 const LIB = path.resolve(process.argv[2] ?? path.join(TEMPLATE_ROOT, "tools", "walk-results.mjs"));
 const W = await import(url.pathToFileURL(LIB).href);
 
-// A caller's own repository variables would turn every git call toward the
-// caller's repository, and a runner has no identity to commit as.
-for (const key of Object.keys(process.env)) if (/^GIT_(DIR|WORK_TREE|INDEX_FILE|PREFIX)$/iu.test(key)) delete process.env[key];
-const GIT_ENV = { ...process.env, GIT_AUTHOR_NAME: "test", GIT_AUTHOR_EMAIL: "test@example.invalid", GIT_COMMITTER_NAME: "test", GIT_COMMITTER_EMAIL: "test@example.invalid" };
-const git = (root, args) => execFileSync("git", args, { cwd: root, env: GIT_ENV, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
-
-const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "test-walk-results-"));
+const tmp = scratchDir("test-walk-results-");
 let counter = 0;
-const put = (root, rel, content) => {
-  fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
-  fs.writeFileSync(path.join(root, rel), content);
-};
-const crlf = (text) => text.replaceAll("\n", "\r\n");
+const crlf = (/** @type {string} */ text) => text.replaceAll("\n", "\r\n");
 
 // Every file below is invented.
 const MODULE_JSON = (extra = {}) => `${JSON.stringify({ id: "widget", title: "Widget", version: "1.0.0", download: "https://example.invalid/1.0.0/module.zip", manifest: "https://example.invalid/module.json", ...extra }, null, 2)}\n`;
@@ -62,12 +50,9 @@ const BASE = {
 /** A committed repository holding BASE plus `extra`; `autocrlf` sets core.autocrlf. */
 function makeRepo({ autocrlf = "false", extra = {}, crlfOnDisk = false } = {}) {
   const root = path.join(tmp, `repo-${counter++}`);
-  fs.mkdirSync(root, { recursive: true });
-  git(root, ["init", "-q", "-b", "main"]);
-  git(root, ["config", "core.autocrlf", autocrlf]);
+  initRepo(root, { "core.autocrlf": autocrlf });
   for (const [rel, content] of Object.entries({ ...BASE, ...extra })) put(root, rel, content);
-  git(root, ["add", "-A"]);
-  git(root, ["commit", "-q", "--no-verify", "-m", "base"]);
+  commitAll(root, "base");
   if (crlfOnDisk) {
     // The commit holds LF; the working tree holds CRLF, as a Windows checkout does.
     for (const rel of ["scripts/a.mjs", "scripts/b.mjs", "templates/x.hbs", "module.json", "packs/_source/items/one.json"]) {
@@ -120,7 +105,7 @@ const evalCase = (name, e, over, ok, whyRe) => ({
 });
 
 /** A tree case: an edit that must keep or move the id. */
-const treeCase = (name, mutate, same, opts = {}) => ({
+const treeCase = (name, /** @type {(root: string) => void} */ mutate, same, opts = {}) => ({
   name: `tree: ${name} ${same ? "leaves" : "moves"} the id`,
   run: () => {
     const root = makeRepo(opts);
@@ -278,11 +263,9 @@ const CASES = [
     name: "tree: a repository with no runtime files gives the empty tree",
     run: () => {
       const root = path.join(tmp, `repo-${counter++}`);
-      fs.mkdirSync(root, { recursive: true });
-      git(root, ["init", "-q", "-b", "main"]);
+      initRepo(root, {});
       put(root, "docs/x.md", "x\n");
-      git(root, ["add", "-A"]);
-      git(root, ["commit", "-q", "-m", "docs only"]);
+      commitAll(root, "docs only");
       const empty = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
       const wt = treeOf(root);
       const head = treeOf(root, { at: "HEAD" });
@@ -515,24 +498,6 @@ const CASES = [
   },
 ];
 
-let failures = 0;
-try {
-  for (const testCase of CASES) {
-    let problems;
-    try {
-      problems = testCase.run();
-    } catch (error) {
-      // A case that throws is that case's failure, and the cases after it still run.
-      problems = [`threw: ${String(error.stack ?? error).split("\n").slice(0, 4).join("\n  ")}`];
-    }
-    if (problems.length) {
-      failures++;
-      console.log(`FAIL ${testCase.name}\n  ${problems.join("\n  ")}`);
-    } else console.log(`ok   ${testCase.name}`);
-  }
-} finally {
-  fs.rmSync(tmp, { recursive: true, force: true });
-}
-const shown = path.relative(TEMPLATE_ROOT, LIB);
-console.log(`test-walk-results: ${CASES.length} cases against ${shown.startsWith("..") ? LIB : shown}, ${failures} failed`);
-if (failures) process.exit(1);
+const results = await runCases(CASES, (testCase, problems) => problems.push(...testCase.run()));
+fs.rmSync(tmp, { recursive: true, force: true });
+closing("test-walk-results", results, LIB);

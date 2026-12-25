@@ -11,7 +11,7 @@ import { slug } from "../../lib/vocab.mjs";
 export const FORAYS_DOC_ID = "forays";
 
 /** The staging records whose sentences give the lone figures. */
-const SENTENCES = ["partyProse", "offProse", "sizeProse", "resolutionProse", "earnedProse", "hirelingProse", "againProse", "travelProse", "unknownProse", "expeditionProse", "quotientProse", "armyProse", "wearyProse", "scalingProse", "spoilsProse", "rearProse", "laterProse", "splitProse"];
+const SENTENCES = ["partyProse", "offProse", "sizeProse", "resolutionProse", "earnedProse", "hirelingProse", "againProse", "situationalProse", "travelProse", "unknownProse", "expeditionProse", "quotientProse", "armyProse", "wearyProse", "scalingProse", "spoilsProse", "rearProse", "laterProse", "splitProse"];
 
 /** @type {Readonly<Record<string, string[]>>} */
 const SOURCES = Object.freeze({
@@ -44,9 +44,9 @@ const STEPS = Object.freeze(["1", "2", "3", "4", "5", "6", "7"]);
 const DICE = new Set(["dice", "splitDice"]);
 
 const FIGURES = Object.freeze([
-  "partyMin", "partyMost", "offTable", "someFrom", "someBonus", "manyFrom", "manyBonus", "partialShare", "hirelingXp", "hirelingGp", "againPenalty",
+  "partyMin", "partyMost", "offTable", "someFrom", "someBonus", "manyFrom", "manyBonus", "partialShare", "hirelingXp", "hirelingGp", "againPenalty", "roleMissing", "rolesAll", "wellPrepared", "poorlyPrepared",
   "civilizedTimes", "borderlandsTimes", "outlandsTimes", "unknownMost", "scoutShare", "scoutMost", "expeditionBy", "quotientBy", "quotientTimes",
-  "leaderLevel", "humanLevel", "armyBy", "armyMost", "wearyPenalty", "scalingBy", "unitLoss", "unitRecovers", "attrition", "unitRound", "troopXp", "lairTimes",
+  "leaderLevel", "humanLevel", "armyBy", "armyMost", "wearyPenalty", "scalingBy", "unitLoss", "unitRecovers", "recoverWeeks", "attrition", "unitRound", "troopXp", "lairTimes",
   "rearLevels", "laterPenalty", "splitFrom", "splitChance", "splitLeast", "splitPenalty", "dice", "splitDice",
 ]);
 

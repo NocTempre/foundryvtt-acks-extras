@@ -1564,6 +1564,11 @@ body .actor-v2 :is(input, select).acks-extras-overridden {
   overflow-y: auto;
 }
 
+/* A socket among the fields stands apart from the rows over and under it. */
+.acks-extras-effect-editor-body > .acks-extras-bucket {
+  margin-block: var(--acks-sp-3);
+}
+
 /* A set field: one box per member, wrapping. */
 .acks-extras-effect-picks {
   display: flex;

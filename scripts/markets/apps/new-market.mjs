@@ -11,12 +11,12 @@ const BUTTON = "acks-extras-markets-new";
 
 /** @typedef {{sheet: {tabGroups: Record<string, string>, render: (options: object) => Promise<unknown>} | null}} MadePlace */
 
-/** Make the place and open it on its Settings tab, where its class is set. */
+/** Make the place and open it on the page where its class is set. */
 async function makeMarket() {
   const data = { name: loc("newMarket.name"), type: LOCATION_TYPE, system: { market: emptyMarket() } };
   const place = /** @type {MadePlace | undefined} */ (/** @type {unknown} */ (await Actor.create(/** @type {never} */ (data))));
   if (!place?.sheet) return;
-  place.sheet.tabGroups["primary"] = "gmSettings";
+  place.sheet.tabGroups["primary"] = "gmMarket";
   await place.sheet.render({ force: true });
 }
 

@@ -1,4 +1,5 @@
 /* global foundry */
+import { bool, str } from "../../lib/fields.mjs";
 import { SAVE_KEYS } from "../constants.mjs";
 import { ON_SUCCESS, RESOLUTIONS, SCOPES, TRAP_LEVELS, emptyTier } from "../trap-rules.mjs";
 
@@ -104,6 +105,10 @@ export default class TrapData extends foundry.abstract.TypeDataModel {
 
       /** What it deals. Beats the pit derivation below when both are set. */
       damageFormula: new fields.StringField({ required: false, blank: true, initial: "" }),
+      /** It holds whom it catches: each round they throw the save again to break free, or take its damage. */
+      holds: bool(),
+      /** The dice its damage grows by for every round it holds them. */
+      growth: str(),
       /** A pit's depth, in feet. */
       pitDepthFeet: new fields.NumberField({ required: true, initial: 0, min: 0, max: 500, integer: true }),
       spiked: new fields.BooleanField({ initial: false }),

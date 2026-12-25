@@ -4,6 +4,7 @@
     "kind": "kind.location",
     "book": "ax3",
     "name": "Special Location 28u",
+    "scenery": [{"page": 126, "box": {"x": 124.6, "y": 402.1, "w": 380.9, "h": 380.9}, "size": {"w": 762, "h": 762}}],
     "anchor": {
       "hash": "1pqbig2"
     },
@@ -63,7 +64,8 @@
     "meta": {
       "space": "ax3.special28u",
       "parent": "ax3.special28u"
-    }
+    },
+    "things": [{"kind": "trap", "name": [83, 93], "hidden": true, "trap": {"text": [427, 563], "rider": [541, 563], "trigger": [478, 499]}}]
   },
   {
     "id": "ax3.special28u-4",
@@ -80,6 +82,7 @@
     "meta": {
       "space": "ax3.special28u",
       "parent": "ax3.special28u"
-    }
+    },
+    "occupantsInText": [{"ref": "mm.lizardman", "named": [230, 248], "index": 0, "note": [184, 320]}, {"of": "ax3.special28u-2", "index": 0, "note": [184, 320]}]
   }
 ]

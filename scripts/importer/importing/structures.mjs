@@ -17,7 +17,7 @@ import { makeLoc } from "../../lib/util.mjs";
 import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
-import { importNotice, notice } from "../notice.mjs";
+import { importNotice, notice, tablesFirst } from "../notice.mjs";
 
 /** @typedef {{label?: string, cost?: string, structuralHp?: number | null, armorClass?: number | null, unitCapacity?: string | number | null}} GridRow */
 
@@ -79,6 +79,6 @@ export async function importStructures({ quiet = false } = {}) {
       if (doc) made.push(doc);
     }
   }
-  if (!quiet) ui.notifications.info(importNotice("structures", made.length, present));
+  if (!quiet) ui.notifications.info(importNotice("structures", made.length, present, [tablesFirst(made.length + present, BOOK)]));
   return made;
 }

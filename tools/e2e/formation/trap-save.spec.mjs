@@ -22,6 +22,7 @@ import * as fixtures from "../fixtures.mjs";
  * @property {() => string} tagOf
  * @property {(key: string, data?: Record<string, unknown>) => string} label
  * @property {(page: Page, uuid: string) => Promise<Locator>} openSheet
+ * @property {(win: Locator, id: string) => Promise<void>} tab
  * @property {(page: Page, id: string) => Promise<Locator>} sidebarTab
  * @property {(page: Page, uniform: number) => Promise<void>} rig
  * @property {(win: Locator) => Promise<void>} shut
@@ -30,7 +31,7 @@ import * as fixtures from "../fixtures.mjs";
  */
 const { expect } = fixtures;
 const { test } = /** @type {{ test: import("@playwright/test").TestType<Seats, object> }} */ (/** @type {unknown} */ (fixtures));
-const { live, tagOf, label, openSheet, sidebarTab, rig, shut, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
+const { live, tagOf, label, openSheet, tab, sidebarTab, rig, shut, card, stored } = /** @type {Helpers} */ (/** @type {unknown} */ (fixtures));
 
 live(import.meta.url);
 
@@ -55,6 +56,7 @@ test("a trap's save counts the member's condition @corpus", { annotation: { type
 
   // Enrol both members: drag each from the Actors directory onto the party's sheet.
   const sheet = await openSheet(judge, party.uuid);
+  await tab(sheet, "order");
   const directory = await sidebarTab(judge, "actors");
   for (const actor of [tired, fresh]) {
     await directory.locator(`[data-entry-id="${actor.id}"]`).dragTo(sheet);

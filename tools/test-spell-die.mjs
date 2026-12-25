@@ -12,6 +12,7 @@
  * and the writes through Foundry are the recipe's.
  */
 import assert from "node:assert/strict";
+import { LooseItem, dieDialog } from "./foundry-mock.mjs";
 import { passed, testAsync as ok } from "./suite.mjs";
 
 const MODULE = "acks-extras";
@@ -21,40 +22,9 @@ const cards = [];
 const hooks = {};
 const shown = [];
 let failWrites = false;
-const mayModify = true;
 const validFormula = (f) => /^[\d\s+\-d]+$/.test(f);
 
-/** A DialogV2 stand-in: the config it was built with, the nodes the code queries, and its listeners. */
-class FakeDialog {
-  constructor(config) {
-    this.config = config;
-    this.closed = false;
-    this.listeners = {};
-    this.face = { textContent: "" };
-    this.button = { nodeType: 1, attrs: {}, querySelector: () => this.face, setAttribute: (k, v) => { this.button.attrs[k] = v; } };
-    this.error = { nodeType: 1, hidden: true, textContent: "" };
-    this.field = { nodeType: 1, attrs: {}, setAttribute: (k, v) => { this.field.attrs[k] = v; }, focus() {} };
-    this.keep = config.content.includes('name="keep"') ? { nodeType: 1, matches: () => true, checked: false, addEventListener: (_t, fn) => { this.keep.onChange = fn; } } : null;
-    const nodes = { 'button[data-action="attack"]': this.button, "[data-spell-die-error]": this.error, 'input[name="formula"]': this.field, 'input[name="keep"]': this.keep };
-    this.element = { querySelector: (sel) => nodes[sel] ?? null };
-    shown.push(this);
-  }
-
-  addEventListener(type, fn) { (this.listeners[type] ??= []).push(fn); }
-  render() { for (const fn of this.listeners.render ?? []) fn(); return this; }
-  async close() {
-    if (this.closed) return;
-    this.closed = true;
-    for (const fn of this.listeners.close ?? []) fn();
-  }
-
-  async press(formula, { keep } = {}) {
-    if (this.keep && keep !== undefined) { this.keep.checked = keep; this.keep.onChange(); }
-    const elements = { formula: { value: formula }, keep: this.keep ? { checked: this.keep.checked } : undefined };
-    const answer = await this.config.buttons[0].callback(null, { form: { elements } });
-    await this.config.submit(answer, this);
-  }
-}
+const FakeDialog = dieDialog("[data-spell-die-error]", shown);
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 const judge = { id: "judge", name: "Judge", can: (p) => p === "SETTINGS_MODIFY" };
@@ -75,27 +45,12 @@ globalThis.game = {
   actors: worldActors,
   packs: Object.assign([], { get: (id) => packs.get(id) }),
 };
-void mayModify;
 globalThis.ChatMessage = { create: async (data) => { cards.push(data); return data; }, getSpeaker: ({ actor }) => ({ alias: actor.name }) };
 globalThis.Hooks = { on: (name, fn) => { (hooks[name] ??= []).push(fn); } };
 globalThis.ui = { notifications: { warn: (m) => warned.push(m), info() {} } };
 globalThis.Roll = { validate: (f) => validFormula(f) };
 globalThis.fromUuidSync = (uuid) => byUuid[uuid] ?? null;
-globalThis.CONFIG = {
-  Item: {
-    documentClass: class {
-      constructor(data, options = {}) { Object.assign(this, data); this.parent = options.parent ?? null; }
-      updateSource(patch) {
-        for (const [path, value] of Object.entries(patch)) {
-          const parts = path.split(".");
-          let node = this;
-          for (const part of parts.slice(0, -1)) node = node[part];
-          node[parts.at(-1)] = value;
-        }
-      }
-    },
-  },
-};
+globalThis.CONFIG = { Item: { documentClass: LooseItem } };
 
 let seq = 0;
 /** A spell stand-in with its effect rows, its kept dice and the writes a seat may make. */
@@ -157,7 +112,7 @@ await ok("a die typed at the cast rides on the card and fills a blank recurring 
   assert.equal(read[1].row.roll, "1d8", "a row that states a die keeps it");
   assert.equal(read[2].row.roll, "", "a blank typed answer fills nothing");
   const plain = rowsOfMode(rows, "normal", castAt({}));
-  assert.ok(plain.every(({ row }, i) => row === rows[i]), "with no dice the rows are the very objects they were");
+  assert.ok(plain.every(({ row }, i) => Object.is(row, rows[i])), "with no dice the rows are the very objects they were");
 });
 
 await ok("a copy with no rows follows its twin, and reads the die kept on the copy before the twin's", () => {
@@ -259,7 +214,7 @@ await ok("a Judge's window offers the every-copy box with the blank count, and k
   assert.ok(w.config.content.includes("allLabel"), "it saves on every copy");
   assert.match(w.config.content, /count\D+3\b/, "the tooltip carries the blank count: two copies and the entry");
   w.keep.checked = true;
-  w.keep.onChange();
+  w.changed();
   assert.equal(w.face.textContent, "ACKS-MAGIC.spellDie.save");
   assert.ok(w.button.attrs["data-tooltip-text"].includes("allSaveTip"));
   await w.press("1d6+2", { keep: true });

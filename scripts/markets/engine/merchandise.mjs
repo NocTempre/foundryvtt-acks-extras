@@ -19,7 +19,7 @@ import { DEMAND_COLUMN_KEYS, MARKET_CLASS_COUNT, MERCHANDISE_KEYS, merchandiseTi
 import { isMissingRow, citeOf, optTable } from "../../lib/tables.mjs";
 import { loadIds, openPacks } from "../../lib/library.mjs";
 import { hasCapability } from "../../lib/capabilities.mjs";
-import { trueDemand } from "../rules/demand.mjs";
+import { demandCategory, demandSource, ownDemand, trueDemand } from "../rules/demand.mjs";
 import { marketSets, refuseSay } from "../rules.mjs";
 import { notifyGuidance } from "../../lib/notify.mjs";
 
@@ -205,6 +205,12 @@ export const demandSharesOf = (category) => merchandiseFor(category)?.sharesDema
  * @returns {number}
  */
 export const demandFor = (goods, category) => trueDemand(goods, category, demandSharesOf);
+
+/** @type {(goods: object, category: string) => number | null} the part of that demand no trade route moved, null for a good that is pinned or has no figure of its own. */
+export const ownDemandFor = (goods, category) => {
+  const read = demandCategory(goods, category, demandSharesOf);
+  return demandSource(goods, read) === "override" ? null : ownDemand(goods, read);
+};
 
 /**
  * Whether a trader may trade a good: it names no required power, or the

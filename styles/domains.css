@@ -329,6 +329,7 @@
 }
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-hint {
+  max-width: none;
   font-size: var(--acks-fs-fine);
   color: var(--acks-ink-soft);
 }
@@ -391,6 +392,94 @@
 
 .acks-extras.acks-extras-domain-sheet .acks-extras-domain-table .acks-extras-pick-socket {
   min-width: 11em;
+}
+
+/* A charter's merchandise stands side by side with the drop zone after it, so a charter is as low as its goods allow. */
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-charters__goods {
+  width: 38%;
+}
+
+.acks-extras-domain-charters__goods .acks-extras-bucket {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras-domain-charters__goods .acks-extras-bucket__rows {
+  display: contents;
+}
+
+.acks-extras-domain-charters__goods .acks-extras-bucket__row {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-1) var(--acks-sp-3);
+  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
+}
+
+.acks-extras-domain-charters__goods :is(.acks-extras-bucket__main, .acks-extras-bucket__text) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.acks-extras-domain-charters__goods .acks-extras-bucket__drop {
+  flex: 1 1 11em;
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-charters .acks-extras-pick-socket {
+  min-width: 17em;
+}
+
+/* Who trades stands on one line, however narrow the window. */
+.acks-extras-domain-charters .acks-extras-pick-socket .acks-extras-bucket__row {
+  flex-wrap: nowrap;
+}
+
+.acks-extras-domain-charters .acks-extras-pick-socket :is(.acks-extras-bucket__main, .acks-extras-bucket__name) {
+  min-width: 0;
+}
+
+.acks-extras-domain-charters .acks-extras-pick-socket :is(.acks-extras-bucket__name, .acks-extras-bucket__open) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.acks-extras-domain-charters__goods .acks-extras-bucket__head {
+  order: 1;
+}
+
+/* The column names the merchandise already. */
+.acks-extras-domain-charters__goods .acks-extras-bucket__legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.acks-extras-domain-charters__figure {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
+.acks-extras.acks-extras-domain-sheet .acks-extras-domain-charters__figure input[type="number"] {
+  width: 4em;
+}
+
+/* A distance nothing measures yet. */
+.acks-extras-domain-unknown {
+  color: var(--acks-extras-empty-ink);
+  border-block-end: var(--acks-rule-hair) dashed var(--acks-extras-empty-ink);
+}
+
+.acks-extras-domain-charters__markets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--acks-sp-1) var(--acks-sp-4);
 }
 
 /* An auto-layout table squeezes a select to its floor; this one fits the longest role. */

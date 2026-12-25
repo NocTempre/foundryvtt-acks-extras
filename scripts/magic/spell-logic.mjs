@@ -185,13 +185,13 @@ export function parseDurationLine(text) {
 const withNote = (text, note) => [text, String(note ?? "").trim()].filter(Boolean).join(" ");
 
 function distanceText(value, unit) {
-  const n = toNumber(value);
+  const n = value == null || value === "" ? null : toNumber(value);
   if (n == null) return "";
   return unit === "miles" ? `${n} ${n === 1 ? "mile" : "miles"}` : `${n}'`;
 }
 
 function timeText(value, unit) {
-  const n = toNumber(value);
+  const n = value == null || value === "" ? null : toNumber(value);
   if (n == null || !unit) return "";
   return `${n} ${n === 1 ? String(unit).replace(/s$/, "") : unit}`;
 }

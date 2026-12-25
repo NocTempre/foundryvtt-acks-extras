@@ -59,8 +59,9 @@ function monthNote({ settled, behind, endsAt }) {
  * The section's data; null where the world keeps no living expenses or the
  * character is kept by an employer.
  * @param {Actor.Stored} actor
+ * @param {{editing?: boolean}} [seat] whether its entries may be changed; the month is settled either way
  */
-export function buildLivingSection(actor) {
+export function buildLivingSection(actor, { editing = true } = {}) {
   if (!livingOn() || !livesOnOwn(actor)) return null;
   const month = livingMonth(actor);
   const { figures, lines, printed, edits } = month;
@@ -71,7 +72,7 @@ export function buildLivingSection(actor) {
   const face = expected === null ? loc("settleBlank") : loc("settle", { gp: gpText(figures.take) });
   const changed = BOARD_FIGURES.filter((key) => edits[key] !== undefined).map((key) => loc(`board.${key}`));
   return {
-    editable: actor.isOwner,
+    editing: actor.isOwner && editing,
     note: monthNote(open),
     late: open.behind > 0,
     settle: open.settled || !actor.isOwner ? "" : face,
